@@ -1,7 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 165.
- * Only difference: GCC splits the 0xBFFFFFFF mask and dbr moves its lui
- * into the bne delay slot; retail leaves a nop and loads the mask after
- * the first lw. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -23,7 +19,7 @@ extern s32 D_800969AC;
 extern s32 D_80101B1C;
 extern s32 D_800D5310[];
 extern Record80103BF0 D_80103BF0[];
-extern u32 D_800903BC[];
+extern volatile u32 D_800903BC[];
 extern u32 D_8006D068;
 extern s32 D_800904BC;
 extern float D_801067B4;
