@@ -1,0 +1,72 @@
+/* kmc-flags: -g */
+#include "offroad_types.h"
+
+typedef struct {
+    float a;
+    float b;
+    float c;
+    s32 limit;
+} Params19A00;
+
+typedef struct {
+    u8 unk0[0xC];
+    u32 flags;
+    Params19A00 params;
+    u32 mask;
+} Entry8008277C; /* 36 bytes */
+
+typedef struct {
+    u32 flags;
+    u8 unk4[0xC - 0x4];
+    s32 index;
+    u8 unk10[0x20 - 0x10];
+    Params19A00 params;
+    u8 unk30[0xE0 - 0x30];
+    float unkE0;
+} Record19A00;
+
+extern Entry8008277C *D_8008277C;
+extern u32 D_80092954;
+extern float D_8006D178;
+
+/* Load the record's parameters from its D_8008277C entry (setting field
+   0xE0 to -0.363 first when its old limit is below the entry's), merge
+   the entry's flags (0x10002400 bits) and mask, clamp a to [-1, 1] and
+   b, c to [0, 1], then scale a by D_8006D178 +/- (1 - D_8006D178) * a. */
+void func_80019A00(Record19A00 *r)
+{
+    float k;
+
+    if (!(r->flags & 0x20000000) && r->params.limit != 0) {
+        if (D_8008277C[r->index].params.limit != 0 && r->params.limit < D_8008277C[r->index].params.limit) {
+            r->unkE0 = -0.36300004f;
+        }
+    }
+    r->params = D_8008277C[r->index].params;
+    r->flags |= D_8008277C[r->index].flags & 0x10002400;
+    D_80092954 |= D_8008277C[r->index].mask;
+    if (r->params.a < -1.0f) {
+        r->params.a = -1.0f;
+    }
+    if (r->params.b < 0.0f) {
+        r->params.b = 0.0f;
+    }
+    if (r->params.c < 0.0f) {
+        r->params.c = 0.0f;
+    }
+    if (r->params.a > 1.0f) {
+        r->params.a = 1.0f;
+    }
+    if (r->params.b > 1.0f) {
+        r->params.b = 1.0f;
+    }
+    if (r->params.c > 1.0f) {
+        r->params.c = 1.0f;
+    }
+    if (r->params.a < 0.0f) {
+        k = D_8006D178 - (1.0f - D_8006D178) * r->params.a;
+    } else {
+        k = D_8006D178 + (1.0f - D_8006D178) * r->params.a;
+    }
+    r->params.a *= k;
+}

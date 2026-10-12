@@ -1,0 +1,24 @@
+/* kmc-flags: -g */
+#include "offroad_types.h"
+extern float *D_8007F8A8; /* 3x4 matrix */
+typedef struct {
+    float x, y, z;
+} Vec3f;
+
+extern Vec3f D_800880BC;
+extern float D_800880F0;
+extern float D_800880F4;
+extern float func_80042A30(float);
+
+/* Project v and b onto the matrix's first and third columns and return the
+   cross term (v.x b.z - v.z b.x) scaled by 0x4E22F983 / f(r^2). */
+float func_8000D924(float *v, float bx, float by, float bz, float r)
+{
+    float *m = D_8007F8A8;
+
+    D_800880BC.x = v[0] * m[0] + v[1] * m[4] + v[2] * m[8];
+    D_800880BC.z = v[0] * m[2] + v[1] * m[6] + v[2] * m[10];
+    D_800880F0 = bx * m[0] + by * m[4] + bz * m[8];
+    D_800880F4 = bx * m[2] + by * m[6] + bz * m[10];
+    return func_80042A30(r * r) * 683565248.0f * (D_800880BC.x * D_800880F4 - D_800880BC.z * D_800880F0);
+}

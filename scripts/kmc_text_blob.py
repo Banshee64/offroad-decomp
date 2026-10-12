@@ -35,8 +35,14 @@ SECTION_SYMBOL_ADDRS = {
     "func_80046964": {".rodata": 0x800879D8},
     # Unsigned digit loop (u32 to float); verified 2^32 double.
     "func_80030718": {".rodata": 0x80087558},
+    # Unsigned value split for printing (u32 to float); verified 2^32 double.
+    "func_80030544": {".rodata": 0x80087550},
+    # Four-word game-code constant pool; verified against the ROM.
+    "func_8003AF08": {".rodata": 0x80087960},
     # Unsigned D_800963B8 to float; verified 2^32 double.
     "func_8004D1B4": {".rodata": 0x80087A50},
+    # Controller Pak result switches: two jump tables (6 + 7 words).
+    "func_8004E248": {".rodata": 0x80087A60},
     # osAiSetFrequency's unsigned-int-to-float conversion uses this SDK pool.
     "func_8005D6B0": {".rodata": 0x80087C60},
     # __osViSwapContext's unsigned field-scale conversion uses this SDK pool.
