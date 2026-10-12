@@ -23,9 +23,9 @@ EVIDENCE = {
     'main_loader': 'src/c_targets/func_80048430.c: selection tables, resource lists and globals',
     'main_constructor': 'src/c_targets/func_80049568.c: object +48/+4c/+50',
     'companion_loader': 'src/c_targets/func_80032B7C.c and func_80034A08.c: resource tables',
-    'companion_constructor': 'src/c_targets/func_8000F17C.c: indexed globals -> +48/+4c/+50; conditional palette +0x20',
+    'companion_constructor': 'label 8000F17C inside src/c_targets/func_8000DA7C.c: indexed globals -> +48/+4c/+50; conditional palette +0x20',
     'resource_pair': 'src/c_targets/func_80040DE8.c; func_80040E3C.c and func_80040E4C.c: identity address wrappers',
-    'consumer': 'src/c_targets/func_80014158.c: image + (u16(face+14)<<7), palette + (table[u8(face+1)]<<1)',
+    'consumer': 'label 80014158 inside src/c_targets/func_80013E7C.c: image + (u16(face+14)<<7), palette + (table[u8(face+1)]<<1)',
 }
 
 
