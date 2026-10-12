@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""Behavioral oracles for the September 9 spatial/object ordering matches."""
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+SPATIAL = r'''
+#include <assert.h>
+#include <stdio.h>
+#define OFFROAD_HOST_TEST
+#include "src/c_targets/func_80048F2C.c"
+#include "src/c_targets/func_80048CF8.c"
+s32 D_8006DA10, D_80105978[4];
+float *D_80105F18[4];
+u32 *D_80096A48[4], *D_8015E5CC, *D_80103AFC;
+static u32 records[4][32];
+static float positions[4][2][16];
+static int steps[4], calls[4], phase, marks, active, shrink, wrapper;
+static s32 wrapper_x, wrapper_z;
+static u32 *wrapper_record;
+s32 func_8004904C(u32 *record, s32 x, s32 z) {
+    int i = active;
+    if (wrapper) {
+        assert(record == wrapper_record && x == wrapper_x && z == wrapper_z);
+        D_8015E5CC = &records[0][4];
+        return -1;
+    }
+    assert(phase == 0 && i < D_8006DA10);
+    assert(record == &records[i][calls[i] * 4]);
+    assert(x == (s32)positions[i][calls[i] & 1][12]);
+    assert(z == (s32)positions[i][calls[i] & 1][14]);
+    calls[i]++;
+    D_8015E5CC = &records[i][calls[i] * 4];
+    D_80105F18[i] = positions[i][calls[i] & 1];
+    if (shrink && i == 0) D_8006DA10 = 2;
+    if (calls[i] > steps[i]) { active++; return 0; }
+    return calls[i] & 1 ? 1 : -1;
+}
+void func_80048A50(u32 *record, s32 slot, s32 mode) {
+    assert(phase < 2 && slot == marks && active == D_8006DA10);
+    phase = 1;
+    assert(record == &records[slot][(steps[slot] + 1) * 4]);
+    assert(mode == (slot ? 100 + slot : -7));
+    if (slot < 3) D_80105978[slot + 1] = 101 + slot;
+    marks++;
+}
+void func_80048B88(void) { assert(phase < 2); phase = 2; }
+void func_80048C14(void) { assert(phase == 2); phase = 3; }
+int main(void) {
+    int count, seed, i, j, cases = 0;
+    for (count = -2; count <= 4; count++) for (seed = 0; seed < 128; seed++) {
+        D_8006DA10 = count;
+        shrink = count == 4 && (seed & 1);
+        marks = phase = active = 0;
+        for (i = 0; i < 4; i++) {
+            steps[i] = (seed + i) % 5; calls[i] = 0;
+            D_80096A48[i] = records[i];
+            D_80105978[i] = -7;
+            for (j = 0; j < 2; j++) {
+                positions[i][j][12] = (i + seed * 2) * (j ? -1.25f : 0.75f);
+                positions[i][j][14] = (i + seed * 3) * (j ? 0.5f : -0.25f);
+            }
+            D_80105F18[i] = positions[i][0];
+        }
+        func_80048F2C();
+        assert(phase == 3 && marks == (D_8006DA10 > 0 ? D_8006DA10 : 0));
+        for (i = 0; i < 4; i++) {
+            assert(calls[i] == (i < D_8006DA10 ? steps[i] + 1 : 0));
+            assert(D_80096A48[i] == &records[i][calls[i] * 4]);
+        }
+        cases++;
+    }
+    wrapper = 1; D_80103AFC = records[0]; records[0][5] = 0x1234abcd;
+    for (i = 0; i < 8; i++) for (j = -100; j <= 100; j++) {
+        wrapper_record = &records[0][i * 4];
+        positions[0][0][12] = j * 1.25f;
+        positions[0][0][14] = j * -0.75f;
+        wrapper_x = (s32)positions[0][0][12]; wrapper_z = (s32)positions[0][0][14];
+        assert(func_80048CF8(positions[0][0], i) == 0x1234abcd);
+    }
+    printf("spatial: %d lifecycle cases, 1608 ID-wrapper cases passed\n", cases);
+    return 0;
+}
+'''
+
+SORT = r'''
+#include <assert.h>
+#include <limits.h>
+#include <stdio.h>
+#include <string.h>
+#define OFFROAD_HOST_TEST
+#ifdef CALLER
+#include "src/c_targets/func_800451D0.c"
+SortNode **D_8007F848;
+u32 D_8007F830, D_8009599C, D_8015E5B4;
+SortNode D_80095988, D_801067B8, D_800970B0;
+static int events, expected_axis;
+void func_80045344(SortNode *unused0, SortNode *unused1, SortNode *list, s32 axis) {
+    (void)unused0; (void)unused1;
+    assert(axis == expected_axis && events < 2);
+    assert(list == (events ? &D_800970B0 : (D_8009599C ? &D_801067B8 : &D_80095988)));
+    events++;
+}
+#define CALLBACK(name, event) void name(s32 axis) { \
+    assert(axis == expected_axis && events == event); events++; }
+CALLBACK(func_80045650, 2)
+CALLBACK(func_800453FC, 3)
+CALLBACK(func_800453D0, 4)
+CALLBACK(func_80045454, 5)
+CALLBACK(func_80045428, 6)
+CALLBACK(func_80045480, 7)
+#else
+#include "src/c_targets/func_80045124.c"
+#endif
+SortNode *D_8012C270;
+static SortNode nodes[9];
+int main(void) {
+    int count, seed, axis, i, j, id, order[9], cases = 0;
+    SortNode *cursor;
+    for (count = 1; count <= 9; count++) for (seed = 0; seed < 256; seed++)
+    for (axis = 0; axis < 3; axis++) {
+        memset(nodes, 0, sizeof(nodes));
+        for (i = 0; i < count; i++) {
+            nodes[i].next = i + 1 < count ? &nodes[i + 1] : 0;
+            nodes[i].backup = &nodes[i];
+            nodes[i].words1_2[0] = i + 100;
+            for (j = 0; j < 3; j++) nodes[i].keys[j] = (seed * (i + 1) + i * 7 + j) % 11 - 5;
+            if (seed == 0) nodes[i].keys[axis] = i & 1 ? INT_MIN : INT_MAX;
+            order[i] = i;
+        }
+        /* Stable insertion-sort oracle, independent of the linked-list bubble sort. */
+        for (i = 1; i < count; i++) {
+            id = order[i]; j = i;
+            while (j && nodes[order[j - 1]].keys[axis] < nodes[id].keys[axis]) {
+                order[j] = order[j - 1]; j--;
+            }
+            order[j] = id;
+        }
+        D_8012C270 = nodes;
+#ifdef CALLER
+        D_8007F848 = &D_8012C270;
+        D_8007F830 = 0; D_8009599C = seed & 1; D_8015E5B4 = seed & 2;
+        events = 0; expected_axis = axis;
+        func_800451D0(axis);
+        assert(D_8007F830 == 1 && events == (D_8015E5B4 ? 2 : 8));
+#else
+        func_80045124(axis);
+#endif
+        cursor = D_8012C270;
+        for (i = 0; i < count; i++) {
+            assert(cursor == &nodes[order[i]]);
+            assert(cursor->backup == cursor->next);
+            assert(cursor->words1_2[0] == (u32)(order[i] + 100));
+            cursor = cursor->next;
+        }
+        assert(!cursor); cases++;
+    }
+    printf("full sort: %d stable ordering and backup-link cases passed\n", cases);
+    return 0;
+}
+'''
+
+PASS = r'''
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#define OFFROAD_HOST_TEST
+#include "src/c_targets/func_80045344.c"
+u32 D_8007F95C = 0x40000000;
+static SortNode head, nodes[6];
+int main(void) {
+    int count, seed, bits, axis, i, pos, tmp, order[6], cases = 0;
+    SortNode *cursor;
+    for (count = 0; count <= 6; count++) for (seed = 0; seed < 32; seed++)
+    for (bits = 0; bits < (1 << count); bits++) for (axis = 0; axis < 3; axis++) {
+        memset(nodes, 0, sizeof(nodes));
+        for (i = 0; i < count; i++) {
+            nodes[i].next = i + 1 < count ? &nodes[i + 1] : 0;
+            nodes[i].flags = (bits & (1 << i)) ? D_8007F95C : 0;
+            nodes[i].keys[axis] = (seed * (i + 1) + i) % 9 - 4;
+            order[i] = i;
+        }
+        for (pos = 0; pos + 1 < count; pos++) {
+            if (nodes[order[pos + 1]].keys[axis] < nodes[order[pos]].keys[axis] &&
+                nodes[order[pos]].flags) {
+                tmp = order[pos]; order[pos] = order[pos + 1]; order[pos + 1] = tmp;
+            }
+        }
+        head.next = count ? nodes : 0;
+        func_80045344(0xdead, 0xbeef, &head, axis);
+        cursor = head.next;
+        for (i = 0; i < count; i++) {
+            assert(cursor == &nodes[order[i]]); cursor = cursor->next;
+        }
+        assert(!cursor); cases++;
+    }
+    printf("conditional pass: %d cases passed\n", cases);
+    return 0;
+}
+'''
+
+REGISTRATION = r'''
+#define _GNU_SOURCE
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/mman.h>
+#define OFFROAD_HOST_TEST
+#include "src/c_targets/func_80044A50.c"
+u32 D_8007F970 = 4, D_8007F964 = 0x40, D_8007F9A0 = 0x80;
+u32 D_800D52D0, *D_8007F864;
+u32 D_8010223C[4], D_800970B0[4], D_8015E688[4], D_80095988[4];
+u32 D_800970C4[4], D_801020B0[4], D_80096140[4], D_80101F64[4], D_80103ABC[4];
+static u32 object[24], special[4], *expected_list;
+static int expected_kind, calls, callback_calls;
+u32 func_800041AC(u32 *p, u32 value) {
+    assert(p == object && value == 0xaabbccdd);
+    callback_calls++; object[5] ^= 0xffffffff;
+    return 0x12345678;
+}
+void func_80044BE0(u32 *list, u32 *p) {
+    assert(expected_kind == 1 && list == expected_list && p == object); calls++;
+}
+void func_80044BF4(u32 *list, u32 *p) {
+    assert(expected_kind == 2 && list == expected_list && p == object); calls++;
+}
+int main(void) {
+    u32 flags, *reference;
+    int variant, cases = 0;
+    reference = mmap((void *)0x90000000UL, 4096, PROT_READ | PROT_WRITE,
+                     MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+    assert(reference != MAP_FAILED && (uintptr_t)reference == 0x90000000UL);
+    assert((uintptr_t)object <= UINT32_MAX);
+    D_8007F864 = special;
+    for (flags = 0; flags < 0x8000; flags++) for (variant = 0; variant < 3; variant++) {
+        memset(object, 0, sizeof(object));
+        object[0] = 0xcccccccc; object[5] = flags; object[21] = 0xaabbccdd;
+        object[2] = variant ? (u32)(uintptr_t)reference : 17;
+        reference[5] = variant == 2 ? 0x80000000 : 0;
+        D_801020B0[0] = 0xabcdef; D_800D52D0 = UINT32_MAX;
+        expected_list = 0; expected_kind = 1; calls = callback_calls = 0;
+        if (flags & 0x400) expected_list = special;
+        else if (flags & 0x800) expected_list = variant == 2 ? D_800970B0 : D_8010223C;
+        else if (flags & 0x1000) expected_list = D_8015E688;
+        else if (flags & 0x2000) expected_list = D_80095988;
+        else if (flags & 0x4000) expected_list = D_800970C4;
+        else {
+            expected_kind = 2;
+            if (flags & 0x40) { if (flags & 0x80) expected_list = D_80096140; }
+            else if (flags & 0x100) expected_list = D_80101F64;
+            else if (flags & 0x200) expected_list = D_80103ABC;
+        }
+        func_80044A50(object);
+        assert(calls == (expected_list != 0));
+        assert(callback_calls == !!(flags & 4));
+        assert(object[22] == ((flags & 4) ? 0x12345678U : 0));
+        assert(object[5] == ((flags & 4) ? ~flags : flags));
+        assert(D_800D52D0 == ((flags & 0x400) ? 0 : UINT32_MAX));
+        if (!(flags & 0x7c00)) {
+            assert(object[0] == 0xabcdef && D_801020B0[0] == (u32)(uintptr_t)object);
+        } else assert(object[0] == 0xcccccccc && D_801020B0[0] == 0xabcdef);
+        cases++;
+    }
+    assert(!munmap(reference, 4096));
+    printf("registration: %d routing/cached-flag/reference cases passed\n", cases);
+    return 0;
+}
+'''
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="offroad-spatial-ordering-") as temp:
+        for name, content, defines in [
+            ("spatial", SPATIAL, []), ("sort", SORT, []),
+            ("sort-caller", SORT, ["-DCALLER"]), ("pass", PASS, []),
+            ("registration", REGISTRATION, []),
+        ]:
+            source = Path(temp) / (name + ".c")
+            executable = Path(temp) / name
+            source.write_text(content)
+            subprocess.run([
+                "cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+                "-no-pie", "-fno-strict-aliasing", "-ffp-contract=off",
+                "-fsanitize=undefined", "-fno-sanitize-recover=all",
+                "-I", str(ROOT), "-I", str(ROOT / "include"),
+                *defines, str(source), "-o", str(executable),
+            ], check=True)
+            subprocess.run([str(executable)], check=True)
+
+
+if __name__ == "__main__":
+    main()

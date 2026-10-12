@@ -1,0 +1,949 @@
+func_8005D830 # Shared success/return continuation inside osAiSetNextBuffer at 8005D7E0.
+func_8005DD5C # Internal VI manager receive loop inside viMgrMain at 0x8005DD08.
+func_80066240 # Shared return tail inside __osSpRawStartDma at 0x80066170.
+func_800690C8 # osDestroyThread active-list handling continuation at 0x80069080.
+func_80069118 # osDestroyThread dispatch/restore continuation at 0x80069080.
+func_8005C570 # Voice-list setup branch join inside alSynNew at 8005C410.
+func_8005C858 # Shared epilogue inside alAudioFrame at 8005C6DC.
+func_80013A84 # Pending-list cleanup continuation inside the wheel renderer at 0x80013908.
+func_8004234C # Negative interpolation join inside scalar phase lookup 800422D8.
+func_80042388 # Positive interpolation join inside scalar phase lookup 800422D8.
+func_80042394 # Shared return inside scalar phase lookup 800422D8, not an independent empty function.
+func_80042480 # Negative-return interpolation join inside paired phase lookup 8004239C.
+func_8004252C # Positive-return interpolation join inside paired phase lookup 8004239C.
+func_80042538 # Shared return inside paired phase lookup 8004239C; next independent entry is 80042540.
+func_800176DC # Loop continuation inside the preload initializer at 0x800175C0.
+func_80043D60
+func_80043DC4
+func_80043E58
+func_80043EAC
+func_800440E0
+func_80019894
+func_80019888
+func_8002F114
+func_8002EE3C
+func_800329DC
+func_80032EE4
+func_80034CFC
+func_80032600
+func_800328E0
+func_80032B48
+func_80032B50
+func_80032CBC
+func_80034B20
+func_80034BC0
+func_80034CF4
+func_8002EEC4
+func_8002F2D4
+func_8002862C
+func_80028758
+func_800287CC
+func_80028838
+func_8002ECD4
+func_8002F2BC
+func_8002F2C4
+func_8002F410
+func_8002F48C
+func_80061B08 # Shared return tail inside the string-search routine beginning at 0x80061AD0.
+func_8006229C # Shared return tail inside osInitialize at 0x800620A0.
+func_800623C0 # Shared epilogue inside osJamMesg at 0x800622B0.
+func_800624F4 # Shared epilogue inside osRecvMesg at 0x800623F0.
+func_8006267C # Shared epilogue inside osSendMesg at 0x80062570.
+func_80062954 # Internal osStartThread branch target; no independent entry.
+func_800629A8 # Internal osStartThread epilogue target; no independent entry.
+func_800629FC # Shared return tail inside __osDequeueThread at 0x800629D0.
+func_80062A84 # Internal loop body inside __osTimerInterrupt at 0x80062A64.
+func_80062B90 # Shared epilogue inside __osTimerInterrupt at 0x80062A64.
+func_80062C68 # Internal loop body inside __osInsertTimer at 0x80062C00.
+func_80062D58 # Shared epilogue inside osVirtualToPhysical at 0x80062D10.
+func_80066304 # Internal regional-mode join inside __osViInit at 0x80066270.
+func_80066510 # Internal direction join inside __osSiRawStartDma at 0x80066490.
+func_80066848 # Internal copy loop inside __osContRamRead at 0x800666F0.
+func_800668D8 # Internal result assignment inside __osContRamRead at 0x800666F0.
+func_800668DC # Shared epilogue inside __osContRamRead at 0x800666F0.
+func_80066A88 # Internal structure-copy loop inside __osPackRamReadData at 0x80066924.
+func_80066C48 # Internal copy loop inside __osContRamWrite at 0x80066AD0.
+func_80066E60 # Internal structure-copy loop inside __osPackRamWriteData at 0x80066CF0.
+func_800671E4 # Shared epilogue inside __osRepairPackId at 0x80066F2C.
+func_8006734C # Shared epilogue inside __osCheckPackId at 0x8006720C.
+func_8006753C # Shared epilogue inside __osGetId at 0x80067370.
+func_80067604 # Shared epilogue inside __osCheckId at 0x80067550.
+func_80067760 # Internal result join inside __osPfsRWInode at 0x80067614.
+func_800678BC # Shared epilogue inside __osPfsRWInode at 0x80067614.
+func_80067AA0 # Internal branch join inside osPfsChecker at 0x80067940.
+func_80067AF0 # Internal checker phase inside osPfsChecker at 0x80067940.
+func_80067D58 # Internal status-store join inside osPfsChecker at 0x80067940.
+func_80067D60 # Shared epilogue inside osPfsChecker at 0x80067940.
+func_80068128 # Internal retry/result join inside osPfsIsPlug at 0x80068050.
+func_8006849C # Internal result calculation inside osPiRawStartDma at 0x800683F0.
+func_800684A8 # Shared epilogue inside osPiRawStartDma at 0x800683F0.
+func_8005ED2C # Internal allocation phase inside osPfsAllocateFile at 0x8005EAB0.
+func_8005EE10 # Shared epilogue inside osPfsAllocateFile at 0x8005EAB0.
+func_8005EEE0 # Internal page-chain loop inside __osPfsDeclearPage at 0x8005EE40.
+func_8005EFDC # Shared epilogue inside __osPfsDeclearPage at 0x8005EE40.
+func_8005F2A8 # Shared epilogue inside osPfsDeleteFile at 0x8005F0A0.
+func_8005F340 # Internal release loop inside __osPfsReleasePages at 0x8005F2CC.
+func_8005F514 # Shared epilogue inside __osBlockSum at 0x8005F464.
+func_8005F8A8 # Internal transfer phase inside osPfsReadWriteFile at 0x8005F540.
+func_8005F930 # Shared epilogue inside osPfsReadWriteFile at 0x8005F540.
+func_8005FAE4 # Internal inode-chain loop inside osPfsFileState at 0x8005F960.
+func_8005FB70 # Shared epilogue inside osPfsFileState at 0x8005F960.
+func_8005FC7C # Internal name comparison inside osPfsFindFile at 0x8005FBA0.
+func_8005FCBC # Internal extension comparison inside osPfsFindFile at 0x8005FBA0.
+func_8005FD00 # Shared epilogue inside osPfsFindFile at 0x8005FBA0.
+func_8005FE1C # Shared epilogue inside osPfsFreeBlocks at 0x8005FD30.
+func_8005FFD4 # Shared epilogue inside osPfsInitPak at 0x8005FE40.
+func_80060190 # Shared epilogue inside osPfsRepairId at 0x8005FFF0.
+func_80060288 # Shared epilogue inside __osPfsGetStatus at 0x800601B0.
+func_800603E0 # Internal response check inside osMotorStop at 0x800602B0.
+func_80060570 # Internal response check inside osMotorStart at 0x80060440.
+func_80060818 # Internal initialization phase inside osMotorInit at 0x800605D0.
+func_80060998 # Shared epilogue inside osMotorInit at 0x800605D0.
+func_80060CB8 # Internal register-update join inside osEPiRawStartDma at 0x80060B80.
+func_80060D24 # Internal DMA-direction result join inside osEPiRawStartDma at 0x80060B80.
+func_80060D30 # Shared epilogue inside osEPiRawStartDma at 0x80060B80.
+func_80060F40 # Main loop body inside __osDevMgrMain at 0x80060F10.
+func_80061268 # Internal result/loop join inside __osDevMgrMain at 0x80060F10.
+func_80061458 # Shared epilogue inside osPiStartDma at 0x800613C0.
+func_800636CC # Internal loop-count join inside alAdpcmPull at 0x80063600.
+func_80063734 # Internal decode phase inside alAdpcmPull at 0x80063600.
+func_80063970 # Internal unlooped-state join inside alAdpcmPull at 0x80063600.
+func_800639BC # Internal zero-fill decision inside alAdpcmPull at 0x80063600.
+func_800639E0 # Internal zero-fill command emission inside alAdpcmPull at 0x80063600.
+func_80063A14 # Shared epilogue inside alAdpcmPull at 0x80063600.
+func_80063B14 # Internal first-transfer join inside alRaw16Pull at 0x80063A44.
+func_80063BD4 # Internal loop command phase inside alRaw16Pull at 0x80063A44.
+func_80063D48 # Internal unlooped transfer join inside alRaw16Pull at 0x80063A44.
+func_80063DB8 # Shared epilogue inside alRaw16Pull at 0x80063A44.
+func_80063F78 # Internal raw-loop count join inside alLoadParam at 0x80063DE0.
+func_80063F80 # Shared epilogue inside alLoadParam at 0x80063DE0.
+func_80064040 # Internal command phase inside _decodeChunk at 0x80063F8C.
+func_80064414 # Internal START_VOICE_ALT completion join inside alEnvmixerPull at 0x80064220.
+func_8006452C # Internal envelope update join inside alEnvmixerPull at 0x80064220.
+func_8006465C # Internal STOP_VOICE dispatch inside alEnvmixerPull at 0x80064220.
+func_800646C8 # Shared control-record completion path inside alEnvmixerPull at 0x80064220.
+func_80064818 # Default parameter-forwarding path inside alEnvmixerParam at 0x8006476C.
+func_80064828 # Shared indirect-call path inside alEnvmixerParam at 0x8006476C.
+func_80064830 # Shared epilogue inside alEnvmixerParam at 0x8006476C.
+func_80064AE8 # Shared INIT/CONTINUE command path inside _pullSubFrame at 0x80064840.
+func_80064B1C # Shared epilogue inside _pullSubFrame at 0x80064840.
+func_80064C18 # Shared return tail inside _frexpf at 0x80064B40.
+func_80064EBC # Shared epilogue inside _getRate at 0x80064C44.
+func_80064F40 # Shared return tail inside _getVol at 0x80064EC4.
+func_800652A8 # Shared epilogue inside alResamplePull at 0x800650E0.
+func_80065374 # Shared indirect-call path inside alResampleParam at 0x800652CC.
+func_8006537C # Shared epilogue inside alResampleParam at 0x800652CC.
+func_8006552C # Internal section-processing phase inside alFxPull at 0x80065390.
+func_80065934 # Shared epilogue inside alFxParamHdl at 0x80065754.
+func_80065B28 # Shared non-resampling path inside _loadOutputBuffer at 0x80065944.
+func_80065C74 # Internal non-wrapping path inside _loadBuffer at 0x80065B5C.
+func_80065E08 # Shared epilogue inside _saveBuffer at 0x80065CCC.
+func_80066090 # Shared return tail inside alSaveParam at 0x80066070.
+func_80062F4C # Common allocation phase inside alFxNew at 0x80062E74.
+func_800631AC # Low-pass initialization phase inside alFxNew at 0x80062E74.
+func_800632C4 # Loop continuation inside alFxNew at 0x80062E74.
+func_800462B4 # Shared epilogue inside 800460BC, before independent callback 800462F8.
+func_80046488 # Shared scheduler-delay call and epilogue inside callback 800462F8.
+func_800465E0 # Shared epilogue inside creator 800464AC, before dispatch leaf 80046600.
+func_8004C640 # Shared epilogue inside secondary-list removal 8004C524.
+func_8004C69C # List-selection join inside object removal 8004C658.
+func_8004C79C # Shared helper call inside object removal 8004C658.
+func_8004C7A4 # Shared epilogue inside object removal 8004C658.
+func_80042A6C # Shared return and padding inside reciprocal helper 80042A30.
+func_800106A0 # Shared reciprocal call inside reward caller 80010330.
+func_8001077C # Shared reciprocal call inside reward caller 80010330.
+func_800107F4 # Coordinate store join inside reward caller 80010330.
+func_80010870 # First coordinate acceptance test inside reward caller 80010330.
+func_80010930 # Coordinate store join inside reward caller 80010330.
+func_800109AC # Second coordinate acceptance test inside reward caller 80010330.
+func_80010ADC # X-axis update inside position step 80010A7C.
+func_80010B04 # Y-axis test inside position step 80010A7C.
+func_80010B64 # Y-axis update inside position step 80010A7C.
+func_80010B8C # Z-axis test inside position step 80010A7C.
+func_80010BEC # Z-axis update inside position step 80010A7C.
+func_80010C14 # Shared return inside position step 80010A7C, not an empty function.
+func_80010DDC # Reward call and shared epilogue inside movement caller 80010C1C.
+func_80010F84 # Reward call, shared epilogue and padding inside movement caller 80010E04.
+func_80011168 # Shared allocation call inside entry dispatcher 800110B0.
+func_800118A8 # Mode-gated direction logic inside input helper 80011748.
+func_80011998 # Second-axis selection inside input helper 80011748.
+func_800119EC # Shared flag store inside input helper 80011748.
+func_8004DC30 # Shared epilogue inside motor wrapper 8004DB7C.
+func_8004DA64 # Horizontal button store inside controller producer 8004D910.
+func_8004DA70 # Vertical-axis phase inside controller producer 8004D910.
+func_8004DAB4 # Vertical button store and mapping loop inside producer 8004D910.
+func_8001129C # Loop setup inside input mapper 800111EC.
+func_80011340 # Second mapped action inside input mapper 800111EC.
+func_80011394 # Selection direction priority inside input mapper 800111EC.
+func_800113D4 # Selection flag store inside input mapper 800111EC.
+func_80011478 # Cycle default store inside input mapper 800111EC.
+func_8001147C # Cycle flag merge inside input mapper 800111EC.
+func_80011670 # Selection store/reload inside input mapper 800111EC.
+func_800116A0 # Selection flag emission and epilogue inside input mapper 800111EC.
+func_80011B98 # Notification call and history update inside counter-control caller 80011A3C.
+func_800132C8 # Translation setup and shared body inside matrix caller 8001328C.
+func_8005E444 # Internal state-store and interrupt-restore join inside osViBlack at 0x8005E400.
+func_8005D73C # Internal validation/programming continuation inside osAiSetFrequency at 0x8005D6B0.
+func_8005E194 # X-scale completion and Y-scale branch inside __osViSwapContext at 0x8005E110.
+func_8005E228 # Y-scale merge inside __osViSwapContext at 0x8005E110.
+func_8005E25C # VI register-write phase inside __osViSwapContext at 0x8005E110.
+func_8003A704 # Glyph submission loop and epilogue inside numeric renderer 8003A5E4.
+func_8003AEF8 # Shared epilogue inside blinking HUD renderer 8003AE88.
+func_8003BD8C # Shared epilogue inside guarded allocator 8003BD1C.
+func_8003BF98 # Orientation and motion initialization inside constructor 8003BE78.
+func_8003C04C # Motion stores and epilogue inside constructor 8003BE78.
+func_8003C174 # Orientation and motion initialization inside constructor 8003C080.
+func_8003C28C # Epilogue of constructor 8003C1D4; next independent function begins at 8003C2A8.
+# Preserve pre-existing replacement-manifest spans when regenerating the index.
+func_8002FC28 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8002FC78 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80040F88 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041120 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800412FC # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041368 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004150C # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041618 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041810 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800419A8 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041A9C # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041AB4 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041B44 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041BF4 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041F1C # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041F28 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80041F30 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80044508 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80044B3C # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80044BC0 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80044BC8 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80044D80 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80044DA8 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80044E44 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80044EDC # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80044F54 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80044F80 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80045060 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800450F0 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800451F4 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800453C0 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800454B8 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80045558 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800455AC # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80045664 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80045708 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80045760 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80045A78 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800470F4 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800482F0 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80048310 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80048400 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80048ABC # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80048B4C # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800491FC # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80049208 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80049394 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80049704 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800497DC # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004980C # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80049994 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_800499D4 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004C988 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004C98C # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004CBB4 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004E050 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004E0DC # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004E1EC # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004E934 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004E9B4 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004EA38 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004EA58 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004EBB8 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004EC4C # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004ED90 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004EDB4 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004EDF0 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004EF14 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004F01C # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004F0B0 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004F7AC # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004F8C8 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004F8D0 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004FB10 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004FCB8 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004FD28 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8004FDF0 # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_8005001C # Previously absorbed by the retained replacement manifest; not a new independent boundary.
+func_80030A78 # Shared return of func_80030A18; next function begins at 80030A94.
+func_80030CEC # Internal copy loop inside 80030CDC; next function starts at 80030D0C.
+func_80030D78 # Internal concatenation loop inside 80030D4C.
+func_80031490 # Model lookup return continuation inside 8003142C; next entry 8003149C.
+func_80032490 # Shared return inside threshold query 800323F4.
+func_80032554 # Shared return inside interval query 8003249C.
+func_800333F4 # Display dispatch continuation inside 80033348; next entry 80033438.
+func_8004FA60 # Video-mode update continuation inside 8004F8E0.
+func_800316B4 # Shared model-remapping epilogue inside 8003149C, ending 800316E8.
+func_800336D8 # Counter-borrow epilogue inside 80033584; next independent entry 800336E8.
+func_8003BC2C # Shared component-creation return epilogue of 8003BAE8; next independent entry 8003BC50.
+func_800071BC # Mode branch inside 80007088; consumes its mode value and stack frame.
+func_80007204 # Shared structure-copy continuation inside 80007088, ending 800072BC.
+func_8004CFEC # Shared slot-mode update continuation inside 8004CFA4, ending 8004D030.
+func_80040530 # Shared search return inside 800404C4; ends 80040554.
+func_8004061C # Shared two-stage search return inside 80040554; ends 80040648.
+func_800284E0 # Shared dispatch return inside 80028460; ends 800284F0.
+func_80046A44 # Shared player-index lookup return inside 800469E0; ends 80046A50.
+func_80004240 # Shared allocator return inside 800041AC; remove previous eight-byte empty-C overlap.
+func_8001A0B4 # Shared timed model-state update tail inside 80019FBC; ends 8001A0E0.
+func_8004F564 # Buffer-acquisition continuation inside 8004F538, not an independent entry.
+func_8004F5F8 # Shared buffer-acquisition return inside 8004F538; remove previous eight-byte empty-C overlap.
+func_80040A60 # Shared companion-update epilogue inside 80040990; ends 80040A78.
+func_8004735C # Loop head inside 80047354 (targets of its internal j); not an entry.
+# 2026-10-12 boundary recovery (scripts/derive_function_starts.py + plan_function_boundaries.py):
+# n64split jump-target labels inside recovered game functions; each is a branch/j target within its routine.
+func_800004A8 # internal jump target (boundary recovery 2026-10-12)
+func_80000650 # internal jump target (boundary recovery 2026-10-12)
+func_80000838 # internal jump target (boundary recovery 2026-10-12)
+func_80000A6C # internal jump target (boundary recovery 2026-10-12)
+func_80000B80 # internal jump target (boundary recovery 2026-10-12)
+func_80000C88 # internal jump target (boundary recovery 2026-10-12)
+func_80000D5C # internal jump target (boundary recovery 2026-10-12)
+func_8000109C # internal jump target (boundary recovery 2026-10-12)
+func_80001A28 # internal jump target (boundary recovery 2026-10-12)
+func_80001AE8 # internal jump target (boundary recovery 2026-10-12)
+func_80001AFC # internal jump target (boundary recovery 2026-10-12)
+func_80001B9C # internal jump target (boundary recovery 2026-10-12)
+func_80001C90 # internal jump target (boundary recovery 2026-10-12)
+func_80001FA4 # internal jump target (boundary recovery 2026-10-12)
+func_80002278 # internal jump target (boundary recovery 2026-10-12)
+func_800023E4 # internal jump target (boundary recovery 2026-10-12)
+func_80002450 # internal jump target (boundary recovery 2026-10-12)
+func_800024E4 # internal jump target (boundary recovery 2026-10-12)
+func_80002808 # internal jump target (boundary recovery 2026-10-12)
+func_80002890 # internal jump target (boundary recovery 2026-10-12)
+func_800028D8 # internal jump target (boundary recovery 2026-10-12)
+func_800028DC # internal jump target (boundary recovery 2026-10-12)
+func_800028E0 # internal jump target (boundary recovery 2026-10-12)
+func_800029B0 # internal jump target (boundary recovery 2026-10-12)
+func_80002AB8 # internal jump target (boundary recovery 2026-10-12)
+func_80002AD8 # internal jump target (boundary recovery 2026-10-12)
+func_80002B34 # internal jump target (boundary recovery 2026-10-12)
+func_80002B40 # internal jump target (boundary recovery 2026-10-12)
+func_80002CD8 # internal jump target (boundary recovery 2026-10-12)
+func_80002F28 # internal jump target (boundary recovery 2026-10-12)
+func_80002FD4 # internal jump target (boundary recovery 2026-10-12)
+func_800033B8 # internal jump target (boundary recovery 2026-10-12)
+func_80003468 # internal jump target (boundary recovery 2026-10-12)
+func_80003794 # internal jump target (boundary recovery 2026-10-12)
+func_80003A0C # internal jump target (boundary recovery 2026-10-12)
+func_80003C1C # internal jump target (boundary recovery 2026-10-12)
+func_80003D5C # internal jump target (boundary recovery 2026-10-12)
+func_80003FCC # internal jump target (boundary recovery 2026-10-12)
+func_800040EC # internal jump target (boundary recovery 2026-10-12)
+func_800042F0 # internal jump target (boundary recovery 2026-10-12)
+func_80004338 # internal jump target (boundary recovery 2026-10-12)
+func_8000433C # internal jump target (boundary recovery 2026-10-12)
+func_800043F4 # internal jump target (boundary recovery 2026-10-12)
+func_80004D40 # internal jump target (boundary recovery 2026-10-12)
+func_80004F74 # internal jump target (boundary recovery 2026-10-12)
+func_80005410 # internal jump target (boundary recovery 2026-10-12)
+func_8000549C # internal jump target (boundary recovery 2026-10-12)
+func_80005758 # internal jump target (boundary recovery 2026-10-12)
+func_80006468 # internal jump target (boundary recovery 2026-10-12)
+func_80006518 # internal jump target (boundary recovery 2026-10-12)
+func_8000652C # internal jump target (boundary recovery 2026-10-12)
+func_800065BC # internal jump target (boundary recovery 2026-10-12)
+func_80006A20 # internal jump target (boundary recovery 2026-10-12)
+func_80006C00 # internal jump target (boundary recovery 2026-10-12)
+func_800073F4 # internal jump target (boundary recovery 2026-10-12)
+func_8000743C # internal jump target (boundary recovery 2026-10-12)
+func_80007524 # internal jump target (boundary recovery 2026-10-12)
+func_80007588 # internal jump target (boundary recovery 2026-10-12)
+func_800075B0 # internal jump target (boundary recovery 2026-10-12)
+func_80007B50 # internal jump target (boundary recovery 2026-10-12)
+func_800081CC # internal jump target (boundary recovery 2026-10-12)
+func_8000825C # internal jump target (boundary recovery 2026-10-12)
+func_80008498 # internal jump target (boundary recovery 2026-10-12)
+func_80008548 # internal jump target (boundary recovery 2026-10-12)
+func_80008718 # internal jump target (boundary recovery 2026-10-12)
+func_800087C8 # internal jump target (boundary recovery 2026-10-12)
+func_80008904 # internal jump target (boundary recovery 2026-10-12)
+func_80008A08 # internal jump target (boundary recovery 2026-10-12)
+func_80008CC4 # internal jump target (boundary recovery 2026-10-12)
+func_80008DE4 # internal jump target (boundary recovery 2026-10-12)
+func_80008DE8 # internal jump target (boundary recovery 2026-10-12)
+func_80008F08 # internal jump target (boundary recovery 2026-10-12)
+func_80009028 # internal jump target (boundary recovery 2026-10-12)
+func_8000902C # internal jump target (boundary recovery 2026-10-12)
+func_80009234 # internal jump target (boundary recovery 2026-10-12)
+func_800092B0 # internal jump target (boundary recovery 2026-10-12)
+func_800095B4 # internal jump target (boundary recovery 2026-10-12)
+func_80009630 # internal jump target (boundary recovery 2026-10-12)
+func_80009890 # internal jump target (boundary recovery 2026-10-12)
+func_80009894 # internal jump target (boundary recovery 2026-10-12)
+func_80009A74 # internal jump target (boundary recovery 2026-10-12)
+func_80009AF4 # internal jump target (boundary recovery 2026-10-12)
+func_80009BC0 # internal jump target (boundary recovery 2026-10-12)
+func_80009F48 # internal jump target (boundary recovery 2026-10-12)
+func_8000A0A0 # internal jump target (boundary recovery 2026-10-12)
+func_8000A240 # internal jump target (boundary recovery 2026-10-12)
+func_8000A244 # internal jump target (boundary recovery 2026-10-12)
+func_8000A50C # internal jump target (boundary recovery 2026-10-12)
+func_8000A568 # internal jump target (boundary recovery 2026-10-12)
+func_8000A880 # internal jump target (boundary recovery 2026-10-12)
+func_8000AAF4 # internal jump target (boundary recovery 2026-10-12)
+func_8000AC54 # internal jump target (boundary recovery 2026-10-12)
+func_8000AF0C # internal jump target (boundary recovery 2026-10-12)
+func_8000AFE8 # internal jump target (boundary recovery 2026-10-12)
+func_8000B060 # internal jump target (boundary recovery 2026-10-12)
+func_8000B0DC # internal jump target (boundary recovery 2026-10-12)
+func_8000B19C # internal jump target (boundary recovery 2026-10-12)
+func_8000B220 # internal jump target (boundary recovery 2026-10-12)
+func_8000B3D4 # internal jump target (boundary recovery 2026-10-12)
+func_8000B4A0 # internal jump target (boundary recovery 2026-10-12)
+func_8000B510 # internal jump target (boundary recovery 2026-10-12)
+func_8000B8B4 # internal jump target (boundary recovery 2026-10-12)
+func_8000B910 # internal jump target (boundary recovery 2026-10-12)
+func_8000BA04 # internal jump target (boundary recovery 2026-10-12)
+func_8000BA7C # internal jump target (boundary recovery 2026-10-12)
+func_8000BAF8 # internal jump target (boundary recovery 2026-10-12)
+func_8000BBC4 # internal jump target (boundary recovery 2026-10-12)
+func_8000BC40 # internal jump target (boundary recovery 2026-10-12)
+func_8000BD0C # internal jump target (boundary recovery 2026-10-12)
+func_8000BDB0 # internal jump target (boundary recovery 2026-10-12)
+func_8000BE7C # internal jump target (boundary recovery 2026-10-12)
+func_8000BE88 # internal jump target (boundary recovery 2026-10-12)
+func_8000BF1C # internal jump target (boundary recovery 2026-10-12)
+func_8000C1D0 # internal jump target (boundary recovery 2026-10-12)
+func_8000C5C4 # internal jump target (boundary recovery 2026-10-12)
+func_8000C8F8 # internal jump target (boundary recovery 2026-10-12)
+func_8000CB04 # internal jump target (boundary recovery 2026-10-12)
+func_8000D14C # internal jump target (boundary recovery 2026-10-12)
+func_8000D358 # internal jump target (boundary recovery 2026-10-12)
+func_8000D824 # internal jump target (boundary recovery 2026-10-12)
+func_8000D8D4 # internal jump target (boundary recovery 2026-10-12)
+func_8000FCE0 # internal jump target (boundary recovery 2026-10-12)
+func_8000FE34 # internal jump target (boundary recovery 2026-10-12)
+func_80010128 # internal jump target (boundary recovery 2026-10-12)
+func_800102D4 # internal jump target (boundary recovery 2026-10-12)
+func_80010308 # internal jump target (boundary recovery 2026-10-12)
+func_80014D84 # internal jump target (boundary recovery 2026-10-12)
+func_80014E9C # internal jump target (boundary recovery 2026-10-12)
+func_80015DF0 # internal jump target (boundary recovery 2026-10-12)
+func_80016118 # internal jump target (boundary recovery 2026-10-12)
+func_80016144 # internal jump target (boundary recovery 2026-10-12)
+func_80016380 # internal jump target (boundary recovery 2026-10-12)
+func_800163AC # internal jump target (boundary recovery 2026-10-12)
+func_80017FBC # internal jump target (boundary recovery 2026-10-12)
+func_80018150 # internal jump target (boundary recovery 2026-10-12)
+func_80018218 # internal jump target (boundary recovery 2026-10-12)
+func_80018228 # internal jump target (boundary recovery 2026-10-12)
+func_800183D4 # internal jump target (boundary recovery 2026-10-12)
+func_800187C8 # internal jump target (boundary recovery 2026-10-12)
+func_80018998 # internal jump target (boundary recovery 2026-10-12)
+func_80018E00 # internal jump target (boundary recovery 2026-10-12)
+func_80018E0C # internal jump target (boundary recovery 2026-10-12)
+func_80018ED4 # internal jump target (boundary recovery 2026-10-12)
+func_80019004 # internal jump target (boundary recovery 2026-10-12)
+func_80019520 # internal jump target (boundary recovery 2026-10-12)
+func_80019578 # internal jump target (boundary recovery 2026-10-12)
+func_80019604 # internal jump target (boundary recovery 2026-10-12)
+func_800199C8 # internal jump target (boundary recovery 2026-10-12)
+func_800199D8 # internal jump target (boundary recovery 2026-10-12)
+func_80019BF8 # internal jump target (boundary recovery 2026-10-12)
+func_80019CF8 # internal jump target (boundary recovery 2026-10-12)
+func_80019DBC # internal jump target (boundary recovery 2026-10-12)
+func_8001A454 # internal jump target (boundary recovery 2026-10-12)
+func_8001A45C # internal jump target (boundary recovery 2026-10-12)
+func_8001A46C # internal jump target (boundary recovery 2026-10-12)
+func_8001A580 # internal jump target (boundary recovery 2026-10-12)
+func_8001A66C # internal jump target (boundary recovery 2026-10-12)
+func_8001A7F0 # internal jump target (boundary recovery 2026-10-12)
+func_8001A8D0 # internal jump target (boundary recovery 2026-10-12)
+func_8001AA04 # internal jump target (boundary recovery 2026-10-12)
+func_8001ABC0 # internal jump target (boundary recovery 2026-10-12)
+func_8001AE90 # internal jump target (boundary recovery 2026-10-12)
+func_8001B09C # internal jump target (boundary recovery 2026-10-12)
+func_8001B1B0 # internal jump target (boundary recovery 2026-10-12)
+func_8001B29C # internal jump target (boundary recovery 2026-10-12)
+func_8001B3B0 # internal jump target (boundary recovery 2026-10-12)
+func_8001B49C # internal jump target (boundary recovery 2026-10-12)
+func_8001B5B0 # internal jump target (boundary recovery 2026-10-12)
+func_8001B69C # internal jump target (boundary recovery 2026-10-12)
+func_8001B7B0 # internal jump target (boundary recovery 2026-10-12)
+func_8001B884 # internal jump target (boundary recovery 2026-10-12)
+func_8001B900 # internal jump target (boundary recovery 2026-10-12)
+func_8001BDB4 # internal jump target (boundary recovery 2026-10-12)
+func_8001BE48 # internal jump target (boundary recovery 2026-10-12)
+func_8001BF24 # internal jump target (boundary recovery 2026-10-12)
+func_8001BFB8 # internal jump target (boundary recovery 2026-10-12)
+func_8001C038 # internal jump target (boundary recovery 2026-10-12)
+func_8001C100 # internal jump target (boundary recovery 2026-10-12)
+func_8001C110 # internal jump target (boundary recovery 2026-10-12)
+func_8001C220 # internal jump target (boundary recovery 2026-10-12)
+func_8001C2B4 # internal jump target (boundary recovery 2026-10-12)
+func_8001C394 # internal jump target (boundary recovery 2026-10-12)
+func_8001C428 # internal jump target (boundary recovery 2026-10-12)
+func_8001C4A8 # internal jump target (boundary recovery 2026-10-12)
+func_8001C590 # internal jump target (boundary recovery 2026-10-12)
+func_8001C594 # internal jump target (boundary recovery 2026-10-12)
+func_8001C744 # internal jump target (boundary recovery 2026-10-12)
+func_8001C79C # internal jump target (boundary recovery 2026-10-12)
+func_8001C7CC # internal jump target (boundary recovery 2026-10-12)
+func_8001C7D4 # internal jump target (boundary recovery 2026-10-12)
+func_8001C868 # internal jump target (boundary recovery 2026-10-12)
+func_8001C8D0 # internal jump target (boundary recovery 2026-10-12)
+func_8001C900 # internal jump target (boundary recovery 2026-10-12)
+func_8001C908 # internal jump target (boundary recovery 2026-10-12)
+func_8001C980 # internal jump target (boundary recovery 2026-10-12)
+func_8001CA24 # internal jump target (boundary recovery 2026-10-12)
+func_8001CA7C # internal jump target (boundary recovery 2026-10-12)
+func_8001CA84 # internal jump target (boundary recovery 2026-10-12)
+func_8001CC0C # internal jump target (boundary recovery 2026-10-12)
+func_8001D330 # internal jump target (boundary recovery 2026-10-12)
+func_8001D618 # internal jump target (boundary recovery 2026-10-12)
+func_8001D690 # internal jump target (boundary recovery 2026-10-12)
+func_8001D7C8 # internal jump target (boundary recovery 2026-10-12)
+func_8001D908 # internal jump target (boundary recovery 2026-10-12)
+func_8001D948 # internal jump target (boundary recovery 2026-10-12)
+func_8001DD18 # internal jump target (boundary recovery 2026-10-12)
+func_8001DE30 # internal jump target (boundary recovery 2026-10-12)
+func_8001E060 # internal jump target (boundary recovery 2026-10-12)
+func_8001E0E0 # internal jump target (boundary recovery 2026-10-12)
+func_8001E1C4 # internal jump target (boundary recovery 2026-10-12)
+func_8001E388 # internal jump target (boundary recovery 2026-10-12)
+func_8001E578 # internal jump target (boundary recovery 2026-10-12)
+func_8001E788 # internal jump target (boundary recovery 2026-10-12)
+func_8001E96C # internal jump target (boundary recovery 2026-10-12)
+func_8001E9CC # internal jump target (boundary recovery 2026-10-12)
+func_8001EA3C # internal jump target (boundary recovery 2026-10-12)
+func_8001F050 # internal jump target (boundary recovery 2026-10-12)
+func_8001F05C # internal jump target (boundary recovery 2026-10-12)
+func_8001F2DC # internal jump target (boundary recovery 2026-10-12)
+func_8001F2E4 # internal jump target (boundary recovery 2026-10-12)
+func_8001F628 # internal jump target (boundary recovery 2026-10-12)
+func_8001F754 # internal jump target (boundary recovery 2026-10-12)
+func_8001F7EC # internal jump target (boundary recovery 2026-10-12)
+func_8001F8D0 # internal jump target (boundary recovery 2026-10-12)
+func_8001F918 # internal jump target (boundary recovery 2026-10-12)
+func_8001F9A0 # internal jump target (boundary recovery 2026-10-12)
+func_8001FCD4 # internal jump target (boundary recovery 2026-10-12)
+func_8001FDCC # internal jump target (boundary recovery 2026-10-12)
+func_8001FDE8 # internal jump target (boundary recovery 2026-10-12)
+func_8001FED0 # internal jump target (boundary recovery 2026-10-12)
+func_8001FF10 # internal jump target (boundary recovery 2026-10-12)
+func_8002012C # internal jump target (boundary recovery 2026-10-12)
+func_800201CC # internal jump target (boundary recovery 2026-10-12)
+func_8002020C # internal jump target (boundary recovery 2026-10-12)
+func_8002024C # internal jump target (boundary recovery 2026-10-12)
+func_800204F4 # internal jump target (boundary recovery 2026-10-12)
+func_800204FC # internal jump target (boundary recovery 2026-10-12)
+func_80020778 # internal jump target (boundary recovery 2026-10-12)
+func_80020780 # internal jump target (boundary recovery 2026-10-12)
+func_8002099C # internal jump target (boundary recovery 2026-10-12)
+func_80020BE8 # internal jump target (boundary recovery 2026-10-12)
+func_80020CA8 # internal jump target (boundary recovery 2026-10-12)
+func_80020CF0 # internal jump target (boundary recovery 2026-10-12)
+func_80020D8C # internal jump target (boundary recovery 2026-10-12)
+func_80020DF8 # internal jump target (boundary recovery 2026-10-12)
+func_80021080 # internal jump target (boundary recovery 2026-10-12)
+func_8002109C # internal jump target (boundary recovery 2026-10-12)
+func_80021178 # internal jump target (boundary recovery 2026-10-12)
+func_800212E0 # internal jump target (boundary recovery 2026-10-12)
+func_800212EC # internal jump target (boundary recovery 2026-10-12)
+func_80021308 # internal jump target (boundary recovery 2026-10-12)
+func_800213F0 # internal jump target (boundary recovery 2026-10-12)
+func_80021430 # internal jump target (boundary recovery 2026-10-12)
+func_80021700 # internal jump target (boundary recovery 2026-10-12)
+func_8002182C # internal jump target (boundary recovery 2026-10-12)
+func_80021870 # internal jump target (boundary recovery 2026-10-12)
+func_8002187C # internal jump target (boundary recovery 2026-10-12)
+func_800218B0 # internal jump target (boundary recovery 2026-10-12)
+func_80021984 # internal jump target (boundary recovery 2026-10-12)
+func_80021DFC # internal jump target (boundary recovery 2026-10-12)
+func_80021E74 # internal jump target (boundary recovery 2026-10-12)
+func_80021F40 # internal jump target (boundary recovery 2026-10-12)
+func_80022020 # internal jump target (boundary recovery 2026-10-12)
+func_80022028 # internal jump target (boundary recovery 2026-10-12)
+func_8002226C # internal jump target (boundary recovery 2026-10-12)
+func_800222B8 # internal jump target (boundary recovery 2026-10-12)
+func_80022618 # internal jump target (boundary recovery 2026-10-12)
+func_80022738 # internal jump target (boundary recovery 2026-10-12)
+func_800228FC # internal jump target (boundary recovery 2026-10-12)
+func_80022998 # internal jump target (boundary recovery 2026-10-12)
+func_80022B98 # internal jump target (boundary recovery 2026-10-12)
+func_80022C34 # internal jump target (boundary recovery 2026-10-12)
+func_80022E34 # internal jump target (boundary recovery 2026-10-12)
+func_80022ED0 # internal jump target (boundary recovery 2026-10-12)
+func_800230D0 # internal jump target (boundary recovery 2026-10-12)
+func_8002316C # internal jump target (boundary recovery 2026-10-12)
+func_80023540 # internal jump target (boundary recovery 2026-10-12)
+func_800235A4 # internal jump target (boundary recovery 2026-10-12)
+func_800238A4 # internal jump target (boundary recovery 2026-10-12)
+func_8002395C # internal jump target (boundary recovery 2026-10-12)
+func_8002399C # internal jump target (boundary recovery 2026-10-12)
+func_80023D94 # internal jump target (boundary recovery 2026-10-12)
+func_8002474C # internal jump target (boundary recovery 2026-10-12)
+func_80024814 # internal jump target (boundary recovery 2026-10-12)
+func_80024818 # internal jump target (boundary recovery 2026-10-12)
+func_80024964 # internal jump target (boundary recovery 2026-10-12)
+func_80024A70 # internal jump target (boundary recovery 2026-10-12)
+func_80024AD0 # internal jump target (boundary recovery 2026-10-12)
+func_80024B34 # internal jump target (boundary recovery 2026-10-12)
+func_80024BD0 # internal jump target (boundary recovery 2026-10-12)
+func_800253F8 # internal jump target (boundary recovery 2026-10-12)
+func_800254F4 # internal jump target (boundary recovery 2026-10-12)
+func_800254FC # internal jump target (boundary recovery 2026-10-12)
+func_80025934 # internal jump target (boundary recovery 2026-10-12)
+func_80025A6C # internal jump target (boundary recovery 2026-10-12)
+func_80025AC4 # internal jump target (boundary recovery 2026-10-12)
+func_80025E88 # internal jump target (boundary recovery 2026-10-12)
+func_80025FC8 # internal jump target (boundary recovery 2026-10-12)
+func_80025FD0 # internal jump target (boundary recovery 2026-10-12)
+func_80026230 # internal jump target (boundary recovery 2026-10-12)
+func_800262A8 # internal jump target (boundary recovery 2026-10-12)
+func_800263D8 # internal jump target (boundary recovery 2026-10-12)
+func_80026508 # internal jump target (boundary recovery 2026-10-12)
+func_80026558 # internal jump target (boundary recovery 2026-10-12)
+func_800266B4 # internal jump target (boundary recovery 2026-10-12)
+func_800267A4 # internal jump target (boundary recovery 2026-10-12)
+func_800267FC # internal jump target (boundary recovery 2026-10-12)
+func_800269AC # internal jump target (boundary recovery 2026-10-12)
+func_800269EC # internal jump target (boundary recovery 2026-10-12)
+func_80026BF4 # internal jump target (boundary recovery 2026-10-12)
+func_80026C38 # internal jump target (boundary recovery 2026-10-12)
+func_80026C44 # internal jump target (boundary recovery 2026-10-12)
+func_80026DD8 # internal jump target (boundary recovery 2026-10-12)
+func_80026E6C # internal jump target (boundary recovery 2026-10-12)
+func_80027054 # internal jump target (boundary recovery 2026-10-12)
+func_800270E8 # internal jump target (boundary recovery 2026-10-12)
+func_800272CC # internal jump target (boundary recovery 2026-10-12)
+func_80027360 # internal jump target (boundary recovery 2026-10-12)
+func_80027548 # internal jump target (boundary recovery 2026-10-12)
+func_800275DC # internal jump target (boundary recovery 2026-10-12)
+func_80027E78 # internal jump target (boundary recovery 2026-10-12)
+func_80028034 # internal jump target (boundary recovery 2026-10-12)
+func_800280E4 # internal jump target (boundary recovery 2026-10-12)
+func_800282FC # internal jump target (boundary recovery 2026-10-12)
+func_80028320 # internal jump target (boundary recovery 2026-10-12)
+func_80028C14 # internal jump target (boundary recovery 2026-10-12)
+func_80028D78 # internal jump target (boundary recovery 2026-10-12)
+func_80029000 # internal jump target (boundary recovery 2026-10-12)
+func_80029184 # internal jump target (boundary recovery 2026-10-12)
+func_800293E0 # internal jump target (boundary recovery 2026-10-12)
+func_800294EC # internal jump target (boundary recovery 2026-10-12)
+func_80029504 # internal jump target (boundary recovery 2026-10-12)
+func_80029510 # internal jump target (boundary recovery 2026-10-12)
+func_80029594 # internal jump target (boundary recovery 2026-10-12)
+func_80029730 # internal jump target (boundary recovery 2026-10-12)
+func_80029A64 # internal jump target (boundary recovery 2026-10-12)
+func_80029BA4 # internal jump target (boundary recovery 2026-10-12)
+func_80029FF4 # internal jump target (boundary recovery 2026-10-12)
+func_8002A230 # internal jump target (boundary recovery 2026-10-12)
+func_8002A350 # internal jump target (boundary recovery 2026-10-12)
+func_8002A6AC # internal jump target (boundary recovery 2026-10-12)
+func_8002A7B8 # internal jump target (boundary recovery 2026-10-12)
+func_8002A8AC # internal jump target (boundary recovery 2026-10-12)
+func_8002A8E0 # internal jump target (boundary recovery 2026-10-12)
+func_8002A93C # internal jump target (boundary recovery 2026-10-12)
+func_8002A96C # internal jump target (boundary recovery 2026-10-12)
+func_8002A9C0 # internal jump target (boundary recovery 2026-10-12)
+func_8002A9F4 # internal jump target (boundary recovery 2026-10-12)
+func_8002ACAC # internal jump target (boundary recovery 2026-10-12)
+func_8002B100 # internal jump target (boundary recovery 2026-10-12)
+func_8002B1A4 # internal jump target (boundary recovery 2026-10-12)
+func_8002B1F4 # internal jump target (boundary recovery 2026-10-12)
+func_8002B328 # internal jump target (boundary recovery 2026-10-12)
+func_8002B494 # internal jump target (boundary recovery 2026-10-12)
+func_8002B6F0 # internal jump target (boundary recovery 2026-10-12)
+func_8002B750 # internal jump target (boundary recovery 2026-10-12)
+func_8002B80C # internal jump target (boundary recovery 2026-10-12)
+func_8002B8E4 # internal jump target (boundary recovery 2026-10-12)
+func_8002BB0C # internal jump target (boundary recovery 2026-10-12)
+func_8002BBBC # internal jump target (boundary recovery 2026-10-12)
+func_8002BDE0 # internal jump target (boundary recovery 2026-10-12)
+func_8002BED0 # internal jump target (boundary recovery 2026-10-12)
+func_8002C094 # internal jump target (boundary recovery 2026-10-12)
+func_8002C17C # internal jump target (boundary recovery 2026-10-12)
+func_8002C488 # internal jump target (boundary recovery 2026-10-12)
+func_8002C498 # internal jump target (boundary recovery 2026-10-12)
+func_8002C6BC # internal jump target (boundary recovery 2026-10-12)
+func_8002C878 # internal jump target (boundary recovery 2026-10-12)
+func_8002CAAC # internal jump target (boundary recovery 2026-10-12)
+func_8002CB08 # internal jump target (boundary recovery 2026-10-12)
+func_8002CF08 # internal jump target (boundary recovery 2026-10-12)
+func_8002CFE4 # internal jump target (boundary recovery 2026-10-12)
+func_8002D044 # internal jump target (boundary recovery 2026-10-12)
+func_8002D0D8 # internal jump target (boundary recovery 2026-10-12)
+func_8002D1AC # internal jump target (boundary recovery 2026-10-12)
+func_8002D288 # internal jump target (boundary recovery 2026-10-12)
+func_8002D634 # internal jump target (boundary recovery 2026-10-12)
+func_8002D784 # internal jump target (boundary recovery 2026-10-12)
+func_8002D9C4 # internal jump target (boundary recovery 2026-10-12)
+func_8002DA18 # internal jump target (boundary recovery 2026-10-12)
+func_8002DB50 # internal jump target (boundary recovery 2026-10-12)
+func_8002DBE8 # internal jump target (boundary recovery 2026-10-12)
+func_8002E108 # internal jump target (boundary recovery 2026-10-12)
+func_8002E1E0 # internal jump target (boundary recovery 2026-10-12)
+func_8002E22C # internal jump target (boundary recovery 2026-10-12)
+func_8002E5B4 # internal jump target (boundary recovery 2026-10-12)
+func_8002E700 # internal jump target (boundary recovery 2026-10-12)
+func_8002E724 # internal jump target (boundary recovery 2026-10-12)
+func_8002E7B0 # internal jump target (boundary recovery 2026-10-12)
+func_8002EAA0 # internal jump target (boundary recovery 2026-10-12)
+func_8002F638 # internal jump target (boundary recovery 2026-10-12)
+func_8002F860 # internal jump target (boundary recovery 2026-10-12)
+func_8002F938 # internal jump target (boundary recovery 2026-10-12)
+func_800306C0 # internal jump target (boundary recovery 2026-10-12)
+func_800306E4 # internal jump target (boundary recovery 2026-10-12)
+func_800306F0 # internal jump target (boundary recovery 2026-10-12)
+func_800308F0 # internal jump target (boundary recovery 2026-10-12)
+func_80031840 # internal jump target (boundary recovery 2026-10-12)
+func_80031930 # internal jump target (boundary recovery 2026-10-12)
+func_800319D4 # internal jump target (boundary recovery 2026-10-12)
+func_800331CC # internal jump target (boundary recovery 2026-10-12)
+func_800332C4 # internal jump target (boundary recovery 2026-10-12)
+func_80033D50 # internal jump target (boundary recovery 2026-10-12)
+func_80033E34 # internal jump target (boundary recovery 2026-10-12)
+func_80033EB0 # internal jump target (boundary recovery 2026-10-12)
+func_8003409C # internal jump target (boundary recovery 2026-10-12)
+func_800340A4 # internal jump target (boundary recovery 2026-10-12)
+func_80034118 # internal jump target (boundary recovery 2026-10-12)
+func_80034190 # internal jump target (boundary recovery 2026-10-12)
+func_800342C8 # internal jump target (boundary recovery 2026-10-12)
+func_8003433C # internal jump target (boundary recovery 2026-10-12)
+func_800346DC # internal jump target (boundary recovery 2026-10-12)
+func_800347D0 # internal jump target (boundary recovery 2026-10-12)
+func_80034864 # internal jump target (boundary recovery 2026-10-12)
+func_8003488C # internal jump target (boundary recovery 2026-10-12)
+func_800349B0 # internal jump target (boundary recovery 2026-10-12)
+func_80035668 # internal jump target (boundary recovery 2026-10-12)
+func_800356B4 # internal jump target (boundary recovery 2026-10-12)
+func_80035860 # internal jump target (boundary recovery 2026-10-12)
+func_80035878 # internal jump target (boundary recovery 2026-10-12)
+func_80035B1C # internal jump target (boundary recovery 2026-10-12)
+func_80035BF8 # internal jump target (boundary recovery 2026-10-12)
+func_80035F48 # internal jump target (boundary recovery 2026-10-12)
+func_8003628C # internal jump target (boundary recovery 2026-10-12)
+func_800363E4 # internal jump target (boundary recovery 2026-10-12)
+func_80036408 # internal jump target (boundary recovery 2026-10-12)
+func_800368C0 # internal jump target (boundary recovery 2026-10-12)
+func_800368EC # internal jump target (boundary recovery 2026-10-12)
+func_8003695C # internal jump target (boundary recovery 2026-10-12)
+func_80036A34 # internal jump target (boundary recovery 2026-10-12)
+func_80036B5C # internal jump target (boundary recovery 2026-10-12)
+func_80036C4C # internal jump target (boundary recovery 2026-10-12)
+func_80036DC8 # internal jump target (boundary recovery 2026-10-12)
+func_80036F28 # internal jump target (boundary recovery 2026-10-12)
+func_80036F74 # internal jump target (boundary recovery 2026-10-12)
+func_8003718C # internal jump target (boundary recovery 2026-10-12)
+func_800371E8 # internal jump target (boundary recovery 2026-10-12)
+func_80037828 # internal jump target (boundary recovery 2026-10-12)
+func_80037834 # internal jump target (boundary recovery 2026-10-12)
+func_8003792C # internal jump target (boundary recovery 2026-10-12)
+func_80037E20 # internal jump target (boundary recovery 2026-10-12)
+func_8003A04C # internal jump target (boundary recovery 2026-10-12)
+func_8003A0D8 # internal jump target (boundary recovery 2026-10-12)
+func_8003A0E0 # internal jump target (boundary recovery 2026-10-12)
+func_8003A5BC # internal jump target (boundary recovery 2026-10-12)
+func_8003B084 # internal jump target (boundary recovery 2026-10-12)
+func_8003C3EC # internal jump target (boundary recovery 2026-10-12)
+func_8003C440 # internal jump target (boundary recovery 2026-10-12)
+func_8003C5A4 # internal jump target (boundary recovery 2026-10-12)
+func_8003C668 # internal jump target (boundary recovery 2026-10-12)
+func_8003C68C # internal jump target (boundary recovery 2026-10-12)
+func_8003C8D8 # internal jump target (boundary recovery 2026-10-12)
+func_8003C944 # internal jump target (boundary recovery 2026-10-12)
+func_8003C960 # internal jump target (boundary recovery 2026-10-12)
+func_8003CA7C # internal jump target (boundary recovery 2026-10-12)
+func_8003CA88 # internal jump target (boundary recovery 2026-10-12)
+func_8003D1F4 # internal jump target (boundary recovery 2026-10-12)
+func_8003D244 # internal jump target (boundary recovery 2026-10-12)
+func_8003D248 # internal jump target (boundary recovery 2026-10-12)
+func_8003D638 # internal jump target (boundary recovery 2026-10-12)
+func_8003D908 # internal jump target (boundary recovery 2026-10-12)
+func_8003D948 # internal jump target (boundary recovery 2026-10-12)
+func_8003D958 # internal jump target (boundary recovery 2026-10-12)
+func_8003DB40 # internal jump target (boundary recovery 2026-10-12)
+func_8003DCA8 # internal jump target (boundary recovery 2026-10-12)
+func_8003DDC8 # internal jump target (boundary recovery 2026-10-12)
+func_8003DDE4 # internal jump target (boundary recovery 2026-10-12)
+func_8003DEE8 # internal jump target (boundary recovery 2026-10-12)
+func_8003E280 # internal jump target (boundary recovery 2026-10-12)
+func_8003E29C # internal jump target (boundary recovery 2026-10-12)
+func_8003E540 # internal jump target (boundary recovery 2026-10-12)
+func_8003E5BC # internal jump target (boundary recovery 2026-10-12)
+func_8003E944 # internal jump target (boundary recovery 2026-10-12)
+func_8003E980 # internal jump target (boundary recovery 2026-10-12)
+func_8003EAB0 # internal jump target (boundary recovery 2026-10-12)
+func_8003ED44 # internal jump target (boundary recovery 2026-10-12)
+func_8003ED80 # internal jump target (boundary recovery 2026-10-12)
+func_8003EE48 # internal jump target (boundary recovery 2026-10-12)
+func_8003EEF8 # internal jump target (boundary recovery 2026-10-12)
+func_8003EF88 # internal jump target (boundary recovery 2026-10-12)
+func_8003F368 # internal jump target (boundary recovery 2026-10-12)
+func_8003F3A4 # internal jump target (boundary recovery 2026-10-12)
+func_8003F454 # internal jump target (boundary recovery 2026-10-12)
+func_8003F4DC # internal jump target (boundary recovery 2026-10-12)
+func_8003F9E8 # internal jump target (boundary recovery 2026-10-12)
+func_8003FA24 # internal jump target (boundary recovery 2026-10-12)
+func_8003FB6C # internal jump target (boundary recovery 2026-10-12)
+func_8003FDE8 # internal jump target (boundary recovery 2026-10-12)
+func_8003FE24 # internal jump target (boundary recovery 2026-10-12)
+func_8003FF44 # internal jump target (boundary recovery 2026-10-12)
+func_8003FFF0 # internal jump target (boundary recovery 2026-10-12)
+func_80040394 # internal jump target (boundary recovery 2026-10-12)
+func_800403D0 # internal jump target (boundary recovery 2026-10-12)
+func_80042850 # internal jump target (boundary recovery 2026-10-12)
+func_80045E24 # internal jump target (boundary recovery 2026-10-12)
+func_80045FC4 # internal jump target (boundary recovery 2026-10-12)
+func_800476E8 # internal jump target (boundary recovery 2026-10-12)
+func_800477A4 # internal jump target (boundary recovery 2026-10-12)
+func_80047928 # internal jump target (boundary recovery 2026-10-12)
+func_800479DC # internal jump target (boundary recovery 2026-10-12)
+func_80047DC0 # internal jump target (boundary recovery 2026-10-12)
+func_80047DF8 # internal jump target (boundary recovery 2026-10-12)
+func_80047F2C # internal jump target (boundary recovery 2026-10-12)
+func_80047FAC # internal jump target (boundary recovery 2026-10-12)
+func_80048114 # internal jump target (boundary recovery 2026-10-12)
+func_80048D90 # internal jump target (boundary recovery 2026-10-12)
+func_80048E10 # internal jump target (boundary recovery 2026-10-12)
+func_80048E4C # internal jump target (boundary recovery 2026-10-12)
+func_80049C2C # internal jump target (boundary recovery 2026-10-12)
+func_80049E28 # internal jump target (boundary recovery 2026-10-12)
+func_8004A670 # internal jump target (boundary recovery 2026-10-12)
+func_8004A6C0 # internal jump target (boundary recovery 2026-10-12)
+func_8004A6C4 # internal jump target (boundary recovery 2026-10-12)
+func_8004A704 # internal jump target (boundary recovery 2026-10-12)
+func_8004A864 # internal jump target (boundary recovery 2026-10-12)
+func_8004A91C # internal jump target (boundary recovery 2026-10-12)
+func_8004AAC4 # internal jump target (boundary recovery 2026-10-12)
+func_8004AD40 # internal jump target (boundary recovery 2026-10-12)
+func_8004AEFC # internal jump target (boundary recovery 2026-10-12)
+func_8004B36C # internal jump target (boundary recovery 2026-10-12)
+func_8004B588 # internal jump target (boundary recovery 2026-10-12)
+func_8004B668 # internal jump target (boundary recovery 2026-10-12)
+func_8004B784 # internal jump target (boundary recovery 2026-10-12)
+func_8004B928 # internal jump target (boundary recovery 2026-10-12)
+func_8004B94C # internal jump target (boundary recovery 2026-10-12)
+func_8004B978 # internal jump target (boundary recovery 2026-10-12)
+func_8004BB38 # internal jump target (boundary recovery 2026-10-12)
+func_8004BE44 # internal jump target (boundary recovery 2026-10-12)
+func_8004BF14 # internal jump target (boundary recovery 2026-10-12)
+func_8004C030 # internal jump target (boundary recovery 2026-10-12)
+func_8004C170 # internal jump target (boundary recovery 2026-10-12)
+func_8004E238 # internal jump target (boundary recovery 2026-10-12)
+func_8004E2B4 # internal jump target (boundary recovery 2026-10-12)
+func_8004E3D4 # internal jump target (boundary recovery 2026-10-12)
+func_8004E474 # internal jump target (boundary recovery 2026-10-12)
+func_8004E478 # internal jump target (boundary recovery 2026-10-12)
+func_8004E660 # internal jump target (boundary recovery 2026-10-12)
+func_8004E7B4 # internal jump target (boundary recovery 2026-10-12)
+func_8004E848 # internal jump target (boundary recovery 2026-10-12)
+# 2026-10-12 boundary recovery pass 2 (start ranges named by host tests keep their names):
+func_800042B8 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800042DC # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8000483C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80004970 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80005B10 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80006010 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80007A10 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80011D7C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80011E98 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80011EA0 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800120D0 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800120D4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80012440 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800126B4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800126BC # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80012744 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80012770 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800127A0 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800128FC # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80012F4C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800136B4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800137C0 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800137C8 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800138D0 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800138E4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800153C8 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80015708 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80015734 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80015970 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8001599C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80015B94 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80016E90 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800178C4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8001791C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8001798C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80017A84 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8001866C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800186BC # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80028408 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8002840C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80028988 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80028994 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80028A9C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80028B0C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80028B10 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80028B74 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8002FEB8 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8002FF74 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80030044 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003014C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80030324 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800303B8 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800307B4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80030C1C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80031F68 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80033154 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80033918 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80033920 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80033BC4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800352B4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80035340 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80038460 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80038468 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003850C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003860C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80038708 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800387A4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80038B3C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80038D1C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80038E60 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80038E70 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80039080 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80039104 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80039440 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003953C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800395D8 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800399B0 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80039A98 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003A8EC # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003B260 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003B498 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003B748 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003B82C # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003B930 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003B9BC # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_8003BAAC # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800422A8 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800422AC # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800425F4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800426D4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80042A18 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80044920 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80044A38 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80044A40 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80046FD4 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80046FEC # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80047268 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800472C8 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80047484 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_800474C0 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80047584 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80047648 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80047B94 # internal jump target (boundary recovery 2026-10-12, pass 2)
+func_80047C78 # internal jump target (boundary recovery 2026-10-12, pass 2)
+# 2026-10-12 boundary recovery pass 3 (unreferenced starts after completed functions):
+func_8001465C # internal label (boundary recovery 2026-10-12, pass 3)
+func_80014798 # internal label (boundary recovery 2026-10-12, pass 3)
+func_8004D2F0 # internal label (boundary recovery 2026-10-12, pass 3)

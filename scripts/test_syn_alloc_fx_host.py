@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Check selected auxiliary bus, effect wiring, and constructor call order."""
+import subprocess
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HARNESS = r'''
+#include <assert.h>
+#include "src/c_targets/func_8005D0F0.c"
+
+static AudioAuxBus buses[3];
+static int config, heap, main_bus, stage, selected;
+void func_80062E74(SemanticFx *fx, void *c, void *h) {
+    assert(stage++ == 0);
+    assert(fx == &buses[selected].effect && c == &config && h == &heap);
+}
+int func_80065740(void *fx, int command, void *source) {
+    assert(stage++ == 1);
+    assert(fx == &buses[selected].effect && command == 1);
+    assert(source == &buses[selected]);
+    return 0;
+}
+int func_800650B0(void *bus, int command, void *fx) {
+    assert(stage++ == 2);
+    assert(bus == &main_bus && command == 2 && fx == &buses[selected].effect);
+    return 0;
+}
+int main(void) {
+    AudioSynthBuses synth = {{0}, &main_bus, buses};
+    for (selected = 0; selected < 3; ++selected) {
+        stage = 0;
+        assert(func_8005D0F0(&synth, selected, &config, &heap) == &buses[selected].effect);
+        assert(stage == 3);
+    }
+    return 0;
+}
+'''
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="offroad-alloc-fx-") as directory:
+        source = Path(directory) / "test.c"
+        binary = Path(directory) / "test"
+        source.write_text(HARNESS)
+        subprocess.run(["cc", "-std=c99", "-Wall", "-Wextra", "-I", str(ROOT),
+                        "-I", str(ROOT / "include"), str(source), "-o", str(binary)], check=True)
+        subprocess.run([str(binary)], check=True)
+    print("alSynAllocFX: constructor order and three bus selections passed")
+
+if __name__ == "__main__":
+    main()

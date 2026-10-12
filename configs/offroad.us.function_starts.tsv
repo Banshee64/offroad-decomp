@@ -1,0 +1,315 @@
+ram_start	name	reason
+0x800469D8	func_800469D8	Eight alignment bytes after complete sample wrapper at 80046964..800469D8; keep assembly.
+0x8002EAC0	func_8002EAC0	Independent object transition initializer after return at 8002EAB8..8002EABC.
+0x8002EB28	func_8002EB28	Independent alternate initializer after return at 8002EB20..8002EB24.
+0x8002EB90	func_8002EB90	Callback installed by both initializers; independent wrapper after return at 8002EB88..8002EB8C.
+0x80033584	func_80033584	Independent deduction prologue after 80033438 return at 8003357C..80033580.
+0x800336E8	func_800336E8	Independent callback wrapper after deduction return at 800336E0..800336E4.
+0x80033714	func_80033714	Independent empty leaf after callback wrapper return at 8003370C..80033710.
+0x8003371C	func_8003371C	Independent display-state initializer after empty leaf 80033714.
+0x80033794	func_80033794	Callback address installed by 8003371C; independent routine after return at 8003378C..80033790.
+0x80033438	func_80033438	Independent context/timer display after 80033348 return at 80033430..80033434.
+0x80030D0C	func_80030D0C	Independent bounded string copy after copy return at 80030D04..80030D08.
+0x80030D4C	func_80030D4C	Independent concatenation after bounded copy return at 80030D44..80030D48.
+0x80030DC0	func_80030DC0	Independent glyph-width routine after string-length return at 80030DB8..80030DBC.
+0x8003149C	func_8003149C	Independent prologue after model lookup return at 80031494..80031498.
+0x8003260C	func_8003260C	Independent leaf after func_80032560 return at 80032604..80032608; compares argument with indexed descriptor word +0x34.
+0x8003B138	func_8003B138	Independent HUD callback prologue after allocator return at 8003B130..8003B134; address passed by 8003B0AC.
+0x8003C2A8	func_8003C2A8	Independent active-list update prologue after constructor return at 8003C2A0..8003C2A4.
+0x80041F44	func_80041F44	Three alignment words after pause-overlay return at 80041F3C..80041F40.
+0x80041F50	func_80041F50	Independent transform constructor prologue after alignment at 80041F44..80041F4C.
+0x80041148	func_80041148	Independent frame callback after dispatch-loop epilogue at 80041138..80041144.
+0x80041248	func_80041248	Independent frame callback following return at 80041240..80041244; self-pointer comparison at 800412B0.
+0x80041444	func_80041444	Two-buffer initialization callback prologue after return at 8004143C..80041440.
+0x800416F8	func_800416F8	Frame-step callback entry after preceding state return; address installed at 800416CC.
+0x80041918	func_80041918	Independent tick callback prologue after frame-step return at 80041910..80041914.
+0x8004F6F4	func_8004F6F4	Scheduler thread prologue after framebuffer wait return; entry passed by 8004F148.
+0x8004F7A4	func_8004F7A4	Callback thread prologue after scheduler worker epilogue; entry passed by 8004F148.
+0x80050198	func_80050198	Two alignment words after audio activation return at 80050190..80050194.
+0x8004EFCC	func_8004EFCC	Boot thread entry following complete initializer return; passed to osCreateThread at 8004EF98.
+0x8004F0CC	func_8004F0CC	DMA/game initializer prologue after boot-thread epilogue; passed to osCreateThread by boot thread.
+0x8004EAE0	func_8004EAE0	Independent tail-pop prologue after head-pop return at 8004EAD8..8004EADC.
+0x8004EB38	func_8004EB38	Independent strided-list constructor after tail-pop return at 8004EB30..8004EB34.
+0x8004EBE4	func_8004EBE4	Three alignment words after strided-list constructor return at 8004EBDC..8004EBE0.
+0x8004EDD0	func_8004EDD0	Independent completion-worker prologue after queue submission returns at 8004EDC8..8004EDCC.
+0x8004EF6C	func_8004EF6C	Alignment word after cache/PI dispatch return at 8004EF64..8004EF68.
+0x8004EF70	func_8004EF70	Independent thread initializer following dispatch alignment word.
+0x8004E060	func_8004E060	Independent bounded-transfer prologue following complete whole-entry transfer return at 8004E058..8004E05C.
+0x8004E0EC	func_8004E0EC	Standalone alignment NOP between bounded-transfer return and controller-pak query prologue.
+0x8004E0F0	func_8004E0F0	Independent controller-pak query prologue after the alignment word at 8004E0EC.
+0x8004E208	func_8004E208	Independent wrapper prologue after controller-pak query returns at 8004E200..8004E204.
+0x8004DDC4	func_8004DDC4	Independent rumble worker prologue after request routine return at 8004DDBC..8004DDC0; task entry passed by 8004DC50.
+0x8004D0B4	func_8004D0B4	Independent flag-clearing dispatch wrapper after 8004D088 returns at 8004D0AC..8004D0B0.
+0x80045A40	func_80045A40	Independent scheduler selection wrapper after initializer return at 80045A38..80045A3C.
+0x80045A90	func_80045A90	Independent scheduler update entry after wrapper return at 80045A88..80045A8C.
+0x8004976C	func_8004976C	Independent scheduler transition entry after the complete saved-state application return at 80049764..80049768; referenced by 8000B424.
+0x80049910	func_80049910	Independent paired-coordinate transition entry after return at 80049908..8004990C; referenced by 8000B418.
+0x8004CAF8	func_8004CAF8	Independent cleanup wrapper after the return and delay slot at 8004CAF0..8004CAF4; dispatches through a different list head.
+0x80048D54	func_80048D54	Independent maintenance-loop stack prologue after the spatial ID wrapper returns at 80048D4C..80048D50.
+0x80043784	func_80043784	Independent 0x70-byte stack prologue after packed-corner helper return and delay slot at 8004377C..80043780.
+0x80043BF8	func_80043BF8	Independent 16-byte stack wrapper after the four-corner projection caller return at 80043BF0..80043BF4.
+0x80043C08	func_80043C08	Independent global projection-state setter after the wrapper return at 80043C00..80043C04; trailing 8 bytes are alignment padding.
+0x80043C48	func_80043C48	Two standalone alignment NOPs after the projection-state setter return; retained separately from executable setter code.
+0x800422B4	func_800422B4	Independent wrapper after the trigonometric lookup routine returns at 0x800422AC; applies the fixed phase offset before calling func_800422D8.
+0x80042540	func_80042540	Independent clamp/table-conversion routine following the completed paired-lookup return and delay slot at 80042538..8004253C.
+0x80011A3C	func_80011A3C	Independent counter-control prologue after completed mask predicate return at 80011A34; owns shared epilogue at 80011BB0.
+0x8004D7CC	func_8004D7CC	Separate stack prologue after completed status-query return at 8004D7C4; own 16-entry file-state loop and return.
+0x80043D68	func_80043D68	Confirmed scheduler helper starts at raw instruction after func_80043D60 return stub.
+0x80043DBC	func_80043DBC	Confirmed scheduler callback trampoline starts before n64split's func_80043DC4 artifact label.
+0x800441A8	func_800441A8	Confirmed masked scheduler search with predicate; n64split did not emit a function label here.
+0x800458F8	func_800458F8	Ghidra-confirmed high-water-mark updater after the linked-list count leaf returns at 0x800458F0 and its delay slot at 0x800458F4.
+0x80049B14	func_80049B14	Independent no-op leaf after func_800499D4 returns at 0x80049B0C and its delay slot at 0x80049B10.
+0x80049B1C	func_80049B1C	Independent wrapper around func_80043FF0 after func_80049B14 returns at 0x80049B14 and its delay slot at 0x80049B18.
+0x80049B3C	func_80049B3C	Independent no-op leaf after func_80049B1C returns at 0x80049B34 and its delay slot at 0x80049B38.
+0x80049B44	func_80049B44	Code entry mislabeled as data by the splitter; wrapper calls func_80049B84 with mode zero.
+0x80049B64	func_80049B64	Code entry mislabeled as data by the splitter; wrapper calls func_80049B84 with mode one.
+0x80045968	func_80045968	Independent no-op leaf after the four-global reset routine returns at 0x80045960 and its delay slot at 0x80045964.
+0x80045970	func_80045970	Independent no-op leaf after func_80045968 returns at 0x80045968 and its delay slot at 0x8004596C.
+0x80045978	func_80045978	Independent no-op leaf after func_80045970 returns at 0x80045970 and its delay slot at 0x80045974.
+0x80032630	func_80032630	Ghidra-confirmed state scheduler setup function; n64split labels interior branch targets.
+0x80032B7C	func_80032B7C	Ghidra-confirmed state scheduler setup function; n64split labels interior branch targets.
+0x80034A08	func_80034A08	Ghidra-confirmed state scheduler setup function; n64split labels interior branch targets.
+0x8001968C	func_8001968C	Ghidra-confirmed input/status scheduler task; n64split labels interior branch targets.
+0x8002ECEC	func_8002ECEC	Ghidra-confirmed per-item progression scheduler task; n64split labels interior branch targets.
+0x800284F0	func_800284F0	Ghidra-confirmed progression task destroy helper; previous index overran into setup helpers.
+0x80028514	func_80028514	Callback returning 0 (pointer at ROM 0x6DDE4 table); independent after return at 8002850C..80028514.
+0x8002851C	func_8002851C	Ghidra-confirmed progression task setup helper.
+0x80028648	func_80028648	Ghidra-confirmed progression task setup helper.
+0x80028774	func_80028774	Ghidra-confirmed progression child task setup helper.
+0x800287E0	func_800287E0	Ghidra-confirmed progression child callback-task setup helper.
+0x80028854	func_80028854	Confirmed predicate entry used by findSchedulerItemByEntryPredicate.
+0x8002886C	func_8002886C	Ghidra-confirmed progression task search helper.
+0x8002EBBC	func_8002EBBC	Confirmed progression child callback task entry.
+0x8002F2FC	func_8002F2FC	Confirmed progression follow-up callback task entry.
+0x8002F42C	func_8002F42C	Confirmed progression clamp/update callback task entry.
+0x8002F4A4	func_8002F4A4	Confirmed progression teardown callback task entry.
+0x800573B0	func_800573B0	Independent leaf stub after the completed state-transition flag-clear return at 0x800573AC.
+0x80057178	func_80057178	Independent audio callback setter after func_8005714C returns and its delay slot at 0x80057174; stores the optional callback through the fixed audio state global.
+0x8005B5A8	func_8005B5A8	Independent callback-registration setter after func_8005B570 returns and its delay slot at 0x8005B5A4; stores callback and opaque context through the fixed state globals.
+0x8005D198	func_8005D198	Two standalone alignment NOPs after the sqrtf leaf return at 0x8005D194.
+0x80061B6C	func_80061B6C	Standalone alignment NOP after the osGetCount return at 0x80061B68.
+0x80068FFC	func_80068FFC	Standalone alignment NOP after the __osSetCompare return at 0x80068FF8.
+0x80068F2C	func_80068F2C	Standalone alignment NOP after the __osGetSR return at 0x80068F28.
+0x80065754	func_80065754	Confirmed start after standalone 0x14-byte function at 0x80065740.
+0x80061830	func_80061830	Exact OS 2.0J bzero object ends here; confirmed __ull_rshift entry has an independent return.
+0x80061868	func_80061868	Confirmed wrapper entry after __ull_rshift return; identified as n_alSeqpDelete by the SDK symbol scan.
+0x80064F70	func_80064F70	Exact alFilterNew object ends here; confirmed alMainBusPull entry begins with an independent prologue.
+0x80069170	func_80069170	Exact __osSiDeviceBusy object ends here; confirmed __osLeoInterrupt entry begins with an independent prologue.
+0x800618A0	func_800618A0	SDK-symbol-confirmed __ll_lshift entry after an independent wrapper return.
+0x800618D8	func_800618D8	Independent conversion-wrapper entry after __ll_lshift return.
+0x800618F4	func_800618F4	Independent conversion-wrapper entry after the preceding wrapper return.
+0x80061950	func_80061950	SDK-symbol-confirmed __ull_divremi entry after the 64-bit multiply helper return.
+0x800619E8	func_800619E8	SDK-symbol-confirmed __ll_mod entry after __ull_divremi return.
+0x80061A90	func_80061A90	SDK-symbol-confirmed __ll_rshift entry after __ll_mod return.
+0x80061AD0	func_80061AD0	Confirmed string-search entry after __ll_rshift and its alignment padding.
+0x80061B10	func_80061B10	SDK-symbol-confirmed strlen entry after the preceding string routine return tail.
+0x80068050	func_80068050	SDK-symbol-confirmed osPfsIsPlug entry after the preceding pfschecker helper return and alignment word.
+0x800683F0	func_800683F0	SDK-symbol-confirmed osPiRawStartDma entry after osPiRawReadIo returns.
+0x800685D0	func_800685D0	SDK-symbol-confirmed __osExceptionPreamble entry after osEPiRawWriteIo returns.
+0x80060B80	func_80060B80	SDK-symbol-confirmed osEPiRawStartDma entry after osCreatePiManager returns.
+0x80060D50	func_80060D50	SDK-symbol-confirmed osCartRomInit entry after osEPiRawStartDma returns and alignment padding.
+0x80060E20	func_80060E20	SDK-symbol-confirmed osLeoDiskInit entry after osCartRomInit returns and alignment padding.
+0x80060F10	func_80060F10	SDK-symbol-confirmed __osDevMgrMain entry after osLeoDiskInit returns and alignment padding.
+0x80061324	func_80061324	SDK-symbol-confirmed __osPiGetAccess entry after __osPiCreateAccessQueue returns.
+0x80061390	func_80061390	SDK-symbol-confirmed __osPiRelAccess entry after __osPiGetAccess returns.
+0x80063600	func_80063600	SDK-symbol-confirmed alAdpcmPull entry after alSaveNew returns and one alignment nop.
+0x80063A44	func_80063A44	SDK-symbol-confirmed alRaw16Pull entry after alAdpcmPull returns.
+0x80064110	func_80064110	SDK-symbol-confirmed alAuxBusPull entry after the private load.c decode helper returns.
+0x80064220	func_80064220	SDK-symbol-confirmed alEnvmixerPull entry after alAuxBusParam returns and alignment padding.
+0x80064B40	func_80064B40	SDK-symbol-confirmed _frexpf entry after _pullSubFrame returns.
+0x80064C20	func_80064C20	SDK-symbol-confirmed _ldexpf entry after _frexpf returns.
+0x800650E0	func_800650E0	SDK-symbol-confirmed alResamplePull entry immediately after alMainBusParam returns.
+0x80065390	func_80065390	SDK-symbol-confirmed alFxPull entry after alResampleParam returns and one alignment nop.
+0x80065F70	func_80065F70	SDK-symbol-confirmed alSavePull entry after _doModFunc returns and three alignment nops.
+0x800462F8	func_800462F8	Callback pointer passed at 80046564 to scheduler creation; independent entry after prior epilogue.
+0x80051310	func_80051310	Independent two-field state setter after the zero-fill leaf returns at 0x80051308 and its delay slot at 0x8005130C.
+0x800534D4	func_800534D4	Independent status-byte getter after func_800532F8 returns at 0x800534CC and its delay slot at 0x800534D0.
+0x800534E4	func_800534E4	Independent status-byte setter after func_800534D4 returns at 0x800534DC and its delay slot at 0x800534E0.
+0x800534F4	func_800534F4	Three standalone alignment NOPs after func_800534E4 returns at 0x800534EC and its delay slot at 0x800534F0.
+0x80051534	func_80051534	Independent state-word getter after func_800514B8 returns at 0x8005152C and its delay slot at 0x80051530.
+0x80051544	func_80051544	Independent state-word getter after func_80051534 returns at 0x8005153C and its delay slot at 0x80051540.
+0x800513F0	func_800513F0	Independent one-time state initializer after func_8005137C returns at 0x800513E8 and its delay slot at 0x800513EC.
+0x80050F80	func_80050F80	Independent lifecycle wrapper after func_80050E30 returns at 0x80050F78 and its delay slot at 0x80050F7C.
+0x800535A0	func_800535A0	Independent state-message function after func_80053550 returns at 0x80053598 and its delay slot at 0x8005359C.
+0x8004671C	func_8004671C	Independent frame-counter increment leaf after func_80046700 returns and its delay slot at 0x80046718.
+0x80046600	func_80046600	First entry in dispatch table at 80080028; independent leaf after creator epilogue.
+0x80046624	func_80046624	Third entry in dispatch table at 80080028; independent leaf.
+0x80046654	func_80046654	Second entry in dispatch table at 80080028; independent prologue.
+0x800466D8	func_800466D8	Fourth entry in dispatch table at 80080028; independent leaf.
+0x8004C7BC	func_8004C7BC	Independent wrapper after 8004C658 returns; loads F874 list and calls 8004C524.
+0x8005DD08	func_8005DD08	SDK-symbol-confirmed viMgrMain entry after osCreateViManager returns at 0x8005DD04.
+0x8002884C	func_8002884C	Independent zero-return leaf after companion allocator epilogue at 80028848.
+0x80028E64	func_80028E64	Companion cleanup wrapper; independent prologue and table pointer at 8006D350.
+0x80028EA0	func_80028EA0	Companion cleanup wrapper; independent prologue and table pointer at 8006D2E8.
+0x80028EE0	func_80028EE0	Companion cleanup wrapper; independent prologue and table pointer at 8006D2D4.
+0x80028F14	func_80028F14	Independent termination callback; table pointer at 8006D2BC.
+0x8004CF20	func_8004CF20	Independent context callback after 8004CE80 epilogue at 8004CF1C.
+0x8004CF78	func_8004CF78	Independent context wrapper after 8004CF20 epilogue at 8004CF74.
+0x80007874	func_80007874	Three alignment NOPs after event-progress routine epilogue; not counted as semantic C.
+0x80007880	func_80007880	Independent flag setter after alignment padding at 80007874.
+0x8004D030	func_8004D030	Independent mode-2 context callback after 8004CFA4 epilogue at 8004D02C.
+0x80037E9C	func_80037E9C	Alignment NOP after four-group flag lookup; excluded from semantic C.
+0x8002F508	func_8002F508	Independent companion detach callback after 8002F4A4 return.
+0x8002F558	func_8002F558	Independent empty return after 8002F508; retained as assembly.
+0x8002F560	func_8002F560	Independent callback with new frame; table pointer at 8006D340.
+0x800471E8	func_800471E8	Independent two-call wrapper after 8004719C return.
+0x80047210	func_80047210	Independent two-call wrapper after 800471E8 return.
+0x80047354	func_80047354	Looping routine after return at 8004734C..80047354; previous index started at internal loop head 8004735C.
+0x80046C60	func_80046C60	Empty stub (jr ra; nop) after return at 80046C58..80046C60; no references found.
+0x80001830	func_80001830	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80002DA4	func_80002DA4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8000334C	func_8000334C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800033D0	func_800033D0	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80003470	func_80003470	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80003674	func_80003674	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800042E4	func_800042E4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80004420	func_80004420	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80004EF4	func_80004EF4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800051F8	func_800051F8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800054E0	func_800054E0	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80005778	func_80005778	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80005810	func_80005810	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80005898	func_80005898	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800059B4	func_800059B4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80019024	func_80019024	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80019A00	func_80019A00	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80019C08	func_80019C08	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8001ADA4	func_8001ADA4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8001D390	func_8001D390	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002601C	func_8002601C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80028B90	func_80028B90	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800291A4	func_800291A4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800292D4	func_800292D4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80029384	func_80029384	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80029674	func_80029674	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800297F4	func_800297F4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80029890	func_80029890	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80029948	func_80029948	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002A384	func_8002A384	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002AB20	func_8002AB20	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002ACC8	func_8002ACC8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002B4BC	func_8002B4BC	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002B824	func_8002B824	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002B860	func_8002B860	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002B8FC	func_8002B8FC	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002B944	func_8002B944	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002B9E8	func_8002B9E8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002BA90	func_8002BA90	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002BB24	func_8002BB24	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002BBD4	func_8002BBD4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002BC60	func_8002BC60	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002BDFC	func_8002BDFC	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002BE6C	func_8002BE6C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002BEE8	func_8002BEE8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002C0B0	func_8002C0B0	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002C118	func_8002C118	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002C194	func_8002C194	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002C4B0	func_8002C4B0	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002C558	func_8002C558	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002C6D8	func_8002C6D8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002C780	func_8002C780	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002C894	func_8002C894	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002CA30	func_8002CA30	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002CAC4	func_8002CAC4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002CB20	func_8002CB20	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002D120	func_8002D120	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002D1C4	func_8002D1C4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002D2A0	func_8002D2A0	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002D658	func_8002D658	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002D6BC	func_8002D6BC	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002D724	func_8002D724	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002D79C	func_8002D79C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002DA38	func_8002DA38	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002DA74	func_8002DA74	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002DAD8	func_8002DAD8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002DB68	func_8002DB68	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002E254	func_8002E254	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002E274	func_8002E274	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002E360	func_8002E360	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002E44C	func_8002E44C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002E4EC	func_8002E4EC	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002E5CC	func_8002E5CC	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002E73C	func_8002E73C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002E7C8	func_8002E7C8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002F5F4	func_8002F5F4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8002F650	func_8002F650	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8003316C	func_8003316C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800331E4	func_800331E4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80033BDC	func_80033BDC	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80033E54	func_80033E54	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80033EDC	func_80033EDC	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80034134	func_80034134	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8003452C	func_8003452C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80034568	func_80034568	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800346F4	func_800346F4	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8003472C	func_8003472C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800347E8	func_800347E8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800348B0	func_800348B0	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80034920	func_80034920	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80035358	func_80035358	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80035890	func_80035890	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80035F70	func_80035F70	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80035FD0	func_80035FD0	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800362A8	func_800362A8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80036420	func_80036420	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80036464	func_80036464	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80036904	func_80036904	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80036974	func_80036974	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80036A54	func_80036A54	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80036B78	func_80036B78	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80036C64	func_80036C64	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80036DE0	func_80036DE0	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80036FAC	func_80036FAC	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80037954	func_80037954	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x80037988	func_80037988	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8003C7E8	func_8003C7E8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8004A87C	func_8004A87C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8004AC8C	func_8004AC8C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8004B50C	func_8004B50C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8004B7D8	func_8004B7D8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8004BD6C	func_8004BD6C	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8004C098	func_8004C098	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8004C0B8	func_8004C0B8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8004C0D8	func_8004C0D8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x8004C0F8	func_8004C0F8	Recovered start after jr ra (boundary recovery 2026-10-12); referenced by jal, stored pointer or constructed address.
+0x800288B0	func_800288B0	Recovered start after jr ra (boundary recovery 2026-10-12, pass 2); referenced by jal, stored pointer or constructed address.
+0x80033090	func_80033090	Recovered start after jr ra (boundary recovery 2026-10-12, pass 2); referenced by jal, stored pointer or constructed address.
+0x800330F4	func_800330F4	Recovered start after jr ra (boundary recovery 2026-10-12, pass 2); referenced by jal, stored pointer or constructed address.
+0x80035178	func_80035178	Recovered start after jr ra (boundary recovery 2026-10-12, pass 2); referenced by jal, stored pointer or constructed address.
+0x800351B4	func_800351B4	Recovered start after jr ra (boundary recovery 2026-10-12, pass 2); referenced by jal, stored pointer or constructed address.
+0x80048360	func_80048360	Recovered start after jr ra (boundary recovery 2026-10-12, pass 2); referenced by jal, stored pointer or constructed address.
+0x8004CDD0	func_8004CDD0	Recovered start after jr ra (boundary recovery 2026-10-12, pass 2); referenced by jal, stored pointer or constructed address.
+0x80006EE4	func_80006EE4	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80007A20	func_80007A20	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80007A94	func_80007A94	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80007A9C	func_80007A9C	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80014384	func_80014384	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8003040C	func_8003040C	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x800304C0	func_800304C0	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x800307E4	func_800307E4	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80030914	func_80030914	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80030990	func_80030990	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80030B4C	func_80030B4C	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8003E550	func_8003E550	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8003E9AC	func_8003E9AC	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8003EF08	func_8003EF08	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8003F3D0	func_8003F3D0	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8003FA50	func_8003FA50	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8003FE58	func_8003FE58	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x800420EC	func_800420EC	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80046788	func_80046788	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x800472C0	func_800472C0	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80047494	func_80047494	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x800474D0	func_800474D0	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80047594	func_80047594	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8004801C	func_8004801C	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80048338	func_80048338	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80048418	func_80048418	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80048420	func_80048420	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x80048428	func_80048428	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8004C118	func_8004C118	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8004D574	func_8004D574	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8004D5AC	func_8004D5AC	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8004E248	func_8004E248	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8004E3F4	func_8004E3F4	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
+0x8004E7D4	func_8004E7D4	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).

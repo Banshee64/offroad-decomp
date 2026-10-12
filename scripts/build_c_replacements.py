@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+import csv
+import hashlib
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+
+def replacement_key(source: Path, helper: Path, name: str, byte_count: str) -> str:
+    digest = hashlib.sha256()
+    digest.update(b"offroad-c-replacement-v1\n")
+    digest.update(name.encode("ascii"))
+    digest.update(b"\n")
+    digest.update(byte_count.encode("ascii"))
+    digest.update(b"\n")
+    digest.update(source.read_bytes())
+    digest.update(b"\n")
+    digest.update(helper.read_bytes())
+    # Header users must not reuse blobs compiled against older ABI definitions.
+    # Hash the whole small project include tree, including transitive headers.
+    if re.search(rb"^\s*#\s*include\b", source.read_bytes(), re.MULTILINE):
+        for header in sorted((helper.parent.parent / "include").rglob("*.h")):
+            digest.update(str(header.relative_to(helper.parent.parent)).encode())
+            digest.update(header.read_bytes())
+    # These SDK macro bodies generate instructions in the texture uploaders.
+    if re.search(rb'^\s*#\s*include\s*[<"]PR/(?:mbi|gbi)\.h[>"]',
+                 source.read_bytes(), re.MULTILINE):
+        sdk = helper.parent.parent / "sdk/os20i/extracted-20260903-1/usr/include/PR"
+        for name in ("mbi.h", "gbi.h"):
+            digest.update(name.encode("ascii"))
+            digest.update((sdk / name).read_bytes())
+    return digest.hexdigest()
+
+
+def main() -> int:
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: scripts/build_c_replacements.py manifest.tsv split_dir")
+
+    repo = Path(__file__).resolve().parent.parent
+    manifest = Path(sys.argv[1]).resolve()
+    split_dir = Path(sys.argv[2]).resolve()
+    build_dir = split_dir / "build"
+    build_dir.mkdir(parents=True, exist_ok=True)
+    helper = repo / "scripts" / "kmc_text_blob.py"
+
+    with manifest.open() as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+
+    for row in rows:
+        name = row["name"]
+        source = repo / "src" / "c_targets" / f"{name}.c"
+        wrapper = split_dir / f"{name}.wrapper.s"
+        text_bin = build_dir / f"{name}.text.bin"
+        stamp = build_dir / f"{name}.replacement.sha256"
+        if not source.exists():
+            raise SystemExit(f"missing source: {source}")
+        key = replacement_key(source, helper, name, row["byte_count"])
+        if wrapper.exists() and text_bin.exists() and stamp.exists() and stamp.read_text().strip() == key:
+            continue
+        # The legacy driver may leave an old object after failing. A changed
+        # source must never acquire a new cache stamp from that stale object.
+        for output in (stamp, wrapper, text_bin, text_bin.with_suffix(".full.bin"),
+                       text_bin.with_suffix(".kmc.o"),
+                       text_bin.with_suffix(".kmc.o").with_name(
+                           text_bin.with_suffix(".kmc.o").name.lower())):
+            output.unlink(missing_ok=True)
+        subprocess.run(
+            [
+                str(helper),
+                str(source),
+                name,
+                row["byte_count"],
+                str(wrapper),
+                str(text_bin),
+            ],
+            check=True,
+        )
+        stamp.write_text(key + "\n")
+
+    stamp = build_dir / "c_replacements.stamp"
+    stamp.write_text("\n".join(row["name"] for row in rows) + "\n")
+    print(stamp)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

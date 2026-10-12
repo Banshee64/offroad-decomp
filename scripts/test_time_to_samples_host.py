@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Check the recovered 16-sample-aligned libaudio timing conversion."""
+import subprocess
+import tempfile
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / "src/c_targets/func_8005C9AC.c"
+
+HARNESS = r'''#include "FUNC_SOURCE"
+
+double synthesizer_rodata_0010 = 1000000.0;
+double synthesizer_rodata_0018 = 0.5;
+
+int main(void) {
+    AudioTimingConfig config = {{0}, 44100};
+    if (func_8005C9AC(&config, 1000000) != 44096) return 1;
+    if (func_8005C9AC(&config, 500000) != 22048) return 2;
+    config.output_rate = 48000;
+    if (func_8005C9AC(&config, 334) != 16) return 3;
+    return 0;
+}
+'''
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="offroad-time-to-samples-host-") as temp:
+        temp = Path(temp)
+        source = temp / "test.c"
+        binary = temp / "test"
+        source.write_text(HARNESS.replace("FUNC_SOURCE", str(SOURCE)))
+        subprocess.run(["cc", "-std=c99", "-I", str(ROOT / "include"),
+                        str(source), "-o", str(binary)], check=True)
+        subprocess.run([str(binary)], check=True)
+    print("_timeToSamples: host semantic harness passed")
+
+
+if __name__ == "__main__":
+    main()

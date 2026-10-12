@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Exercise matched startup, selection, object-list, and level initialization C."""
+import subprocess
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STARTUP = r'''
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#define OFFROAD_HOST_TEST
+#include "src/c_targets/func_8004F148.c"
+u32 D_80105EB0[2][5], D_800971A8[2][2];
+s32 D_801001E8, D_80096998, D_800963A8, D_8012C220;
+s32 D_800970A8, D_801067CC, D_8012C518, D_80000300;
+u8 D_801039A0[32], D_800D42B0[128], D_8008A018[512], D_8008B1D0[512];
+u8 D_800CF5F0[32], D_800971E0[8], D_80103A88[32], D_8008B500[8];
+u8 D_803B5000[0x4B000];
+TickCount D_80085AB0;
+static int step;
+void func_8004FFA4(void) { assert(step++ == 0); }
+void func_8004F3E0(s32 mode) {
+    int i, j;
+    assert(step++ == 1 && mode == 9);
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 5; j++)
+            assert(D_80105EB0[i][j] == (j == 3 ? 1U : 0xA5A5A5A5U));
+        assert(D_800971A8[i][0] == (u32)(uintptr_t)(D_803B5000 + i * 0x25800));
+        assert(D_800971A8[i][1] == 1);
+    }
+    assert(D_801001E8 == -1 && D_80096998 == -1 && D_800963A8 == -1);
+    assert(D_8012C220 == -1 && D_800970A8 == -1 && D_801067CC == -1 && D_8012C518 == -1);
+}
+void func_8004D5F0(void) { assert(step++ == 2); }
+void func_80061EF0(void *queue, void *messages, s32 count) {
+    if (step == 3) assert(queue == D_801039A0 && messages == D_800D42B0 && count == 32);
+    else assert(step == 10 && queue == D_800CF5F0 && messages == D_800971E0 && count == 2);
+    step++;
+}
+void func_800626A0(s32 event, void *queue, s32 message) {
+    assert(queue == D_801039A0);
+    assert((step == 4 && event == 14 && message == 5) ||
+           (step == 5 && event == 4 && message == 1) ||
+           (step == 6 && event == 9 && message == 2));
+    step++;
+}
+void func_8005DEA0(void *queue, s32 message, s32 count) {
+    assert(step++ == 7 && queue == D_801039A0 && message == 3 && count == 1);
+}
+void func_8004F6F4(void *arg) { (void)arg; }
+void func_8004F7A4(void *arg) { (void)arg; }
+void func_80061F20(void *thread, s32 id, void (*entry)(void *), void *arg, void *stack, s32 priority) {
+    assert(arg == 0);
+    if (step == 8) {
+        assert(thread == D_8008A018 && id == 4 && entry == func_8004F6F4);
+        assert(stack == D_8008B1D0 && priority == 90);
+    } else {
+        assert(step == 12 && thread == D_8008B1D0 && id == 8 && entry == func_8004F7A4);
+        assert(stack == D_8008B500 && priority == 85);
+    }
+    step++;
+}
+void func_800628B0(void *thread) {
+    assert((step == 9 && thread == D_8008A018) || (step == 13 && thread == D_8008B1D0));
+    step++;
+}
+void func_80062810(void *timer, TickCount initial, TickCount interval, void *queue, u32 message) {
+    TickCount product = (TickCount)((__uint128_t)D_80085AB0 * 16666);
+    assert(step++ == 11 && timer == D_80103A88 && initial == 0);
+    assert(interval == product / 1000000 && queue == D_800CF5F0 && message == 0);
+    if (D_80085AB0 == 46875000) assert(interval == 781218);
+}
+int main(void) {
+    TickCount clocks[] = {0, 1, 46875000, 1ULL << 60, ~0ULL};
+    int region;
+    unsigned c;
+    assert((uintptr_t)D_803B5000 <= UINT32_MAX);
+    for (region = -1; region <= 1; region++) for (c = 0; c < 5; c++) {
+        memset(D_80105EB0, 0xA5, sizeof(D_80105EB0));
+        memset(D_800971A8, 0xA5, sizeof(D_800971A8));
+        D_801001E8 = D_80096998 = D_800963A8 = D_8012C220 = 77;
+        D_800970A8 = D_801067CC = D_8012C518 = 77;
+        D_80000300 = region; D_80085AB0 = clocks[c]; step = 0;
+        func_8004F148();
+        assert(step == (region == 0 ? 14 : 10));
+    }
+    return 0;
+}
+'''
+STATE = r'''
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#define OFFROAD_HOST_TEST
+#include "src/c_targets/func_800419B8.c"
+#include "src/c_targets/func_800447C0.c"
+#include "src/c_targets/func_80046D80.c"
+s32 D_80102210, D_8015E5B4, D_8006EC20, D_80102278;
+volatile u32 D_800903BC[2];
+ObjectTemplateEntry D_8007F9C0[3];
+u32 *D_8012C334;
+volatile u32 D_8012C270;
+u32 D_8007F970, D_8007F95C;
+s32 D_8008183C, D_80081844, D_800D530C, D_80103AF4;
+s32 D_800D5924, D_80096A40, D_800971DC;
+static int calls, expectedIndex;
+static u32 *allocation;
+void func_8004DB7C(s32 input) { assert(calls++ == input); }
+void func_80053AC4(s32 a, s32 b) { assert(calls++ == 2 && a == 1 && b == 3); }
+u32 *func_80044510(void *template) {
+    assert((uintptr_t)template == (u32)(D_8007F9C0[expectedIndex].base + D_8007F9C0[expectedIndex].offset));
+    calls++; return allocation;
+}
+u32 func_800041AC(volatile u32 *object, u32 template) {
+    assert(template == 0x12345678);
+    calls++; object[5] = 0x80; return 0xABCDEF;
+}
+void func_80046E3C(void) { assert(calls++ == 0); }
+void func_80053040(s32 volume) {
+    assert(calls++ == 1 && volume == 127 && D_800D530C == 0 && D_80103AF4 == 0);
+    assert(D_800D5924 == (s32)((float)D_8008183C * 250.0f / 10.0f));
+    assert(D_80096A40 == (s32)((float)D_8008183C * 255.0f / 10.0f));
+    assert(D_800971DC == (s32)((float)D_80081844 * 255.0f / 10.0f));
+}
+void func_8005328C(s32 volume) { assert(calls++ == 2 && volume == 127); }
+int main(void) {
+    int mode, disable, allow, mask, expected, i, success, prepare;
+    static u32 object[24], previous[24];
+    for (mode = 0; mode < 5; mode++) for (disable = 0; disable < 2; disable++)
+    for (allow = 0; allow < 2; allow++) for (mask = 0; mask < 4; mask++) {
+        D_80102210 = mode; D_8015E5B4 = disable;
+        D_800903BC[0] = mask & 1 ? 4 : 0; D_800903BC[1] = mask & 2 ? 4 : 0;
+        D_8006EC20 = 7; D_80102278 = 99; calls = 0;
+        expected = mode != 3 || disable ? 0 : mask & 1 ? 1 : allow && (mask & 2) ? 2 : 7;
+        assert(func_800419B8(allow) == expected);
+        assert(calls == (expected == 1 || expected == 2 ? 3 : 0));
+        assert(D_8006EC20 == (calls ? expected : 7));
+        assert(D_80102278 == (calls ? 0 : 99));
+    }
+    for (i = 0; i < 3; i++) {
+        D_8007F9C0[i].base = 0x80001000 + i * 16;
+        D_8007F9C0[i].offset = 4 + i;
+        for (success = 0; success < 2; success++) {
+            memset(object, 0xA5, sizeof(object));
+            allocation = success ? object : 0; expectedIndex = i; calls = 0;
+            D_8012C334 = previous;
+            assert(func_800447C0(i) == allocation && D_8012C334 == allocation && calls == 1);
+            assert(object[5] == (success ? 0x10000U : 0xA5A5A5A5U));
+        }
+    }
+    for (prepare = 0; prepare < 2; prepare++) {
+        memset(object, 0xA5, sizeof(object)); calls = 0;
+        object[5] = prepare ? 4 : 0; object[21] = 0x12345678;
+        D_8007F970 = 4; D_8007F95C = 0x20;
+        D_8012C270 = (u32)(uintptr_t)previous;
+        func_80044818(object);
+        assert(calls == prepare && object[5] == (prepare ? 0xA0U : 0x20U));
+        assert(object[22] == (prepare ? 0xABCDEFU : 0xA5A5A5A5U));
+        assert(object[0] == (u32)(uintptr_t)previous && object[3] == object[0]);
+        assert(D_8012C270 == (u32)(uintptr_t)object);
+        for (i = 0; i < 24; i++) if (i != 0 && i != 3 && i != 5 && i != 21 && i != 22)
+            assert(object[i] == 0xA5A5A5A5U);
+    }
+    for (i = -10; i <= 20; i++) for (mask = -10; mask <= 20; mask++) {
+        D_8008183C = i; D_80081844 = mask;
+        D_800D530C = D_80103AF4 = 77; calls = 0;
+        func_80046D80(); assert(calls == 3);
+    }
+    return 0;
+}
+'''
+
+with tempfile.TemporaryDirectory() as temporary:
+    for name, source in (("runtime_startup", STARTUP), ("selection_object_levels", STATE)):
+        harness = Path(temporary) / (name + ".c")
+        executable = Path(temporary) / name
+        harness.write_text(source)
+        subprocess.run(["gcc", "-std=c99", "-O2", "-Wall", "-Werror", "-no-pie",
+                        "-I", str(ROOT), "-I", str(ROOT / "include"), str(harness),
+                        "-o", str(executable)], check=True)
+        subprocess.run([str(executable)], check=True, timeout=10)
+        print("PASS:", name)

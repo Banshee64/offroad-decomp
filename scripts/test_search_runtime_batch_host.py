@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""Synthetic search/runtime checks; callbacks are stubs, not hardware emulation."""
+import argparse
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+PRELUDE = r'''
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#include <stdio.h>
+#define OFFROAD_HOST_TEST
+static unsigned seed=0x25909;
+static unsigned random32(void){seed=seed*1664525u+1013904223u;return seed;}
+'''
+
+ORDER = r'''
+#include "src/c_targets/func_80000874.c"
+u32 *D_80105FA4[16];
+int main(void){
+    static const s32 keys[]={-2147483647-1,-1,0,1,2147483647};
+    for(int t=0;t<4096;t++){
+        u32 a[32],b[32],ea[32],eb[32];u32 *table[16];
+        for(int i=0;i<32;i++){ea[i]=a[i]=random32();eb[i]=b[i]=random32();}
+        unsigned index=t%8;
+        ea[25]=a[25]=index;eb[25]=b[25]=index?index-1:0;
+        ea[21]=a[21]=(u32)keys[(t/8)%5];eb[21]=b[21]=(u32)keys[(t/40)%5];
+        ea[0]=a[0]=(t&256)?8:0;eb[0]=b[0]=(t&512)?8:0;
+        for(int i=0;i<16;i++)table[i]=D_80105FA4[i]=NULL;
+        table[index]=D_80105FA4[index]=(t&1024)?NULL:b;
+        table[index+1]=D_80105FA4[index+1]=a;
+        if(index && !(t&1024) && (s32)b[21]<(s32)a[21] && !(a[0]&b[0]&8)){
+            ea[25]=index-1;eb[25]=index;table[index]=a;table[index+1]=b;
+        }
+        func_80000874(a);
+        assert(!memcmp(a,ea,sizeof a) && !memcmp(b,eb,sizeof b));
+        assert(!memcmp(table,D_80105FA4,sizeof table));
+    }
+    puts("Object ordering: 4096 cases");
+}
+'''
+
+POOL = r'''
+#include "src/c_targets/func_80004160.c"
+#include "src/c_targets/func_800041AC.c"
+u8 D_80102340[4000] __attribute__((aligned(4))),D_801032CC[20] __attribute__((aligned(4)));
+u32 D_8012C338,D_80105EAC;
+static u32 object[32],entry[8],descriptor[8];
+int main(void){
+    assert((uintptr_t)object<=UINT32_MAX && (uintptr_t)entry<=UINT32_MAX && (uintptr_t)descriptor<=UINT32_MAX);
+    for(int t=0;t<2048;t++){
+        u32 before[1000],last[5];
+        for(int i=0;i<1000;i++)before[i]=((u32 *)D_80102340)[i]=random32();
+        for(int i=0;i<5;i++)last[i]=((u32 *)D_801032CC)[i]=random32();
+        D_8012C338=D_80105EAC=123;func_80004160();
+        for(int i=0;i<1000;i++){
+            u32 want=before[i];
+            if(i%5==0 && i<=990)want=(u32)(uintptr_t)D_801032CC-(198-i/5)*20;
+            assert(((u32 *)D_80102340)[i]==want);
+        }
+        assert(!((u32 *)D_801032CC)[0]);
+        for(int i=1;i<5;i++)assert(((u32 *)D_801032CC)[i]==last[i]);
+        assert(D_8012C338==(u32)(uintptr_t)D_80102340 && !D_80105EAC);
+        u32 eo[32],ee[8],ed[8];
+        for(int i=0;i<32;i++)eo[i]=object[i]=random32();
+        for(int i=0;i<8;i++){ee[i]=entry[i]=random32();ed[i]=descriptor[i]=random32();}
+        ed[1]=descriptor[1]=(descriptor[1]&~0x10000000u)|((t&1)?0x10000000u:0);
+        u32 head=D_80105EAC=random32(),free_head=D_8012C338=(t&2)?(u32)(uintptr_t)entry:0;
+        u32 result=0;
+        if(free_head){
+            result=free_head;free_head=ee[0];ee[0]=head;head=result;
+            ee[1]=(u32)(uintptr_t)object;ee[2]=ed[1];ee[3]=0;ee[4]=(u32)(uintptr_t)descriptor;
+            eo[21]=ed[2];
+            if(t&1){eo[23]=ed[2]|0x60000000;ee[3]=1;ee[2]=ed[3];eo[21]=ed[4];}
+        }
+        assert(func_800041AC(object,descriptor)==result && D_8012C338==free_head && D_80105EAC==head);
+        assert(!memcmp(object,eo,sizeof eo) && !memcmp(entry,ee,sizeof ee) && !memcmp(descriptor,ed,sizeof ed));
+    }
+    puts("Free-list initialization/allocation: 4096 cases");
+}
+'''
+
+SEARCH = r'''
+#include "src/c_targets/func_800404C4.c"
+#include "src/c_targets/func_80040554.c"
+u32 D_8009714C,D_8012C4FC,*D_800963BC;
+static u32 object[16],offsets[16];static int calls,hit,phase;
+typedef struct {u32 address,argument;float mode;} Event;
+static Event trace[32];
+static s32 external(u32 a,u32 b,float mode){
+    assert(calls<32);trace[calls]=(Event){a,b,mode};
+    object[11]+=17;object[8]^=0x19283746;D_8009714C=4+(calls%3)*4;
+    if(mode==0.0f)object[10]=2;
+    return calls++==hit?1:phase;
+}
+s32 func_80040648(u32 a,u32 b,float mode){return external(a,b,mode);}
+static int reference(int variant,int count){
+    u32 base=object[11],offset=0;
+    if(variant)for(int i=0;i<count;i++){
+        if((s32)offsets[i]<0)continue;
+        if(external(object[11]+offsets[i],object[8],0)==1){D_8012C4FC=offsets[i];return 1;}
+    }
+    int total=(s32)object[10]>=0?(int)object[10]+1:1;
+    for(int i=0;i<total;i++){
+        if(external(base+offset,object[8],variant?1:-1)==1){D_8012C4FC=offset;return 1;}
+        offset+=D_8009714C;
+    }
+    return 0;
+}
+int main(void){
+    D_800963BC=offsets;
+    for(int t=0;t<4096;t++)for(int variant=0;variant<2;variant++){
+        u32 initial[16],expected[16];Event events[32];
+        for(int i=0;i<16;i++){initial[i]=object[i]=random32();offsets[i]=(t&(1<<(i%12)))?0xFFFFFFFFu:4u*i;}
+        initial[10]=object[10]=(t&32)?(u32)-1:(u32)(t%6);
+        int count=t%10-2;hit=(t/10)%15;phase=(t%3==0)?0:(t%3==1)?-1:2;
+        u32 oldwinner=random32(),oldstride=random32();D_8012C4FC=oldwinner;D_8009714C=oldstride;calls=0;
+        int want=reference(variant,count),n=calls;u32 winner=D_8012C4FC,stride=D_8009714C;
+        memcpy(expected,object,sizeof object);memcpy(events,trace,sizeof trace);
+        memcpy(object,initial,sizeof object);D_8012C4FC=oldwinner;D_8009714C=oldstride;calls=0;
+        int actual=variant?func_80040554(object,count):func_800404C4(object);
+        assert(actual==want && calls==n && winner==D_8012C4FC && stride==D_8009714C);
+        assert(!memcmp(object,expected,sizeof object));
+        for(int i=0;i<n;i++)assert(trace[i].address==events[i].address && trace[i].argument==events[i].argument && trace[i].mode==events[i].mode);
+    }
+    puts("Two-stage and direct candidate searches: 8192 cases");
+}
+'''
+
+DISPATCH = r'''
+#include "src/c_targets/func_80028460.c"
+u32 *D_80094B54,D_8007F96C;
+static u32 *wanted;static u32 expected_key,expected_index;static int calls;static s32 answer;
+static s32 callback(u32 *object,u32 index,u32 key){assert(object==wanted && index==expected_index && key==expected_key);calls++;object[2]^=0x123;return answer;}
+s32 (*D_8006D1E0[8])(u32 *,u32,u32)={callback,callback,callback,callback,callback,callback,callback,callback};
+int main(void){
+    for(int t=0;t<4096;t++){
+        u32 object[32],expected[32],table[18];
+        for(int i=0;i<32;i++)expected[i]=object[i]=random32();
+        u16 key=(t&128)?65535:(u16)(random32()>>16);((u16 *)expected)[12]=((u16 *)object)[12]=key;
+        int length=t%9,match=(t/9)%9;expected_index=(t/81)%8;expected_key=key;
+        for(int i=0;i<length;i++){table[i*2]=((u32)key+1)&65535;if(table[i*2]==65535)table[i*2]=65534;table[i*2+1]=i%8;}
+        if(match<length){table[match*2]=key;table[match*2+1]=expected_index;}
+        table[length*2]=65535;D_80094B54=table;D_8007F96C=random32();wanted=object;calls=0;answer=(s32)random32();
+        int found=match<length && key!=65535;
+        if(found)expected[2]^=0x123;else expected[5]&=D_8007F96C;
+        assert(func_80028460(object)==(found?answer:0) && calls==found && !memcmp(object,expected,sizeof object));
+    }
+    puts("Sentinel callback lookup/direct failure mask: 4096 cases");
+}
+'''
+
+COMPANION = r'''
+#include "src/c_targets/func_8002F42C.c"
+#include "src/c_targets/func_8002F4A4.c"
+#include "src/c_targets/func_8002F508.c"
+s16 *D_80081830;s32 D_800D5924;u32 *D_80106000,D_8007F96C;
+static u32 contexts[2][32],object[32];static int calls,cleanup,adjust,change;static u32 callback;static s32 delay,value;
+void func_80043EBC(u32 a,s32 b){assert(a==callback && b==delay);calls++;}
+void func_80046EE0(u32 handle,s32 v){assert(!handle && v==value && !calls);adjust++;if(change)D_80106000=contexts[1];}
+void func_8004C658(u32 *p){assert(p==object && !p[22] && !(p[5]&D_8007F96C) && !calls);cleanup++;if(change)D_80106000=contexts[1];}
+int main(void){
+    static const s32 limits[]={-2147483647-1,-32769,-32768,-1,0,1,32767,32768,2147483647};
+    for(int t=0;t<4096;t++){
+        s16 table[1]={(s16)(random32()>>16)};D_80081830=table;D_800D5924=limits[t%9];
+        for(int k=0;k<2;k++)for(int i=0;i<32;i++)contexts[k][i]=random32();
+        D_80106000=contexts[0];change=!!(t&1);calls=adjust=cleanup=0;
+        int want=table[0]<D_800D5924;
+        value=table[0]+4;if(value>D_800D5924)value=D_800D5924;
+        callback=contexts[want&&change][1];delay=want?1:-1;func_8002F42C();
+        assert(calls==1 && adjust==want && !cleanup && D_80106000==contexts[want&&change]);
+        for(int variant=0;variant<2;variant++){
+            u32 expected[32];for(int i=0;i<32;i++)expected[i]=object[i]=random32();
+            contexts[0][5]=(u32)(uintptr_t)object;D_80106000=contexts[0];D_8007F96C=random32();
+            expected[5]&=~D_8007F96C;expected[22]=0;calls=cleanup=adjust=0;
+            callback=contexts[variant==0 && change][1];delay=-1;
+            if(variant)func_8002F508();else func_8002F4A4();
+            assert(calls==1 && cleanup==!variant && !adjust && !memcmp(expected,object,sizeof object));
+        }
+    }
+    puts("Companion ramp and detach/live-context callbacks: 12288 cases");
+}
+'''
+
+LOOKUP = r'''
+#include "src/c_targets/func_80037E3C.c"
+#include "src/c_targets/func_800469E0.c"
+u32 D_8006E2A0[24],D_800D5310[8];s32 D_8006DA10;u8 D_80103BF0[756*8];
+int main(void){
+    for(int t=0;t<4096;t++){
+        u32 key=random32(),flags=random32(),want=flags;
+        for(int i=0;i<24;i++)D_8006E2A0[i]=random32()>>24;
+        D_8006E2A0[t%12*2]=key&255;
+        for(int g=0;g<4;g++)for(int i=0;i<3;i++)if(D_8006E2A0[g*6+i*2]==(key&255))want|=1u<<g;
+        func_80037E3C(&flags,key);assert(flags==want);
+        for(int i=0;i<8;i++)D_800D5310[i]=(random32()>>16)%8;
+        D_8006DA10=t%10-2;u32 p=(u32)(uintptr_t)D_80103BF0+(t%9)*756;int found=-1;
+        for(int i=0;i<D_8006DA10;i++)if(p==(u32)(uintptr_t)D_80103BF0+D_800D5310[i]*756){found=i;break;}
+        assert(func_800469E0(p)==found);
+    }
+    puts("Flag groups and player-object lookup: 8192 cases");
+}
+'''
+
+WRAPPERS = r'''
+#include "src/c_targets/func_8004719C.c"
+#include "src/c_targets/func_800471E8.c"
+#include "src/c_targets/func_80047210.c"
+u32 D_801021FC;s32 D_8012C2D0;static int sequence;
+void func_8004714C(void){sequence=sequence*10+1;}
+void func_80047104(void){sequence=sequence*10+2;}
+void func_80047238(void){sequence=sequence*10+3;}
+int main(void){
+    for(int t=0;t<2048;t++){
+        D_801021FC=random32();D_8012C2D0=t%40-10;sequence=0;
+        int want=(D_801021FC&256) && D_8012C2D0>=15;func_8004719C();assert(sequence==want);
+        sequence=0;func_800471E8();assert(sequence==13);
+        sequence=0;func_80047210();assert(sequence==23);
+    }
+    puts("Threshold and ordered wrappers: 6144 cases");
+}
+'''
+
+BUFFER = r'''
+#include "src/c_targets/func_8004F538.c"
+volatile s32 D_801001E8;u32 D_800971D0,D_80096374,D_8009599C,D_80103894;
+u32 D_80105EB0[10],D_80105EBC[10],D_80105EC0[10];
+int main(void){
+    for(int t=0;t<4096;t++){
+        u32 pending[10],tails[10];for(int i=0;i<10;i++){D_80105EB0[i]=random32();pending[i]=D_80105EBC[i]=random32();tails[i]=D_80105EC0[i]=random32();}
+        pending[0]=D_80105EBC[0]=t&1;pending[5]=D_80105EBC[5]=t&2;
+        D_801001E8=t%4-2;int index=D_801001E8;
+        u32 count=D_80096374=random32(),buffer=D_80103894=random32();D_800971D0=random32();D_8009599C=random32();
+        if(index<0)for(int i=0;i<2;i++)if(pending[i*5]){index=i;pending[i*5]=0;break;}
+        int result=-1;
+        if(index>=0){result=0;count=D_800971D0;buffer=D_80105EB0[index*5];tails[index*5]=D_8009599C;}
+        assert(func_8004F538()==result && D_801001E8==index && D_80096374==count && D_80103894==buffer);
+        assert(!memcmp(pending,D_80105EBC,sizeof pending) && !memcmp(tails,D_80105EC0,sizeof tails));
+    }
+    puts("Two-buffer acquisition/pending flags: 4096 cases");
+}
+'''
+
+TIMED = r'''
+#include "src/c_targets/func_80019FBC.c"
+u32 D_80094968;static u32 object[192],expected[192];static int calls,sound,compute;static float returned;
+void func_80048410(u32 id){assert(id==111 && !calls);sound++;object[0]^=0x01000000;}
+float func_8001A0E0(u32 *p,float value){assert(p==object && value==39.11111068725586f && !calls);compute++;assert(!memcmp(object,expected,181*4));return returned;}
+void func_80046A50(u32 *p,u32 timer){assert(p==object && timer==expected[175]);calls++;assert(!memcmp(object,expected,sizeof object));object[1]^=17;}
+int main(void){
+    for(int t=0;t<4096;t++){
+        for(int i=0;i<192;i++)expected[i]=object[i]=random32();
+        expected[0]=object[0]=(object[0]&~0x1000002u)|((t&1)?2:0)|((t&2)?0x1000000:0);
+        expected[175]=object[175]=(t&4)?random32():0;expected[178]=object[178]=t%4?random32():0;
+        for(int i=180;i<=183;i++)((float *)expected)[i]=((float *)object)[i]=(float)(t%500-250)*0.125f;
+        returned=(float)(t-2048)*0.03125f;int want_sound=!!(object[0]&2),want_compute=!object[175];
+        if(want_sound)expected[0]^=0x1000000;
+        expected[0]=(expected[0]|0x1000)&~0x10000000u;expected[178]--;
+        expected[175]+=(expected[0]&0x1000000)?360:180;
+        if(want_compute){((float *)expected)[182]+=0.67f;((float *)expected)[180]+=0.3f;((float *)expected)[183]-=0.15f;((float *)expected)[181]=returned;}
+        calls=sound=compute=0;D_80094968=123;func_80019FBC(object);
+        expected[1]^=17;assert(calls==1 && sound==want_sound && compute==want_compute && D_80094968==15 && !memcmp(object,expected,sizeof object));
+    }
+    puts("Timed model-state update/live callback state: 4096 cases");
+}
+'''
+
+FLOAT_HELPER = r'''
+#include "src/c_targets/func_8001A0E0.c"
+u32 D_80095994,D_8015E630;static u32 object[192],owner[40],physics[40];
+static float argument,answer,replacement;static int calls;
+float func_80042A30(float value){assert(value==argument && D_80095994==(u32)(uintptr_t)physics && D_8015E630==(u32)(uintptr_t)owner);calls++;((float *)object)[181]=replacement;return answer;}
+int main(void){
+    for(int t=0;t<4096;t++){
+        object[4]=(u32)(uintptr_t)owner;object[27]=(u32)(uintptr_t)physics;
+        float a=(float)((int)(random32()>>16)%200-100)*0.0625f;
+        float b=(float)((int)(random32()>>16)%200-100)*0.125f;
+        float c=(float)((int)(random32()>>16)%200-100)*0.25f;
+        float input=(float)(t%100-50)*0.0625f;
+        ((float *)owner)[31]=a;((float *)physics)[35]=b;((float *)object)[181]=c;
+        float base=a*13.962634086608887f;argument=((input*b)*c)+base;
+        answer=(float)(t%31-15)*0.125f;replacement=c+0.75f;
+        float want=(replacement*base)*answer;calls=0;
+        float actual=func_8001A0E0(object,input);
+        assert(calls==1 && !memcmp(&actual,&want,sizeof want));
+    }
+    puts("Floating model-state helper/finite inputs and post-call reread: 4096 cases");
+}
+'''
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--draft", action="store_true")
+    args = parser.parse_args()
+    directory = "src/nonmatching/state" if args.draft else "src/c_targets"
+    with tempfile.TemporaryDirectory(prefix="search-runtime-") as tmp:
+        def run(name, harness, mutation=None):
+            harness = harness.replace("src/c_targets", directory)
+            if mutation:
+                function, old, new = mutation
+                relative = f"{directory}/func_{function}.c"
+                original = (ROOT / relative).read_text()
+                assert original.count(old) == 1, (function, old)
+                altered = Path(tmp) / (name + "_mutant.c")
+                altered.write_text(original.replace(old, new))
+                harness = harness.replace(f'"{relative}"', f'"{altered}"')
+            source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
+            source.write_text(PRELUDE + harness)
+            subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+                            "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
+                            "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
+                            str(source), "-o", str(binary)], check=True)
+            result = subprocess.run([str(binary)], cwd=tmp, capture_output=bool(mutation), text=True)
+            if mutation:
+                assert result.returncode != 0 and "Assertion" in result.stderr, (name, result.stderr)
+            else:
+                result.check_returncode()
+        for name, harness in (("order", ORDER), ("pool", POOL), ("search", SEARCH), ("dispatch", DISPATCH),
+                              ("companion", COMPANION), ("lookup", LOOKUP), ("wrappers", WRAPPERS),
+                              ("buffer", BUFFER), ("timed", TIMED), ("float_helper", FLOAT_HELPER)):
+            run(name, harness)
+        run("search_count", SEARCH, ("800404C4", "remaining>=0", "remaining>0"))
+        run("search_base", SEARCH, ("80040554", "base+offset", "((void)base,object[11]+offset)"))
+        run("failure_mask", DISPATCH, ("80028460", "object[5]&=D_8007F96C", "object[5]&=~D_8007F96C"))
+        run("ramp_step", COMPANION, ("8002F42C", "current+4", "current+3"))
+        run("pool_flag", POOL, ("800041AC", "entry[2]&0x10000000", "entry[2]&0x20000000"))
+        run("threshold", WRAPPERS, ("8004719C", ">=15", ">15"))
+        run("pending", BUFFER, ("8004F538", "D_80105EBC+offset)=0", "D_80105EBC+offset)=1"))
+        run("duration", TIMED, ("80019FBC", "duration=180", "duration=181"))
+        run("float_order", FLOAT_HELPER, ("8001A0E0", "*base)*result", "*result)*base"))
+        print("59392 cases passed; all 9 deliberate mutations rejected")
+
+
+if __name__ == "__main__":
+    main()

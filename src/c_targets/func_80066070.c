@@ -1,0 +1,28 @@
+typedef struct {
+    void *source;
+    void *handler;
+    void *setParam;
+    short inp;
+    short outp;
+    int type;
+    int dramout;
+    int first;
+} SemanticSave;
+
+int func_80066070(void *filter, int paramID, void *param) {
+    SemanticSave *a = (SemanticSave *)filter;
+    int pp = (int)param;
+
+    switch (paramID) {
+        case 1:
+            a->source = param;
+            break;
+        case 6:
+            a->dramout = pp;
+            break;
+        default:
+            break;
+    }
+    return 0;
+}
+__asm__("nop; nop");

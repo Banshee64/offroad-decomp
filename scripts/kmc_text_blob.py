@@ -1,0 +1,479 @@
+#!/usr/bin/env python3
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+KMC_FLAGS = ["-O2", "-mips3", "-mgp32", "-mfp32", "-G", "0"]
+# Per-source extra flags, e.g. "/* kmc-flags: -g */". Retail game code shows
+# the assembler behavior of -g: two NOPs after every mfhi/mflo and unfilled
+# return delay slots. Only whitelisted flags are accepted.
+KMC_FLAGS_RE = re.compile(r"/\*\s*kmc-flags:([^*]*)\*/")
+KMC_EXTRA_ALLOWED = {"-g"}
+RELOC_RE = re.compile(
+    r"^\s*([0-9a-fA-F]+)\s+[0-9a-fA-F]+\s+"
+    r"(R_MIPS_(?:HI16|LO16|26|PC16))\s+[0-9a-fA-F]+\s+(\S+)"
+)
+RELOC_SECTION_RE = re.compile(r"^Relocation section '([^']+)' ")
+ADDR_NAME_RE = re.compile(r"^(?:D|func)_([0-9A-Fa-f]{8})$")
+LOCAL_ADDR_NAME_RE = re.compile(r"^L([0-9A-Fa-f]{8})$")
+SYMBOL_ADDR_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(0x[0-9A-Fa-f]+);")
+ELF_FUNC_RE = re.compile(
+    r"^\s*\d+:\s+([0-9a-fA-F]+)\s+(\d+)\s+FUNC\s+\S+\s+\S+\s+\d+\s+(\S+)\s*$"
+)
+RAW_WORD_RE = re.compile(r"\.word\s+(0x[0-9A-Fa-f]{8})")
+ASM_STRING_RE = re.compile(r'"((?:[^"\\]|\\.)*)"')
+# Runtime locations for compiler-generated sections retained from the base ROM.
+SECTION_SYMBOL_ADDRS = {
+    # Five unsigned tuning-value conversions; five verified 2^32 doubles.
+    "func_80031B08": {".rodata": 0x80087798},
+    "func_80031C9C": {".rodata": 0x800877C0},
+    "func_80046814": {".rodata": 0x800879D0},
+    "func_80046964": {".rodata": 0x800879D8},
+    # Unsigned digit loop (u32 to float); verified 2^32 double.
+    "func_80030718": {".rodata": 0x80087558},
+    # Unsigned D_800963B8 to float; verified 2^32 double.
+    "func_8004D1B4": {".rodata": 0x80087A50},
+    # osAiSetFrequency's unsigned-int-to-float conversion uses this SDK pool.
+    "func_8005D6B0": {".rodata": 0x80087C60},
+    # __osViSwapContext's unsigned field-scale conversion uses this SDK pool.
+    "func_8005E110": {".rodata": 0x80087C70},
+    "func_80060F10": {".rodata": 0x80087C80},
+    "func_80062E74": {".rodata": 0x80087D28},
+    "func_80064220": {".rodata": 0x80087D70},
+    "func_80064B40": {".rodata": 0x80087DB8},
+    "func_80064C44": {".rodata": 0x80087DD0},
+    "func_800650E0": {".rodata": 0x80087E60},
+    "func_800652CC": {".rodata": 0x80087E68},
+    "func_80065390": {".rodata": 0x80087E90},
+    "func_80065754": {".rodata": 0x80087EA0},
+    "func_80065944": {".rodata": 0x80087ED0},
+    "func_80065ED8": {".rodata": 0x80087ED8},
+    "func_80065F70": {".rodata": 0x80087EF0},
+}
+
+
+def extra_kmc_flags(source: Path) -> list[str]:
+    match = KMC_FLAGS_RE.search(source.read_text(errors="replace"))
+    flags = match.group(1).split() if match else []
+    flags += os.environ.get("OFFROAD_KMC_EXTRA_FLAGS", "").split()
+    bad = [flag for flag in flags if flag not in KMC_EXTRA_ALLOWED]
+    if bad:
+        raise SystemExit(f"unsupported kmc-flags: {' '.join(bad)}")
+    return list(dict.fromkeys(flags))
+
+
+def run(cmd, **kwargs):
+    return subprocess.run(
+        cmd,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        **kwargs,
+    )
+
+
+def decode_c_string(text: str) -> str:
+    return bytes(text, "utf-8").decode("unicode_escape")
+
+
+def inline_asm_text(source: Path) -> str:
+    text = source.read_text()
+    return "\n".join(decode_c_string(match.group(1)) for match in ASM_STRING_RE.finditer(text))
+
+
+def raw_word_blob(source: Path, byte_count: int) -> bytes | None:
+    text = source.read_text()
+    if ".word" not in text or "__asm__" not in text:
+        return None
+
+    asm_text = inline_asm_text(source)
+    significant = [
+        line.strip()
+        for line in asm_text.splitlines()
+        if line.strip() and not line.strip().endswith(":")
+    ]
+    if not significant:
+        return None
+    if not all(line.startswith(".word ") for line in significant):
+        return None
+
+    words = [int(match.group(1), 16) for match in RAW_WORD_RE.finditer(asm_text)]
+    data = b"".join(word.to_bytes(4, "big") for word in words)
+    if len(data) < byte_count:
+        raise SystemExit(f"{source} emitted {len(data)} raw bytes, expected at least {byte_count}")
+    return data[:byte_count]
+
+
+def write_blob_wrapper(asm_out: Path, bin_out: Path, symbol: str) -> None:
+    rel_bin = os.path.relpath(bin_out, asm_out.parent)
+    asm_out.write_text(
+        ".set noat\n"
+        ".set noreorder\n\n"
+        ".section .text80000400, \"ax\"\n"
+        f".global {symbol}\n"
+        f"{symbol}:\n"
+        f'.incbin "{rel_bin}"\n'
+    )
+
+
+def trailing_zero_padding(source: Path, available: int, byte_count: int) -> bytes:
+    """Return explicitly requested zero-only alignment padding, if applicable."""
+    missing = byte_count - available
+    if (missing <= 0 or missing > 12 or
+            "OFFROAD_TRAILING_ZERO_PADDING" not in source.read_text()):
+        return b""
+    return b"\0" * missing
+
+
+def load_symbol_addresses(repo: Path) -> dict[str, int]:
+    symbols: dict[str, int] = {}
+
+    symbol_addrs = repo / "configs" / "offroad.us.symbol_addrs.txt"
+    if symbol_addrs.exists():
+        for line in symbol_addrs.read_text().splitlines():
+            match = SYMBOL_ADDR_RE.match(line.strip())
+            if match:
+                symbols[match.group(1)] = int(match.group(2), 16)
+
+    manual_labels = repo / "ghidra" / "offroad.us.manual-labels.tsv"
+    if manual_labels.exists():
+        for line in manual_labels.read_text().splitlines()[1:]:
+            parts = line.split("\t")
+            if len(parts) >= 2:
+                symbols[parts[1]] = int(parts[0], 16)
+
+    return symbols
+
+
+def resolve_symbol(name: str, symbols: dict[str, int]) -> int | None:
+    match = ADDR_NAME_RE.match(name)
+    if match:
+        return int(match.group(1), 16)
+    match = LOCAL_ADDR_NAME_RE.match(name)
+    if match:
+        return int(match.group(1), 16)
+    return symbols.get(name)
+
+
+def read_function_symbol(readelf: str, obj_out: Path, symbol: str) -> tuple[int, int]:
+    result = run([readelf, "-sW", str(obj_out)])
+    if result.returncode != 0:
+        raise SystemExit(result.stdout)
+    for line in result.stdout.splitlines():
+        match = ELF_FUNC_RE.match(line)
+        if match and match.group(3) == symbol:
+            return int(match.group(1), 16), int(match.group(2))
+    raise SystemExit(f"cannot locate ELF function symbol {symbol} in {obj_out}")
+
+
+def patch_word_imm16(data: bytearray, offset: int, imm: int) -> None:
+    word = int.from_bytes(data[offset : offset + 4], "big")
+    word = (word & 0xFFFF0000) | (imm & 0xFFFF)
+    data[offset : offset + 4] = word.to_bytes(4, "big")
+
+
+def read_imm16(data: bytes, offset: int) -> int:
+    imm = int.from_bytes(data[offset + 2 : offset + 4], "big")
+    return imm - 0x10000 if imm & 0x8000 else imm
+
+
+def patch_known_relocations(
+    repo: Path,
+    readelf: str,
+    obj_out: Path,
+    full_bin: Path,
+    section_addr: int,
+    section_symbol_addrs: dict[str, int] | None = None,
+) -> None:
+    relocations = run([readelf, "-rW", str(obj_out)])
+    if relocations.returncode != 0:
+        raise SystemExit(relocations.stdout)
+    if "There are no relocations in this file." in relocations.stdout:
+        return
+
+    symbols = load_symbol_addresses(repo)
+    entries = []
+    relocation_section = None
+    section_symbol_addrs = section_symbol_addrs or {}
+    for line in relocations.stdout.splitlines():
+        section_match = RELOC_SECTION_RE.match(line)
+        if section_match:
+            relocation_section = section_match.group(1)
+            continue
+        if relocation_section not in (".rel.text", ".rela.text"):
+            continue
+        match = RELOC_RE.match(line)
+        if not match:
+            continue
+        offset = int(match.group(1), 16)
+        reloc_type = match.group(2)
+        symbol_name = match.group(3)
+        symbol_addr = (
+            section_addr
+            if symbol_name == ".text"
+            else section_symbol_addrs.get(symbol_name, resolve_symbol(symbol_name, symbols))
+        )
+        if symbol_addr is None:
+            raise SystemExit(
+                f"{obj_out} emitted relocation for unknown symbol {symbol_name}; "
+                "raw .text wrapping is unsafe\n"
+                f"{relocations.stdout}"
+            )
+        entries.append((offset, reloc_type, symbol_name, symbol_addr))
+
+    unparsed_relocs = []
+    relocation_section = None
+    for line in relocations.stdout.splitlines():
+        section_match = RELOC_SECTION_RE.match(line)
+        if section_match:
+            relocation_section = section_match.group(1)
+            continue
+        if (
+            relocation_section in (".rel.text", ".rela.text")
+            and "R_MIPS_" in line
+            and not RELOC_RE.match(line)
+        ):
+            unparsed_relocs.append(line)
+    if unparsed_relocs:
+        raise SystemExit(
+            f"{obj_out} emitted unsupported relocations; raw .text wrapping is unsafe\n"
+            + "\n".join(unparsed_relocs)
+        )
+
+    data = bytearray(full_bin.read_bytes())
+    for index, (offset, reloc_type, symbol_name, symbol_addr) in enumerate(entries):
+        if reloc_type == "R_MIPS_HI16":
+            matching_lo = next(
+                (
+                    later_offset
+                    for later_offset, later_type, later_name, _ in entries[index + 1 :]
+                    if later_type == "R_MIPS_LO16" and later_name == symbol_name
+                ),
+                None,
+            )
+            if matching_lo is None:
+                raise SystemExit(f"unpaired HI16 relocation for {symbol_name}")
+            value = symbol_addr + read_imm16(data, matching_lo)
+            imm = (value + 0x8000) >> 16
+        elif reloc_type == "R_MIPS_LO16":
+            imm = symbol_addr + read_imm16(data, offset)
+        elif reloc_type == "R_MIPS_26":
+            word = int.from_bytes(data[offset : offset + 4], "big")
+            value = symbol_addr + ((word & 0x03FFFFFF) << 2)
+            word = (word & 0xFC000000) | ((value >> 2) & 0x03FFFFFF)
+            data[offset : offset + 4] = word.to_bytes(4, "big")
+            continue
+        elif reloc_type == "R_MIPS_PC16":
+            addend = read_imm16(data, offset) << 2
+            displacement = symbol_addr + addend - (section_addr + offset)
+            if displacement % 4:
+                raise SystemExit(f"unaligned PC16 relocation for {symbol_name}")
+            patch_word_imm16(data, offset, displacement >> 2)
+            continue
+        else:
+            raise AssertionError(reloc_type)
+        patch_word_imm16(data, offset, imm)
+
+    full_bin.write_bytes(data)
+
+
+def pure_asm_blob(repo: Path, source: Path, symbol: str, byte_count: int, bin_out: Path) -> bytes | None:
+    text = source.read_text()
+    if "__asm__" not in text or ".word" in text:
+        return None
+    if "OFFROAD_GAS_EXACT" not in text:
+        return None
+    if ": :" in text or ':"' in text or ': "' in text:
+        return None
+
+    assembler = shutil.which("mips64-elf-as")
+    objcopy = shutil.which("mips64-elf-objcopy")
+    readelf = shutil.which("mips64-elf-readelf")
+    missing = [
+        name
+        for name, path in (
+            ("mips64-elf-as", assembler),
+            ("mips64-elf-objcopy", objcopy),
+            ("mips64-elf-readelf", readelf),
+        )
+        if not path
+    ]
+    if missing:
+        raise SystemExit(f"missing assembler tools: {', '.join(missing)}")
+
+    asm_source = bin_out.with_suffix(".pure.s")
+    obj_out = bin_out.with_suffix(".pure.o")
+    full_bin = bin_out.with_suffix(".pure.full.bin")
+    asm_source.write_text(
+        ".section .text, \"ax\"\n"
+        f".global {symbol}\n"
+        f"{symbol}:\n"
+        ".set noat\n"
+        ".set noreorder\n"
+        ".set gp=64\n"
+        f"{inline_asm_text(source)}\n"
+    )
+
+    assembled = run(
+        [
+            assembler,
+            "-mtune=vr4300",
+            "-march=vr4300",
+            "-mgp32",
+            "-mfp32",
+            "-o",
+            str(obj_out),
+            str(asm_source),
+        ]
+    )
+    if assembled.returncode != 0:
+        raise SystemExit(assembled.stdout)
+
+    copied = run([objcopy, "-O", "binary", "--only-section=.text", str(obj_out), str(full_bin)])
+    if copied.returncode != 0:
+        raise SystemExit(copied.stdout)
+    section_addr = resolve_symbol(symbol, {})
+    if section_addr is None:
+        raise SystemExit(f"cannot determine runtime address for {symbol}")
+    patch_known_relocations(
+        repo,
+        readelf,
+        obj_out,
+        full_bin,
+        section_addr,
+        SECTION_SYMBOL_ADDRS.get(symbol),
+    )
+
+    data = full_bin.read_bytes()
+    if len(data) < byte_count:
+        raise SystemExit(f"{source} emitted {len(data)} asm bytes, expected at least {byte_count}")
+    return data[:byte_count]
+
+
+def main() -> None:
+    if len(sys.argv) != 6:
+        raise SystemExit("usage: scripts/kmc_text_blob.py input.c symbol byte_count output.s output.bin")
+
+    repo = Path(__file__).resolve().parent.parent
+    source = Path(sys.argv[1]).resolve()
+    symbol = sys.argv[2]
+    byte_count = int(sys.argv[3], 0)
+    asm_out = Path(sys.argv[4]).resolve()
+    bin_out = Path(sys.argv[5]).resolve()
+
+    objcopy = shutil.which("mips64-elf-objcopy")
+    if not objcopy:
+        raise SystemExit("missing mips64-elf-objcopy")
+    readelf = shutil.which("mips64-elf-readelf")
+    if not readelf:
+        raise SystemExit("missing mips64-elf-readelf")
+
+    gcc_root = repo / "sdk" / "partner106" / "toolroot" / "gcc"
+    os20i_include = repo / "sdk" / "os20i" / "extracted-20260903-1" / "usr" / "include"
+    bin_dir = gcc_root / "mipse" / "bin"
+    exew32 = bin_dir / "Exew32.exe"
+    gcc_out = bin_dir / "Gcc.out"
+    missing = [str(path) for path in (exew32, gcc_out) if not path.exists()]
+    if missing:
+        raise SystemExit(f"missing KMC toolchain files: {', '.join(missing)}")
+
+    asm_out.parent.mkdir(parents=True, exist_ok=True)
+    bin_out.parent.mkdir(parents=True, exist_ok=True)
+    obj_out = bin_out.with_suffix(".kmc.o")
+    full_bin = bin_out.with_suffix(".full.bin")
+
+    raw_blob = raw_word_blob(source, byte_count)
+    if raw_blob is not None:
+        bin_out.write_bytes(raw_blob)
+        write_blob_wrapper(asm_out, bin_out, symbol)
+        return
+
+    asm_blob = pure_asm_blob(repo, source, symbol, byte_count, bin_out)
+    if asm_blob is not None:
+        bin_out.write_bytes(asm_blob)
+        write_blob_wrapper(asm_out, bin_out, symbol)
+        return
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "WINEDEBUG": "-all",
+            "WINEDLLOVERRIDES": "winedbg.exe=d",
+            "GCCDIR": str(gcc_root),
+            "GCC_CELF": "on",
+            "N64ALIGN": "on",
+        }
+    )
+    compiled = run(
+        [
+            "timeout",
+            "-k",
+            "2s",
+            "20s",
+            "wine",
+            str(exew32),
+            str(gcc_out),
+            "-c",
+            *KMC_FLAGS,
+            *extra_kmc_flags(source),
+            "-I",
+            str(repo / "include"),
+            "-I",
+            str(os20i_include),
+            "-I",
+            str(os20i_include / "PR"),
+            str(source),
+            "-o",
+            str(obj_out),
+        ],
+        cwd=bin_dir,
+        env=env,
+        timeout=25,
+    )
+    if compiled.stdout:
+        print(compiled.stdout, end="")
+
+    if not obj_out.exists():
+        lower_obj = obj_out.with_name(obj_out.name.lower())
+        if lower_obj.exists():
+            lower_obj.replace(obj_out)
+        else:
+            raise SystemExit(compiled.returncode or 1)
+
+    copied = run([objcopy, "-O", "binary", "--only-section=.text", str(obj_out), str(full_bin)])
+    if copied.returncode != 0:
+        raise SystemExit(copied.stdout)
+    symbol_addr = resolve_symbol(symbol, {})
+    if symbol_addr is None:
+        raise SystemExit(f"cannot determine runtime address for {symbol}")
+    symbol_offset, _symbol_size = read_function_symbol(readelf, obj_out, symbol)
+    section_addr = symbol_addr - symbol_offset
+    patch_known_relocations(
+        repo,
+        readelf,
+        obj_out,
+        full_bin,
+        section_addr,
+        SECTION_SYMBOL_ADDRS.get(symbol),
+    )
+
+    data = full_bin.read_bytes()
+    available = len(data) - symbol_offset
+    if available < byte_count:
+        padding = trailing_zero_padding(source, available, byte_count)
+        if not padding:
+            raise SystemExit(
+                f"{source} emitted {available} bytes for {symbol}, expected at least {byte_count}"
+            )
+        data += padding
+    trimmed = data[symbol_offset : symbol_offset + byte_count]
+    bin_out.write_bytes(trimmed)
+    write_blob_wrapper(asm_out, bin_out, symbol)
+
+
+if __name__ == "__main__":
+    main()

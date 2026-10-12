@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Audit mapped compiler rodata against the ROM; does not rebuild objects."""
+import struct
+import subprocess
+import tempfile
+from pathlib import Path
+
+from kmc_text_blob import SECTION_SYMBOL_ADDRS, RELOC_SECTION_RE, read_function_symbol
+from verify_fx_constructor_data import POOL_RELOC_RE
+
+# Standalone KMC objects pad these pools to 16 bytes. In the linked ROM the
+# next mapped pool begins immediately after the listed payload, at 8-byte alignment.
+POOL_PAYLOAD_SIZES = {
+    "func_80031B08": 40,
+    "func_80046814": 8,
+    "func_80046964": 8,
+    "func_80030718": 8,
+    "func_8004D1B4": 8,
+    "func_80064B40": 24,
+    "func_800650E0": 8,
+    "func_80065944": 8,
+    "func_80065ED8": 24,
+}
+
+
+def main() -> int:
+    root = Path(__file__).resolve().parent.parent
+    rom = (root / "baseroms/offroad.us.z64").read_bytes()
+    failed = False
+    print("name\tstatus\tbytes\tdetail")
+    for name, sections in SECTION_SYMBOL_ADDRS.items():
+        obj = root / "split/offroad.us/build" / f"{name}.text.kmc.o"
+        if not obj.exists():
+            source = root / "src/c_targets" / f"{name}.c"
+            if source.exists() and "OFFROAD_GAS_EXACT" in source.read_text():
+                print(f"{name}\tunused_mapping\t0\tdirect-assembly target")
+                continue
+            print(f"{name}\tmissing\t0\tobject not built")
+            failed = True
+            continue
+        offset, _ = read_function_symbol("mips64-elf-readelf", obj, name)
+        text_base = int(name[5:], 16) - offset
+        with tempfile.TemporaryDirectory(prefix="offroad-pool-audit-") as tmp:
+            output = Path(tmp) / "pool.bin"
+            subprocess.run(["mips64-elf-objcopy", "-O", "binary", "--only-section=.rodata",
+                            "--set-section-flags", ".rodata=alloc,load,readonly,data,contents",
+                            str(obj), str(output)], check=True)
+            data = bytearray(output.read_bytes())
+        section = None
+        unsupported = []
+        relocs = subprocess.check_output(["mips64-elf-readelf", "-rW", str(obj)], text=True)
+        for line in relocs.splitlines():
+            match = RELOC_SECTION_RE.match(line)
+            if match:
+                section = match.group(1)
+                continue
+            if section not in (".rel.rodata", ".rela.rodata") or "R_MIPS_" not in line:
+                continue
+            match = POOL_RELOC_RE.match(line)
+            if section != ".rel.rodata" or not match or match.group(3) != ".text":
+                unsupported.append(line.strip())
+                continue
+            position = int(match.group(1), 16)
+            value = struct.unpack_from(">I", data, position)[0] + text_base
+            struct.pack_into(">I", data, position, value)
+        if not data and not unsupported and not any(
+                "R_MIPS_" in line and line.split()[-1] == ".rodata"
+                for line in relocs.splitlines()):
+            print(f"{name}\tunused_mapping\t0\tno generated pool or pool references")
+            continue
+        if unsupported or not data:
+            print(f"{name}\tunsupported\t{len(data)}\t{unsupported or 'empty pool'}")
+            failed = True
+            continue
+        start = sections[".rodata"] - 0x80000000 + 0xC00
+        payload_size = POOL_PAYLOAD_SIZES.get(name, len(data))
+        padding = data[payload_size:]
+        if payload_size > len(data) or any(padding):
+            print(f"{name}\tunsupported\t{len(data)}\tunexpected pool size or nonzero padding")
+            failed = True
+            continue
+        data = data[:payload_size]
+        expected = rom[start:start + len(data)]
+        mismatch = next((i for i, pair in enumerate(zip(data, expected))
+                         if pair[0] != pair[1]), None)
+        if mismatch is not None or len(expected) != len(data):
+            print(f"{name}\tmismatch\t{len(data)}\tfirst difference {mismatch}")
+            failed = True
+        else:
+            print(f"{name}\texact\t{len(data)}\t{len(padding)} standalone padding bytes excluded")
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

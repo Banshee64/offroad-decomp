@@ -1,0 +1,23 @@
+# Proprietary inputs (never commit)
+*.z64
+*.n64
+*.v64
+roms/
+baseroms/
+sdk/
+
+# Generated from the ROM or the toolchain
+split/
+asm/
+assets/
+build/
+notes/
+ghidra/
+
+# Local tools and environments
+tools/
+third_party/
+__pycache__/
+*.pyc
+*.log
+*.tmp

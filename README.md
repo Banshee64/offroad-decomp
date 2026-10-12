@@ -1,0 +1,89 @@
+# Off Road Challenge (N64) Decompilation
+
+A work-in-progress matching decompilation of **Off Road Challenge** (N64, US).
+The goal is readable C that compiles back into a byte-identical ROM.
+
+This repository contains **no game data**: no ROM, no extracted assets, no
+SDK files or compilers, and no assembly generated from the ROM. You must
+supply your own legally obtained ROM and toolchain.
+
+Much of the work was done with AI coding assistants (OpenAI Codex, Anthropic
+Claude). Recovered names, types and comments are research hypotheses: a byte
+match shows the code compiles identically, not that a name is the original.
+
+## Status
+
+- Indexed code: 432,144 bytes in 1,136 function ranges.
+- Semantic C: **125,328 bytes (29.0%)** in 697 ranges, each matching its
+  retail bytes exactly; the rest is still assembly.
+- Game code (below `0x80050000`) was built with KMC GCC using `-g`. Sources
+  opt in with a `/* kmc-flags: -g */` marker. libultra code was not built
+  with `-g`.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `src/c_targets/` | Matched C, one file per function range |
+| `src/nonmatching/` | Drafts that do not match yet, plus host-test helpers |
+| `include/` | Project headers (types, scheduler, projection, ...) |
+| `configs/` | Split config, symbol addresses, function index inputs, C replacement manifest |
+| `scripts/` | Build, matching, analysis, m2c sweep, boundary recovery and test tools |
+| `tests/` | Host-side C test harnesses |
+| `offroad.us.sha1` | SHA-1 of the expected US ROM |
+
+## Requirements
+
+- The US ROM in big-endian `.z64` format at `baseroms/offroad.us.z64`. Check it
+  with `sha1sum -c offroad.us.sha1`.
+- The N64 SDK's KMC GCC toolchain (`sdk/partner106/...`) and libultra headers
+  (`sdk/os20i/...`). Neither is distributed here; see `scripts/kmc_text_blob.py`
+  for the expected paths. KMC runs under **Wine**.
+- `mips64-elf` binutils (assembler, objcopy, readelf, objdump).
+- RetroReversing's n64split tools (`n64split`, `mipsdisasm`, ...) built into
+  `tools/bin/`.
+- Python 3. Some optional tools use their own virtual environments:
+  [m2c](https://github.com/matt-kempster/m2c) for the decompilation sweep,
+  `unicorn` for MIPS behaviour tests, and `asm-differ` for diffs.
+
+## Building
+
+```sh
+make split      # disassemble the ROM with n64split (local, not committed)
+make c-verify   # build the ROM with the C replacements and compare it
+```
+
+`configs/offroad.c_replacements.tsv` lists every indexed range. Ranges not yet
+written in C are compiled from **assembly scaffolds** (`OFFROAD_GAS_EXACT`
+files in `src/c_targets/`). Those scaffolds are disassembly of the ROM, so
+**they are not committed**; they have to be generated locally from your own
+split before a full rebuild can work (see `scripts/promote_raw_to_mnemonic.py`
+and `scripts/sync_function_manifest.py`). A one-step regeneration script is
+still to be written.
+
+## Useful tools
+
+```sh
+python3 scripts/report_semantic_progress.py          # coverage
+python3 scripts/asm_diff.py func_XXXXXXXX            # diff one function's C against the ROM
+python3 scripts/m2c_g_sweep.py OUT_DIR               # m2c + KMC -g sweep over scaffolds
+python3 scripts/audit_split_functions.py             # ranges that branch into neighbours
+python3 scripts/derive_function_starts.py            # recover function boundaries from code
+python3 scripts/audit_compiler_pools.py              # compiler-generated rodata checks
+```
+
+## Matching notes
+
+- With `-g`, KMC emits a line-number label between source lines, so the
+  assembler cannot schedule across lines and adds hazard `nop`s there. Which
+  statements share a line can change the output.
+- n64split names every `j` target as a function. The index uses
+  `configs/offroad.us.function_starts.tsv` and
+  `configs/offroad.us.function_label_ignores.txt` to recover real boundaries.
+- Compiler-generated `.rodata` pools (e.g. the 2^32 double for unsigned-to-float
+  conversion) are mapped to their retail addresses in `scripts/kmc_text_blob.py`.
+
+## Credits
+
+Structure loosely follows [pokemonsnap](https://github.com/ethteck/pokemonsnap).
+Tooling draws on RetroReversing's n64split/sm64tools, n64sym, m2c and asm-differ.

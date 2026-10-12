@@ -1,0 +1,44 @@
+typedef struct SemanticMesgThread SemanticMesgThread;
+typedef struct {
+    SemanticMesgThread *mtqueue;
+    SemanticMesgThread *fullqueue;
+    int validCount;
+    int first;
+    int msgCount;
+    void **msg;
+} SemanticMesgQueue;
+struct SemanticMesgThread {
+    SemanticMesgThread *next;
+    int priority;
+    SemanticMesgThread **queue;
+    SemanticMesgThread *tlnext;
+    unsigned short state;
+};
+extern SemanticMesgThread *D_80085AE0;
+extern unsigned int func_80061D00(void);
+extern void func_80061D20(unsigned int mask);
+extern void func_80068C34(SemanticMesgThread **queue);
+extern SemanticMesgThread *func_80068D84(SemanticMesgThread **queue);
+extern void func_800628B0(SemanticMesgThread *thread);
+int func_80062570(SemanticMesgQueue *queue, void *message, int flags) {
+    register unsigned int saved;
+    register int last;
+    saved = func_80061D00();
+    while (queue->validCount >= queue->msgCount) {
+        if (flags == 1) {
+            D_80085AE0->state = 8;
+            func_80068C34(&queue->fullqueue);
+        } else {
+            func_80061D20(saved);
+            return -1;
+        }
+    }
+    last = (queue->first + queue->validCount) % queue->msgCount;
+    queue->msg[last] = message;
+    queue->validCount++;
+    if (queue->mtqueue->next != 0) {
+        func_800628B0(func_80068D84(&queue->mtqueue));
+    }
+    func_80061D20(saved);
+    return 0;
+}
