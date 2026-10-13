@@ -29,12 +29,41 @@ def sext16(value: int) -> int:
     return value - 0x10000 if value & 0x8000 else value
 
 
+def local_jump_targets(name: str, lines: list[str]) -> dict[int, str]:
+    """`j func_X` targets inside this function's own range. n64split names
+    every `j` target as a function, so a jump to a shared tail would otherwise
+    read as a tail call; map each such target's instruction index to a label."""
+    try:
+        start = int(name.rsplit('_', 1)[1], 16)
+    except (IndexError, ValueError):
+        return {}
+    count = sum(1 for line in lines if not line.startswith('.') and not line.endswith(':'))
+    targets = {}
+    for line in lines:
+        m = re.match(r'^j\s+func_([0-9A-Fa-f]{8})$', line)
+        if m:
+            addr = int(m.group(1), 16)
+            if start < addr < start + 4 * count and (addr - start) % 4 == 0:
+                targets[(addr - start) // 4] = f'.L{addr:08X}'
+    return targets
+
+
 def convert(name: str, lines: list[str]) -> str:
     out = [f'glabel {name}']
     his: dict[str, tuple[int, int]] = {}  # reg -> (out index of lui, high)
+    local = local_jump_targets(name, lines)
+    pos = 0
     for line in lines:
         if line.startswith('.set'):
             continue
+        if not line.endswith(':'):
+            if pos in local and f'{local[pos]}:' not in out:
+                out.append(f'{local[pos]}:')
+                his.clear()
+            pos += 1
+            m = re.match(r'^j\s+func_([0-9A-Fa-f]{8})$', line)
+            if m and f'.L{m.group(1).upper()}' in local.values():
+                line = f'j .L{m.group(1).upper()}'
         if line.endswith(':'):
             out.append(f'.{line}' if re.match(r'^L[0-9A-Fa-f]{8}:$', line) else line)
             his.clear()

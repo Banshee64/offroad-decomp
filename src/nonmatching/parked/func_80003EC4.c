@@ -1,0 +1,88 @@
+/* kmc-flags: -g */
+/* NONMATCHING: penalty 1910. Retail keeps the two identical slot < count and
+   slot < count + 2 arms (and both "- 0.02f" arms) as separate code; KMC
+   cross-jumps them here. */
+#include "offroad_types.h"
+
+typedef struct {
+    u8 pad0[0x48];
+    union {
+        u8 slot;
+        s32 flags;
+    } u48;
+    u8 pad4C[0x18];
+    s32 unk64;
+    u8 pad68[0x80];
+    float progress;
+    u8 padEC[0x2F4 - 0xEC];
+} Racer; /* 0x2F4 bytes */
+
+typedef struct {
+    s32 count;
+    float bias;
+} CourseTune;
+
+extern s16 D_8006BFC4;
+extern float D_8006BFE8[][4];
+extern CourseTune D_8006C068[];
+extern CourseTune D_8006C090[];
+extern CourseTune D_8006C0D8[];
+extern s32 D_800D5310;
+extern s32 D_801001C4;
+extern s32 D_80103378;
+extern Racer D_80103BF0[];
+extern s32 D_8012C594;
+
+s32 func_80003EC4(Racer *r)
+{
+    float bias = D_8006C068[D_8006BFC4].bias;
+    s32 slot = r->u48.slot & 0xF;
+    Racer *lead = &D_80103BF0[D_800D5310];
+    s32 count;
+    float target;
+    s32 result;
+    s32 i;
+
+    if (D_801001C4 != 0) {
+        count = D_8006C0D8[D_80103378].count;
+        bias += D_8006C0D8[D_80103378].bias;
+        if (D_8006C090[D_8012C594].bias < 0.015f) {
+            bias -= 0.015f - D_8006C090[D_8012C594].bias;
+        }
+    } else {
+        count = D_8006C090[D_8012C594].count;
+        if (count < (i = D_8006C068[D_8006BFC4].count)) {
+            count = i;
+        }
+        bias += D_8006C090[D_8012C594].bias;
+    }
+    if (slot < count) {
+        if (r->u48.flags & 0x10000000) {
+            target = D_8006BFE8[slot][0];
+        } else {
+            target = D_8006BFE8[slot][1];
+        }
+        target += bias;
+    } else if (slot < count + 2) {
+        if (r->u48.flags & 0x10000000) {
+            target = D_8006BFE8[slot][0] + bias;
+        } else {
+            target = D_8006BFE8[slot][1] + bias;
+        }
+    } else if (r->u48.flags & 0x20000000) {
+        target = D_8006BFE8[slot][1] - 0.02f;
+    } else if (slot + 1 < r->unk64) {
+        target = D_8006BFE8[slot][0] - 0.02f;
+    } else {
+        target = D_8006BFE8[slot][0] + bias - 0.04f;
+    }
+    result = 2;
+    if (r->progress < target * lead->progress) {
+        result = 1;
+    }
+    r->u48.flags &= 0xCFFFFFFF;
+    if (result == 2 && r->progress < 136.88889f) {
+        result = 1;
+    }
+    return result;
+}

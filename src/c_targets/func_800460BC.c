@@ -1,6 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 1815.
- * Logic matches; retail loads obj->model before the field stores and keeps
- * the 0x48/0x50/0x4C stores after word 0x18; float block schedules differ. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -61,7 +58,6 @@ Object *func_800460BC(float x, float z, s32 key, s32 kind, u32 count)
     float r;
     float dx;
     float dz;
-    Model *model;
 
     y = func_8003DA6C(x, z, &cell, D_80088340, &zero, &none);
     obj = 0;
@@ -76,21 +72,20 @@ Object *func_800460BC(float x, float z, s32 key, s32 kind, u32 count)
         if (obj == 0) {
             break;
         }
-        model = obj->model;
         obj->unk8 = slot;
         obj->kind = kind;
         obj->unk3C = 0;
         obj->unk44 = 0;
         obj->unk18 = (D_800D52D0 << 24) | (cell << 16) | 0x800;
+        obj->unk4C = D_8015E640[kind];
         obj->unk48 = D_8007FDF0;
         obj->unk50 = D_800CF618;
-        obj->unk4C = D_8015E640[kind];
-        r = model->radius + 96.0f;
+        r = obj->model->radius + 96.0f;
         dx = D_8007FFF8[i] * r;
         dz = r * D_8008000C[i];
         obj->x = x + dx;
-        obj->z = z + dz;
         obj->y = y + inv * (dx * D_80088340[0] + dz * D_80088340[2]);
+        obj->z = z + dz;
         func_80044A50(obj);
     }
     return obj;
