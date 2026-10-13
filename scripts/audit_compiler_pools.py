@@ -12,6 +12,7 @@ from verify_fx_constructor_data import POOL_RELOC_RE
 # next mapped pool begins immediately after the listed payload, at 8-byte alignment.
 POOL_PAYLOAD_SIZES = {
     "func_80031B08": 40,
+    "func_80031C9C": 8,
     "func_80046814": 8,
     "func_80046964": 8,
     "func_80030718": 8,

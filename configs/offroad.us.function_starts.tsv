@@ -314,3 +314,4 @@ ram_start	name	reason
 0x8004E3F4	func_8004E3F4	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
 0x8004E7D4	func_8004E7D4	Recovered start after jr ra (boundary recovery 2026-10-12, pass 3); no direct reference found (dead code or computed table).
 0x80042074	func_80042074	Unreferenced 3x3 accumulate loop after func_80041FEC return and four zero padding words (80042064..80042073); boundary recovery 2026-10-12.
+0x8004D320	func_8004D320	Second function inside the old func_8004D200 range, after jr ra at 8004D318; epilogue at 8004D3E4 (boundary recovery 2026-10-12, pass 6).
