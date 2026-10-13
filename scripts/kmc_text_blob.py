@@ -31,6 +31,10 @@ SECTION_SYMBOL_ADDRS = {
     # Five unsigned tuning-value conversions; five verified 2^32 doubles.
     "func_80031B08": {".rodata": 0x80087798},
     "func_80031C9C": {".rodata": 0x800877C0},
+    # Race-result state switch: 8-word jump table right after 80031C9C's pool.
+    "func_80032630": {".rodata": 0x800877C8},
+    # Three unsigned-to-float conversions; three verified 2^32 doubles.
+    "func_80035358": {".rodata": 0x80087900},
     "func_80046814": {".rodata": 0x800879D0},
     "func_80046964": {".rodata": 0x800879D8},
     # Unsigned digit loop (u32 to float); verified 2^32 double.

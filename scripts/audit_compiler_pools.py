@@ -13,6 +13,8 @@ from verify_fx_constructor_data import POOL_RELOC_RE
 POOL_PAYLOAD_SIZES = {
     "func_80031B08": 40,
     "func_80031C9C": 8,
+    "func_80032630": 32,
+    "func_80035358": 24,
     "func_80046814": 8,
     "func_80046964": 8,
     "func_80030718": 8,
