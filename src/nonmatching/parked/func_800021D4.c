@@ -1,0 +1,134 @@
+/* kmc-flags: -g */
+/* NONMATCHING: penalty 200 (m2c 3426). Left: retail keeps the |d| result
+   in d's register (an extra move a0,v0 after the conditional), and the
+   second search loop's index shift is scheduled one slot earlier.
+   hit/bestd and cur/lane-index share variables as in retail. */
+#include "offroad_types.h"
+
+typedef struct {
+    float x, y, z;
+} Vec3f;
+
+typedef struct Racer {
+    u32 flags;
+    u8 unk4[0x40 - 0x4];
+    s32 index;
+    u8 unk44[0x54 - 0x44];
+    s32 progress;
+    float target;
+    float lane;
+    u8 unk60[0x2F4 - 0x60];
+} Racer; /* 0x2F4 bytes */
+
+extern s32 D_80088020[];
+extern Vec3f *D_8009040C;
+extern Vec3f *D_80095780;
+extern s32 D_80101B1C;
+extern Racer D_80103BF0[];
+extern float func_80042A30(float);
+
+/* Pick a target lane for `r`: split the road width at the racer's path
+   point into lanes, mark the lanes of racers within 3200 progress units
+   (only those ahead unless either flag allows), then aim for the nearest
+   free run of lanes next to the current one. */
+void func_800021D4(Racer *r)
+{
+    Racer *o;
+    float dx;
+    float dz;
+    s32 n;
+    s32 m;
+    s32 i;
+    s32 d;
+    s32 hit;
+    s32 cur;
+    s32 best;
+    s32 last;
+    s32 k;
+    float lane;
+
+    dx = D_80095780[r->index].x - D_8009040C[r->index].x;
+    dz = D_80095780[r->index].z - D_8009040C[r->index].z;
+    n = (dx * dx + dz * dz) * 1.695421e-6f;
+    if (n >= 15) {
+        n = 14;
+    } else if (n <= 0) {
+        n = 1;
+    }
+    m = n - 1;
+    hit = 0;
+    if (m > 0) {
+        for (i = 0; i < n; i++) {
+            D_80088020[i] = 0;
+        }
+        for (i = 0; i < D_80101B1C; i++) {
+            o = &D_80103BF0[i];
+            if (o == r) {
+                continue;
+            }
+            d = o->progress - r->progress;
+            if (!(r->flags & 0x200000)) {
+                if (!(o->flags & 0x100000)) {
+                    if (d < -256) {
+                        continue;
+                    }
+                }
+            }
+            d = d < 0 ? -d : d;
+            if (d < 3200) {
+                hit = 1;
+                cur = o->lane * m;
+                D_80088020[cur] = 1;
+            }
+        }
+    }
+    best = -1;
+    if (hit) {
+        lane = r->lane;
+        hit = 15;
+        cur = lane * m;
+        last = 0;
+        for (i = cur; i < n; i++) {
+            k = i - cur;
+            if (D_80088020[i] == 0) {
+                if (k < hit) {
+                    hit = k;
+                    best = i;
+                    last = best;
+                } else {
+                    last = i;
+                }
+            } else if (best >= 0) {
+                break;
+            }
+        }
+        for (i = cur - 1, d = cur - i; i >= 0; d++, i--) {
+            if (D_80088020[i] == 0) {
+                if (d < hit) {
+                    hit = d;
+                    best = i;
+                    last = best;
+                } else if (best < cur) {
+                    last = i;
+                } else {
+                    break;
+                }
+            } else if (hit < d) {
+                break;
+            }
+        }
+        if (best >= 0) {
+            last = (last - best) >> 1;
+            best += last;
+            r->target = best * func_80042A30(m);
+        } else {
+            r->target = lane;
+        }
+        return;
+    }
+    if (r->target >= 0.5f) {
+        r->target = 0.75f;
+    } else {
+        r->target = 0.25f;
+    }
+}
