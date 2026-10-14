@@ -13,8 +13,8 @@ match shows the code compiles identically, not that a name is the original.
 
 ## Status
 
-- Indexed code: 432,144 bytes in 1,111 function ranges.
-- Semantic C: **192,016 bytes (44.4%)** in 827 ranges, each matching its
+- Indexed code: 432,144 bytes in 1,109 function ranges.
+- Semantic C: **192,520 bytes (44.6%)** in 829 ranges, each matching its
   retail bytes exactly; the rest is still assembly.
 - Game code (below `0x80050000`) was built with KMC GCC using `-g`. Sources
   opt in with a `/* kmc-flags: -g */` marker. libultra code was not built

@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-/* NONMATCHING: penalty 4630 (from m2c, which did not compile). Finds the
+/* NONMATCHING: penalty 4570 (from m2c, which did not compile). Finds the
    collision triangle under (x, z): first the cached one, then a scan of the
    grid cell's triangle list. Loops are goto-style (retail has no loop
    optimisation here). Left: retail keeps one temporary in s1 for several
@@ -47,7 +47,7 @@ extern s32 D_8015E5D4;
 
 #define T ((Tri *)p)
 
-float func_8003DE0C(float x, float z, s32 *cell, s32 d, Tri **cache, s32 *out)
+float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
 {
     Grid *saved;
     Tri *c;
@@ -56,11 +56,15 @@ float func_8003DE0C(float x, float z, s32 *cell, s32 d, Tri **cache, s32 *out)
     s32 skip;
     s32 total;
     s32 off;
+    float x;
+    float z;
     float dx;
     float dz;
     float r;
     float res;
 
+    x = ax;
+    z = az;
     saved = D_8015E5CC;
     D_8012C21C = cell;
     D_80096990 = d;
@@ -68,11 +72,14 @@ float func_8003DE0C(float x, float z, s32 *cell, s32 d, Tri **cache, s32 *out)
     c = *cache;
     D_8012C128 = out;
     if ((s32)c < 0) {
-        dx = x - c->x;
-        dz = z - c->z;
+        ax -= c->x;
+        ax *= ax;
+        az -= c->z;
+        az *= az;
         r = *c->radius;
+        r *= r;
         D_800963BC = out;
-        if (!(r * r < dx * dx + dz * dz)) {
+        if (!(r < ax + az)) {
             if (*D_800963BC >= 0) {
                 D_8015E5D4 = 1;
             } else {
