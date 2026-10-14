@@ -13,12 +13,14 @@ match shows the code compiles identically, not that a name is the original.
 
 ## Status
 
-- Indexed code: 432,144 bytes in 1,109 function ranges.
-- Semantic C: **192,520 bytes (44.6%)** in 829 ranges, each matching its
+- Indexed code: 432,144 bytes in 1,114 function ranges.
+- Semantic C: **219,452 bytes (50.8%)** in 928 ranges, each matching its
   retail bytes exactly; the rest is still assembly.
 - Game code (below `0x80050000`) was built with KMC GCC using `-g`. Sources
   opt in with a `/* kmc-flags: -g */` marker. libultra code was not built
   with `-g`.
+- The audio manager and sequencer at `0x80050000`-`0x8005C2D0` were built
+  with SGI IDO 5.3 (`-O2 -mips1`). Those sources carry `/* ido: 5.3 */`.
 
 ## Layout
 
@@ -39,6 +41,9 @@ match shows the code compiles identically, not that a name is the original.
 - The N64 SDK's KMC GCC toolchain (`sdk/partner106/...`) and libultra headers
   (`sdk/os20i/...`). Neither is distributed here; see `scripts/kmc_text_blob.py`
   for the expected paths. KMC runs under **Wine**.
+- IDO 5.3 for the `/* ido: 5.3 */` sources: the
+  [ido-static-recomp](https://github.com/decompals/ido-static-recomp) Linux
+  release unpacked into `tools/ido/5.3/`.
 - `mips64-elf` binutils (assembler, objcopy, readelf, objdump).
 - RetroReversing's n64split tools (`n64split`, `mipsdisasm`, ...) built into
   `tools/bin/`.
@@ -66,7 +71,7 @@ still to be written.
 ```sh
 python3 scripts/report_semantic_progress.py          # coverage
 python3 scripts/asm_diff.py func_XXXXXXXX            # diff one function's C against the ROM
-python3 scripts/m2c_g_sweep.py OUT_DIR               # m2c + KMC -g sweep over scaffolds
+python3 scripts/m2c_g_sweep.py OUT_DIR [--ido]       # m2c sweep (KMC -g, or IDO for the audio region)
 python3 scripts/audit_split_functions.py             # ranges that branch into neighbours
 python3 scripts/derive_function_starts.py            # recover function boundaries from code
 python3 scripts/audit_compiler_pools.py              # compiler-generated rodata checks
@@ -85,8 +90,11 @@ python3 scripts/audit_compiler_pools.py              # compiler-generated rodata
   either in `scripts/kmc_text_blob.py` or with a per-source
   `/* kmc-rodata: 0xADDRESS SIZE */` marker. `scripts/audit_compiler_pools.py`
   checks every mapping against the ROM.
+- IDO sources that use function-local `static` variables map the object's
+  `.bss` to its retail address with `/* section: .bss 0xADDRESS */`.
 
 ## Credits
 
 Structure loosely follows [pokemonsnap](https://github.com/ethteck/pokemonsnap).
-Tooling draws on RetroReversing's n64split/sm64tools, n64sym, m2c and asm-differ.
+Tooling draws on RetroReversing's n64split/sm64tools, n64sym, m2c, asm-differ,
+ido-static-recomp and decomp-permuter.

@@ -6,11 +6,12 @@ src/ or the ROM build. Exact byte matches still need cleanup, behavior tests and
 `make c-verify` before promotion. Run serially (KMC writes into its bin dir).
 
 usage: m2c_g_sweep.py OUT_DIR [--max-bytes N] [--limit N] [--only func_X ...]
-                      [--retry STATUS] [--unprototype]
+                      [--retry STATUS] [--unprototype] [--ido]
 
 --retry STATUS reruns entries whose recorded status is STATUS (e.g.
 compile-error); --unprototype turns m2c's guessed extern function prototypes
-into old-style `()` declarations (m2c often guesses wrong arity; note that
+into old-style `()` declarations (--ido sweeps the IDO-built audio driver at
+0x80050000-0x8005C2D0 instead, using m2c's IDO target and IDO 5.3 -O2) (m2c often guesses wrong arity; note that
 unprototyped float arguments are promoted to double).
 """
 import argparse
@@ -25,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 M2C = ROOT / 'tools/venv-m2c/bin/m2c'
 GAME_END = 0x80050000
+IDO_START, IDO_END = 0x80050000, 0x8005C2D0
 
 PRELUDE = '''/* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
@@ -40,6 +42,63 @@ typedef s8 M2C_UNK8;
 #define M2C_FIELD(expr, type, offset) (*(type)((u8 *)(expr) + (offset)))
 #define M2C_BITWISE(type, expr) (((union { __typeof__(expr) a; type b; }){ .a = (expr) }).b)
 '''
+
+IDO_PRELUDE = '''/* ido: 5.3 */
+/* OFFROAD_TRAILING_ZERO_PADDING */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed char s8;
+typedef short s16;
+typedef int s32;
+typedef float f32;
+typedef double f64;
+#define NULL 0
+typedef s32 M2C_UNK;
+typedef s32 M2C_UNK32;
+typedef s16 M2C_UNK16;
+typedef s8 M2C_UNK8;
+#define M2C_FIELD(expr, type, offset) (*(type)((u8 *)(expr) + (offset)))
+'''
+
+
+def split_ido_functions(asm: str, name: str) -> str:
+    """IDO ranges can hold several functions (callees reached only through
+    pointers got no label). Start a new glabel after each `jr $ra` + delay
+    slot unless the next address is a branch target or only padding follows."""
+    lines = asm.splitlines()
+    referenced = set(re.findall(r'(\.L[0-9A-F]{8})\b(?!:)', asm))
+    pc = int(name[5:], 16)
+    out, pending, insns = [], None, []
+    for line in lines:
+        text = line.strip()
+        is_label = text.endswith(':')
+        is_insn = bool(text) and not is_label and not text.startswith(('.', 'glabel'))
+        insns.append(is_insn)
+    for index, (line, is_insn) in enumerate(zip(lines, insns)):
+        text = line.strip()
+        if text.endswith(':') and text[:-1] in referenced:
+            pending = None
+        if is_insn:
+            if pending == 0:
+                rest = [l.strip() for l, i in zip(lines[index:], insns[index:]) if i]
+                if any(r != 'nop' for r in rest):
+                    out.append(f'glabel func_{pc:08X}')
+                pending = None
+            out.append(line)
+            pc += 4
+            if pending is not None:
+                pending -= 1
+            if text.startswith('jr') and '$ra' in text:
+                pending = 1
+            continue
+        out.append(line)
+    return '\n'.join(out) + '\n'
+
+
+def ido_c89(body: str) -> str:
+    """IDO rejects GNU void-pointer arithmetic; m2c locals become u8 *."""
+    return re.sub(r'^(\s+)void \*((?:var|temp)_\w+);', r'\1u8 *\2;', body, flags=re.M)
 
 
 def fix_signature(body: str, name: str) -> str:
@@ -89,6 +148,7 @@ def main() -> int:
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--retry')
     ap.add_argument('--unprototype', action='store_true')
+    ap.add_argument('--ido', action='store_true')
     args = ap.parse_args()
     out = args.out_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -100,7 +160,10 @@ def main() -> int:
         src = ROOT / f'src/c_targets/{name}.c'
         if args.only and name not in args.only:
             continue
-        if 'OFFROAD_GAS_EXACT' not in src.read_text() or int(name[5:], 16) >= GAME_END:
+        if 'OFFROAD_GAS_EXACT' not in src.read_text():
+            continue
+        addr = int(name[5:], 16)
+        if (not IDO_START <= addr < IDO_END) if args.ido else addr >= GAME_END:
             continue
         if size > args.max_bytes or size < 12:
             continue
@@ -129,8 +192,9 @@ def main() -> int:
             if conv.returncode:
                 rec['status'] = 'convert-error'
             else:
-                asm.write_text(conv.stdout)
-                dec = subprocess.run([str(M2C), '-t', 'mips-gcc-c', '--valid-syntax', str(asm)],
+                asm.write_text(split_ido_functions(conv.stdout, name) if args.ido else conv.stdout)
+                dec = subprocess.run([str(M2C), '-t', 'mips-ido-c' if args.ido else 'mips-gcc-c',
+                                      '--valid-syntax', str(asm)],
                                      capture_output=True, text=True, timeout=120)
                 body = dec.stdout
                 if dec.returncode or 'Decompilation failure' in body or 'M2C_ERROR' in body or not body.strip():
@@ -138,9 +202,11 @@ def main() -> int:
                 else:
                     csrc = out / f'{name}.c'
                     body = fix_signature(body, name)
+                    if args.ido:
+                        body = ido_c89(body)
                     if args.unprototype:
                         body = unprototype(body)
-                    csrc.write_text(PRELUDE + body)
+                    csrc.write_text((IDO_PRELUDE if args.ido else PRELUDE) + body)
                     binp = out / f'{name}.text.bin'
                     binp.unlink(missing_ok=True)
                     for _attempt in range(3):

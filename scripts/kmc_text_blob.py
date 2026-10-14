@@ -17,6 +17,21 @@ KMC_EXTRA_ALLOWED = {"-g"}
 # pools) and its payload size, e.g. "/* kmc-rodata: 0x80087B28 44 */".
 # Checked against the ROM by audit_compiler_pools.py.
 KMC_RODATA_RE = re.compile(r"/\*\s*kmc-rodata:\s*(0x[0-9A-Fa-f]{8})(?:\s+(\d+))?\s*\*/")
+# SDK code in 0x80050000-0x8005C2D0 (audio driver) was built with SGI IDO,
+# not KMC: "/* ido: 5.3 */" compiles the source with the ido-static-recomp
+# binaries in tools/ido/VERSION (not distributed). Extra flags may follow
+# the version and replace the defaults (-O2, and -mips1: retail keeps loads
+# out of jal delay slots and pads load-use hazards with nops).
+IDO_RE = re.compile(r"/\*\s*ido:\s*(5\.3|7\.1)([^*]*)\*/")
+IDO_FLAGS = ["-c", "-G", "0", "-non_shared", "-Xfullwarn", "-Xcpluscomm"]
+IDO_EXTRA_ALLOWED = {"-O1", "-O2", "-O3", "-g", "-g3", "-mips1", "-mips2"}
+# Per-source runtime address of the object's static storage, e.g.
+# "/* section: .bss 0x8008DAE8 */". IDO register-promotes function-local
+# statics and writes them back at loop exits; retail keeps those statics at
+# fixed addresses, so the source declares them in retail layout order and
+# maps the section base. Wrong layouts change the patched .text and fail
+# the byte comparison.
+SECTION_MARKER_RE = re.compile(r"/\*\s*section:\s*(\.bss|\.data)\s+(0x[0-9A-Fa-f]{8})\s*\*/")
 RELOC_RE = re.compile(
     r"^\s*([0-9a-fA-F]+)\s+[0-9a-fA-F]+\s+"
     r"(R_MIPS_(?:HI16|LO16|26|PC16))\s+[0-9a-fA-F]+\s+(\S+)"
@@ -80,11 +95,28 @@ def extra_kmc_flags(source: Path) -> list[str]:
     return list(dict.fromkeys(flags))
 
 
+def ido_settings(source: Path) -> tuple[str, list[str]] | None:
+    match = IDO_RE.search(source.read_text(errors="replace"))
+    if not match:
+        return None
+    flags = match.group(2).split()
+    if not any(flag.startswith("-O") or flag.startswith("-g") for flag in flags):
+        flags.append("-O2")
+    if not any(flag.startswith("-mips") for flag in flags):
+        flags.append("-mips1")
+    bad = [flag for flag in flags if flag not in IDO_EXTRA_ALLOWED]
+    if bad:
+        raise SystemExit(f"unsupported ido flags: {' '.join(bad)}")
+    return match.group(1), flags
+
+
 def source_section_addrs(symbol: str, source: Path) -> dict[str, int]:
     mapped = dict(SECTION_SYMBOL_ADDRS.get(symbol, {}))
     match = KMC_RODATA_RE.search(source.read_text(errors="replace"))
     if match:
         mapped.setdefault(".rodata", int(match.group(1), 16))
+    for name, addr in SECTION_MARKER_RE.findall(source.read_text(errors="replace")):
+        mapped.setdefault(name, int(addr, 16))
     return mapped
 
 
@@ -420,6 +452,37 @@ def main() -> None:
         write_blob_wrapper(asm_out, bin_out, symbol)
         return
 
+    ido = ido_settings(source)
+    if ido is not None:
+        ido_cc = repo / "tools" / "ido" / ido[0] / "cc"
+        if not ido_cc.exists():
+            raise SystemExit(f"missing IDO compiler: {ido_cc}")
+        compiled = run(
+            [
+                str(ido_cc),
+                *IDO_FLAGS,
+                *ido[1],
+                "-I",
+                str(repo / "include"),
+                "-I",
+                str(os20i_include),
+                "-I",
+                str(os20i_include / "PR"),
+                str(source),
+                "-o",
+                str(obj_out),
+            ],
+            timeout=60,
+        )
+        if compiled.returncode != 0 or not obj_out.exists():
+            print(compiled.stdout, end="")
+            raise SystemExit(compiled.returncode or 1)
+    else:
+        compile_kmc(source, obj_out, gcc_root, bin_dir, exew32, gcc_out, repo, os20i_include)
+    finish_blob(repo, readelf, objcopy, source, symbol, byte_count, obj_out, full_bin, bin_out, asm_out)
+
+
+def compile_kmc(source, obj_out, gcc_root, bin_dir, exew32, gcc_out, repo, os20i_include) -> None:
     env = os.environ.copy()
     env.update(
         {
@@ -466,6 +529,8 @@ def main() -> None:
         else:
             raise SystemExit(compiled.returncode or 1)
 
+
+def finish_blob(repo, readelf, objcopy, source, symbol, byte_count, obj_out, full_bin, bin_out, asm_out) -> None:
     copied = run([objcopy, "-O", "binary", "--only-section=.text", str(obj_out), str(full_bin)])
     if copied.returncode != 0:
         raise SystemExit(copied.stdout)
