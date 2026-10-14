@@ -1,0 +1,216 @@
+/* kmc-flags: -g */
+/* NONMATCHING: penalty 665 (from m2c 5565). Thread that throws an object
+   with a random speed and spin, lets it fall onto the collision grid and
+   respawns it at its home triangle. Left: the store order of the scratch
+   float `f` (sp+0x18) around self->spinx, self->ground and the bounce
+   update, and the walk counter `n` taking v0 where retail uses a0. */
+#include "offroad_types.h"
+
+typedef struct {
+    u32 flags;
+    float *radius;
+    s32 unk8;
+    u8 unkC[0x14 - 0xC];
+    float x;
+    float y;
+    float z;
+    u8 unk20[0x24 - 0x20];
+} Tri;
+
+typedef struct {
+    u8 unk0[0xC];
+    s32 *block;
+} Cell;
+
+typedef struct Obj {
+    u8 unk0[0x8];
+    s32 unk8;
+    u8 unkC[0x14 - 0xC];
+    u32 flags;
+    s32 id;
+    u8 unk1C[0x20 - 0x1C];
+    s32 node;
+    u8 unk24[0x30 - 0x24];
+    float x;
+    float y;
+    float z;
+    s32 rx;
+    s32 ry;
+    s32 rz;
+    s32 unk48;
+    u8 unk4C[0x58 - 0x4C];
+    struct Self *self;
+} Obj;
+
+typedef struct Self {
+    u8 unk0[0x14];
+    Obj *obj;
+    float vx;
+    float vy;
+    float vz;
+    float spinx;
+    float spiny;
+    float spinz;
+    s32 home;
+    s32 unk34;
+    s32 cell;
+    Tri *tri;
+    s32 surface;
+    float ground;
+    float *pos;
+    float bounce;
+} Self;
+
+extern s32 func_8002837C(float *);
+extern s32 func_8003249C(s32, s32);
+extern float func_8003DE0C(float, float, s32 *, void *, Tri **, s32 *);
+extern s32 func_8003E38C(Tri *, s32, s32, s32);
+extern float func_8004212C(s32);
+extern float func_80042150(s32);
+extern void func_80043FBC(s32, s32);
+extern float func_80046888(void);
+extern float *func_8004A238(Obj *);
+extern float D_8006D17C;
+extern s32 *D_80082784;
+extern s32 D_80096984;
+extern s32 D_800969AC;
+extern Cell *D_80103AFC;
+extern Self *D_80106000;
+typedef struct {
+    float x;
+    float y;
+    float z;
+} Vec3;
+
+extern Vec3 D_8012C354;
+extern s32 D_8015E5DC;
+
+void func_8004B7D8(void)
+{
+    Self *self;
+    Obj *o;
+    float f;
+    float speed;
+    float dt;
+    float *pos;
+    s32 *p;
+    s32 hi;
+    s32 id;
+    s32 n;
+
+    self = D_80106000;
+    o = self->obj;
+    o->self = self;
+    f = (func_80046888() * 0.5f + 1.0f) * 24.9f;
+    speed = f;
+    f = func_8004212C(o->ry) * speed;
+    self->vx = f;
+    f = func_80042150(-o->ry) * speed;
+    self->vz = f;
+    f = (func_80046888() * 0.5f + 1.0f) * 8.0f;
+    self->spiny = 0.0f;
+    speed = 6.0f;
+    self->spinz = 71582792.0f;
+    f = f * D_8006D17C;
+    self->vy = f;
+    f = 71582792.0f;
+    f = func_80046888() * speed;
+    self->spinx = f;
+    id = *(u16 *)&o->id;
+    o->flags |= 0x20000;
+    f = self->vy;
+    hi = id;
+    id &= 0xFF;
+    self->home = self->cell = id;
+    hi &= 0xFF00;
+    self->bounce = f;
+reset:
+        self->tri = 0;
+        self->pos = 0;
+        self->surface = -1;
+        self->ground = 1.1754942e-38f;
+wait:
+        n = 0x8980;
+        if (!func_8003249C(o->node - n, o->node + 0x1130)) {
+            func_80043FBC(0, 1);
+            goto wait;
+        }
+fall:
+            dt = D_800969AC;
+            f = dt * self->spinx;
+            o->rx += func_8002837C(&f);
+            f = dt * self->spiny;
+            o->ry += func_8002837C(&f);
+            f = dt * self->spinz;
+            o->rz += func_8002837C(&f);
+            o->x += dt * self->vx;
+            f = dt * self->vy;
+            o->y += f;
+            f = -D_8006D17C;
+            f = dt * (f * 0.8f);
+            self->vy += f;
+            o->z += dt * self->vz;
+            self->pos = pos = func_8004A238(o);
+            D_8012C354.x = pos[0];
+            D_8012C354.y = pos[1];
+            D_8012C354.z = pos[2];
+            D_80082784[self->cell]--;
+            f = func_8003DE0C(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
+            if (f != 1.1754942e-38f) {
+                self->ground = f;
+                o->unk8 = func_8003E38C(self->tri, D_80096984, self->cell, o->unk8);
+            } else {
+                self->tri = 0;
+                self->surface = -1;
+            }
+            id = self->cell;
+            D_80082784[id]++;
+            id |= hi;
+            id <<= 16;
+            id |= 0x8000;
+            o->id = id;
+            if ((s32)self->tri < 0) {
+                o->node = self->tri->unk8;
+            }
+            if (self->ground == 1.1754942e-38f) {
+                self->ground = 1e-05f;
+            }
+            f = self->ground;
+            f = f - (D_8012C354.y + o->y);
+            if (f >= 0.0f) {
+                f = f + o->y;
+                o->y = f;
+                if (!(self->vy >= 0.0f)) {
+                    f = func_80046888() * 0.5f + 1.0f;
+                    f = f * self->bounce;
+                    self->vy = f;
+                    if (self->tri == 0) {
+                        goto land;
+                    }
+                }
+            }
+            func_80043FBC(0, 1);
+            goto fall;
+land:
+        D_80082784[self->cell]--;
+        self->cell = self->home;
+        D_80082784[self->cell]++;
+        id = self->cell;
+        id |= hi;
+        id <<= 16;
+        id |= 0x8000;
+        o->id = id;
+        p = D_80103AFC[self->cell].block;
+        n = *p++;
+        p += n * 4;
+        n = *p++;
+        p += n * 4;
+        p += 6;
+        p++;
+        p += (p[-1] - ((u32)id >> 24) - 1) * 9;
+        o->x = ((Tri *)p)->x;
+        o->y = ((Tri *)p)->y;
+        o->z = ((Tri *)p)->z;
+        func_80043FBC(0, 1);
+        goto reset;
+}

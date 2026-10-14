@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
-/* NONMATCHING: penalty 170 (from m2c 1483). Only register choice in the loop
-   setup: retail keeps &D_80088010 in a3 (copied to a2 for the loop) and the
-   D_8006BFC8 offset in a2. */
+/* NONMATCHING: penalty 50 (from m2c 1483). The loop names D_80088010
+   directly so loop.c hoists its address as a copy of `sum` (retail's
+   move a2,a3). Left: `sum` and the D_8009040C value swap a0/a3. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -70,14 +70,14 @@ void func_80001DCC(Racer *r)
     D_80088000 = 1.0f - r->lane;
     D_80088004 = r->lane;
     sum = &D_80088010;
-    D_80088010.x = 0.0f;
-    D_80088010.z = 0.0f;
+    sum->x = 0.0f;
+    sum->z = 0.0f;
     D_8008800C = D_8009040C;
     D_80088008 = D_80095780;
     for (i = 0; i < D_80087FE8; i++) {
         k = r->index + i + D_80087FEC;
-        sum->x += (D_80088000 * D_80088008[k].x + D_80088004 * D_8008800C[k].x) - r->x;
-        sum->z += (D_80088000 * D_80088008[k].z + D_80088004 * D_8008800C[k].z) - r->z;
+        D_80088010.x += (D_80088000 * D_80088008[k].x + D_80088004 * D_8008800C[k].x) - r->x;
+        D_80088010.z += (D_80088000 * D_80088008[k].z + D_80088004 * D_8008800C[k].z) - r->z;
         D_80087FE4 = k;
         D_80087FF4 = D_801038B0->dist[k];
         if (i == 0) {

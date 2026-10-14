@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from kmc_text_blob import SECTION_SYMBOL_ADDRS, RELOC_SECTION_RE, read_function_symbol
+from kmc_text_blob import KMC_RODATA_RE, SECTION_SYMBOL_ADDRS, RELOC_SECTION_RE, read_function_symbol
 from verify_fx_constructor_data import POOL_RELOC_RE
 
 # Standalone KMC objects pad these pools to 16 bytes. In the linked ROM the
@@ -34,7 +34,15 @@ def main() -> int:
     rom = (root / "baseroms/offroad.us.z64").read_bytes()
     failed = False
     print("name\tstatus\tbytes\tdetail")
-    for name, sections in SECTION_SYMBOL_ADDRS.items():
+    mappings = dict(SECTION_SYMBOL_ADDRS)
+    payload_sizes = dict(POOL_PAYLOAD_SIZES)
+    for source in sorted((root / "src/c_targets").glob("func_*.c")):
+        match = KMC_RODATA_RE.search(source.read_text(errors="replace"))
+        if match:
+            mappings.setdefault(source.stem, {".rodata": int(match.group(1), 16)})
+            if match.group(2):
+                payload_sizes.setdefault(source.stem, int(match.group(2)))
+    for name, sections in mappings.items():
         obj = root / "split/offroad.us/build" / f"{name}.text.kmc.o"
         if not obj.exists():
             source = root / "src/c_targets" / f"{name}.c"
@@ -79,7 +87,7 @@ def main() -> int:
             failed = True
             continue
         start = sections[".rodata"] - 0x80000000 + 0xC00
-        payload_size = POOL_PAYLOAD_SIZES.get(name, len(data))
+        payload_size = payload_sizes.get(name, len(data))
         padding = data[payload_size:]
         if payload_size > len(data) or any(padding):
             print(f"{name}\tunsupported\t{len(data)}\tunexpected pool size or nonzero padding")

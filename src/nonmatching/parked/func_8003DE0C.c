@@ -1,0 +1,178 @@
+/* kmc-flags: -g */
+/* NONMATCHING: penalty 4630 (from m2c, which did not compile). Finds the
+   collision triangle under (x, z): first the cached one, then a scan of the
+   grid cell's triangle list. Loops are goto-style (retail has no loop
+   optimisation here). Left: retail keeps one temporary in s1 for several
+   unrelated values, and the dx/dz/radius FP registers differ. */
+/* OFFROAD_TRAILING_ZERO_PADDING */
+#include "offroad_types.h"
+
+typedef struct {
+    u32 flags;
+    float *radius;
+    u8 unk8[0x14 - 0x8];
+    float x;
+    float y;
+    float z;
+    u8 unk20[0x24 - 0x20];
+} Tri;
+
+typedef struct {
+    s32 unk0;
+    s32 cell;
+    s32 unk8;
+    s32 *block;
+} Grid;
+
+typedef struct {
+    u8 unk0[0xC];
+    s32 block;
+} Cell;
+
+extern float func_8003EDAC(float, float, Tri *, s32, s32 *);
+extern void func_8004904C(Cell *, s32, s32);
+extern s32 *D_800963BC;
+extern s32 D_80096984;
+extern s32 D_80096990;
+extern Tri **D_80097150;
+extern float D_80097158;
+extern s32 D_80101B0C;
+extern float D_8010337C;
+extern Cell *D_80103AFC;
+extern s32 *D_8012C128;
+extern s32 *D_8012C21C;
+extern s32 D_8012C4FC;
+extern Grid *D_8015E5CC;
+extern s32 D_8015E5D4;
+
+#define T ((Tri *)p)
+
+float func_8003DE0C(float x, float z, s32 *cell, s32 d, Tri **cache, s32 *out)
+{
+    Grid *saved;
+    Tri *c;
+    s32 *p;
+    s32 n;
+    s32 skip;
+    s32 total;
+    s32 off;
+    float dx;
+    float dz;
+    float r;
+    float res;
+
+    saved = D_8015E5CC;
+    D_8012C21C = cell;
+    D_80096990 = d;
+    D_80097150 = cache;
+    c = *cache;
+    D_8012C128 = out;
+    if ((s32)c < 0) {
+        dx = x - c->x;
+        dz = z - c->z;
+        r = *c->radius;
+        D_800963BC = out;
+        if (!(r * r < dx * dx + dz * dz)) {
+            if (*D_800963BC >= 0) {
+                D_8015E5D4 = 1;
+            } else {
+                D_8015E5D4 = 0;
+            }
+            n = D_80103AFC[*D_8012C21C].block;
+            n += 0x44;
+            off = (s32)c - n;
+            if (off >= 0) {
+                D_80096984 = ((s32 *)n)[-1] - (u32)off / sizeof(Tri) - 1;
+                res = func_8003EDAC(x, z, c, d, &D_80101B0C);
+                *D_8012C128 = D_8012C4FC;
+                if (res != 1.1754942e-38f) {
+                    goto hit;
+                }
+            }
+        }
+    }
+    D_8015E5D4 = 0;
+    D_8010337C = x;
+    D_80097158 = z;
+    n = *D_8012C21C;
+    func_8004904C(&D_80103AFC[n], x, z);
+    n = (s32)D_8015E5CC;
+    p = ((Grid *)n)->block;
+    n = ((Grid *)n)->cell;
+    *D_8012C21C = n;
+    p += 10;
+    n = *p++;
+    n += *p++;
+    n += *p++;
+    skip = *p++;
+    skip += *p++;
+    skip += *p++;
+    total = *p++;
+    x = D_8010337C;
+    z = D_80097158;
+    n--;
+loop1:
+    total--;
+    if (!(T->flags & 0x04000000)) {
+        dx = x - T->x;
+        dz = z - T->z;
+        dx *= dx;
+        dz *= dz;
+        r = *T->radius;
+        r *= r;
+        if (!(r < dz + dx)) {
+            res = func_8003EDAC(x, z, T, D_80096990, &D_80101B0C);
+            *D_8012C128 = D_8012C4FC;
+            if (res != 1.1754942e-38f) {
+                goto found;
+            }
+        }
+    }
+    n--;
+    p += 9;
+    if (n >= 0) {
+        goto loop1;
+    }
+    off = total;
+    total -= skip;
+    p += (skip - 1) * 9;
+    if (skip < off) {
+        r = *T->radius;
+        n = total - 1;
+loop2:
+        total--;
+        if (!(T->flags & 0x04000000)) {
+            dx = x - T->x;
+            dz = z - T->z;
+            dx *= dx;
+            dz *= dz;
+            r *= r;
+            if (!(r < dz + dx)) {
+                res = func_8003EDAC(x, z, T, D_80096990, &D_80101B0C);
+                *D_8012C128 = D_8012C4FC;
+                if (res != 1.1754942e-38f) {
+                    goto found;
+                }
+            }
+        }
+        p += 9;
+        r = *T->radius;
+        n--;
+        if (n >= 0) {
+            goto loop2;
+        }
+    }
+    *D_8012C128 = -1;
+    D_80096984 = 0;
+    D_8015E5CC = saved;
+    return 1.1754942e-38f;
+found:
+    *D_80097150 = T;
+    D_8015E5CC = saved;
+    D_80096984 = (total << 8) | *D_8012C21C;
+    return res;
+hit:
+    D_8015E5CC = saved;
+    D_80096984 = (D_80096984 << 8) | *D_8012C21C;
+    return res;
+}

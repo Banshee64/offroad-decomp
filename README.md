@@ -14,7 +14,7 @@ match shows the code compiles identically, not that a name is the original.
 ## Status
 
 - Indexed code: 432,144 bytes in 1,111 function ranges.
-- Semantic C: **189,168 bytes (43.8%)** in 822 ranges, each matching its
+- Semantic C: **191,676 bytes (44.4%)** in 826 ranges, each matching its
   retail bytes exactly; the rest is still assembly.
 - Game code (below `0x80050000`) was built with KMC GCC using `-g`. Sources
   opt in with a `/* kmc-flags: -g */` marker. libultra code was not built
@@ -80,8 +80,11 @@ python3 scripts/audit_compiler_pools.py              # compiler-generated rodata
 - n64split names every `j` target as a function. The index uses
   `configs/offroad.us.function_starts.tsv` and
   `configs/offroad.us.function_label_ignores.txt` to recover real boundaries.
-- Compiler-generated `.rodata` pools (e.g. the 2^32 double for unsigned-to-float
-  conversion) are mapped to their retail addresses in `scripts/kmc_text_blob.py`.
+- Compiler-generated `.rodata` (jump tables, float pools such as the 2^32
+  double for unsigned-to-float conversion) is mapped to its retail address,
+  either in `scripts/kmc_text_blob.py` or with a per-source
+  `/* kmc-rodata: 0xADDRESS SIZE */` marker. `scripts/audit_compiler_pools.py`
+  checks every mapping against the ROM.
 
 ## Credits
 

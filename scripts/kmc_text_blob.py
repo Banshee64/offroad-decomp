@@ -13,6 +13,10 @@ KMC_FLAGS = ["-O2", "-mips3", "-mgp32", "-mfp32", "-G", "0"]
 # return delay slots. Only whitelisted flags are accepted.
 KMC_FLAGS_RE = re.compile(r"/\*\s*kmc-flags:([^*]*)\*/")
 KMC_EXTRA_ALLOWED = {"-g"}
+# Per-source runtime address of the compiler's .rodata (jump tables, float
+# pools) and its payload size, e.g. "/* kmc-rodata: 0x80087B28 44 */".
+# Checked against the ROM by audit_compiler_pools.py.
+KMC_RODATA_RE = re.compile(r"/\*\s*kmc-rodata:\s*(0x[0-9A-Fa-f]{8})(?:\s+(\d+))?\s*\*/")
 RELOC_RE = re.compile(
     r"^\s*([0-9a-fA-F]+)\s+[0-9a-fA-F]+\s+"
     r"(R_MIPS_(?:HI16|LO16|26|PC16))\s+[0-9a-fA-F]+\s+(\S+)"
@@ -74,6 +78,14 @@ def extra_kmc_flags(source: Path) -> list[str]:
     if bad:
         raise SystemExit(f"unsupported kmc-flags: {' '.join(bad)}")
     return list(dict.fromkeys(flags))
+
+
+def source_section_addrs(symbol: str, source: Path) -> dict[str, int]:
+    mapped = dict(SECTION_SYMBOL_ADDRS.get(symbol, {}))
+    match = KMC_RODATA_RE.search(source.read_text(errors="replace"))
+    if match:
+        mapped.setdefault(".rodata", int(match.group(1), 16))
+    return mapped
 
 
 def run(cmd, **kwargs):
@@ -355,7 +367,7 @@ def pure_asm_blob(repo: Path, source: Path, symbol: str, byte_count: int, bin_ou
         obj_out,
         full_bin,
         section_addr,
-        SECTION_SYMBOL_ADDRS.get(symbol),
+        source_section_addrs(symbol, source),
     )
 
     data = full_bin.read_bytes()
@@ -468,7 +480,7 @@ def main() -> None:
         obj_out,
         full_bin,
         section_addr,
-        SECTION_SYMBOL_ADDRS.get(symbol),
+        source_section_addrs(symbol, source),
     )
 
     data = full_bin.read_bytes()
