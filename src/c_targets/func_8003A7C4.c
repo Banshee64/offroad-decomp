@@ -1,6 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 2599.
- * Logic matches; retail hoists both D_8006E600 field bases (s1, s1+4) and
- * keeps 8 saved registers in the glyph loop. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -11,17 +8,12 @@ typedef struct {
     u8 unkC[24 - 0xC];
 } Glyph; /* 24 bytes */
 
-typedef struct {
-    s32 a;
-    s32 b;
-} DigitParams;
-
 extern u32 D_80100130; /* text flags */
 extern s32 D_8010220C; /* text cursor x */
 extern char D_80106770[];
 extern signed char D_8006E854[];
 extern Glyph D_801ACC40[];
-extern DigitParams D_8006E600[];
+extern s32 D_8006E600[]; /* (a, b) pairs per digit */
 extern void func_8003A9D8(s32, s32, s32, s32, Glyph *, s32, s32);
 
 /* Draw `value` (negative values as 0) in decimal with the digit glyphs of
@@ -56,7 +48,7 @@ void func_8003A7C4(s32 value, s32 x, s32 y, s32 arg3, s32 arg4, s32 font)
     }
     while (*p != 0) {
         c = *p;
-        func_8003A9D8(D_8010220C, y, D_8006E600[c - '0'].a, D_8006E600[c - '0'].b,
+        func_8003A9D8(D_8010220C, y, D_8006E600[(c - '0') << 1], D_8006E600[((c - '0') << 1) + 1],
                       &D_801ACC40[D_8006E854[c - '0' + font]], arg3, arg4);
         p++;
     }

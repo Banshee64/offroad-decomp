@@ -1,5 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 70.
- * See notes/cmatch/m2c-g-sweep-20261012.md for what is known. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern float D_8007EE5C[]; /* 257-entry table for [0, 1] */
@@ -37,5 +35,6 @@ s32 func_80042600(float x)
         d = p[1] - v;
         v += d * t;
     }
-    return (s32)v;
+    i = v;
+    return i;
 }
