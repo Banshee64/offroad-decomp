@@ -1,7 +1,4 @@
 /* kmc-flags: -g */
-/* NONMATCHING: penalty 50 (from m2c 1483). The loop names D_80088010
-   directly so loop.c hoists its address as a copy of `sum` (retail's
-   move a2,a3). Left: `sum` and the D_8009040C value swap a0/a3. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -52,10 +49,17 @@ extern float func_80042A30(float);
 extern s32 func_80042868(float, float);
 extern s32 func_8002837C(float *);
 
+/* AI steering: averages the offset to the racing line over a speed-dependent
+   number of path points ahead (D_80095780/D_8009040C blended by r->lane),
+   then eases r->steer toward the signed square of the heading error.
+   The two named locals (right, start) are what reproduce retail's register
+   choice in the loop setup. */
 void func_80001DCC(Racer *r)
 {
     s32 i;
     s32 k;
+    Vec3f *right;
+    s32 start;
     Vec3f *sum;
     float scale;
     float sq;
@@ -65,14 +69,16 @@ void func_80001DCC(Racer *r)
         D_80087FE8 = 7;
     }
     D_80087FF0 = 0.0f;
-    D_80087FEC = D_8006BFC8[D_80087FE8];
+    start = D_8006BFC8[D_80087FE8];
+    D_80087FEC = start;
     D_80087FE8++;
     D_80088000 = 1.0f - r->lane;
     D_80088004 = r->lane;
+    right = D_8009040C;
     sum = &D_80088010;
     sum->x = 0.0f;
     sum->z = 0.0f;
-    D_8008800C = D_8009040C;
+    D_8008800C = right;
     D_80088008 = D_80095780;
     for (i = 0; i < D_80087FE8; i++) {
         k = r->index + i + D_80087FEC;
