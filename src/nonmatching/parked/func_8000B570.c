@@ -1,0 +1,704 @@
+/* Non-matching draft (2026-10-15): asm_diff 39281, size 8,928 of 9,140.
+ * Control flow follows retail (post loop, then fence loop with two corner
+ * passes). Left: loop.c hoisting (retail keeps 0.15/31.29 and &D_800880BC
+ * in registers and reloads 1.0), s-register assignment, and the second
+ * fence pass. Ready-block calls are written in both arms as in 8000AB34. */
+/* kmc-flags: -g */
+#include "offroad_types.h"
+
+typedef struct {
+    float x, y, z;
+} Vec3f;
+
+typedef struct {
+    float radius;
+    float x0;
+    float y0;
+    float z0;
+    float x1;
+    float height;
+    float z1;
+} Model;
+
+typedef struct {
+    u32 flags;
+    Model *model;
+    s32 unk8;
+    s32 ident;
+    s32 unk10;
+    float x;
+    float y;
+    float z;
+    s32 rotY;
+} Prop; /* 0x24 bytes */
+
+typedef struct {
+    float unk00;
+    float x1;
+    float y;
+    float z0;
+    float x0;
+    float unk14;
+    float z1;
+} Bounds;
+
+typedef struct Debris {
+    u8 unk0[0x18];
+    float vx;
+    float vy;
+    float vz;
+} Debris;
+
+typedef struct {
+    u8 unk0[0x18];
+    s32 tag;
+    u8 unk1C[0x30 - 0x1C];
+    float x;
+    float y;
+    float z;
+    u8 unk3C[0x58 - 0x3C];
+    Debris *debris;
+} Spark;
+
+typedef struct Sound Sound;
+struct Sound {
+    u8 unk0[4];
+    Sound *next;
+    u8 unk8[0x18 - 0x8];
+    s32 tag;
+    u32 kind;
+};
+
+typedef struct {
+    u8 unk0[0x30];
+    float x;
+    float y;
+    float z;
+    s32 unk3C;
+} Camera;
+
+typedef struct {
+    u8 unk0[0x64];
+    float inertia;
+    u8 unk68[0x6C - 0x68];
+    float ix;
+    u8 unk70[0x74 - 0x70];
+    float iy;
+    u8 unk78[0x7C - 0x78];
+    float iz;
+} Tyre;
+
+typedef struct {
+    u32 flags;
+    u8 unk4[0x40 - 0x4];
+    s32 node;
+    u8 unk44[0x5C - 0x44];
+    float side;
+    u8 unk60[0x6C - 0x60];
+    Tyre *tyre;
+    float x;
+    float y;
+    float z;
+    float vx;
+    float vy;
+    float vz;
+    float pushX;
+    u8 unk8C[0x90 - 0x8C];
+    float pushZ;
+    u8 unk94[0xA0 - 0x94];
+    float spinX;
+    float spinY;
+    float spinZ;
+    u8 unkAC[0xF0 - 0xAC];
+    float speed;
+} Racer;
+
+extern s32 *D_80090490;
+extern u32 D_8007F988;
+extern u32 D_8007F984;
+extern u32 D_8007F954;
+extern float D_80095F9C;
+extern Bounds *D_8012C264;
+extern float D_80103948;
+extern float D_8010010C;
+extern Vec3f D_80088130[4];
+extern float D_8008813C, D_80088144, D_80088148, D_80088150, D_80088154, D_8008815C;
+extern float D_800880B0, D_800880B8;
+extern Vec3f D_800880BC;
+extern float D_800880C8, D_800880D0;
+extern Vec3f D_800880D4;
+extern float D_800880E0, D_800880E4, D_800880E8, D_800880EC;
+extern float D_800880F0, D_800880F4;
+extern float D_800880F8, D_800880FC, D_80088100, D_80088104;
+extern float D_80088108, D_8008810C, D_80088110, D_80088114;
+extern float D_80088118, D_8008811C;
+extern float D_80088120, D_80088124, D_80088128, D_8008812C;
+extern Vec3f *D_8009040C;
+extern Vec3f *D_80095780;
+extern s32 D_80101F5C;
+extern s32 D_8006DA10;
+extern s32 D_80102058;
+extern s32 D_8010389C[];
+extern s32 D_801001AC[];
+extern s32 D_801001BC[];
+extern Sound *D_800970B4;
+extern s32 D_80086A30[];
+extern Camera *D_8012C2D4;
+extern s32 D_801EC9C4;
+extern s32 D_801EC8B8;
+extern s32 D_800969AC;
+extern Vec3f *D_8007F87C;
+extern Vec3f *D_8007F880;
+extern float *D_8007F8A8;
+extern float *D_8007F8B8;
+extern float *D_80103AF0;
+extern s32 D_8012C594;
+extern float func_80042A30(float);
+extern float func_8004239C(s32, float *);
+extern s32 func_80042868(float, float);
+extern s32 func_800426E8(float, float);
+extern void func_800433A4(s32 *, float *);
+extern void func_80045808(Vec3f *, float *, Vec3f *, s32);
+extern Spark *func_8002A558(s32 *, s32, void *);
+extern s32 func_80018160(s32, Camera *, s32);
+extern void func_80007AB0(Sound *, Racer *);
+extern void func_80007AB8(Racer *, s32);
+extern float func_80046738(Racer *);
+extern void func_800476BC(s32);
+extern void func_8001A4CC(Racer *, s32);
+extern float func_8005D190(float);
+extern float sqrtf(float);
+
+#define SIDE(c, q) (D_80088130[1].x = (c)->x + pos->x - (q).x, D_80088130[1].z = (c)->z + pos->z - (q).z, D_80088130[0].x * D_80088130[1].x + D_80088130[0].z * D_80088130[1].z)
+
+/* Collide the racer at `pos` with the solid track props: first the props
+   flagged D_8007F988 (round posts, tested against the car's footprint),
+   then the fences (line segments tested against the car's corners). */
+s32 func_8000B570(Racer *r, Vec3f *pos)
+{
+    s32 *p;
+    Prop *prop;
+    Model *model;
+    Sound *snd;
+    Spark *spark;
+    Debris *debris;
+    Vec3f *path;
+    Vec3f *c;
+    s32 result;
+    s32 ready;
+    s32 hits;
+    s32 n1;
+    s32 n2;
+    s32 count;
+    s32 total;
+    s32 left;
+    s32 kind;
+    s32 j;
+    s32 i;
+    s32 best;
+    s32 d;
+    s32 a;
+    s32 b;
+    u32 tag;
+    float dx;
+    float dz;
+    float rr;
+    float k;
+    float s;
+    float len;
+    float dt;
+    float t;
+
+    result = 0;
+    ready = 0;
+    p = D_80090490;
+    left = *p++;
+    n1 = *p++;
+    n2 = *p++;
+    count = *p++;
+    p += 2;
+    total = *p++;
+    prop = (Prop *)p;
+    left += n1;
+    left += n2;
+    prop += left;
+    left = total - left;
+    for (count--; count != -1; prop++, count--) {
+        left--;
+        if (!(prop->flags & D_8007F988)) {
+            continue;
+        }
+        dz = prop->z - pos->z;
+        model = prop->model;
+        dx = prop->x - pos->x;
+        rr = model->radius + D_80095F9C;
+        if (rr * rr <= dz * dz + dx * dx) {
+            continue;
+        }
+        if (prop->y + model->height < pos->y + D_8012C264->y * 1.5f) {
+            continue;
+        }
+        if (!ready) {
+            D_80088130[0].x = D_8012C264->x1 * D_80103948 + D_8012C264->z1 * 0.95f * D_8010010C;
+            D_80088130[0].z = D_8012C264->x1 * -D_8010010C + D_8012C264->z1 * 0.95f * D_80103948;
+            D_80088130[1].x = D_8012C264->x0 * D_80103948 + D_8012C264->z1 * 0.95f * D_8010010C;
+            D_80088130[1].z = D_8012C264->x0 * -D_8010010C + D_8012C264->z1 * 0.95f * D_80103948;
+            D_80088130[2].x = D_8012C264->x0 * D_80103948 + D_8012C264->z0 * 0.95f * D_8010010C;
+            D_80088130[2].z = D_8012C264->x0 * -D_8010010C + D_8012C264->z0 * 0.95f * D_80103948;
+            D_80088130[3].x = D_8012C264->x1 * D_80103948 + D_8012C264->z0 * 0.95f * D_8010010C;
+            D_80088130[3].z = D_8012C264->x1 * -D_8010010C + D_8012C264->z0 * 0.95f * D_80103948;
+            D_800880F8 = D_80088130[1].x - D_80088130[0].x;
+            D_800880FC = D_80088130[1].z - D_80088130[0].z;
+            ready = 1;
+            D_80088100 = D_80088130[3].x - D_80088130[0].x;
+            D_80088104 = D_80088130[3].z - D_80088130[0].z;
+            if (D_800880F8 == 0.0f) {
+                D_80088124 = func_80042A30(D_80088100);
+            } else {
+                D_80088124 = func_80042A30(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
+            }
+            if (D_80088100 == 0.0f) {
+                D_80088120 = func_80042A30(D_800880F8);
+            } else {
+                D_80088120 = func_80042A30(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
+            }
+            D_80088108 = D_80088154 - D_80088148;
+            D_8008810C = D_8008815C - D_80088150;
+            D_80088110 = D_8008813C - D_80088148;
+            D_80088114 = D_80088144 - D_80088150;
+            if (D_80088108 != 0.0f) {
+                D_8008812C = func_80042A30(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
+            } else {
+                D_8008812C = func_80042A30(D_80088110);
+            }
+            if (D_80088110 == 0.0f) {
+                D_80088128 = func_80042A30(D_80088108);
+            } else {
+                D_80088128 = func_80042A30(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
+            }
+        }
+        D_800880F0 = dx - D_80088130[0].x;
+        D_800880F4 = dz - D_80088130[0].z;
+        if (D_800880F8 == 0.0f) {
+            D_8008811C = D_800880F0 * D_80088124;
+        } else {
+            D_8008811C = (D_800880F4 * D_800880F8 - D_800880F0 * D_800880FC) * D_80088124;
+        }
+        if (D_80088100 == 0.0f) {
+            D_80088118 = D_800880F0 * D_80088120;
+        } else {
+            D_80088118 = (D_80088104 * D_800880F0 - D_80088100 * D_800880F4) * D_80088120;
+        }
+        if (D_8008811C < 0.0f || D_80088118 < 0.0f || D_8008811C > 1.0f || D_80088118 > 1.0f) {
+            D_800880F0 = dx - D_80088148;
+            D_800880F4 = dz - D_80088150;
+            if (D_80088108 == 0.0f) {
+                D_8008811C = D_800880F0 * D_8008812C;
+            } else {
+                D_8008811C = (D_800880F4 * D_80088108 - D_800880F0 * D_8008810C) * D_8008812C;
+            }
+            if (D_80088110 == 0.0f) {
+                D_80088118 = D_800880F0 * D_80088128;
+            } else {
+                D_80088118 = (D_80088114 * D_800880F0 - D_80088110 * D_800880F4) * D_80088128;
+            }
+            if (D_8008811C < 0.0f || D_80088118 < 0.0f || D_8008811C > 1.0f || D_80088118 > 1.0f) {
+                continue;
+            }
+        }
+        result = 8;
+        if (r->speed < 70.4f) {
+            s = func_8004239C(func_80042868(dx, dz), &D_800880BC.z);
+            if (r->vx < 0.0f) {
+                k = -r->vx * 0.15f;
+            } else {
+                k = r->vx * 0.15f;
+            }
+            D_800880BC.x = -(k + 31.288889f) * s;
+            k = r->vz;
+            if (k < 0.0f) {
+                k = -k;
+            }
+            D_800880BC.z = D_800880BC.z * -(k * 0.15f + 31.288889f);
+            D_800880BC.x -= r->vx;
+            D_800880BC.z -= r->vz;
+        } else {
+            if (r->side < 0.5f) {
+                path = D_8009040C;
+            } else {
+                path = D_80095780;
+            }
+            dx = path[r->node].x - pos->x;
+            dz = path[r->node].z - pos->z;
+            D_800880BC.x = func_8004239C(func_80042868(dx, dz), &D_800880BC.z) * 70.4f;
+            D_800880BC.z *= 70.4f;
+            D_800880BC.x -= r->vx;
+            D_800880BC.z -= r->vz;
+            if (r->spinY >= 0.0f) {
+                r->spinY = 0.36f;
+            } else {
+                r->spinY = -0.36f;
+            }
+            func_8001A4CC(r, 1);
+        }
+        tag = (D_80101F5C << 16) | 0x8000 | (left << 24);
+        left = 0;
+        for (j = 0; j < D_8006DA10; j++) {
+            d = D_80101F5C - D_8010389C[j];
+            d = (d < 0) ? d + D_80102058 : d;
+            if (D_801001BC[j] + D_801001AC[j] >= d) {
+                left = j + 1;
+                break;
+            }
+        }
+        if (left != 0) {
+            for (snd = D_800970B4; snd != 0; snd = snd->next) {
+                if (snd->tag == tag) {
+                    break;
+                }
+            }
+            if (snd != 0) {
+                kind = snd->kind & D_8007F954;
+                if (r->flags & 2) {
+                    if ((u32)kind < 13) {
+                        func_80018160(D_80086A30[kind], D_8012C2D4, 0xFF);
+                    }
+                    if (r->flags & 2) {
+                        spark = func_8002A558(&D_801EC9C4, D_80101F5C, snd);
+                        if (spark != 0) {
+                            spark->tag = (D_80101F5C << 16) | 0x8000;
+                            debris = spark->debris;
+                            if (debris != 0) {
+                                debris->vx = r->vx * 0.9f;
+                                debris->vy = r->vy * 0.9f;
+                                debris->vz = r->vz * 0.9f;
+                            }
+                        }
+                    }
+                }
+                if (kind == 9) {
+                    spark = func_8002A558(&D_801EC8B8, D_80101F5C, snd);
+                    if (spark != 0) {
+                        spark->y += 96.0f;
+                        debris = spark->debris;
+                        if (debris != 0) {
+                            debris->vy = 7.822222f;
+                            debris->vx = r->vx * 0.8f;
+                            debris->vz = r->vz * 0.8f;
+                            dt = D_800969AC;
+                            spark->x += dt * debris->vx;
+                            spark->y += dt * debris->vy;
+                            spark->z += dt * debris->vz;
+                        }
+                    }
+                }
+                if (!(prop->flags & D_8007F984)) {
+                    func_80007AB0(snd, r);
+                }
+            }
+        }
+        r->vx += D_800880BC.x;
+        r->vz += D_800880BC.z;
+        r->pushX = D_800880BC.x;
+        r->pushZ = D_800880BC.z;
+        if ((D_80088118 = r->vx * r->vx + r->vz * r->vz) < 1529.679f) {
+            func_80007AB8(r, 0x1E);
+        } else if (r->flags & 2) {
+            func_800476BC(func_80046738(r) > 0.0f ? 0x501 : 0x525);
+        }
+    }
+
+    ready = 0;
+    p = D_80090490;
+    left = *p++;
+    n1 = *p++;
+    n2 = *p++;
+    count = *p++;
+    p += 4;
+    prop = (Prop *)p;
+    prop += left + n1 + n2;
+    for (count--; count != -1; prop++, count--) {
+        if (prop->flags & D_8007F988) {
+            continue;
+        }
+        dx = prop->x - r->x;
+        dz = prop->z - r->z;
+        if (dx * r->vx + dz * r->vz < 0.0f) {
+            continue;
+        }
+        model = prop->model;
+        dx = prop->x - pos->x;
+        rr = model->x1 * 0.9f + D_80095F9C;
+        dz = prop->z - pos->z;
+        if (D_8012C594 == 1) {
+            rr *= 1.2f;
+        }
+        if (rr * rr <= dz * dz + dx * dx) {
+            continue;
+        }
+        if (prop->y + model->height < pos->y + D_8012C264->y * 1.5f) {
+            continue;
+        }
+        if (!ready) {
+            D_8007F87C[0].x = D_8012C264->x0;
+            D_8007F87C[0].y = 0.0f;
+            D_8007F87C[0].z = D_8012C264->z1;
+            D_8007F87C[1].y = 0.0f;
+            D_8007F87C[1].x = D_8012C264->x1;
+            D_8007F87C[1].z = D_8012C264->z1;
+            D_8007F87C[2].y = 0.0f;
+            D_8007F87C[2].x = D_8012C264->x0;
+            D_8007F87C[2].z = D_8012C264->z0;
+            D_8007F87C[3].y = 0.0f;
+            D_8007F87C[3].x = D_8012C264->x1;
+            D_8007F87C[3].z = D_8012C264->z0;
+            func_800433A4(&D_8012C2D4->unk3C, D_8007F8A8);
+            ready = 1;
+            func_80045808(D_8007F87C, D_8007F8A8, D_8007F880, 4);
+        }
+        if ((prop->flags & 1) || D_8012C594 == 1) {
+            D_80088130[3].x = model->x0 + prop->x;
+            D_80088130[3].z = model->z0 + prop->z;
+            D_80088130[2].x = model->x1 + prop->x;
+            D_80088130[2].z = model->z1 + prop->z;
+        } else {
+            s32 ang[3];
+
+            ang[0] = 0;
+            ang[2] = 0;
+            ang[1] = prop->rotY;
+            func_800433A4(ang, D_8007F8B8);
+            D_80088130[3].x = model->x0 * D_8007F8B8[0] + model->y0 * D_8007F8B8[1] + prop->x;
+            D_80088130[3].z = model->x0 * D_8007F8B8[8] + model->y0 * D_8007F8B8[9] + prop->z;
+            D_80088130[2].x = model->x1 * D_8007F8B8[0] + model->y0 * D_8007F8B8[1] + prop->x;
+            D_80088130[2].z = model->x1 * D_8007F8B8[8] + model->y0 * D_8007F8B8[9] + prop->z;
+        }
+        D_80088130[0].x = D_80088130[2].x - D_80088130[3].x;
+        D_80088130[0].z = D_80088130[2].z - D_80088130[3].z;
+        len = func_80042A30(model->x1 - model->x0);
+        D_80088130[0].x *= len;
+        D_80088130[0].z *= len;
+        hits = 0;
+        best = -1;
+        D_80088130[1].x = D_8012C2D4->x - D_80088130[3].x;
+        D_80088130[1].z = D_8012C2D4->z - D_80088130[3].z;
+        D_8008811C = len;
+        D_800880BC.x = 0.0f;
+        D_800880BC.z = 0.0f;
+        D_800880D4.x = 0.0f;
+        D_800880D4.y = 0.0f;
+        D_800880D4.z = 0.0f;
+        D_800880E8 = -1.0f;
+        D_800880E0 = D_80088130[0].z * D_80088130[1].x - D_80088130[0].x * D_80088130[1].z;
+        for (i = 0, c = D_8007F880; i < 2; c++) {
+            D_80088130[1].x = c->x + pos->x - D_80088130[3].x;
+            D_80088130[1].z = c->z + pos->z - D_80088130[3].z;
+            D_800880E4 = D_80088130[0].z * D_80088130[1].x - D_80088130[0].x * D_80088130[1].z;
+            if ((D_800880E4 < 0.0f) != (D_800880E0 < 0.0f)) {
+                if (D_80088130[0].x * D_80088130[1].x + D_80088130[0].z * D_80088130[1].z > 0.0f || D_8012C594 == 1
+                    || SIDE(c + 2, D_80088130[3]) >= 0.0f) {
+                    D_800880E4 = (D_800880E4 < 0.0f) ? -D_800880E4 : D_800880E4;
+                    if (D_800880E8 < D_800880E4) {
+                        D_800880E8 = D_800880E4;
+                        best = i;
+                    }
+                } else if (SIDE(c, D_80088130[2]) < 0.0f && SIDE(c + 2, D_80088130[3]) > 0.0f) {
+                    SIDE(c + 2, D_80088130[2]);
+                }
+            }
+            i++;
+        }
+        if (best >= 0) {
+            c = &D_8007F880[best];
+            D_800880C8 = r->vx + c->z * r->spinY + c->y * r->spinZ;
+            D_800880E4 = (D_80088130[0].x * dz - D_80088130[0].z * dx) * D_8008811C;
+            D_800880D0 = r->vz - c->x * r->spinY - c->y * r->spinX;
+            a = func_800426E8(D_800880C8, D_800880D0);
+            b = func_800426E8(D_80088130[0].x, D_80088130[0].z);
+            if (b - a < 0) {
+                b -= 0x80000000;
+            }
+            D_80088130[1].x = func_8004239C(b + 0x40000000, &D_80088130[1].z);
+            if (!((D_80088118 = D_800880C8 * D_80088130[1].x + D_800880D0 * D_80088130[1].z) > 0.0f)) {
+                result = 8;
+                hits++;
+                if ((D_800880E4 < 0.0f) == (D_800880E8 < 0.0f)) {
+                    k = D_800880E8 - D_800880E4;
+                    if (k < 0.0f) {
+                        k = -k;
+                    }
+                    D_800880E4 = k;
+                    k = D_800880E8;
+                    if (k < 0.0f) {
+                        k = -k;
+                    }
+                    D_800880E8 = k;
+                } else {
+                    D_800880E8 = (D_800880E8 < 0.0f) ? -D_800880E8 : D_800880E8;
+                    k = D_800880E4;
+                    if (k < 0.0f) {
+                        k = -k;
+                    }
+                    D_800880E4 = k + D_800880E8;
+                }
+                D_800880B0 = D_800880E8 * D_80088130[1].x;
+                D_800880B8 = D_800880E8 * D_80088130[1].z;
+                D_800880EC = D_800880E8;
+                if (r->flags & 2) {
+                    spark = func_8002A558(&D_801EC9C4, D_80101F5C, D_8012C2D4);
+                    if (spark != 0) {
+                        spark->tag = (D_80101F5C << 16) | 0x8000;
+                        spark->x = D_8007F880[best].x + D_800880B0;
+                        spark->y = D_8007F880[best].y;
+                        spark->z = D_8007F880[best].z + D_800880B8;
+                        debris = spark->debris;
+                        if (debris != 0) {
+                            debris->vx = r->vx * 0.9f;
+                            debris->vy = r->vy * 0.9f;
+                            debris->vz = r->vz * 0.9f;
+                        }
+                    }
+                }
+                len = sqrtf(D_800880C8 * D_800880C8 + D_800880D0 * D_800880D0);
+                D_800880F0 = D_80088130[1].x * 23.466667f;
+                D_800880F4 = D_80088130[1].z * 23.466667f;
+                D_80088130[1].x *= -D_80088118;
+                D_80088130[1].z *= -D_80088118;
+                if ((D_80088118 = len * 0.0036525426f) > 1.0f) {
+                    D_80088118 = 1.0f;
+                }
+                k = (1.0f - D_80088118) * 0.25f + 0.15f;
+                D_800880C8 = (D_80088130[1].x + D_80088130[1].x + D_800880C8) * k + D_800880F0;
+                D_800880D0 = (D_80088130[1].z + D_80088130[1].z + D_800880D0) * k + D_800880F4;
+                D_800880BC.x += D_800880C8;
+                D_800880BC.z += D_800880D0;
+                D_80088130[1].x = D_800880C8 * D_80103AF0[0] + D_800880D0 * D_80103AF0[8];
+                D_80088130[1].y = D_800880C8 * D_80103AF0[1] + D_800880D0 * D_80103AF0[9];
+                D_80088130[1].z = D_800880C8 * D_80103AF0[2] + D_800880D0 * D_80103AF0[10];
+                c = &D_8007F87C[best];
+                D_800880D4.x += (D_80088130[1].y * c->z - D_80088130[1].z * c->y) * r->tyre->inertia * r->tyre->ix;
+                D_80088118 = k;
+                D_800880D4.y += (D_80088130[1].x * c->z - D_80088130[1].z * c->x) * r->tyre->inertia * r->tyre->iy;
+                D_800880D4.z += (D_80088130[1].x * c->y - D_80088130[1].y * c->x) * r->tyre->inertia * r->tyre->iz;
+            }
+        }
+        best = -1;
+        D_800880E8 = -1.0f;
+        for (i = 2, c = &D_8007F880[2]; i < 4; c++) {
+            D_80088130[1].x = c->x + pos->x - D_80088130[3].x;
+            D_80088130[1].z = c->z + pos->z - D_80088130[3].z;
+            D_800880E4 = D_80088130[0].z * D_80088130[1].x - D_80088130[0].x * D_80088130[1].z;
+            if ((D_800880E4 < 0.0f) != (D_800880E0 < 0.0f)) {
+                if (D_80088130[0].x * D_80088130[1].x + D_80088130[0].z * D_80088130[1].z <= 0.0f
+                        ? SIDE(&D_8007F880[i ^ 1], D_80088130[3]) >= 0.0f
+                        : (SIDE(c, D_80088130[2]) < 0.0f && SIDE(c - 2, D_80088130[3]) > 0.0f
+                           && SIDE(c - 2, D_80088130[2]) < 0.0f)) {
+                    D_800880E4 = (D_800880E4 < 0.0f) ? -D_800880E4 : D_800880E4;
+                    if (D_800880E8 < D_800880E4) {
+                        D_800880E8 = D_800880E4;
+                        best = i;
+                    }
+                }
+            }
+            i++;
+        }
+        if (best >= 0) {
+            c = &D_8007F880[best];
+            D_800880C8 = r->vx + c->z * r->spinY + c->y * r->spinZ;
+            D_800880E4 = (D_80088130[0].x * dz - D_80088130[0].z * dx) * D_8008811C;
+            D_800880D0 = r->vz - c->x * r->spinY - c->y * r->spinX;
+            a = func_800426E8(D_800880C8, D_800880D0);
+            b = func_800426E8(D_80088130[0].x, D_80088130[0].z);
+            if (b - a < 0) {
+                b -= 0x80000000;
+            }
+            D_80088130[3].x = func_8004239C(b + 0x40000000, &D_80088130[3].z);
+            if (!((D_80088118 = D_800880C8 * D_80088130[3].x + D_800880D0 * D_80088130[3].z) > 0.0f)) {
+                result = 0x200;
+                hits++;
+                if ((D_800880E4 < 0.0f) == (D_800880E8 < 0.0f)) {
+                    k = D_800880E8 - D_800880E4;
+                    if (k < 0.0f) {
+                        k = -k;
+                    }
+                    D_800880E4 = k;
+                    k = D_800880E8;
+                    if (k < 0.0f) {
+                        k = -k;
+                    }
+                    D_800880E8 = k;
+                } else {
+                    D_800880E8 = (D_800880E8 < 0.0f) ? -D_800880E8 : D_800880E8;
+                    k = D_800880E4;
+                    if (k < 0.0f) {
+                        k = -k;
+                    }
+                    D_800880E4 = k + D_800880E8;
+                }
+                if (D_800880E8 < D_800880EC) {
+                    D_800880B0 = D_800880E8 * D_80088130[3].x;
+                    D_800880B8 = D_800880E8 * D_80088130[3].z;
+                }
+                len = sqrtf(D_800880C8 * D_800880C8 + D_800880D0 * D_800880D0);
+                D_80088130[1].x = -D_80088118 * D_80088130[3].x;
+                D_80088130[1].z = -D_80088118 * D_80088130[3].z;
+                if ((D_80088118 = len * 0.0036525426f) > 1.0f) {
+                    D_80088118 = 1.0f;
+                }
+                k = (1.0f - D_80088118) * 0.25f + 0.15f;
+                D_800880C8 = (D_80088130[1].x + D_80088130[1].x + D_800880C8) * k + D_80088130[3].x * 23.466667f;
+                D_800880D0 = (D_80088130[1].z + D_80088130[1].z + D_800880D0) * k + D_80088130[3].z * 23.466667f;
+                D_800880BC.x += D_800880C8;
+                D_800880BC.z += D_800880D0;
+                D_80088130[3].x = D_800880C8 * D_80103AF0[0] + D_800880D0 * D_80103AF0[8];
+                D_80088130[3].y = D_800880C8 * D_80103AF0[1] + D_800880D0 * D_80103AF0[9];
+                D_80088130[3].z = D_800880C8 * D_80103AF0[2] + D_800880D0 * D_80103AF0[10];
+                c = &D_8007F87C[best];
+                D_800880D4.x += (D_80088130[3].y * c->z - D_80088130[3].z * c->y) * r->tyre->inertia * r->tyre->ix;
+                D_80088118 = k;
+                D_800880D4.y += (D_80088130[3].x * c->z - D_80088130[3].z * c->x) * r->tyre->inertia * r->tyre->iy;
+                D_800880D4.z += (D_80088130[3].x * c->y - D_80088130[3].y * c->x) * r->tyre->inertia * r->tyre->iz;
+            }
+        }
+        if (hits != 0) {
+            D_800880BC.x -= r->vx;
+            D_800880BC.z -= r->vz;
+            r->x += D_800880B0;
+            r->z += D_800880B8;
+            if (D_800880D4.y > 0.15f) {
+                D_800880D4.y = 0.15f;
+            } else if (D_800880D4.y < -0.15f) {
+                D_800880D4.y = -0.15f;
+            }
+            r->spinX += D_800880D4.x * 0.15f;
+            r->spinY += D_800880D4.y * 0.2f;
+            r->spinZ += D_800880D4.z * 0.15f;
+            if (r->flags & 2) {
+                kind = prop->ident & D_8007F954;
+                if ((u32)kind < 13) {
+                    func_80018160(D_80086A30[kind], D_8012C2D4, 0xFF);
+                }
+            }
+            r->vx += D_800880BC.x;
+            r->vz += D_800880BC.z;
+            r->pushX = D_800880BC.x;
+            r->pushZ = D_800880BC.z;
+            if (r->side < 0.5f) {
+                path = D_8009040C;
+                k = -0.36f;
+            } else {
+                path = D_80095780;
+                k = 0.36f;
+            }
+            dx = path[r->node + 3].x;
+            dz = path[r->node + 3].z;
+            r->spinY = k;
+            a = func_80042868(dx - r->x, dz - r->z);
+            D_800880E0 = r->speed * 0.33f + 31.288889f;
+            r->vx = D_800880E0 * func_8004239C(a, &r->vz);
+            r->vz = r->vz * D_800880E0;
+            return result;
+        }
+    }
+    return result;
+}
