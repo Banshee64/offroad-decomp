@@ -1,6 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 100.
- * Register choice only: retail moves `track` to a1 and keeps the
- * D_80096170 entry pointer in a3. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -42,9 +39,8 @@ void func_80004C50(KeyTrack *track)
     float f;
     s32 d;
 
-    k = D_80096170[D_801001F4];
-    if (!(D_80097174[D_801001F4] < times[k])) {
-        D_80096170[D_801001F4] = k + 1;
+    if (D_80097174[D_801001F4] >= times[D_80096170[D_801001F4]]) {
+        D_80096170[D_801001F4]++;
     }
     if (D_80096170[D_801001F4] == track->count) {
         D_80097174[D_801001F4] -= times[D_80096170[D_801001F4] - 1];
@@ -59,10 +55,15 @@ void func_80004C50(KeyTrack *track)
         elapsed = D_80097174[D_801001F4];
     }
     f = (float)elapsed * func_80042A30((float)durations[D_80096170[D_801001F4]]);
-    D_80094A08[D_801001F4].value = from->value + (d = (s32)((float)(to->value - from->value) * f));
-    D_80094A08[D_801001F4].unk4 = from->unk4 + (d = (s32)((float)(to->unk4 - from->unk4) * f));
-    D_80094A08[D_801001F4].unk8 = from->unk8 + (d = (s32)((float)(to->unk8 - from->unk8) * f));
-    D_80094A08[D_801001F4].unkC = from->unkC + (d = (s32)((to->unkC - from->unkC) * f));
-    D_80094A08[D_801001F4].unk10 = from->unk10 + (d = (s32)((to->unk10 - from->unk10) * f));
+    d = (s32)((float)(to->value - from->value) * f);
+    D_80094A08[D_801001F4].value = from->value + d;
+    d = (s32)((float)(to->unk4 - from->unk4) * f);
+    D_80094A08[D_801001F4].unk4 = from->unk4 + d;
+    d = (s32)((float)(to->unk8 - from->unk8) * f);
+    D_80094A08[D_801001F4].unk8 = from->unk8 + d;
+    d = (s32)((to->unkC - from->unkC) * f);
+    D_80094A08[D_801001F4].unkC = from->unkC + d;
+    d = (s32)((to->unk10 - from->unk10) * f);
+    D_80094A08[D_801001F4].unk10 = from->unk10 + d;
     D_80097174[D_801001F4] += D_800969AC;
 }

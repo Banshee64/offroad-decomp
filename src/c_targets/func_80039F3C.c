@@ -1,7 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 60.
- * Only difference: retail schedules d += 298 between the flags load and
- * the andi, so the beqz delay slot gets x + 48; here gas moves the add
- * into the slot. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -67,12 +63,12 @@ void func_80039F3C(s32 unused, Record80103BF0 *self)
             }
             d = (float)d * -0.00253295898f;
         }
-        x = (s32)((rec->lateral - self->lateral) * 29.0f);
+        x = (s32)((rec->lateral - self->lateral) * 29.0f) + 48;
         d += 298;
         if (rec->flags & 1) {
-            func_8003048C(x + 48, d, 52 - rec->unkC);
+            func_8003048C(x, d, 52 - rec->unkC);
         } else {
-            func_8003A120(13, x + 45, d - 3, 6, 6);
+            func_8003A120(13, x - 3, d - 3, 6, 6);
         }
     }
     func_8002FB10(0);

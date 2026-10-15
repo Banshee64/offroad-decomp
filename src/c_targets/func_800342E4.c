@@ -1,5 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 310, size differs.
- * See notes/cmatch/m2c-g-sweep-20261012.md for what is known. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern char D_80106770[];
@@ -18,7 +16,9 @@ void func_800342E4(char *text, s32 cut, s32 x, s32 y, u32 flags)
             *shown = *text;
             shown++;
         } while (*text++ != 0);
-        *(shown - (cut + 1)) = 0; shown = D_80106770;
+        shown -= cut + 1;
+        *shown = 0;
+        shown = D_80106770;
     } else {
         shown = text;
     }
