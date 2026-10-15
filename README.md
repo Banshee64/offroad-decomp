@@ -13,14 +13,18 @@ match shows the code compiles identically, not that a name is the original.
 
 ## Status
 
-- Indexed code: 432,144 bytes in 1,114 function ranges.
-- Semantic C: **219,452 bytes (50.8%)** in 928 ranges, each matching its
+- Indexed code: 432,144 bytes in 1,106 function ranges.
+- Semantic C: **235,532 bytes (54.5%)** in 931 ranges, each matching its
   retail bytes exactly; the rest is still assembly.
 - Game code (below `0x80050000`) was built with KMC GCC using `-g`. Sources
   opt in with a `/* kmc-flags: -g */` marker. libultra code was not built
   with `-g`.
 - The audio manager and sequencer at `0x80050000`-`0x8005C2D0` were built
-  with SGI IDO 5.3 (`-O2 -mips1`). Those sources carry `/* ido: 5.3 */`.
+  with SGI IDO 5.3 (`-O2 -mips1`). Those sources carry `/* ido: 5.3 */`
+  (the synth voice object also used the SDK's `-Wab,-r4300_mul`).
+- IDO -O2 uses what it knows about functions defined earlier in the same
+  file, so two IDO objects are kept whole as single ranges
+  (`80057DB0` sequence player, `80059758` synth voices).
 
 ## Layout
 

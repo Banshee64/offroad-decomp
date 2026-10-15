@@ -24,7 +24,9 @@ KMC_RODATA_RE = re.compile(r"/\*\s*kmc-rodata:\s*(0x[0-9A-Fa-f]{8})(?:\s+(\d+))?
 # out of jal delay slots and pads load-use hazards with nops).
 IDO_RE = re.compile(r"/\*\s*ido:\s*(5\.3|7\.1)([^*]*)\*/")
 IDO_FLAGS = ["-c", "-G", "0", "-non_shared", "-Xfullwarn", "-Xcpluscomm"]
-IDO_EXTRA_ALLOWED = {"-O1", "-O2", "-O3", "-g", "-g3", "-mips1", "-mips2"}
+# -Wab,-r4300_mul: the SDK's VR4300 multiply-bug workaround (the assembler
+# puts a nop after mul.s/mul.d where the next instruction could trip it).
+IDO_EXTRA_ALLOWED = {"-O1", "-O2", "-O3", "-g", "-g3", "-mips1", "-mips2", "-Wab,-r4300_mul"}
 # Per-source runtime address of the object's static storage, e.g.
 # "/* section: .bss 0x8008DAE8 */". IDO register-promotes function-local
 # statics and writes them back at loop exits; retail keeps those statics at
