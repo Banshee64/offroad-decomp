@@ -1,4 +1,10 @@
-/* PARKED draft (2026-10-12): asm_diff penalty 4285 (first attempt; endless coroutine). */
+/* Parked non-matching draft (2026-10-18): asm_diff 920 (from 4285). The
+ * height field is an int round-tripped through the FPU, one float f holds
+ * the tick, the step, the +/-76.53 slope and the position terms, state and
+ * t update in place, the spawned object is its own temp, the state-3 turn
+ * is a goto to the end, and obj->rotY is passed through one int. Left: f in
+ * f12 (retail f10) because retail reloads c after the call (CSE keeps it
+ * here), and the order of the spawned object's field stores. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -55,6 +61,8 @@ void func_80029384(void)
     float f;
     float c;
     Obj *o;
+    Obj *n;
+    s32 r;
 
     obj->flags = (obj->flags & ~1) | 0x10;
     ctx->timer = 0;
@@ -70,59 +78,64 @@ loop:
         f = D_800969AC;
         ctx->timer = t;
     } else {
-        state = (state + 1) & 3;
+        state++;
+        state &= 3;
         ctx->state = state;
         switch (state) {
         case 0:
-            o = func_80044510(D_801F1AD8);
-            if (o != 0) {
-                ctx->child = o;
-                o->unk8 = obj->unk8;
-                o->unk20 = obj->unk20;
-                o->unk18 = obj->unk18;
-                o->unk48 = D_800907F0[1];
-                o->unk4C = D_80105F64[1];
-                o->flags = 0x800;
-                o->rotX = 0;
-                o->rotZ = 0;
-                o->unk50 = D_8009697C[1];
-                func_80044894(o);
+            n = func_80044510(D_801F1AD8);
+            if (n != 0) {
+                ctx->child = n;
+                n->unk8 = obj->unk8;
+                n->unk20 = obj->unk20;
+                n->unk18 = obj->unk18;
+                n->unk48 = D_800907F0[1];
+                n->unk4C = D_80105F64[1];
+                n->flags = 0x800;
+                n->rotX = 0;
+                n->rotZ = 0;
+                n->unk50 = D_8009697C[1];
+                func_80044894(n);
             }
+            t += 30;
             ctx->height = -2372;
-            ctx->timer = t + 30;
+            ctx->timer = t;
             break;
         case 1:
-            ctx->timer = t + 60;
+            t += 60;
+            ctx->timer = t;
             break;
         case 2:
-            ctx->timer = t + 30;
+            t += 30;
+            ctx->timer = t;
             break;
         default:
-            ctx->timer = t + 60;
-            if (ctx->child != 0) {
-                o = ctx->child;
+            n = ctx->child;
+            t += 60;
+            ctx->timer = t;
+            if (n != 0) {
                 ctx->child = 0;
-                func_8004C658(o);
+                func_8004C658(n);
             }
             break;
         }
         f = D_800969AC;
     }
-    step = f * -36586760.0f;
+    f *= -36586760.0f;
+    step = f;
     if (state & 1) {
         if (state == 3) {
-            obj->rotY += step;
-            goto loop;
+            goto add;
         }
-        obj->rotY -= step;
+        step = obj->rotY - step;
+        obj->rotY = step;
     } else {
-        if (state == 0) {
-            f = 76.5333328f;
-        } else {
+        f = 76.5333328f;
+        c = ctx->height;
+        if (state != 0) {
             f = -76.5333328f;
         }
-        c = ctx->height;
-        c += f;
+        c = c + f;
         ctx->height = c;
     }
     f = ctx->height + 2168.0f;
@@ -130,12 +143,18 @@ loop:
     if (o == 0) {
         goto loop;
     }
-    o->pos.y = f + obj->pos.y;
-    o->rotY = obj->rotY;
-    f = func_800421A8(obj->rotY, &c);
+    f += obj->pos.y;
+    o->pos.y = f;
+    r = obj->rotY;
+    o->rotY = r;
+    f = func_800421A8(r, &c);
     o->pos.x = c * 1474.29602f + obj->pos.x + f * -20.7609997f;
     f *= 1474.29602f;
     c *= -20.7609997f;
     o->pos.z = obj->pos.z - f + c;
+    goto loop;
+add:
+    step += obj->rotY;
+    obj->rotY = step;
     goto loop;
 }

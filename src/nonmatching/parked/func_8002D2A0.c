@@ -1,11 +1,15 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 605.
- * Remaining: piece/velocity pointers in swapped s-registers and v[6]
- * reloaded after its store (retail keeps it in a register). */
+/* Parked non-matching draft (2026-10-18): asm_diff 95 (from 605). The
+ * frame time is read as `D_800969AC[0]` after the v[6] store and before the
+ * v[8] store (the array read keeps that order), `c = f * c` shares the
+ * conversion's line, and the abs result is rescaled in place. Left: object
+ * and v come out s1/s0 for retail's s0/s1: v has 8 uses over 26 insns and
+ * object 9 over 32, so v wins the allocation; with one fewer v use (a temp
+ * for v[8]) the registers flip, but retail reloads v[8]. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *D_80106000; /* current scheduler context */
 extern u32 D_8007F96C;
-extern s32 D_800969AC;
+extern s32 D_800969AC[];
 extern s32 *D_80082784;
 extern s32 D_8006D464;
 extern s32 D_80096984;
@@ -59,7 +63,8 @@ void func_8002D2A0(void)
     if (CTX[13] == 0) {
         d = (d < 0.0f) ? -d : d;
         if (d < 25600.0f) {
-            CTX[13] = func_800475D4(84, (s32)(d * 0.00625f + 95.0f), 1.0f);
+            d = d * 0.00625f + 95.0f;
+            CTX[13] = func_800475D4(84, (s32)d, 1.0f);
             CTX[14] += 4;
         }
     }
@@ -71,13 +76,15 @@ void func_8002D2A0(void)
             float up = -35.2000008f;
             float s;
             float f;
+            float c;
 
             v[7] = up;
             s = func_8004239C(OBJ[16], &v[6]);
-            v[6] *= -11.7333336f;
+            c = v[6] * -11.7333336f;
+            v[6] = c;
+            f = D_800969AC[0]; c = f * c;
             v[8] = s * 11.7333336f;
-            f = D_800969AC;
-            ((float *)object)[12] += f * v[6];
+            ((float *)object)[12] += c;
             ((float *)object)[13] += f * up;
             ((float *)object)[14] += f * v[8];
         }

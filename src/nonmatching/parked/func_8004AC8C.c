@@ -1,12 +1,12 @@
-/* Parked non-matching draft (2026-10-17): asm_diff 470 (m2c 7495). Same
- * thread shape as func_8004B7D8/func_80049B84/func_8004A87C plus a tilt test
- * (dot of the ground normal with a matrix column) and a settle loop over
- * two more scratch floats. Goto loops keep loop.c from hoisting the settle
- * constants. The dot is two explicit pointer steps (p++, q += 4 twice); the
- * last step folds into 4(p)/0x10(q) as in retail. Left: CSE reuses p for the
- * later D_8015E5DC.y/.z reads where retail reloads them by symbol (separate
- * D_8015E5E0/E4 scalars stop that but then reorder against the stores),
- * which also costs p/q their v0/v1 order and d its f6. */
+/* Parked non-matching draft (2026-10-18): asm_diff 95 (m2c 7495). The
+ * object-thread template plus a tilt test and a settle loop. The dot
+ * product walks both pointers with post-increments (`*p++`, `q += 4`) so the
+ * pointer ends past N.z and CSE cannot reuse it for the later D_8015E5DC
+ * reads; the third N element goes through k2, the second product is `d`,
+ * and `d` also holds the -0.5 constant (that gives d its f6). Left: the
+ * third term's matrix load and k2 swap f4/f0, and in the settle block the
+ * second x result and the z result swap f8/f2 (x2 inherits x1's f2
+ * preference, so z2 avoids f2), with the 0.5 constant in f8 for f10. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -102,6 +102,7 @@ void func_8004AC8C(void)
     float *bounce;
     float *p;
     float *q;
+    float k2;
     s32 hi;
     s32 id;
     s32 n;
@@ -198,15 +199,14 @@ next:
     self->vx = f;
     f = self->vz * 0.7f;
     self->vz = f;
-    q = D_800969C4;
     p = &D_8015E5DC.x;
-    f = *q * *p;
-    p++;
+    q = D_800969C4;
+    f = *q * *p++;
     q += 4;
-    dt = f + *q * *p;
-    p++;
+    d = *q * *p++;
     q += 4;
-    dt += *q * *p;
+    k2 = *p++;
+    dt = f + d + *q * k2;
     f = dt;
     d = dt;
     if (d < 0.0f) {
@@ -258,7 +258,8 @@ settle:
         if (x > 0.5f) {
             f = 1.0f;
         }
-        if (x < -0.5f) {
+        d = -0.5f;
+        if (x < d) {
             f = -1.0f;
         }
         x -= f;
@@ -267,7 +268,7 @@ settle:
         if (z > 0.5f) {
             f = 1.0f;
         }
-        if (z < -0.5f) {
+        if (z < d) {
             f = -1.0f;
         }
         z -= f;
