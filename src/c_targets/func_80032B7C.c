@@ -1,6 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 905.
- * Remaining: store/load order around D_80100198/D_80105F18 and the else
- * branch argument evaluation; several globals are array-typed here. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -151,9 +148,10 @@ void func_80032B7C(void)
         func_80001B10();
         func_800011E4(D_80102320);
     } else {
+        n = D_8012C594;
         *(float *)(D_80100100 + 0x3C) = D_80103BF0[D_80097128].x;
         *(float *)(D_80100100 + 0x44) = D_80103BF0[D_80097128].z;
-        n = D_8006E124[D_8012C594];
+        n = D_8006E124[n];
         func_800487FC(n, D_80103BF0[D_80097128].key);
         func_80031290();
     }
@@ -165,8 +163,8 @@ void func_80032B7C(void)
     D_8007F804 = 1;
     func_80043E28(func_80033090, 0x8801);
     D_80100198[0] = D_80097128;
-    D_80100198[1] = D_80097128 + 1;
     D_80105F18[0] = D_80096A50[D_80097128];
+    D_80100198[1] = D_80097128 + 1;
     D_80105F18[1] = D_80096A50[D_80097128 + 1];
     func_80043E28(func_80033E54, 0x8801);
     func_80043E28(func_80033BDC, 0x8801);

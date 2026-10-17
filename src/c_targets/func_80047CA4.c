@@ -1,6 +1,3 @@
-/* Parked non-matching draft (2026-10-13): asm_diff penalty 523 (was 1837).
- * Only remaining difference: GCC hoists the loop-test constant -1 into an
- * s-register; retail reloads it (li v0,-1) before the bottom bnel. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -18,7 +15,9 @@ extern s32 func_8005451C(s32);
 
 /* Walk the -1 terminated id list: return the first id whose slot is not in
    state 3 (with its state and priority 0), otherwise the id with the lowest
-   priority (level * scale, or 255 for flag 0x1000). */
+   priority (level * scale, or 255 for flag 0x1000). The u16 state and the
+   if/else priority add the loop insns that keep loop.c from hoisting the -1
+   terminator (retail reloads it at the bottom test). */
 s32 func_80047CA4(s16 *ids, u16 *out_state, u16 *out_priority)
 {
     s32 best = 0;
@@ -26,16 +25,17 @@ s32 func_80047CA4(s16 *ids, u16 *out_state, u16 *out_priority)
     *out_priority = 1000;
     while (*ids != -1) {
         s32 id = *ids++;
-        s32 state = func_8005451C(id + 1);
+        u16 state = func_8005451C(id + 1);
         u16 priority;
 
-        if ((u16)state != 3) {
+        if (state != 3) {
             *out_state = state;
             *out_priority = 0;
             return id;
         }
-        priority = 255;
-        if (!(D_80103380[id].flags & 0x1000)) {
+        if (D_80103380[id].flags & 0x1000) {
+            priority = 255;
+        } else {
             priority = (u32)(D_80103380[id].strength * D_80103380[id].scale);
         }
         if ((u16)priority < *out_priority) {

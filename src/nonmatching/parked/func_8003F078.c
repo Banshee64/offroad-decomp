@@ -1,10 +1,9 @@
-/* Parked non-matching draft (2026-10-16): asm_diff 530. Sibling of the
- * matched func_8003E69C/8003E9DC/8003FA8C and written the same way (shared
- * float temporaries, two-address updates, one int variable for the count,
- * surface index and flags). Every FP register matches. Left: retail loads
- * out (D_8012C340) before the D_80094B40 = surf store, so surf and out
- * conflict and take a3/a2; here sched1 puts the store first and both get
- * a2. Statement order does not change sched1's choice. */
+/* Parked non-matching draft (2026-10-17): asm_diff 400 (from 530). Every FP
+ * register matches. Left: sched1 boosts setters of block-live-out registers
+ * that are set exactly once (birthing_insn_p), so the `out` load is pushed
+ * to the end of the block; retail loads it early, so retail's `out` is set
+ * twice somewhere. Sharing a variable with lvl proves the mechanism but
+ * gives the wrong register. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -111,16 +110,16 @@ float func_8003F078(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *
                 lvl = D_80096A80;
                 surf = D_80096364;
                 if (hit != 0) {
+                    p = D_80096990;
+                    hit = surf->index;
+                    cam = D_8007F87C;
                     base = lvl->y;
                     base += D_8012C1F8;
                     D_80094B40 = surf;
-                    hit = surf->index;
                     hit = D_800949FC + hit * 4;
                     normal += hit;
-                    p = D_80096990;
-                    out = D_8012C340;
-                    cam = D_8007F87C;
                     hit = shape->flags;
+                    out = D_8012C340;
                     if (hit & 1) {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;

@@ -1,8 +1,3 @@
-/* Parked non-matching draft (2026-10-13): asm_diff penalty 475.
- * Control flow and registers mostly match (goto loop entered at step:,
- * v and h reused like retail a0/f6). Remaining: scheduling of the
- * 0x5C andi, the height store before the func_8003E38C args, and the
- * final cell rebuild (retail ors into a0 in place). Sibling: 8004BD6C. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -49,7 +44,8 @@ extern s32 D_8006DA10;
 extern float D_8006D17C;
 extern u32 D_8007F95C, D_8007F96C;
 extern s32 *D_80082784;
-extern s32 D_80096984;
+extern s32 D_80096984[]; /* read as [0]: an array access keeps the height
+                              store ahead of it, as in retail */
 extern s32 D_8015E5DC;
 extern void func_80043FBC(s32, s32);
 extern void func_80043FF0(void);
@@ -87,7 +83,8 @@ loop:
         u32 n = (s32)(v & 0xFF00) >> 8;
 
         if (n < (v & 0xFF)) {
-            obj->unk5C = ((v - n) & 0xFF) | (v & ~0xFF);
+            n = v - n;
+            obj->unk5C = (v & ~0xFF) | (n & 0xFF);
         }
     }
     if (!(obj->flags & D_8007F95C)) {
@@ -122,13 +119,16 @@ step:
     h = func_8003DE0C(obj->x, obj->z, &ctx->cell, &D_8015E5DC, &ctx->unk3C, &ctx->unk40);
     if (h != 1.1754942e-38f) {
         ctx->height = h;
-        obj->unk8 = func_8003E38C(ctx->unk3C, D_80096984, ctx->cell, obj->unk8);
+        obj->unk8 = func_8003E38C(ctx->unk3C, D_80096984[0], ctx->cell, obj->unk8);
     } else {
         ctx->unk3C = 0;
         ctx->unk40 = -1;
     }
     v = ctx->cell;
     D_80082784[v]++;
-    obj->cell.word = v = ((v | hi) << 16) | 0x8000;
+    v |= hi;
+    v <<= 16;
+    v |= 0x8000;
+    obj->cell.word = v;
     goto loop;
 }

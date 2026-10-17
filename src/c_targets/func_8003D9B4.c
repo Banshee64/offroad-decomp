@@ -1,5 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 95.
- * See notes/cmatch/m2c-g-sweep-20261012.md for what is known. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern float func_80042A30(float);
@@ -23,9 +21,12 @@ void func_8003D9B4(s32 *record)
         }
         record[25] += bit;
         scale = func_80042A30(f[11]);
-        a = (f[13] - f[7]) * f[10];
-        b = (f[15] - f[9]) * f[12];
-        a = b + a;
-        f[16] = a * scale + f[14];
+        a = f[13] - f[7];
+        a *= f[10];
+        b = f[15];
+        b -= f[9];
+        b *= f[12];
+        b += a;
+        f[16] = b * scale + f[14];
     }
 }

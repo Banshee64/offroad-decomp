@@ -1,5 +1,9 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 220.
- * See notes/cmatch/m2c-g-sweep-20261012.md for what is known. */
+/* Parked non-matching draft (2026-10-17): asm_diff 210 (from 220). The
+ * induction pointer is &item->z because z is the last field read (loop.c
+ * builds the giv base from the last-found giv); `entry += 68` reuses the
+ * entry register. Left: retail adds the first four counts before loading
+ * the last three; a do-while(0) barrier after the sums gives that, so retail
+ * has a block or line boundary there. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -25,8 +29,10 @@ float func_80040AF0(float x, float z, s32 *index, s32 arg)
     s32 *counts = (s32 *)(entry + 40);
     s32 skip = counts[0] + counts[1] + counts[2] + counts[3] + counts[4] + counts[5];
     s32 n = counts[6] - skip;
-    Item80040AF0 *item = (Item80040AF0 *)(entry + 68) + skip;
+    Item80040AF0 *item;
 
+    entry += 68;
+    item = (Item80040AF0 *)entry + skip;
     while (n-- > 0) {
         if (item->flags & 0x200) {
             float dx;
@@ -35,10 +41,10 @@ float func_80040AF0(float x, float z, s32 *index, s32 arg)
 
             dx = x - item->x;
             dx *= dx;
-            dz = z - item->z;
-            dz *= dz;
             r = *item->radius;
             r *= r;
+            dz = z - item->z;
+            dz *= dz;
             if (dz + dx <= r) {
                 float result = func_8003E4B8(x, z, item, arg);
 

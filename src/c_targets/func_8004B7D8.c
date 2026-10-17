@@ -1,9 +1,10 @@
 /* kmc-flags: -g */
-/* NONMATCHING: penalty 665 (from m2c 5565). Thread that throws an object
-   with a random speed and spin, lets it fall onto the collision grid and
-   respawns it at its home triangle. Left: the store order of the scratch
-   float `f` (sp+0x18) around self->spinx, self->ground and the bounce
-   update, and the walk counter `n` taking v0 where retail uses a0. */
+/* Thread that throws an object with a random speed and spin, lets it fall
+   onto the collision grid and respawns it at its home triangle. The scratch
+   float f is address-taken (sp+0x18); spinx is stored before f is set from
+   it, n carries the tri test and the walk counter, D_80096984 is read as an
+   array element and the bounce factor through a pointer, which keeps the
+   retail order of those loads against the stores before them. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -72,7 +73,7 @@ extern float func_80046888(void);
 extern float *func_8004A238(Obj *);
 extern float D_8006D17C;
 extern s32 *D_80082784;
-extern s32 D_80096984;
+extern s32 D_80096984[];
 extern s32 D_800969AC;
 extern Cell *D_80103AFC;
 extern Self *D_80106000;
@@ -97,6 +98,8 @@ void func_8004B7D8(void)
     s32 hi;
     s32 id;
     s32 n;
+    s32 k;
+    float *bounce;
 
     self = D_80106000;
     o = self->obj;
@@ -114,9 +117,9 @@ void func_8004B7D8(void)
     f = f * D_8006D17C;
     self->vy = f;
     f = 71582792.0f;
-    f = func_80046888() * speed;
-    self->spinx = f;
+    self->spinx = func_80046888() * speed;
     id = *(u16 *)&o->id;
+    f = self->spinx;
     o->flags |= 0x20000;
     f = self->vy;
     hi = id;
@@ -158,7 +161,7 @@ fall:
             f = func_8003DE0C(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
             if (f != 1.1754942e-38f) {
                 self->ground = f;
-                o->unk8 = func_8003E38C(self->tri, D_80096984, self->cell, o->unk8);
+                o->unk8 = func_8003E38C(self->tri, D_80096984[0], self->cell, o->unk8);
             } else {
                 self->tri = 0;
                 self->surface = -1;
@@ -169,8 +172,9 @@ fall:
             id <<= 16;
             id |= 0x8000;
             o->id = id;
-            if ((s32)self->tri < 0) {
-                o->node = self->tri->unk8;
+            n = (s32)self->tri;
+            if (n < 0) {
+                o->node = ((Tri *)n)->unk8;
             }
             if (self->ground == 1.1754942e-38f) {
                 self->ground = 1e-05f;
@@ -181,8 +185,9 @@ fall:
                 f = f + o->y;
                 o->y = f;
                 if (!(self->vy >= 0.0f)) {
+                    bounce = &self->bounce;
                     f = func_80046888() * 0.5f + 1.0f;
-                    f = f * self->bounce;
+                    f = f * *bounce;
                     self->vy = f;
                     if (self->tri == 0) {
                         goto land;
@@ -206,8 +211,12 @@ land:
         n = *p++;
         p += n * 4;
         p += 6;
-        p++;
-        p += (p[-1] - ((u32)id >> 24) - 1) * 9;
+        k = *p++;
+        n = (u32)id >> 24;
+        n = k - n;
+        n--;
+        n *= 36;
+        p = (s32 *)((u8 *)p + n);
         o->x = ((Tri *)p)->x;
         o->y = ((Tri *)p)->y;
         o->z = ((Tri *)p)->z;

@@ -1,0 +1,174 @@
+/* Parked non-matching draft (2026-10-17): asm_diff 1440 (m2c 4918). Goto
+ * blocks written in retail's order; it/q reuse the block pointers, n sums in
+ * place, the 0x100 mask is a variable (retail keeps it in t0). Left: d ties
+ * to q's register (retail v0), the prev path's block reload is cross-jumped
+ * into the top label (retail's tail differs by the o param copy), and the
+ * FP registers of the reflection block. */
+/* kmc-flags: -g */
+#include "offroad_types.h"
+
+typedef struct {
+    u32 flags;
+    u8 unk4[0x14 - 0x4];
+    float x;
+    float y;
+    float z;
+    u8 unk20[0x24 - 0x20];
+} Item; /* 36 bytes */
+
+typedef struct {
+    u8 unk0[0x28];
+    s32 n0;
+    s32 n1;
+    s32 n2;
+    u8 unk34[0x44 - 0x34];
+    Item items[1];
+} Block;
+
+typedef struct {
+    s32 flags;
+    u8 unk4[0x8];
+    Block *block;
+} Cell; /* 16 bytes */
+
+typedef struct {
+    u8 unk0[0x30];
+    float x;
+    float y;
+    float z;
+} Obj;
+
+typedef struct {
+    u8 unk0[0x18];
+    float vx;
+    float vy;
+    float vz;
+    u8 unk24[0x38 - 0x24];
+    s32 cell;
+} Ctx;
+
+extern Cell *D_80103AFC;
+extern s32 D_800969AC;
+extern s32 func_800426E8(float, float);
+extern float func_800421A8(s32, float *);
+
+/* Bounce off the guard rail: find the cell holding `it`, then the next two
+   flag-0x100 items after it (crossing into following cells), and reflect
+   ctx's velocity off the segment between them (0.95 restitution), moving
+   obj by one frame of the new velocity. Without a segment the velocity is
+   zeroed. */
+void func_8004A640(Item *it, Obj *o, Ctx *ctx)
+{
+    Cell *cell;
+    Item *q;
+    s32 n;
+    s32 d;
+    s32 f;
+    u32 mask;
+    float s;
+    float c;
+    float a;
+    float k;
+    float vx;
+    float vz;
+    float dt;
+
+    cell = &D_80103AFC[ctx->cell];
+    q = (Item *)cell->block;
+top:
+    n = ((Block *)q)->n0;
+    n += ((Block *)q)->n1;
+    n += ((Block *)q)->n2;
+    q = ((Block *)q)->items;
+    d = (s32)it - (s32)q;
+    n--;
+    if (d < 0) {
+        goto prev;
+    }
+    d = n - d;
+    n = d + 1;
+    mask = 0x100;
+    if (d <= 0) {
+        goto next1;
+    }
+    goto dec1;
+loop1:
+    if (it->flags & mask) {
+        goto found1;
+    }
+    it++;
+dec1:
+    n--;
+test1:
+    if (n >= 0) {
+        goto loop1;
+    }
+next1:
+    f = cell->flags;
+    cell++;
+    it = (Item *)cell->block;
+    if (f < 0) {
+        goto stop;
+    }
+    n = ((Block *)it)->n0;
+    n += ((Block *)it)->n1;
+    n += ((Block *)it)->n2;
+    it = ((Block *)it)->items;
+    goto dec1;
+found1:
+    n--;
+    q = it + 1;
+    if (n < 0) {
+        goto next2;
+    }
+test2:
+    if (n < 0) {
+        goto next2;
+    }
+loop2:
+    n--;
+    if (q->flags & mask) {
+        goto found2;
+    }
+    q++;
+    if (n >= 0) {
+        goto loop2;
+    }
+next2:
+    f = cell->flags;
+    cell++;
+    q = (Item *)cell->block;
+    if (f < 0) {
+        goto stop;
+    }
+    n = ((Block *)q)->n0;
+    n += ((Block *)q)->n1;
+    n += ((Block *)q)->n2;
+    q = ((Block *)q)->items;
+    n--;
+    goto test2;
+prev:
+    if (cell->flags & 1) {
+        goto stop;
+    }
+    cell--;
+    q = (Item *)cell->block;
+    goto top;
+stop:
+    ctx->vx = 0.0f;
+    ctx->vz = 0.0f;
+    return;
+found2:
+    s = func_800421A8(func_800426E8(q->x - it->x, q->z - it->z), &c);
+    a = (-s * ctx->vz + c * ctx->vx) * -0.95f;
+    k = s * ctx->vx + c * ctx->vz;
+    vx = a * c + k * s;
+    vz = k * c - a * s;
+    ctx->vx = vx;
+    ctx->vz = vz;
+    c = vx;
+    c *= D_800969AC;
+    c = o->x + c;
+    o->x = c;
+    o->z += vz * D_800969AC;
+}

@@ -1,6 +1,9 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 355.
- * Remaining: float register choice for the initial products, the bc1f
- * target of the ground-hit flag and registers in the loop tail. */
+/* Parked non-matching draft (2026-10-17): asm_diff 45 (from 355). Retail's
+ * variable reuse: `off` also holds the s*speed product, `old` holds the
+ * initial cell and is updated in place for the tag; the off test shares the
+ * flag's source line (with -g, a .line switch between them moves the
+ * assembler's hazard nop past the join label). Left: in counts[old]++ the
+ * address and the value come out v1/v0 where retail has v0/v1. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -46,14 +49,16 @@ void func_80028F34(u32 *obj, Mover *m)
     s32 old;
 
     s = func_8004239C(obj[16], &c);
-    m->vx = s * (float)m->speed;
+    off = s * (float)m->speed;
+    m->vx = off;
     c = c * (float)m->speed;
     counts = D_80082784;
     m->unk20 = 0;
     m->unk24 = -1;
     m->vz = c;
     hi = ((u16 *)obj)[12];
-    m->cell = hi & 0xFF;
+    old = hi & 0xFF;
+    m->cell = old;
     hi &= 0xFF00;
 wait:
     func_80043FBC(0, 1);
@@ -77,8 +82,7 @@ move:
     ((float *)obj)[14] += dt * (float)m->vz;
     counts[m->cell]--;
     y = func_8003DE0C(((float *)obj)[12], ((float *)obj)[14], &m->cell, &D_80100110, &m->unk20, &m->unk24);
-    off = (y == 1.17549421e-38f) ? 1.0f : 0.0f;
-    if (off == 0.0f) {
+    off = (y == 1.17549421e-38f) ? 1.0f : 0.0f; if (off == 0.0f) {
         slot = func_8003E38C(m->unk20, D_80096984, m->cell, obj[2]);
         if ((s32)obj[2] < 0) {
             if (obj[2] != slot) {
@@ -89,6 +93,9 @@ move:
     }
     old = m->cell;
     counts[old]++;
-    obj[6] = ((old | hi) << 16) | 0x8000;
+    old |= hi;
+    old <<= 16;
+    old |= 0x8000;
+    obj[6] = old;
     goto move;
 }

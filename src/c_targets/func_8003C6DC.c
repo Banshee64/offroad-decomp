@@ -1,5 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 1450.
- * See notes/cmatch/m2c-g-sweep-20261012.md for what is known. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern s32 *D_8006E654;
@@ -35,6 +33,7 @@ void func_8003C6DC(s32 slot, u32 *source)
             y += 64.0f;
             ((float *)object)[13] = y;
         }
+        ((float *)object)[14] = ((float *)owner)[14];
         D_80102208 = serial + 1;
         object[15] = 0;
         object[17] = 0;
@@ -42,7 +41,6 @@ void func_8003C6DC(s32 slot, u32 *source)
         object[19] = D_80096A78;
         object[20] = D_801067A8;
         object[2] = (u32)owner;
-        ((float *)object)[14] = ((float *)owner)[14];
         func_80044894(object, (u8 *)owner, D_80096A78, D_801067A8);
     }
 }

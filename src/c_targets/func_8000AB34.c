@@ -1,9 +1,8 @@
-/* Parked non-matching draft (2026-10-15): asm_diff penalty 835.
- * Only the header differs: retail loads `total` before the three adds and
- * fills the guard's delay slot with `prop += left`; here sched1 moves the
- * load next to `left = total - left`. D_800880BC/C4 are one struct global
- * (stores through r alias them), the task selection calls func_80043CF0
- * in both arms, and the tag is written lap | 0x8000 | left << 24. */
+/* The header reads the six section counts through one walking pointer and
+ * computes prop from it before the total is read in place (`left = *p -
+ * left`), which is how retail allocates and schedules them. D_800880BC/C4 are
+ * one struct global (stores through r alias them), the task selection calls
+ * func_80043CF0 in both arms, and the tag is written lap | 0x8000 | left << 24. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -125,7 +124,6 @@ s32 func_8000AB34(Racer *r, Vec3f *pos)
     Task *task;
     s32 result;
     s32 ready;
-    s32 total;
     s32 n1;
     s32 n2;
     s32 n3;
@@ -148,13 +146,12 @@ s32 func_8000AB34(Racer *r, Vec3f *pos)
     n3 = *p++;
     count = *p++;
     p++;
-    total = *p++;
-    prop = (Prop *)p;
+    prop = (Prop *)(p + 1);
     left += n1;
     left += n2;
     left += n3;
     prop += left;
-    left = total - left;
+    left = *p - left;
     for (count--; count != -1; prop++, count--) {
         if (prop->flags & 0x04000000) {
             model = ((Model **)prop->model)[2];
