@@ -1,6 +1,10 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 260.
- * Structure, scheduling and frame match; only register choices differ
- * (retail keeps zq in a0, i in v1, ratio in f2). Sibling of 800426E8. */
+/* Parked non-matching draft (2026-10-16): asm_diff 130 (from 260). Sibling
+ * of the matched func_800426E8, using the same reuse of `zero` (swap
+ * temporary, ratio) and zq/xq (integer temporaries). Left: the param copy
+ * of z (sdc1/mov.s $f20) is scheduled two slots early, and the
+ * interpolation step `x = *p; x -= v` loads into $f12 where retail loads
+ * into $f0 and subtracts into $f12 (writing `x = *p - v` gives the load
+ * but pushes the abs temporary `step` off $f0, because x then prefers $f0). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -15,10 +19,9 @@ extern float func_80042A30(float);
 s32 func_80042868(float x, float z)
 {
     float zero = 0.0f;
-    u32 xq = 0;
-    u32 zq = 0;
+    s32 zq = 0;
+    s32 xq = 0;
     u32 octant;
-    float ratio;
     s32 i;
     float frac;
     float *p;
@@ -41,29 +44,37 @@ s32 func_80042868(float x, float z)
         goto on_x_axis;
     }
     octant = xq + zq;
-    x = (x < zero) ? -x : x;
-    z = (z < zero) ? -z : z;
+    step = (x < zero) ? -x : x;
+    x = step;
+    step = (z < zero) ? -z : z;
+    z = step;
     if (!(z <= x)) {
-        ratio = x;
+        zero = x;
         x = z;
-        z = ratio;
+        z = zero;
     } else {
         octant++;
     }
     octant <<= 1;
-    ratio = func_80042A30(x) * z * 256.0f;
+    zero = func_80042A30(x) * z;
+    zero *= 256.0f;
     p = D_8007F264;
     map = D_8006EE10;
-    i = (s32)ratio;
-    frac = ratio - (float)i;
-    p += i;
+    xq = (s32)zero;
+    frac = (float)xq;
+    frac = zero - frac;
+    p += xq;
     v = *p++;
     if (frac != 0.0f) {
-        step = *p - v;
-        v += step * frac;
+        x = *p;
+        x -= v;
+        x *= frac;
+        v += x;
     }
     map += octant;
-    return (s32)(v * (float)map[0]) + map[1];
+    v *= (float)map[0];
+    zq = (s32)v;
+    return zq + map[1];
 on_z_axis:
     octant >>= 1;
     return D_8006EE00[octant];

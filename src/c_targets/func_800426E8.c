@@ -1,28 +1,23 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 755.
- * See notes/cmatch/m2c-g-sweep-20261012.md for what is known. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-typedef struct {
-    s32 scale;
-    s32 offset;
-} OctantMap;
-
 extern s32 D_8006EE00[];      /* results on the z axis, by octant >> 1 */
 extern s32 D_8006EE08[];      /* results on the x axis, by octant >> 2 */
-extern OctantMap D_8006EE10[]; /* per-octant scale/offset */
+extern s32 D_8006EE10[];      /* per-octant scale/offset pairs */
 extern float D_8007F264[];    /* 257-entry ratio table */
 extern float func_80042A30(float);
 
 /* atan2-like angle of (x, z) in 2^32 units per turn: octant from the signs,
-   table lookup on min/max magnitude ratio. */
+   table lookup on min/max magnitude ratio. The retail source reuses `zero`
+   as the swap temporary and the ratio, and zq/xq as integer temporaries. */
 s32 func_800426E8(float x, float z)
 {
     float zero = 0.0f;
-    u32 zq = 0;
-    u32 xq = 0;
+    s32 zq = 0;
+    s32 xq = 0;
     u32 octant;
-    float ratio;
+    float step;
+    s32 *map;
 
     if (x < zero) {
         xq = 4;
@@ -34,21 +29,30 @@ s32 func_800426E8(float x, float z)
     if (x == zero) {
         goto on_z_axis;
     }
-    x = (x < zero) ? -x : x;
-    z = (z < zero) ? -z : z;
+    step = (x < zero) ? -x : x;
+    x = step;
+    step = (z < zero) ? -z : z;
+    z = step;
     if (z == zero) {
         goto on_x_axis;
     }
     if (!(z <= x)) {
-        float t = x;
-
+        zero = x;
         x = z;
-        z = t;
+        z = zero;
     } else {
         octant++;
     }
-    ratio = func_80042A30(x) * z * 256.0f;
-    return (s32)(D_8007F264[(s32)ratio] * (float)D_8006EE10[octant].scale) + D_8006EE10[octant].offset;
+    zero = func_80042A30(x);
+    zero *= z;
+    zero *= 256.0f;
+    map = D_8006EE10;
+    zq = (s32)zero;
+    zero = D_8007F264[zq];
+    map += octant * 2;
+    zero *= (float)map[0];
+    zq = (s32)zero;
+    return zq + map[1];
 on_z_axis:
     octant >>= 1;
     return D_8006EE00[octant];
