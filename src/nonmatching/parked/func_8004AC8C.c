@@ -1,0 +1,315 @@
+/* Parked non-matching draft (2026-10-17): asm_diff 470 (m2c 7495). Same
+ * thread shape as func_8004B7D8/func_80049B84/func_8004A87C plus a tilt test
+ * (dot of the ground normal with a matrix column) and a settle loop over
+ * two more scratch floats. Goto loops keep loop.c from hoisting the settle
+ * constants. The dot is two explicit pointer steps (p++, q += 4 twice); the
+ * last step folds into 4(p)/0x10(q) as in retail. Left: CSE reuses p for the
+ * later D_8015E5DC.y/.z reads where retail reloads them by symbol (separate
+ * D_8015E5E0/E4 scalars stop that but then reorder against the stores),
+ * which also costs p/q their v0/v1 order and d its f6. */
+/* kmc-flags: -g */
+#include "offroad_types.h"
+
+typedef struct {
+    u32 flags;
+    float *radius;
+    s32 unk8;
+} Tri;
+
+typedef struct Obj {
+    u8 unk0[0x8];
+    s32 unk8;
+    u8 unkC[0x14 - 0xC];
+    u32 flags;
+    s32 id;
+    u8 unk1C[0x20 - 0x1C];
+    s32 node;
+    u8 unk24[0x30 - 0x24];
+    float x;
+    float y;
+    float z;
+    s32 rx;
+    s32 ry;
+    s32 rz;
+    s32 unk48;
+    u8 unk4C[0x58 - 0x4C];
+    struct Self *self;
+} Obj;
+
+typedef struct Self {
+    u8 unk0[0x14];
+    Obj *obj;
+    float vx;
+    float vy;
+    float vz;
+    float spinx;
+    float spiny;
+    float spinz;
+    s32 sound;
+    s32 volume;
+    s32 cell;
+    Tri *tri;
+    s32 surface;
+    float ground;
+    union {
+        float *pos;
+        float dspinx;
+    } u48;
+    float bounce;
+    float dspinz;
+    union {
+        float tilt;
+        s32 count;
+    } u54;
+} Self;
+
+extern void func_80018238(s32, Obj *, s32);
+extern s32 func_8002837C(float *);
+extern float func_8003DE0C(float, float, s32 *, void *, Tri **, s32 *);
+extern s32 func_8003E38C(Tri *, s32, s32, s32);
+extern void func_80043FBC(s32, s32);
+extern void func_80043FF0(void);
+extern float *func_8004A238(Obj *);
+extern void func_8004A4A8(Obj *, Self *, float *, float *);
+extern void func_8004B4CC(Self *, float);
+extern float D_8006D17C;
+extern s32 D_8007F96C;
+extern s32 *D_80082784;
+extern s32 D_80096984[];
+extern s32 D_800969AC;
+extern float D_800969C4[];
+extern Self *D_80106000;
+typedef struct {
+    float x;
+    float y;
+    float z;
+} Vec3;
+
+extern Vec3 D_8012C354;
+extern Vec3 D_8015E5DC;
+
+void func_8004AC8C(void)
+{
+    Self *self;
+    Obj *o;
+    float f;
+    float x;
+    float z;
+    float dt;
+    float d;
+    float *pos;
+    float *g;
+    float *bounce;
+    float *p;
+    float *q;
+    s32 hi;
+    s32 id;
+    s32 n;
+    s32 k;
+    float w;
+    float a;
+
+    self = D_80106000;
+    o = self->obj;
+    id = *(u16 *)&o->id;
+    o->self = self;
+    o->flags |= 0x20000;
+    hi = id;
+    id &= 0xFF;
+    self->cell = id;
+    hi &= 0xFF00;
+    self->tri = 0;
+    self->u48.pos = 0;
+    self->surface = -1;
+    self->ground = 1.1754942e-38f;
+    self->u54.count = 0;
+    f = self->vy;
+    self->bounce = f;
+    if (self->spinx > 59652324.0f) {
+        self->spinx = 59652324.0f;
+    }
+fall:
+    dt = D_800969AC;
+    f = dt * self->spinx;
+    o->rx += func_8002837C(&f);
+    f = dt * self->spiny;
+    o->ry += func_8002837C(&f);
+    f = dt * self->spinz;
+    o->rz += func_8002837C(&f);
+    w = dt * self->vx;
+    o->x += w;
+    f = dt * self->vy;
+    o->y += f;
+    a = -D_8006D17C;
+    a *= 1.5f;
+    f = dt * a;
+    self->vy += f;
+    dt *= self->vz;
+    o->z += dt;
+    self->u48.pos = pos = func_8004A238(o);
+    D_8012C354.x = pos[0];
+    D_8012C354.y = pos[1];
+    D_8012C354.z = pos[2];
+    D_80082784[self->cell]--;
+    f = func_8003DE0C(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
+    if (f != 1.1754942e-38f) {
+        self->ground = f;
+        o->unk8 = func_8003E38C(self->tri, D_80096984[0], self->cell, o->unk8);
+    } else {
+        self->tri = 0;
+        self->surface = -1;
+    }
+    id = self->cell;
+    D_80082784[id]++;
+    id |= hi;
+    id <<= 16;
+    id |= 0x8000;
+    o->id = id;
+    n = (s32)self->tri;
+    if (n < 0) {
+        o->node = ((Tri *)n)->unk8;
+    }
+    if (self->ground == 1.1754942e-38f) {
+        self->ground = 1e-05f;
+    }
+    f = self->ground;
+    d = D_8012C354.y + o->y;
+    w = f - d;
+    f = w;
+    if (!(w >= 0.0f)) {
+        f = self->u54.tilt;
+        if (f != 0.0f) {
+            func_8004B4CC(self, (float)D_800969AC);
+        }
+next:
+        func_80043FBC(0, 1);
+        goto fall;
+    }
+    f = w + o->y;
+    o->y = f;
+    if (self->sound > 0) {
+        func_80018238(self->sound, o, self->volume);
+    }
+    self->volume -= 16;
+    if (self->volume < 32) {
+        self->volume = 32;
+    }
+    f = self->vx * 0.7f;
+    self->vx = f;
+    f = self->vz * 0.7f;
+    self->vz = f;
+    q = D_800969C4;
+    p = &D_8015E5DC.x;
+    f = *q * *p;
+    p++;
+    q += 4;
+    dt = f + *q * *p;
+    p++;
+    q += 4;
+    dt += *q * *p;
+    f = dt;
+    d = dt;
+    if (d < 0.0f) {
+        d = -d;
+    }
+    if (!(d < 0.7071f)) {
+        self->u54.tilt = dt;
+        f = self->spinx * -0.1f;
+        self->spinx = f;
+        f = self->spinz * -0.1f;
+        self->spinz = f;
+    }
+    if (self->vy >= 0.0f) {
+        goto next;
+    }
+    f = self->spiny * 0.7f;
+    bounce = &self->bounce;
+    d = *bounce * 0.7f;
+    *bounce = d;
+    self->vy = d;
+    d *= 0.1f;
+    self->spiny = f;
+    if (D_8006D17C < d) {
+        goto next;
+    }
+    self->surface = 7;
+    self->vx = D_8015E5DC.x;
+    self->vy = D_8015E5DC.y;
+    self->vz = D_8015E5DC.z;
+settle:
+    n = self->surface;
+    n--;
+    self->surface = n;
+    if (n >= 0) {
+        if (n > 0) {
+            n = 11;
+        } else {
+            n = 10;
+        }
+        self->u54.count = n;
+        func_8004A4A8(o, self, &x, &z);
+        x *= 4.656613e-10f;
+        z *= 4.656613e-10f;
+        n = func_8002837C(&x);
+        w = func_8002837C(&z);
+        f = n;
+        x -= f;
+        f = 0.0f;
+        if (x > 0.5f) {
+            f = 1.0f;
+        }
+        if (x < -0.5f) {
+            f = -1.0f;
+        }
+        x -= f;
+        z -= w;
+        f = 0.0f;
+        if (z > 0.5f) {
+            f = 1.0f;
+        }
+        if (z < -0.5f) {
+            f = -1.0f;
+        }
+        z -= f;
+        x *= 2147483648.0f;
+        z *= 2147483648.0f;
+        x *= 0.0182f;
+        self->spinx = x;
+        self->u48.dspinx = x;
+        z *= 0.0182f;
+        self->spinz = z;
+        self->dspinz = z;
+spin:
+        func_80043FBC(0, 1);
+        f = self->spiny * 0.9f;
+        z = D_800969AC;
+        self->spiny = f;
+        o->rx += func_8002837C(&self->spinx);
+        z = z * self->spiny;
+        o->ry += func_8002837C(&z);
+        o->rz += func_8002837C(&self->spinz);
+        f = self->spinx;
+        f = f + self->u48.dspinx;
+        self->spinx = f;
+        f = self->spinz;
+        f = f + self->dspinz;
+        self->spinz = f;
+        f = func_8004A238(o)[1];
+        f = f + o->y;
+        g = &self->ground;
+        f = *g - f;
+        f = f + o->y;
+        o->y = f;
+        n = self->u54.count;
+        n--;
+        if (n > 0) {
+            self->u54.count = n;
+            goto spin;
+        }
+        goto settle;
+    }
+    o->self = 0;
+    o->flags &= ~0x20000;
+    o->flags &= ~D_8007F96C;
+    func_80043FF0();
+}

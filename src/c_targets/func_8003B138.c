@@ -1,9 +1,10 @@
-/* PARKED near miss (2026-10-12): asm_diff penalty 1165. Needs the 16-byte
- * unused frame array. Remaining: retail loads the first surface-priority
- * pair (D_8006E960) with symbol+offset addressing and materialises the
- * table base only for the second pair; that shifts a2/a3 allocation.
- * Note retail's 'vol2 = -vol1' bug is reproduced deliberately. */
 /* kmc-flags: -g */
+/* Player engine/surface sound update. Each surface-priority pair is read
+   into pa/pb on its own lines: that keeps the first pair's table loads in
+   symbol+offset form and puts the table base in a register for the
+   second pair, as in retail. k holds the second surface of each pair, and
+   the wheel-flag masks are built two-address. Retail's 'vol2 = -vol1' bug
+   is reproduced deliberately. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -99,8 +100,10 @@ void func_8003B138(void)
     s32 front;
     u32 fl;
     u32 rl;
-    s32 unused[4];
     float d;
+    s32 pa;
+    s32 k;
+    s32 pb;
 
     if (D_80102210 == 4) {
         goto play;
@@ -119,16 +122,23 @@ void func_8003B138(void)
         }
     }
     rear = p->wheel[2].surface;
-    front = p->wheel[3].surface;
-    if (D_8006E960[rear] < D_8006E960[front]) {
-        rear = front;
+    k = p->wheel[3].surface;
+    pa = D_8006E960[rear];
+    pb = D_8006E960[k];
+    if (pa < pb) {
+        rear = k;
     }
     front = p->wheel[0].surface;
-    if (D_8006E960[front] < D_8006E960[p->wheel[1].surface]) {
-        front = p->wheel[1].surface;
+    k = p->wheel[1].surface;
+    pa = D_8006E960[front];
+    pb = D_8006E960[k];
+    if (pa < pb) {
+        front = k;
     }
-    fl = p->wheel[0].flags | p->wheel[1].flags;
-    rl = p->wheel[2].flags | p->wheel[3].flags;
+    fl = p->wheel[0].flags;
+    fl |= p->wheel[1].flags;
+    rl = p->wheel[2].flags;
+    rl |= p->wheel[3].flags;
     if (p->unk2BC >= 91) {
         rl |= 0x10;
     }
