@@ -1,10 +1,12 @@
-/* Parked non-matching draft (2026-10-18): asm_diff 95 (from 605). The
- * frame time is read as `D_800969AC[0]` after the v[6] store and before the
- * v[8] store (the array read keeps that order), `c = f * c` shares the
- * conversion's line, and the abs result is rescaled in place. Left: object
- * and v come out s1/s0 for retail's s0/s1: v has 8 uses over 26 insns and
- * object 9 over 32, so v wins the allocation; with one fewer v use (a temp
- * for v[8]) the registers flip, but retail reloads v[8]. */
+/* Parked non-matching draft (2026-10-18, pass 23): 19 differing lines, 0
+ * with registers masked. The earlier draft stored the time-scaled value into
+ * v[6]; retail stores the unscaled `c` and adds `f * c` to the position.
+ * `f = D_800969AC[0]; v[8] = ...; object[12] += f * c;` share one line
+ * (the -g line label otherwise adds a nop between the cvt and the multiply).
+ * Left: object and v come out s1/s0 for retail's s0/s1. After sched1, v has
+ * 8 uses over 26 insns and object 9 over 32, so v is allocated first.
+ * Statement order, null-check shapes, struct types and a pointer alias do not
+ * change that. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *D_80106000; /* current scheduler context */
@@ -82,9 +84,7 @@ void func_8002D2A0(void)
             s = func_8004239C(OBJ[16], &v[6]);
             c = v[6] * -11.7333336f;
             v[6] = c;
-            f = D_800969AC[0]; c = f * c;
-            v[8] = s * 11.7333336f;
-            ((float *)object)[12] += c;
+            f = D_800969AC[0]; v[8] = s * 11.7333336f; ((float *)object)[12] += f * c;
             ((float *)object)[13] += f * up;
             ((float *)object)[14] += f * v[8];
         }
