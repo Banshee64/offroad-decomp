@@ -1,11 +1,11 @@
-/* Parked non-matching draft (2026-10-17): asm_diff 570 (from 3611). The
- * matrix walk is one pointer stepped +4/+1/+1 with the accesses in between
- * (retail's offsets prove the order), t carries the product and becomes the
- * z result, and arg4 is copied to a local (`d`) for the s3/s4 order. Left:
- * the two partial-product temporaries v/w come out f4/f6 swapped (v has the
- * higher allocation priority), and sched1 loads D_8010337C before the
- * matrix pointer (a do-while(0) barrier fixes that, so it is a basic-block
- * or line boundary in retail). */
+/* Parked non-matching draft (2026-10-18): asm_diff 430 (from 3611). The
+ * matrix walk is one pointer stepped +4/+1/+1 with the accesses in between,
+ * t carries the product and becomes the z result, arg4 is copied to a local
+ * (`d`) for the s3/s4 order, and the matrix pointer load is written in both
+ * arms of the flags test (that gives retail's block boundary before the
+ * D_8010337C load). Left: the partial products v/w come out f4/f6 swapped
+ * in local-alloc for every role split tried, and the stack argument stores
+ * are scheduled before the a2/a3 moves. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -36,13 +36,14 @@ void func_8003F464(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, u8 *obj, s3
         if (any != 0) {
             m = obj + 0x3C;
             func_800433A4(m, cur);
+            mtx = D_8007F8A8;
             goto draw;
         }
     }
     m = *(void **)(obj + 0x40);
     func_80041FEC(m, cur);
-draw:
     mtx = D_8007F8A8;
+draw:
     dx = D_8010337C;
     dz = D_80097158;
     dx = *(float *)(obj + 0x30) - dx;

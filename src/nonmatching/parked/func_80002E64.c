@@ -1,5 +1,7 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 255.
- * See notes/cmatch/m2c-g-sweep-20261012.md for what is known. */
+/* Parked non-matching draft (2026-10-18): asm_diff 20 (from 255). The
+ * initial front/back values go through first/last copies and the stack pad
+ * is gone. Left: retail anchors the post-loop table accesses on
+ * D_80105FA4 itself (lw 4(v1)); this draft anchors on &D_80105FA4[1]. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern s16 D_8006BFC6;
@@ -21,9 +23,10 @@ void func_80002E64(void)
         s32 *flagged;
         s32 *front;
         s32 *back;
+        s32 *first;
+        s32 *last;
         s32 i;
         float t;
-        s32 unused[2];
 
         for (i = 0; i < D_80101B1C; i++) {
             flagged = D_80105FA4[i + 1];
@@ -31,8 +34,10 @@ void func_80002E64(void)
                 break;
             }
         }
-        front = D_80105FA4[1];
-        back = D_80105FA4[D_80101B1C];
+        first = D_80105FA4[1];
+        last = D_80105FA4[D_80101B1C];
+        front = first;
+        back = last;
         if (flagged[25] == 0) {
             front = D_80105FA4[2];
         } else if (flagged[25] >= D_80101B1C - 1) {

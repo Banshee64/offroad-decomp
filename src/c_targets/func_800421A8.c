@@ -1,5 +1,9 @@
-/* PARKED near miss: asm_diff penalty 1005. Remaining: float register choice (retail keeps cos in f0, sin in f2), initial shift register, case-2 abs temp. */
 /* kmc-flags: -g */
+/* Sine and cosine of a 16.16 angle from the quarter-wave table D_8007F668,
+   by quadrant. The abs forms differ per quadrant as in retail (abs() where
+   the result goes to a second index, a ternary where i is updated in place),
+   and the sine load comes before the 16383 - i update in the first quadrant,
+   which keeps the table base in a0 and j in a3. */
 #include "offroad_types.h"
 
 extern int abs(int);
@@ -16,12 +20,14 @@ float func_800421A8(s32 angle, float *cosOut)
     if (angle < 0) {
         if (i > 0) {
             j = abs(i);
+            s = D_8007F668[j];
             i = 16383 - i;
             c = -D_8007F668[i];
-            s = -D_8007F668[j];
+            s = -s;
         } else {
-            i = abs(i);
-            s = -D_8007F668[i];
+            i = (i < 0) ? -i : i;
+            s = D_8007F668[i];
+            s = -s;
             i = 16383 - i;
             c = D_8007F668[i];
         }
@@ -31,7 +37,7 @@ float func_800421A8(s32 angle, float *cosOut)
         s = D_8007F668[j];
         c = D_8007F668[i];
     } else {
-        i = -i;
+        i = (i < 0) ? -i : i;
         s = D_8007F668[i];
         i = 16383 - i;
         c = -D_8007F668[i];
