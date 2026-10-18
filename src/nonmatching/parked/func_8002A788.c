@@ -65,16 +65,16 @@ test:
     scale *= c->timer;
     frame *= 6;
     b = c->keys + frame;
-    b += 6;
     a = c->keys + frame;
+    b += 6;
     o = c->obj;
     dx = *b++ - *a++;
     dy = *b++ - *a++;
     dz = *b++ - *a++;
     o->x = dx * scale + a[-3];
+    dx = *b++ - *a;
     o->y = dy * scale + a[-2];
     o->z = dz * scale + a[-1];
-    dx = *b++ - *a;
     if (dx < 0.0f) {
         goto rx_neg;
     }
@@ -138,8 +138,8 @@ rz_done:
     if (flags & 4) {
         dz = -dz;
     }
-    o->rx = dx * 11930465.0f;
     o->ry = dy * 11930465.0f;
+    o->rx = dx * 11930465.0f;
     o->rz = dz * 11930465.0f;
     n = c->frame - c->count + 2;
     return n & ~(n >> 31);

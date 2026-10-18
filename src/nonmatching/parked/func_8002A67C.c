@@ -27,12 +27,12 @@ s32 func_8002A67C(s32 period, float rate)
     if (index > (s32)context[8] - 2) {
         index = context[8] - 2;
     }
-    t = rate * (float)(s32)context[6];
     context[9] = index;
     p = (float *)context[7] + index * 3;
+    t = rate * (float)(s32)context[6];
     ((float *)context[5])[12] = p[0] + (p[3] - p[0]) * t;
-    ((float *)context[5])[13] = p[1] + (p[4] - p[1]) * t;
     ((float *)context[5])[14] = p[2] + (p[5] - p[2]) * t;
+    ((float *)context[5])[13] = p[1] + (p[4] - p[1]) * t;
     over = context[9] - context[8] + 2;
     return over < 0 ? 0 : over;
 }

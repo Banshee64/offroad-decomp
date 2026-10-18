@@ -163,21 +163,21 @@ void func_80006228(CamRecord *src)
         target += table[D_80105F18[D_801001F4]->unk1C];
     }
     k = D_80096AA0[D_801001F4].cell;
-    h = D_80102288[D_801001F4].unkC;
     D_80095F88[D_801001F4] = 0;
+    h = D_80102288[D_801001F4].unkC;
     m = D_8007F8A8;
     dist = D_8007F8E0;
     fy = (s32)dist;
     h -= dist;
     cx = D_80100100->x - m[1] * 215.00002f + m[2] * fy;
     dz = m[8] * 268.8f;
-    cz = D_80100100->z - m[9] * 215.00002f + m[10] * fy;
     dy = m[4] * 268.8f;
     cy = D_80100100->y - m[5] * 215.00002f + m[6] * fy;
     dx = m[0] * 268.8f;
+    cz = D_80100100->z - m[9] * 215.00002f + m[10] * fy;
     y1 = cy + dy;
-    x2 = cx - dx;
     z2 = cz - dz;
+    x2 = cx - dx;
     y2 = cy - dy;
     target -= D_80102288[D_801001F4].value;
     t = func_80006B34(cx + dx, cz + dz, &k);

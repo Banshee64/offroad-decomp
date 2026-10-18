@@ -110,10 +110,10 @@ float func_8003F078(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *
                 lvl = D_80096A80;
                 surf = D_80096364;
                 if (hit != 0) {
+                    base = lvl->y;
                     p = D_80096990;
                     hit = surf->index;
                     cam = D_8007F87C;
-                    base = lvl->y;
                     base += D_8012C1F8;
                     D_80094B40 = surf;
                     hit = D_800949FC + hit * 4;

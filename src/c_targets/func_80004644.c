@@ -1,8 +1,11 @@
 /* kmc-flags: -g */
-/* NONMATCHING: penalty 2761 (from m2c 4085). Everything after the first
-   delta block matches except the frame (retail 0x38, here 0x40). Retail
-   reloads the yaw/pitch/roll/height record fields for the += updates but
-   reuses the loaded dist; the source form that does that is unknown. */
+/* Camera follow step for the current view slot: eases the yaw, pitch, roll,
+   distance and height record toward the target (0.6 and 0.3 for distance
+   and height), blends the camera angles, clamps the yaw in two-player
+   modes, rebuilds the view matrix and places the eye behind the target.
+   The delta updates run dist, yaw, pitch, height, roll; the slot address is
+   `base + D_801001F4` through a local base, which emits the symbol load
+   before the index shift (so it takes v0, as in retail). */
 #include "offroad_types.h"
 
 typedef struct {
@@ -61,6 +64,7 @@ extern void func_800433A4(Camera *, float *);
 void func_80004644(Record80102288 *target)
 {
     s32 *moving;
+    s32 *base;
     s32 dyaw;
     s32 dpitch;
     s32 droll;
@@ -70,18 +74,19 @@ void func_80004644(Record80102288 *target)
     float tmp;
     Racer *racer;
 
-    moving = &D_801067C4[D_801001F4];
+    base = D_801067C4;
+    moving = base + D_801001F4;
     if (*moving != 0) {
         dyaw = target->yaw - D_8015E698[D_801001F4].yaw;
         dpitch = target->pitch - D_8015E698[D_801001F4].pitch;
         ddist = (target->dist - D_8015E698[D_801001F4].dist) * 0.6f;
         droll = target->roll - D_8015E698[D_801001F4].roll;
         dheight = (target->height - D_8015E698[D_801001F4].height) * 0.3f;
-        D_8015E698[D_801001F4].roll += droll;
+        D_8015E698[D_801001F4].dist += ddist;
         D_8015E698[D_801001F4].yaw += dyaw;
         D_8015E698[D_801001F4].pitch += dpitch;
-        D_8015E698[D_801001F4].dist += ddist;
         D_8015E698[D_801001F4].height += dheight;
+        D_8015E698[D_801001F4].roll += droll;
         *moving = (s32)ddist | (s32)dheight | dyaw | dpitch | droll;
     } else {
         D_8015E698[D_801001F4].dist = target->dist;

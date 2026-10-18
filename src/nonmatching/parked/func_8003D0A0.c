@@ -145,8 +145,8 @@ void func_8003D0A0(Wheel *wheel)
     s32 info;
 
     saved = D_8015E5CC;
-    nB = -1;
     nA = -1;
+    nB = -1;
     for (j = 3, v = wheel; j >= 0; j--, v++) {
         t = v->tri;
         c = v->cell;
@@ -157,13 +157,13 @@ void func_8003D0A0(Wheel *wheel)
                     goto foundA;
                 }
             }
-            *q = t;
             nA++;
+            ids = D_8006EBC8[nA];
             mm = 1;
             q[8] = (void *)c;
+            *q = t;
             q += 16;
             vid = v->id;
-            ids = D_8006EBC8[nA];
             *(s32 *)q = mm;
             *ids = vid;
             continue;
@@ -197,18 +197,18 @@ void func_8003D0A0(Wheel *wheel)
             }
             *q = o;
             nB++;
+            ids = D_8006EBCC[nB];
             mm = 1;
             q[8] = (void *)c;
             q += 16;
             vid = v->id;
-            ids = D_8006EBCC[nB];
             *(s32 *)q = mm;
             *ids = vid;
             continue;
         foundB:
             k = nB - k;
-            vid = v->id;
             q += 16;
+            vid = v->id;
             mm = *(s32 *)q;
             ids = D_8006EBCC[k];
             vc = mm - 1;
@@ -400,8 +400,8 @@ void func_8003D0A0(Wheel *wheel)
         wheel->miss = 0;
         wheel->tri = 0;
         info = obj->info;
-        wheel->surface = info & D_8007F954;
         wheel->unk50 = info >> 16;
+        wheel->surface = info & D_8007F954;
         wheel->type = obj->flags;
         goto found;
     hitA:
@@ -435,12 +435,12 @@ void func_8003D0A0(Wheel *wheel)
         ((s32 *)p)[16] = n;
         *ids = key;
     setA:
-        wheel->tri = tri;
         wheel->id = key;
         wheel->height = h;
         wheel->miss = 0;
         wheel->obj = 0;
         info = tri->info;
+        wheel->tri = tri;
         wheel->surface = info & D_8007F954;
         wheel->unk50 = info >> 16;
         wheel->type = tri->flags;

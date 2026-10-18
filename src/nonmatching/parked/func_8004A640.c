@@ -164,11 +164,11 @@ found2:
     k = s * ctx->vx + c * ctx->vz;
     vx = a * c + k * s;
     vz = k * c - a * s;
-    ctx->vx = vx;
     ctx->vz = vz;
     c = vx;
     c *= D_800969AC;
     c = o->x + c;
+    ctx->vx = vx;
     o->x = c;
     o->z += vz * D_800969AC;
 }

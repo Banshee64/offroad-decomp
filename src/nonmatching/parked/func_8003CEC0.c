@@ -57,8 +57,9 @@ void func_8003CEC0(SpriteDesc *sprite, float x, float y)
     xoff = w * 0.05f;
     h = (float)sprite->height * 1.66666663f;
     y0 = (s32)(y + D_800963D4);
-    D_800969F0.y0 = y0;
     D_800969F0.y0b = y0;
+    width = sprite->width;
+    D_800969F0.y0 = y0;
     y1 = y0 + (s32)h - 1;
     D_800969F0.y1 = y1;
     D_800969F0.y1b = y1;
@@ -70,7 +71,6 @@ void func_8003CEC0(SpriteDesc *sprite, float x, float y)
     D_800969F0.x1b = x1;
     height = sprite->height;
     s = sprite->s;
-    width = sprite->width;
     t = (s32)(float)(height - 1) << 8;
     D_800969F0.st0 = s | t;
     s1 = (s32)(float)(width - 1) + s;
