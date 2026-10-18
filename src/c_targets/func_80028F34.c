@@ -1,10 +1,9 @@
-/* Parked non-matching draft (2026-10-17): asm_diff 45 (from 355). Retail's
- * variable reuse: `off` also holds the s*speed product, `old` holds the
- * initial cell and is updated in place for the tag; the off test shares the
- * flag's source line (with -g, a .line switch between them moves the
- * assembler's hazard nop past the join label). Left: in counts[old]++ the
- * address and the value come out v1/v0 where retail has v0/v1. */
 /* kmc-flags: -g */
+/* Retail's variable reuse: `off` also holds the s*speed product and `old`
+   holds the initial cell and the tag built from it. The off test shares the
+   flag's source line (with -g a .line switch between them moves the
+   assembler's hazard nop past the join label), and the tag's final shift and
+   or are one statement, which keeps counts[old]++ in retail's registers. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -94,8 +93,7 @@ move:
     old = m->cell;
     counts[old]++;
     old |= hi;
-    old <<= 16;
-    old |= 0x8000;
+    old = (old << 16) | 0x8000;
     obj[6] = old;
     goto move;
 }

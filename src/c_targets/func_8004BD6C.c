@@ -1,12 +1,11 @@
-/* Parked non-matching draft (2026-10-17): asm_diff 220 (from 440).
- * Structure matches (goto loops; v and h reused like retail s0/f4; the
- * uninitialised spawned test reproduces retail s3; cell masked in place and
- * the tag built in place; h carries the 4x vx product; D_80096984 read as an
- * array element keeps the height store first). Left: ground/unk8 take v0/a1
- * where retail has v1/v0 with a later move a1,v0 (the unk8 value prefers a1
- * from the call copy; ground prefers v0). Siblings 8004B50C and 8004B7D8
- * are matched. */
 /* kmc-flags: -g */
+/* Thread that slides an object along its heading until it leaves the grid,
+   spawning trail objects on flagged triangles. Retail's variable reuse: v
+   carries the ground pointer, the spawn slot and the saved node; h the
+   height and the 4x vx product; node holds obj->unk20 for both
+   func_8003249C range tests, which keeps it in a1 as in retail. The
+   spawned test reads the object spawned on an earlier frame (s3), as
+   retail does. */
 #include "offroad_types.h"
 
 typedef struct Obj Obj;
@@ -77,6 +76,7 @@ void func_8004BD6C(void)
     u32 hi;
     s32 v;
     s32 n;
+    s32 node;
     float dt;
     float h;
 
@@ -102,7 +102,8 @@ void func_8004BD6C(void)
 wait:
     func_80043FBC(0, 1);
     v = 0x8980;
-    if (func_8003249C(obj->unk20 - v, obj->unk20 + 0x1130) == 0) {
+    node = obj->unk20;
+    if (func_8003249C(node - v, node + 0x1130) == 0) {
         goto wait;
     }
 loop:
@@ -130,9 +131,10 @@ loop:
         if (v < 0) {
             ground = (Obj *)v;
             obj->unk20 = ground->unk8;
+            node = obj->unk20;
             v = ctx->spawn;
             if (v < 0) {
-                if ((ground->type & D_8007F998) && func_8003249C(obj->unk20 - 0x1900, obj->unk20) != 0) {
+                if ((ground->type & D_8007F998) && func_8003249C(node - 0x1900, node) != 0) {
                     h = ctx->vx * 4.0f;
                     ctx->vx = h;
                     ctx->vz *= 4.0f;
