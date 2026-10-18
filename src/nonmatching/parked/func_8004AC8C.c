@@ -1,4 +1,5 @@
-/* Parked non-matching draft (2026-10-18): asm_diff 95 (m2c 7495). The
+/* Parked non-matching draft (2026-10-18): kscore 7 lines (asm_diff 95 before); the settle block now matches (w = *q in the first dot term).
+ * Left: the dot product register/load order. The
  * object-thread template plus a tilt test and a settle loop. The dot
  * product walks both pointers with post-increments (`*p++`, `q += 4`) so the
  * pointer ends past N.z and CSE cannot reuse it for the later D_8015E5DC
@@ -201,7 +202,8 @@ next:
     self->vz = f;
     p = &D_8015E5DC.x;
     q = D_800969C4;
-    f = *q * *p++;
+    w = *q;
+    f = w * *p++;
     q += 4;
     d = *q * *p++;
     q += 4;

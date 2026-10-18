@@ -606,3 +606,5 @@ __osPfsPifRam = 0x8012C324;
 CartRomHandle = 0x8012C520;
 n_alResampleParam = 0x80395A7C;
 sqrtf = 0x8005D190;
+__udivdi3 = 0x80069C40;
+__umoddi3 = 0x80069C60;

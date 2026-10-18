@@ -1,6 +1,9 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 680.
- * Logic matches; retail strength-reduces D_80105F18[i] to an i*4 offset
- * (lui/addu at use) where this draft gets a walking pointer. */
+/* Parked non-matching draft (2026-10-18): kscore 21 lines (32 before).
+ * D_80105F18 is read as a one-pointer struct array (`.p`), which keeps the
+ * symbol in the load address (retail's i*4 offset and lui/addu at the use).
+ * Left: global allocation order; retail gives the D_80096A48 walker s0,
+ * `changed` s1 and the i*72 offset s3 (here changed s0, i*72 s1, walker s3),
+ * plus the object pointer in v0 and x in f0. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -15,7 +18,8 @@ extern s32 D_8006DA10;
 extern u32 D_80103AAC[];
 extern u32 D_80105978[];
 extern u32 D_80096A48[];
-extern float *D_80105F18[];
+typedef struct { float *p; } PtrSlot;
+extern PtrSlot D_80105F18[];
 extern Record80094A70 D_80094A70[];
 extern u32 D_8015E5CC;
 extern s32 func_8004904C(u32, s32, s32);
@@ -43,9 +47,9 @@ void func_80048D54(void)
             if (D_80103AAC[i] != D_80105978[i]) {
                 changed++;
             } else {
-                if (D_80105F18[i] != 0) {
-                    x = D_80105F18[i][12];
-                    z = D_80105F18[i][14];
+                if (D_80105F18[i].p != 0) {
+                    x = D_80105F18[i].p[12];
+                    z = D_80105F18[i].p[14];
                 } else {
                     x = D_80094A70[i].x;
                     z = D_80094A70[i].z;

@@ -985,3 +985,7 @@ func_800598A0 # synth object 80059758..8005ABE4
 func_800598B0 # synth object 80059758..8005ABE4
 func_80059914 # synth object 80059758..8005ABE4
 func_8005A104 # synth object 80059758..8005ABE4
+func_80069560 # Internal C2-DMA tail inside __osLeoInterrupt at 0x80069170 (2026-10-18).
+func_80069654 # Shared errStatus/abnormal-resume tail inside __osLeoInterrupt at 0x80069170.
+func_80069658 # Shared abnormal-resume tail inside __osLeoInterrupt at 0x80069170.
+func_80069664 # Shared return epilogue inside __osLeoInterrupt at 0x80069170.

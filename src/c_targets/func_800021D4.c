@@ -1,8 +1,10 @@
 /* kmc-flags: -g */
-/* NONMATCHING: penalty 200 (m2c 3426). Left: retail keeps the |d| result
-   in d's register (an extra move a0,v0 after the conditional), and the
-   second search loop's index shift is scheduled one slot earlier.
-   hit/bestd and cur/lane-index share variables as in retail. */
+/* Picks a free lane for a racer from the lane-occupancy table. The |d|
+   step is written in both arms of the flag test (GCC cross-jumps them, and
+   the extra definition keeps retail's copy into d), and the backward search
+   is a guarded do-while with d set after the entry test, which places the
+   d setup after the index shift as in retail. hit/bestd and cur/lane-index
+   share variables as in retail. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -73,8 +75,10 @@ void func_800021D4(Racer *r)
                         continue;
                     }
                 }
+                d = d < 0 ? -d : d;
+            } else {
+                d = d < 0 ? -d : d;
             }
-            d = d < 0 ? -d : d;
             if (d < 3200) {
                 hit = 1;
                 cur = o->lane * m;
@@ -102,20 +106,26 @@ void func_800021D4(Racer *r)
                 break;
             }
         }
-        for (i = cur - 1, d = cur - i; i >= 0; d++, i--) {
-            if (D_80088020[i] == 0) {
-                if (d < hit) {
-                    hit = d;
-                    best = i;
-                    last = best;
-                } else if (best < cur) {
-                    last = i;
-                } else {
+        i = cur - 1;
+        if (i >= 0) {
+            d = cur - i;
+            do {
+                if (D_80088020[i] == 0) {
+                    if (d < hit) {
+                        hit = d;
+                        best = i;
+                        last = best;
+                    } else if (best < cur) {
+                        last = i;
+                    } else {
+                        break;
+                    }
+                } else if (hit < d) {
                     break;
                 }
-            } else if (hit < d) {
-                break;
-            }
+                d++;
+                i--;
+            } while (i >= 0);
         }
         if (best >= 0) {
             last = (last - best) >> 1;

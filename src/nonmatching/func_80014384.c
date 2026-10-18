@@ -1,4 +1,6 @@
-/* NONMATCHING draft (2026-10-14): same size as retail; frame 0x48 vs 0x58,
+/* NONMATCHING draft (2026-10-18, kscore 120 lines): each vertex reads the
+ * D_800971C4 buffer pointer into v before its component loads, as retail
+ * does. Earlier note: same size as retail; frame 0x48 vs 0x58,
  * register allocation and per-vertex scheduling still differ. Built without -g. */
 #include "offroad_types.h"
 #define _LANGUAGE_C
@@ -75,49 +77,53 @@ void func_80014384(FaceModel *model, Face *face, s32 *verts)
     if (func_80014F90(p0, p1, p2, p3) != 0 || func_80015084(p0, p1, p2, p3) != 0) {
         return;
     }
+    v = D_800971C4;
     y = p0->y;
     x = p0->x;
     z = p0->z;
     uv = face->uv01;
-    D_800971C4[0].v.ob[1] = y;
-    D_800971C4[0].v.ob[0] = x;
-    D_800971C4[0].v.ob[2] = z;
-    D_800971C4[0].v.tc[0] = (uv & 0xFF) << 5;
-    D_800971C4[0].v.tc[1] = (uv >> 3) & 0x1FE0;
-    D_800971C4[0].v.cn[3] = shade;
+    v[0].v.ob[1] = y;
+    v[0].v.ob[0] = x;
+    v[0].v.ob[2] = z;
+    v[0].v.tc[0] = (uv & 0xFF) << 5;
+    v[0].v.tc[1] = (uv >> 3) & 0x1FE0;
+    v[0].v.cn[3] = shade;
+    v = D_800971C4;
     x = p1->x;
     y = p1->y;
     z = p1->z;
     ss = ((face->uv01 >> 16) & 0xFF) << 5;
     tt = ((face->uv01 >> 24) & 0xFF) << 5;
-    D_800971C4[1].v.ob[0] = x;
-    D_800971C4[1].v.ob[1] = y;
-    D_800971C4[1].v.ob[2] = z;
-    D_800971C4[1].v.tc[0] = ss;
-    D_800971C4[1].v.tc[1] = tt;
-    D_800971C4[1].v.cn[3] = shade;
+    v[1].v.ob[0] = x;
+    v[1].v.ob[1] = y;
+    v[1].v.ob[2] = z;
+    v[1].v.tc[0] = ss;
+    v[1].v.tc[1] = tt;
+    v[1].v.cn[3] = shade;
+    v = D_800971C4;
     y = p2->y;
     x = p2->x;
     z = p2->z;
     uv = face->uv23;
-    D_800971C4[2].v.ob[1] = y;
-    D_800971C4[2].v.ob[0] = x;
-    D_800971C4[2].v.ob[2] = z;
-    D_800971C4[2].v.tc[0] = (uv & 0xFF) << 5;
-    D_800971C4[2].v.tc[1] = (uv >> 3) & 0x1FE0;
-    D_800971C4[2].v.cn[3] = shade;
+    v[2].v.ob[1] = y;
+    v[2].v.ob[0] = x;
+    v[2].v.ob[2] = z;
+    v[2].v.tc[0] = (uv & 0xFF) << 5;
+    v[2].v.tc[1] = (uv >> 3) & 0x1FE0;
+    v[2].v.cn[3] = shade;
     if (n == 4) {
+        v = D_800971C4;
         x = p3->x;
         y = p3->y;
         z = p3->z;
         ss = ((face->uv23 >> 16) & 0xFF) << 5;
         tt = ((face->uv23 >> 24) & 0xFF) << 5;
-        D_800971C4[3].v.ob[0] = x;
-        D_800971C4[3].v.ob[1] = y;
-        D_800971C4[3].v.ob[2] = z;
-        D_800971C4[3].v.tc[0] = ss;
-        D_800971C4[3].v.tc[1] = tt;
-        D_800971C4[3].v.cn[3] = shade;
+        v[3].v.ob[0] = x;
+        v[3].v.ob[1] = y;
+        v[3].v.ob[2] = z;
+        v[3].v.tc[0] = ss;
+        v[3].v.tc[1] = tt;
+        v[3].v.cn[3] = shade;
     }
     o = (face->flags >> 24) & 0xFF;
     if (o == 0) {

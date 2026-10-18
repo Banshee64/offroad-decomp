@@ -1,8 +1,11 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 3690.
- * Remaining: abs forms, byte loads (retail lb + reloads in the direction
- * branches). */
+/* Parked non-matching draft (2026-10-18): kscore 40 lines (58 before).
+ * The steer block matches with `a = abs(stick_x)` and the direction block
+ * with the x/y reads through a pad pointer (so the branch reads reload).
+ * Left: the direction block's layout; retail jumps from the x<y test to a
+ * stick_y block placed after the stick_x block and rebuilds p*6 there. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
+extern int abs(int);
 
 typedef struct {
     u16 button;
@@ -38,12 +41,10 @@ void func_80011748(u32 *buttons, s32 p, u8 (*binds)[10])
     s32 x;
     s32 y;
     s32 a;
+    Pad *pad;
 
     if (buttons[p] & ((1 << binds[p][0]) | (1 << binds[p][1]))) {
-        a = D_80103988[p].stick_x;
-        if (a < 0) {
-            a = -a;
-        }
+        a = abs(D_80103988[p].stick_x);
         if (75 - D_80096134[p] < a) {
             a = 75;
         }
@@ -58,8 +59,9 @@ void func_80011748(u32 *buttons, s32 p, u8 (*binds)[10])
         D_80103A68[p].steer = 0;
     }
     if (D_80322C70 == 10 || D_80322C70 == 8 || D_8006EC20 != 0 || D_80322C70 == 5) {
-        x = D_80103988[p].stick_x;
-        y = D_80103988[p].stick_y;
+        pad = &D_80103988[p];
+        x = pad->stick_x;
+        y = pad->stick_y;
         if (x < 0) {
             x = -x;
         }

@@ -1,10 +1,10 @@
-/* Parked non-matching draft (2026-10-17): asm_diff 210 (from 220). The
- * induction pointer is &item->z because z is the last field read (loop.c
- * builds the giv base from the last-found giv); `entry += 68` reuses the
- * entry register. Left: retail adds the first four counts before loading
- * the last three; a do-while(0) barrier after the sums gives that, so retail
- * has a block or line boundary there. */
 /* kmc-flags: -g */
+/* Walks a collision cell's item list (after the six count words) and returns
+   the first surface height func_8003E4B8 finds for a flagged item whose
+   radius covers (x, z). The induction pointer is &item->z because z is the
+   last field read; `entry += 68` reuses the entry register. A second item
+   pointer p holds the list base and then the current item for the radius
+   read; that extra use orders the count loads as in retail. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -30,18 +30,21 @@ float func_80040AF0(float x, float z, s32 *index, s32 arg)
     s32 skip = counts[0] + counts[1] + counts[2] + counts[3] + counts[4] + counts[5];
     s32 n = counts[6] - skip;
     Item80040AF0 *item;
+    Item80040AF0 *p;
+    float r;
 
     entry += 68;
-    item = (Item80040AF0 *)entry + skip;
+    p = (Item80040AF0 *)entry;
+    item = p + skip;
     while (n-- > 0) {
         if (item->flags & 0x200) {
             float dx;
             float dz;
-            float r;
 
             dx = x - item->x;
             dx *= dx;
-            r = *item->radius;
+            p = item;
+            r = *p->radius;
             r *= r;
             dz = z - item->z;
             dz *= dz;

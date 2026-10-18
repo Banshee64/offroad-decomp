@@ -1,10 +1,8 @@
-/* Parked non-matching draft (2026-10-18): asm_diff 920 (from 4285). The
- * height field is an int round-tripped through the FPU, one float f holds
- * the tick, the step, the +/-76.53 slope and the position terms, state and
- * t update in place, the spawned object is its own temp, the state-3 turn
- * is a goto to the end, and obj->rotY is passed through one int. Left: f in
- * f12 (retail f10) because retail reloads c after the call (CSE keeps it
- * here), and the order of the spawned object's field stores. */
+/* Parked non-matching draft (2026-10-18): kscore 28 lines (asm_diff 920 before).
+ * The spawned object stores now match (unk50 before flags). Left: retail
+ * reloads c (sp+0x10) before the o->pos.x store, so at CSE time something
+ * kills c while sched still sees no conflict; no source form found. That also
+ * moves f from f12 to retail f10. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -91,10 +89,10 @@ loop:
                 n->unk18 = obj->unk18;
                 n->unk48 = D_800907F0[1];
                 n->unk4C = D_80105F64[1];
+                n->unk50 = D_8009697C[1];
                 n->flags = 0x800;
                 n->rotX = 0;
                 n->rotZ = 0;
-                n->unk50 = D_8009697C[1];
                 func_80044894(n);
             }
             t += 30;

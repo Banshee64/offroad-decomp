@@ -1,6 +1,10 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 4475.
- * Remaining: retail computes two adjustments branch-free (slt/negu/and);
- * GCC turns the equivalent C back into branches here. */
+/* Fly-off thread for an object: pushes it away along its heading, then each
+   frame advances it by the frame time and, once past 35200 units, banks and
+   rolls it toward the limits with branch-free steps. The roll steps assign
+   `roll` in each arm and finish with `roll += cur` (GCC cross-jumps the
+   shared tail), the yaw step keeps its compare in `t` so fold cannot turn
+   `-t & k` back into a branch, and the late arms subtract a `turn`
+   variable (subu) rather than a literal. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *D_80106000; /* current scheduler context */
@@ -35,13 +39,15 @@ void func_800288B0(void)
     s32 turn;
     s32 cur;
     s32 yaw;
+    s32 t;
 
     ctx[7] = 0;
     ctx[6] = 0;
     obj = (u32 *)ctx[5];
     ((float *)obj)[14] -= (float)D_80102324 - *(float *)(D_80100100 + 0x44);
     s = func_8004239C(obj[16], &c);
-    ((float *)obj)[12] -= s * 12800.0f;
+    d = s * 12800.0f;
+    ((float *)obj)[12] -= d;
     c *= 12800.0f;
     ((float *)obj)[14] -= c;
     obj[5] &= ~0x11;
@@ -71,19 +77,28 @@ start:
             turn = 0xB60B61;
             if (D_8012C594 == 4) {
                 turn = -0xB60B61;
-                roll = (-(cur > (s32)0xD5555544) & turn) + cur;
+                roll = -(cur > (s32)0xD5555544) & turn;
+                roll += cur;
             } else {
-                roll = ((cur > 0x2AAAAABB) ? 0 : 0xB60B61) + cur;
+                if (cur <= 0x2AAAAABB) {
+                    roll = 0xB60B61;
+                }
+                roll += cur;
             }
             bank += 0xB60B61;
-            obj[15] = (-(yaw <= 0x11C71C78) & 0xB60B61) + yaw;
-            obj[16] += turn;
-        } else if (D_8012C594 == 4) {
-            if (cur < 0) {
-                roll = cur + 0xB60B61;
+            turn += obj[16];
+            t = yaw <= 0x11C71C78;
+            obj[15] = (-t & 0xB60B61) + yaw;
+            obj[16] = turn;
+        } else {
+            turn = 0xB60B61;
+            if (D_8012C594 == 4) {
+                if (cur < 0) {
+                    roll = cur + turn;
+                }
+            } else if (cur > 0) {
+                roll = cur - turn;
             }
-        } else if (cur > 0) {
-            roll = cur - 0xB60B61;
         }
         obj[17] = roll;
         if (--k >= 0) {
