@@ -1,7 +1,15 @@
 /* Parked non-matching draft (2026-10-18): asm_diff 20 (from 255). The
  * initial front/back values go through first/last copies and the stack pad
  * is gone. Left: retail anchors the post-loop table accesses on
- * D_80105FA4 itself (lw 4(v1)); this draft anchors on &D_80105FA4[1]. */
+ * D_80105FA4 itself (lw 4(v1)); this draft anchors on &D_80105FA4[1].
+ * 2026-10-19: the frame's `vars= 16` comes from two phantom pseudos: combine
+ * inserts `(use reg)` when a REG_DEAD note it moves hits a CODE_LABEL
+ * (combine.c distribute_notes), the pseudo stays on global's list with no
+ * hard reg and reload gives it an 8-byte slot. Here they are a loop
+ * temporary and the address of `last`. A pointer `r = D_80105FA4` after the
+ * loop gives the sym anchor, but cse2 folds r[1]/r[2] back to constant
+ * addresses (r is a known constant in that block), or the frame loses a
+ * phantom (40 instead of 48). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern s16 D_8006BFC6;

@@ -3,7 +3,11 @@
  * symbol in the load address (retail's i*4 offset and lui/addu at the use).
  * Left: global allocation order; retail gives the D_80096A48 walker s0,
  * `changed` s1 and the i*72 offset s3 (here changed s0, i*72 s1, walker s3),
- * plus the object pointer in v0 and x in f0. */
+ * plus the object pointer in v0 and x in f0.
+ * 2026-10-19: global priorities (floor_log2(refs)*refs/len): changed 16/40
+ * = 1.6, i*72 offset 14/32 = 1.31, walker 14/33 = 1.27. Retail needs walker
+ * > changed > i*72, which these counts cannot give; retail also has two
+ * changed++ sites, so the difference is in the walker/offset givs. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 

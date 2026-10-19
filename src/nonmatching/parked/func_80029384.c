@@ -2,7 +2,14 @@
  * The spawned object stores now match (unk50 before flags). Left: retail
  * reloads c (sp+0x10) before the o->pos.x store, so at CSE time something
  * kills c while sched still sees no conflict; no source form found. That also
- * moves f from f12 to retail f10. */
+ * moves f from f12 to retail f10.
+ * 2026-10-19: CSE (cse.c invalidate_memory) drops an entry on an in-struct
+ * varying store only if the entry itself is in_struct; the flag comes from
+ * the MEM that created the entry (the first read of c after the call).
+ * sched (true_dependence) lets a scalar fixed-address load pass an
+ * in-struct varying store. So retail's pattern needs an in-struct first
+ * read of c and a scalar second read. `float c[1]` gives the reload but
+ * after the store (both reads in-struct); `*c` is in-struct too. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 

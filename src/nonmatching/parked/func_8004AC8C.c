@@ -7,7 +7,12 @@
  * and `d` also holds the -0.5 constant (that gives d its f6). Left: the
  * third term's matrix load and k2 swap f4/f0, and in the settle block the
  * second x result and the z result swap f8/f2 (x2 inherits x1's f2
- * preference, so z2 avoids f2), with the 0.5 constant in f8 for f10. */
+ * preference, so z2 avoids f2), with the 0.5 constant in f8 for f10.
+ * 2026-10-19: `f = *q * *p++;` (no w) fixes the first dot term: local-alloc
+ * ties the product to a dying block-local operand, and w is a global pseudo
+ * (set in several blocks), so with `w = *q` the tie goes to the *p value.
+ * Without w assigned there the settle block's allocation shifts (14 lines);
+ * w in the other terms or a separate settle variable did not recover it. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 

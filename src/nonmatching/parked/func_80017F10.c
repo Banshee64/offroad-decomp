@@ -1,6 +1,14 @@
 /* Parked non-matching draft (2026-10-12): asm_diff penalty 315.
  * Only the return-0 layout differs: retail keeps separate j-end blocks for
- * the mask check and for the mode/distance failure; GCC merges them here. */
+ * the mask check and for the mode/distance failure; GCC merges them here.
+ * 2026-10-19: the merge is jump2 cross-jumping (jump.c find_cross_jump):
+ * the fail block is [label][v0=0][j end]; matching its v0=0 against the
+ * mask block's and then hitting the label drops `minimum` to 0, so fail is
+ * redirected into the mask block. A `goto fail` from the mask test keeps
+ * the fail block and gives retail's tail (bc1t over it) but inverts the
+ * mask test to beqz. Retail needs the two v0=0 insns to differ in RTL at
+ * jump2, or an active insn between the mask bnez and its jump; no natural
+ * source found (returns via variables, if/else layouts, gotos to end). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 

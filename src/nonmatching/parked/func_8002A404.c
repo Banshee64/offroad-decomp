@@ -3,7 +3,10 @@
  * the constant and the D_ globals are plain temporaries. Left: local-alloc
  * gives the last field-copy temporary a3 and the 0x01001000 constant t0
  * (retail the reverse); equal ref counts, the copy lives shorter in sched1
- * order. Same residual in 8002A404 and 8002A558. */
+ * order. Same residual in 8002A404 and 8002A558.
+ * 2026-10-19: the final schedule is identical to retail, so retail's sched1
+ * order (which sets local-alloc lengths) must differ; every position of the
+ * `object[5] |=` statement and a split read/or/store were tried. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *D_80106000; /* current scheduler context */
