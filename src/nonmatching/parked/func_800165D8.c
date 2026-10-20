@@ -1,0 +1,120 @@
+/* Parked non-matching draft (2026-10-20, kscore 131 of 275 lines; a
+ * dependency-checked reorder of the vertex stores reaches 100, scrambled
+ * per vertex). Built without -g. Structure findings:
+ * - The quad's coordinates behave as unchanging memory (`const` field):
+ *   sched hoists the vertex x loads above the vertex stores and CSE keeps
+ *   x3 from the min/max code, while the flags word is reloaded at each test.
+ * - Each vertex's alpha byte store (QImode, varying address) makes CSE drop
+ *   all memory (cse.c note_mem_written), so D_800971C4 and D_8006D090 are
+ *   reloaded per vertex; the byte store is last in source and sched moves it
+ *   to the front of its vertex.
+ * - `s32 alpha` gives retail's andi 0xff; the colour word must be unsigned.
+ * Left: vertex-block scheduling (retail loads x0..x2 at the top). */
+#include "offroad_types.h"
+#define _LANGUAGE_C
+#define F3DEX_GBI
+#include <PR/mbi.h>
+#include <PR/gbi.h>
+
+typedef struct {
+    union {
+        s32 flags;
+        u8 bytes[4];
+    } u;
+    u16 *colors;
+    const s32 pt[4][2];
+} Quad;
+
+extern s32 D_8015E5B4;
+extern float D_8006D090;
+extern u16 D_8006D09C;
+extern Vtx *D_800971C4;
+extern Gfx *D_80103894;
+extern u8 D_8012C170;
+extern u8 D_800971CC;
+extern u8 D_80102328;
+
+/* Draw a flat-coloured screen quad, skipped when fully off screen. */
+void func_800165D8(Quad *q)
+{
+    u16 *color;
+    s32 minx, maxx, miny, maxy;
+    s32 x, y, x0, x1, x2, x3, y0, y1, y2, y3;
+    u32 c;
+    s32 alpha;
+
+    if (D_8015E5B4 != 0) {
+        return;
+    }
+    color = q->colors + q->u.bytes[3];
+    if ((u32)color - 0x80000000 > 0x400000) {
+        color = &D_8006D09C;
+    }
+    minx = maxx = q->pt[0][0];
+    if (q->pt[1][0] < minx) minx = q->pt[1][0];
+    if (maxx < q->pt[1][0]) maxx = q->pt[1][0];
+    if (q->pt[2][0] < minx) minx = q->pt[2][0];
+    if (maxx < q->pt[2][0]) maxx = q->pt[2][0];
+    if (q->pt[3][0] < minx) minx = q->pt[3][0];
+    if (maxx < q->pt[3][0]) maxx = q->pt[3][0];
+    y0 = q->pt[0][1];
+    miny = maxy = y0;
+    y1 = q->pt[1][1];
+    if (y1 < miny) miny = y1;
+    if (maxy < y1) maxy = y1;
+    y2 = q->pt[2][1];
+    if (y2 < miny) miny = y2;
+    if (maxy < y2) maxy = y2;
+    y3 = q->pt[3][1];
+    if (y3 < miny) miny = y3;
+    if (maxy < y3) maxy = y3;
+    if (minx > 512 || maxx < 0) {
+        return;
+    }
+    if (miny > 400 || maxy < 0) {
+        return;
+    }
+    c = *color;
+    alpha = (q->u.flags & 0x2000) ? 0x80 : 0xFF;
+    D_800971C4[0].v.ob[0] = q->pt[0][0] - 256;
+    D_800971C4[0].v.ob[1] = 200 - y0;
+    D_800971C4[0].v.ob[2] = D_8006D090;
+    D_800971C4[0].v.tc[0] = 0;
+    D_800971C4[0].v.tc[1] = 0;
+    D_800971C4[0].v.cn[3] = alpha;
+    D_800971C4[1].v.ob[0] = q->pt[1][0] - 256;
+    D_800971C4[1].v.ob[1] = 200 - y1;
+    D_800971C4[1].v.ob[2] = D_8006D090;
+    D_800971C4[1].v.tc[0] = 0;
+    D_800971C4[1].v.tc[1] = 0;
+    D_800971C4[1].v.cn[3] = alpha;
+    D_800971C4[2].v.ob[0] = q->pt[2][0] - 256;
+    D_800971C4[2].v.ob[1] = 200 - y2;
+    D_800971C4[2].v.ob[2] = D_8006D090;
+    D_800971C4[2].v.tc[0] = 0;
+    D_800971C4[2].v.tc[1] = 0;
+    D_800971C4[2].v.cn[3] = alpha;
+    D_800971C4[3].v.ob[0] = q->pt[3][0] - 256;
+    D_800971C4[3].v.ob[1] = 200 - y3;
+    D_800971C4[3].v.ob[2] = D_8006D090;
+    D_800971C4[3].v.tc[0] = 0;
+    D_800971C4[3].v.tc[1] = 0;
+    D_800971C4[3].v.cn[3] = alpha;
+    gDPPipeSync(D_80103894++);
+    gDPSetPrimColor(D_80103894++, 0xFF, 0xFF, (c >> 11) << 3, ((c >> 6) & 0x1F) << 3, ((c >> 1) & 0x1F) << 3, alpha);
+    gDPSetCombineMode(D_80103894++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
+    if (q->u.flags & 0x2000) {
+        gDPSetRenderMode(D_80103894++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    }
+    gSPTexture(D_80103894++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_OFF);
+    gSPVertex(D_80103894++, D_800971C4, 4, 0);
+    gSP2Triangles(D_80103894++, 1, 0, 3, 0, 1, 3, 2, 0);
+    gDPPipeSync(D_80103894++);
+    gDPSetCombineMode(D_80103894++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
+    gDPSetPrimColor(D_80103894++, 0xFF, 0xFF, D_8012C170, D_800971CC, D_80102328, 0xFF);
+    if (q->u.flags & 0x2000) {
+        gDPSetRenderMode(D_80103894++, G_RM_TEX_EDGE, G_RM_TEX_EDGE2);
+    }
+    gSPTexture(D_80103894++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
+    D_800971C4 += 4;
+}

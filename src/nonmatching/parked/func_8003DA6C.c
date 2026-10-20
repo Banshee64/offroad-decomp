@@ -1,0 +1,157 @@
+/* Parked non-matching draft (2026-10-20, kscore 100 of 231 lines). Findings:
+ * - The cell scan is a goto loop (a structured loop gets its constants
+ *   hoisted into saved registers) and walks the grid header with one pointer
+ *   that becomes the cell cursor (`p += 10; i = *p; p++; ...`).
+ * - Retail keeps the area-index chain in the loop counter's register: one
+ *   variable reused for the area pointer, index, record and cell base.
+ * Left: retail computes the cached-cell distance from the incoming f12/f14
+ *   (a second pseudo for x and z), the order of the stack-argument loads,
+ *   and the radius pointer being loaded before the loop label and on the
+ *   back edge. */
+/* kmc-flags: -g */
+#include "offroad_types.h"
+
+typedef struct {
+    u32 flags;
+    float *radius;
+    u8 unk8[0x14 - 0x8];
+    float x;
+    float y;
+    float z;
+    u8 unk20[0x24 - 0x20];
+} Cell;
+
+typedef struct {
+    u8 unk0[0x28];
+    s32 count0;
+    s32 count1;
+    s32 count2;
+    u8 unk34[0x40 - 0x34];
+    s32 total;
+    Cell cells[1];
+} Grid;
+
+typedef struct {
+    s32 unk0;
+    s32 id;
+    u8 unk8[0xC - 0x8];
+    Grid *grid;
+} Area;
+
+extern Area *D_8015E5CC;
+extern Area *D_80103AFC;
+extern s32 *D_8012C21C;
+extern s32 D_80096990;
+extern s32 *D_80097150;
+extern s32 *D_8012C128;
+extern s32 *D_800963BC;
+extern s32 D_8015E5D4;
+extern s32 D_80096984;
+extern s32 D_8012C4FC;
+extern float D_8010337C;
+extern float D_80097158;
+extern s32 D_80101B0C;
+extern float func_8003EDAC(float, float, Cell *, s32, s32 *);
+extern s32 func_8004904C(Area *, s32, s32);
+
+/* Ground height at (x, z): try the cached cell first, then every cell of the
+   area containing the point. Returns 1.1754942e-38f (FLT_MIN) on a miss. */
+float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
+{
+    Area *saved = D_8015E5CC;
+    Cell *c;
+    Cell *cur;
+    s32 *p;
+    float *rp;
+    s32 j;
+    s32 k;
+    Cell *cells;
+    float dx;
+    float dz;
+    float r;
+    float y;
+    s32 i;
+    s32 n;
+
+    D_8012C21C = area;
+    D_80096990 = key;
+    D_80097150 = cell;
+    cur = (Cell *)*cell;
+    D_8012C128 = hit;
+    if ((s32)cur < 0) {
+        dx = x - cur->x;
+        dz = z - cur->z;
+        r = *cur->radius;
+        D_800963BC = hit;
+        if (!(r * r < dx * dx + dz * dz)) {
+            if (*hit >= 0) {
+                D_8015E5D4 = 1;
+            } else {
+                D_8015E5D4 = 0;
+            }
+            i = (s32)D_8012C21C;
+            i = *(s32 *)i;
+            i = (s32)&D_80103AFC[i];
+            i = (s32)((Area *)i)->grid;
+            i = (s32)((Grid *)i)->cells;
+            D_80096984 = ((s32 *)i)[-1] - (u32)((s32)cur - i) / sizeof(Cell) - 1;
+            y = func_8003EDAC(x, z, cur, D_80096990, &D_80101B0C);
+            *D_8012C128 = D_8012C4FC;
+            if (y != 1.1754942e-38f) {
+                goto cached;
+            }
+        }
+    }
+    D_8015E5D4 = 0;
+    D_8010337C = x;
+    D_80097158 = z;
+    func_8004904C(&D_80103AFC[*D_8012C21C], x, z);
+    p = (s32 *)D_8015E5CC->grid;
+    *D_8012C21C = D_8015E5CC->id;
+    p += 10;
+    i = *p;
+    p++;
+    i += *p;
+    p++;
+    i += *p;
+    p += 4;
+    n = *p;
+    p++;
+    i--;
+    x = D_8010337C;
+    z = D_80097158;
+    rp = ((Cell *)p)->radius;
+next:
+    dx = x - ((Cell *)p)->x;
+    dz = z - ((Cell *)p)->z;
+    r = *rp;
+    n--;
+    if (!(r * r < dz * dz + dx * dx)) {
+        y = func_8003EDAC(x, z, (Cell *)p, D_80096990, &D_80101B0C);
+        *D_8012C128 = D_8012C4FC;
+        if (y != 1.1754942e-38f) {
+        goto found;
+        }
+    }
+    i--;
+    p += 9;
+    if (i >= 0) {
+        rp = ((Cell *)p)->radius;
+        goto next;
+    }
+    *D_8012C128 = -1;
+    D_80096984 = 0;
+    D_8015E5CC = saved;
+    return 1.1754942e-38f;
+found:
+    *D_80097150 = (s32)p;
+    n <<= 8;
+    goto done;
+cached:
+    n = D_80096984 << 8;
+done:
+    i = (s32)D_8012C21C;
+    D_8015E5CC = saved;
+    D_80096984 = n | *(s32 *)i;
+    return y;
+}
