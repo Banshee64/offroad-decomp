@@ -1,6 +1,6 @@
 /* Parked non-matching draft (2026-10-20, kscore 131 of 275 lines; a
  * dependency-checked reorder of the vertex stores reaches 100, scrambled
- * per vertex). Built without -g. Structure findings:
+ * per vertex). Structure findings:
  * - The quad's coordinates behave as unchanging memory (`const` field):
  *   sched hoists the vertex x loads above the vertex stores and CSE keeps
  *   x3 from the min/max code, while the flags word is reloaded at each test.
@@ -9,7 +9,12 @@
  *   reloaded per vertex; the byte store is last in source and sched moves it
  *   to the front of its vertex.
  * - `s32 alpha` gives retail's andi 0xff; the colour word must be unsigned.
- * Left: vertex-block scheduling (retail loads x0..x2 at the top). */
+ * - 2026-10-21: the function is built with -g (retail has the six hazard
+ *   nops only the -g build gives; same score). Retail per vertex stores
+ *   ob/tc then the alpha byte, sched lifting the byte store to the front.
+ * Left: vertex-block scheduling (retail loads x0..x2 at the top and keeps
+ * x3 from the min/max code; a free reorder reaches 85 but is scrambled). */
+/* kmc-flags: -g */
 #include "offroad_types.h"
 #define _LANGUAGE_C
 #define F3DEX_GBI

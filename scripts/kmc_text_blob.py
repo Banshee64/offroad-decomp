@@ -313,7 +313,9 @@ def patch_known_relocations(
             )
             if matching_lo is None:
                 raise SystemExit(f"unpaired HI16 relocation for {symbol_name}")
-            value = symbol_addr + read_imm16(data, matching_lo)
+            # REL addend AHL = (AHI << 16) + (s16)ALO, e.g. `sym - 0x80000000`.
+            addend_hi = int.from_bytes(data[offset + 2 : offset + 4], "big") << 16
+            value = (symbol_addr + addend_hi + read_imm16(data, matching_lo)) & 0xFFFFFFFF
             imm = (value + 0x8000) >> 16
         elif reloc_type == "R_MIPS_LO16":
             imm = symbol_addr + read_imm16(data, offset)

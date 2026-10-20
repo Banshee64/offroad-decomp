@@ -1,5 +1,3 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 375 (store scheduling order).
- * See notes/cmatch/m2c-g-sweep-20261012.md for what is known. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -9,11 +7,11 @@ typedef struct {
 
 extern s32 D_801001F4;
 extern s32 D_8006D0A0;
-extern u8 *D_80100100;
+extern u8 *volatile D_80100100;
 extern u8 D_80094A70[];
-extern s32 D_801067C4;
-extern s32 D_80096170;
-extern s32 D_80097174;
+extern volatile s32 D_801067C4;
+extern volatile s32 D_80096170;
+extern volatile s32 D_80097174;
 extern s32 D_8010227C;
 extern s32 D_80105F18;
 extern s32 D_80096A50[];
@@ -26,6 +24,12 @@ extern void func_80004644(Record44 *);
 extern u32 *func_80043E28(void (*)(void), u32);
 extern void func_80004420(void);
 
+/* Reset the race-start view state: clear the player/mode globals, point the
+   camera record cursor at its table, select the start view for the current
+   course, copy the 44-byte view template into the three view records and
+   start the camera task. The four volatile globals are stored in source
+   order in retail (func_80007088 declares D_80100100/D_801067C4 volatile
+   too, and still matches with the other two volatile). */
 void func_80006EE4(void)
 {
     D_801001F4 = 0;
