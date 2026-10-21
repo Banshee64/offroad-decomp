@@ -9,7 +9,12 @@
  * sched (true_dependence) lets a scalar fixed-address load pass an
  * in-struct varying store. So retail's pattern needs an in-struct first
  * read of c and a scalar second read. `float c[1]` gives the reload but
- * after the store (both reads in-struct); `*c` is in-struct too. */
+ * after the store (both reads in-struct); `*c` is in-struct too.
+ * 2026-10-22 (pass 28): 34 -> 17 with `float *cp = &c;` declared at the top
+ * and the first read of c through it (func_800421A8(r, cp), then
+ * *cp * 1474.29602f): retail's reload of c and its f10. Left: cp lives across
+ * the loop and calls, so it takes s4 (extra save/restore, 0(s4) for
+ * 16(sp)). Whether the alias is the original form is open. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -65,6 +70,8 @@ void func_80029384(void)
     s32 step;
     float f;
     float c;
+    float *cp = &c;
+    float *pos;
     Obj *o;
     Obj *n;
     s32 r;
@@ -152,8 +159,8 @@ loop:
     o->pos.y = f;
     r = obj->rotY;
     o->rotY = r;
-    f = func_800421A8(r, &c);
-    o->pos.x = c * 1474.29602f + obj->pos.x + f * -20.7609997f;
+    f = func_800421A8(r, cp);
+    o->pos.x = *cp * 1474.29602f + obj->pos.x + f * -20.7609997f;
     f *= 1474.29602f;
     c *= -20.7609997f;
     o->pos.z = obj->pos.z - f + c;

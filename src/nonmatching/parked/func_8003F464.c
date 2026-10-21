@@ -5,7 +5,12 @@
  * arms of the flags test (that gives retail's block boundary before the
  * D_8010337C load). Left: the partial products v/w come out f4/f6 swapped
  * in local-alloc for every role split tried, and the stack argument stores
- * are scheduled before the a2/a3 moves. */
+ * are scheduled before the a2/a3 moves.
+ * 2026-10-22 (pass 28): 17 -> 11. Loading the last call argument into a
+ * local just before the call puts the two stack-argument stores after the
+ * float arithmetic, as in retail; v/w swapped roles in the products.
+ * Left: the partial products' f4/f6 split and the obj+0x30 load scheduled
+ * before the D_80097158 load. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -26,6 +31,7 @@ void func_8003F464(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, u8 *obj, s3
     float *mtx;
     s32 any;
     s32 d;
+    s32 e;
     float *cur;
 
     d = arg4;
@@ -53,18 +59,19 @@ draw:
     t = dz * mtx[9];
     t += v;
     t *= c;
-    w = dx * mtx[0];
+    v = dx * mtx[0];
     mtx += 4;
     x = t * mtx[0];
-    v = dz * mtx[4];
-    v += w;
-    x += v;
+    w = dz * mtx[4];
+    w += v;
+    x += w;
     mtx++;
     t *= mtx[1];
     mtx++;
-    w = dx * mtx[-4];
-    v = dz * mtx[4];
-    v += w;
-    t += v;
-    func_8003F5CC(x, t, m, arg3, d, obj, *(s32 *)(obj + 0x54));
+    v = dx * mtx[-4];
+    w = dz * mtx[4];
+    w += v;
+    t += w;
+    e = *(s32 *)(obj + 0x54);
+    func_8003F5CC(x, t, m, arg3, d, obj, e);
 }

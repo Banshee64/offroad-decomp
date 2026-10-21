@@ -1,20 +1,5 @@
-/* Parked non-matching draft (2026-10-22): kscore 8 of 475 lines (register
- * names included). Batch path of the 80013E7C/80014384 face renderers.
- * Findings:
- * - Face fields are read as whole words (uv01, uv23, tex, vi01, vi23) and
- *   narrowed later by combine to lbu/lhu; loop.c then bases its face giv at
- *   face+0xC (combine_givs merges every address giv into the last one
- *   found), as retail does. Byte/halfword fields give a face+1 giv instead.
- * - Vertex indices are signed int / 3 of the 16-bit halves.
- * - The batch loop loads x/y/z into locals before the vertex stores; the
- *   remaining-vertex count shares a variable with the face's corner count.
- * - `o &= mask; o |= bits;` keeps o's register in the min/max loop.
- * - The texture-load call through a small inline wrapper (texture and
- *   palette pointers as parameters) gives retail's t0/t1 for them.
- * Left: retail loads textureBase/paletteBase before the shifts and the
- *   palettes table; here they come after the palettes load (sched1 order).
- *   The twins show the same difference at the same call. */
 /* kmc-flags: -g */
+/* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 #define _LANGUAGE_C
 #define F3DEX_GBI
@@ -27,7 +12,7 @@ typedef struct {
     s32 flags;
     s32 uv01;
     s32 uv23;
-    s32 tex;
+    s32 tile;
     s32 vi01;
     s32 vi23;
 } Face;
@@ -64,11 +49,6 @@ extern s32 func_80014F90(Point *, Point *, Point *, Point *);
 extern s32 func_80015084(Point *, Point *, Point *, Point *);
 extern void func_80016FC8(u8 *, s32, s32, s32, s32, u8 *);
 
-static __inline__ void LoadFaceTexture(u8 *tex, s32 minT, s32 minS, s32 maxT, s32 maxS, u8 *pal)
-{
-    func_80016FC8(tex, minT >> 5, minS >> 5, maxT >> 5, maxS >> 5, pal);
-}
-
 /* Draw a whole mesh: upload its vertices in batches of 32, then set each
  * visible face's texture coordinates and draw it. */
 void func_80014820(FaceModel *model, Mesh *mesh, Point *pts)
@@ -98,6 +78,8 @@ void func_80014820(FaceModel *model, Mesh *mesh, Point *pts)
     s32 minS;
     s32 maxT;
     s32 maxS;
+    u8 *tex;
+    u8 *pal;
 
     base = 0;
     n = mesh->lastVert + 1;
@@ -202,7 +184,11 @@ void func_80014820(FaceModel *model, Mesh *mesh, Point *pts)
             o >>= 2;
             minT = t[o & 3];
         }
-        LoadFaceTexture(model->textureBase + ((face->tex & 0xFFFF) << 7), minT, minS, maxT, maxS, model->paletteBase + model->palettes[(face->flags >> 16) & 0xFF] * 2);
+        tex = model->textureBase;
+        pal = model->paletteBase;
+        tex += (face->tile & 0xFFFF) << 7;
+        pal += model->palettes[(face->flags >> 16) & 0xFF] * 2;
+        func_80016FC8(tex, minT >> 5, minS >> 5, maxT >> 5, maxS >> 5, pal);
         if (n == 3) {
             gSP1Triangle(D_80103894++, i1, i0, i2, 0);
         } else {

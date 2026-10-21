@@ -3,7 +3,13 @@
    goto-style angle-wrap loops (retail reloads 180/360 every pass). Left:
    retail loads the current key before the next key in each difference and
    allocates the key pointers/temporaries differently, and the timer loop is
-   a while loop whose exit test GCC did not duplicate. */
+   a while loop whose exit test GCC did not duplicate.
+   2026-10-22 (pass 28): kscore 100 -> 97. The timer loop is a do-while
+   entered by goto (retail j/bgezl; a while loop's exit test is duplicated by
+   jump.c, duplicate_loop_exit_test). Setting b up before a (b = base;
+   b += 6; a = base) stops CSE expressing b as a + 24 (masked 37 with that,
+   but registers then score 105). Left: float allocation (scale f10, retail
+   f8) and the schedule of the three deltas and sums (as in 8002A67C). */
 #include "offroad_types.h"
 
 typedef struct {
@@ -48,16 +54,14 @@ s32 func_8002A788(s32 period, float scale, s32 flags)
 
     c = D_80106000;
     frame = c->frame;
-    c->timer = t = c->timer + D_800969AC;
-    goto test;
-next:
-    frame++;
-test:
-    t -= period;
-    if (t >= 0) {
+    t = c->timer + D_800969AC;
+    c->timer = t;
+    goto next;
+    do {
         c->timer = t;
-        goto next;
-    }
+        frame++;
+    next:;
+    } while ((t -= period) >= 0);
     if (frame > c->count - 2) {
         frame = c->count - 2;
     }

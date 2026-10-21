@@ -1,30 +1,4 @@
-/* Parked non-matching draft: kscore 40 of 321 lines (registers included). Twin of
- * func_80014384; batch sibling func_80014820.
- * 2026-10-22 (pass 27): rebuilt with the inline SetVtx helper that matched
- * func_80015160/func_80015BC8 (int parameters, so the s/t values are stored
- * from sign-extended registers), `o &= mask; o |= bits;` in the min/max loop
- * (keeps o in place, as in func_80014820), and tex/pal pointers computed
- * before the texture-load call.
- * Left: per-vertex scheduling (retail keeps each vertex's D_800971C4 reload
- * after the previous vertex's stores; here it is hoisted) and, as in
- * func_80014820, retail loads textureBase/paletteBase before the palettes
- * table. Body store order inside the helper makes no difference. */
 /* kmc-flags: -g */
-/* Parked non-matching draft (2026-10-21): kscore 112 of 294 lines, 45 with registers masked. Twin of
- * func_80013E7C.
- * Built from src/nonmatching/func_80014384.c (2026-10-18) plus this pass:
- * - Built with -g (the hazard nops match only with -g).
- * - Each vertex reads D_800971C4 and its inputs into locals before its
- *   stores (retail loads a whole vertex first).
- * - The corner mask is read as a signed byte & 0xFF and shifted
- *   progressively (o >>= 2); the search loop indexes D_800971C4[i] (no +8
- *   pointer giv) and reads tc[0] as u16 compared signed (lhu + sign-extend).
- * - The alpha is a variable (saved register), 0x40 in 80014384 and
- *   D_800D5500 in 80013E7C.
- * Left: retail's frame has 24 more bytes of locals (three phantom pseudos:
- * combine moves a death note to a block label after merging away a
- * register's only set, see 80002E64), Face lands in s3 and the third vertex
- * pointer in s2, and the vertex loads' order inside each vertex. */
 #include "offroad_types.h"
 #define _LANGUAGE_C
 #define F3DEX_GBI
@@ -65,16 +39,18 @@ extern s32 func_80014F90(Point *, Point *, Point *, Point *);
 extern s32 func_80015084(Point *, Point *, Point *, Point *);
 extern void func_80016FC8(u8 *, s32, s32, s32, s32, u8 *);
 
-/* Fill one vertex: position, texture coordinates and alpha. */
-static __inline__ void SetVtx(Vtx *v, s32 x, s32 y, s32 z, s32 s, s32 t, s32 a)
-{
-    v->v.ob[0] = x;
-    v->v.ob[1] = y;
-    v->v.ob[2] = z;
-    v->v.tc[0] = s;
-    v->v.tc[1] = t;
-    v->v.cn[3] = a;
-}
+/* Fill one vertex: position, texture coordinates and alpha. The values are
+ * evaluated before the vertex pointer is read. */
+#define SET_VTX(vp, x, y, z, s, t, a)                                       \
+    {                                                                       \
+        s32 _x = (x), _y = (y), _z = (z), _s = (s), _t = (t);               \
+        (vp)->v.ob[0] = _x;                                                 \
+        (vp)->v.ob[1] = _y;                                                 \
+        (vp)->v.ob[2] = _z;                                                 \
+        (vp)->v.tc[0] = _s;                                                 \
+        (vp)->v.tc[1] = _t;                                                 \
+        (vp)->v.cn[3] = (a);                                                \
+    }
 
 /* Draw one textured quad (or triangle when its first and last corners match). */
 void func_80013E7C(FaceModel *model, Face *face, s32 *verts)
@@ -84,22 +60,14 @@ void func_80013E7C(FaceModel *model, Face *face, s32 *verts)
     Point *p2;
     Point *p3;
     s32 n;
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 uv;
     s32 shade;
     s32 o;
     s32 i;
-    Vtx *v;
     s32 minT;
     s32 minS;
     s32 maxT;
     s32 maxS;
     s16 t;
-    s32 ss;
-    s32 tt;
-    s16 st;
     u16 us;
     u8 *tex;
     u8 *pal;
@@ -119,11 +87,11 @@ void func_80013E7C(FaceModel *model, Face *face, s32 *verts)
     if (func_80014F90(p0, p1, p2, p3) != 0 || func_80015084(p0, p1, p2, p3) != 0) {
         return;
     }
-    SetVtx(&D_800971C4[0], p0->x, p0->y, p0->z, (face->uv01 & 0xFF) << 5, (face->uv01 >> 3) & 0x1FE0, shade);
-    SetVtx(&D_800971C4[1], p1->x, p1->y, p1->z, ((face->uv01 >> 16) & 0xFF) << 5, ((face->uv01 >> 24) & 0xFF) << 5, shade);
-    SetVtx(&D_800971C4[2], p2->x, p2->y, p2->z, (face->uv23 & 0xFF) << 5, (face->uv23 >> 3) & 0x1FE0, shade);
+    SET_VTX(&D_800971C4[0], p0->x, p0->y, p0->z, (face->uv01 & 0xFF) << 5, (face->uv01 >> 3) & 0x1FE0, shade);
+    SET_VTX(&D_800971C4[1], p1->x, p1->y, p1->z, ((face->uv01 >> 16) & 0xFF) << 5, ((face->uv01 >> 24) & 0xFF) << 5, shade);
+    SET_VTX(&D_800971C4[2], p2->x, p2->y, p2->z, (face->uv23 & 0xFF) << 5, (face->uv23 >> 3) & 0x1FE0, shade);
     if (n == 4) {
-        SetVtx(&D_800971C4[3], p3->x, p3->y, p3->z, ((face->uv23 >> 16) & 0xFF) << 5, ((face->uv23 >> 24) & 0xFF) << 5, shade);
+        SET_VTX(&D_800971C4[3], p3->x, p3->y, p3->z, ((face->uv23 >> 16) & 0xFF) << 5, ((face->uv23 >> 24) & 0xFF) << 5, shade);
     }
     o = ((s8 *)face)[0] & 0xFF;
     if (o == 0) {
@@ -166,8 +134,10 @@ void func_80013E7C(FaceModel *model, Face *face, s32 *verts)
         o >>= 2;
         minT = D_800971C4[o & 3].v.tc[1];
     }
-    tex = model->textureBase + (face->tile << 7);
-    pal = model->paletteBase + model->palettes[((u8 *)face)[1]] * 2;
+    tex = model->textureBase;
+    pal = model->paletteBase;
+    tex += (face->tile << 7);
+    pal += model->palettes[((u8 *)face)[1]] * 2;
     func_80016FC8(tex, minT >> 5, minS >> 5, maxT >> 5, maxS >> 5, pal);
     if (shade != 0xFF) {
         gDPSetPrimColor(D_80103894++, 0xFF, 0xFF, D_8012C170, D_800971CC, D_80102328, shade);

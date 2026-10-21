@@ -1,0 +1,609 @@
+/* Parked draft (2026-10-22, pass 28): first semantic draft of the racer
+ * collision response (7,556 bytes). kscore 1,242 of 1,888 lines raw, 122 with
+ * registers masked. Known:
+ * - self/pos in s3/s4, other s2, hit s1 (u32: the switch uses sltiu).
+ * - Spin: `a = (dot +/- 1) * K` in each arm (jump2 merges the multiply);
+ *   switch cases written 1, 3, 2/4.
+ * - The |x| + 0.1 clamps and the bump .y go through a local; the shove
+ *   blocks copy D_800880BC through a pointer (inline Bump) so .x is read via
+ *   a register as in retail; 0.95/1.1 arms each multiply both components.
+ * - The loop-body statement order is a climbed (scrambled) order.
+ * Left: register allocation/spills (retail spills floats to int regs and
+ *   sp+0x24/0x2C), loop invariants (we also hoist D_80088130+4/+8 and
+ *   D_800871F8; retail stores the midpoint y/z absolutely), scheduling of
+ *   the loop's table loads and of both impulse blocks. */
+/* kmc-flags: -g */
+/* OFFROAD_TRAILING_ZERO_PADDING */
+#include "offroad_types.h"
+
+#define NULL 0
+
+typedef struct {
+    float x, y, z;
+} Vec3f;
+
+typedef struct {
+    u8 unk0[0x60];
+    float grip;
+    float mass;
+} Tyre;
+
+typedef struct {
+    u8 unk0[0x54];
+    float *radius;
+} RacerModel;
+
+typedef struct {
+    u8 unk0[0x1C];
+    s32 kind;
+} Skid;
+
+typedef struct {
+    u8 unk0[0x8];
+    s32 owner;
+    u8 unkC[0x30 - 0xC];
+    float x, y, z;
+} Spark;
+
+typedef struct {
+    u8 unk0[0x14];
+    u32 flags;
+} Player;
+
+typedef struct {
+    u32 flags;
+    s32 kind;
+    s32 frame;
+    u8 unkC[0x10 - 0xC];
+    RacerModel *model;
+    u8 unk14[0x4C - 0x14];
+    Skid *skid;
+    u8 unk50[0x54 - 0x50];
+    s32 progress;
+    u8 unk58[0x6C - 0x58];
+    Tyre *tyre;
+    Vec3f pos;
+    Vec3f vel;
+    Vec3f bump;
+    u8 unk94[0x98 - 0x94];
+    float yaw;
+    u8 unk9C[0xA4 - 0x9C];
+    float spin;
+    u8 unkA8[0xF0 - 0xA8];
+    float speed;
+    u8 unkF4[0xF8 - 0xF4];
+    s32 heading;
+    u8 unkFC[0x2C0 - 0xFC];
+    s32 boosted;
+    u8 unk2C4[0x2E8 - 0x2C4];
+    float noseX;
+    float noseY;
+    float noseZ;
+} Racer; /* 0x2F4 bytes */
+
+extern Racer D_80103BF0[];
+extern s32 D_80101B1C;
+extern float D_80095F9C;
+extern float (*D_80103AF0)[4];
+extern float (*D_8007F8C8)[3][4];
+extern float D_800871F8[];
+extern float D_80087228[];
+extern float D_80087138[];
+extern float D_80087168[];
+extern Vec3f D_80088080;
+extern Vec3f D_8008808C;
+extern Vec3f D_800880BC;
+extern Vec3f D_800880C8;
+extern float D_800880E0;
+extern float D_800880F0, D_800880F4, D_800880F8, D_800880FC;
+extern Vec3f D_80088130[4];
+extern float D_8006D17C;
+extern s32 D_80086A00[];
+extern s32 D_80086A08[];
+extern Player *D_80105F18[];
+extern u32 D_8007F974;
+extern s32 D_8006DA10;
+extern RacerModel *D_8012C2D4;
+extern float D_80105EA8;
+extern float D_80103948;
+extern float D_8010010C;
+extern float sqrtf(float);
+extern float func_80042A30(float);
+extern Skid *func_800408D0(RacerModel *);
+extern void func_8004094C(Racer *, s32);
+extern s32 func_800098E0(Racer *, Racer *);
+extern void func_80018160(s32, RacerModel *, s32);
+extern void func_80017F10(s32, Racer *, s32);
+extern void func_80046BCC(Racer *, float);
+extern Spark *func_8003C1D4(RacerModel *, Vec3f *);
+extern float func_800421A8(s32, float *);
+extern s32 func_8002837C(float *);
+
+static __inline__ void Bump(Racer *r, Vec3f *d)
+{
+    r->bump.x = d->x;
+    r->bump.y = d->y;
+    r->bump.z = d->z;
+    r->vel.x += d->x;
+    r->vel.y += d->y;
+    r->vel.z += d->z;
+}
+
+/* Collide racer `self` (about to move to `pos`) with the other racers. */
+s32 func_80007B5C(Racer *self, Vec3f *pos)
+{
+    Racer *other;
+    float (*m)[4];
+    s32 i;
+    u32 hit;
+    s32 d;
+    u32 f;
+    u32 g;
+    float dx, dy, dz;
+    float y;
+    float dist;
+    float r;
+    float k;
+    float fs, rs, fo, ro;
+    float mid;
+    float a, b;
+    float ex, ey, ez;
+    float speed;
+    float push;
+    float dv;
+    float inv;
+    float dm;
+    float s, c;
+    Skid *skid;
+    Spark *spark;
+    RacerModel *model;
+
+    if (self->flags & 0x80) {
+        self->flags &= ~0x80;
+        return 0;
+    }
+    hit = 0;
+    for (i = 0; i < D_80101B1C; i++) {
+        other = &D_80103BF0[i];
+        if (other == self) {
+            continue;
+        }
+        other->flags &= ~0x04000000;
+        d = other->progress - self->progress;
+        if (d < 0) {
+            d = -d;
+        }
+        if (d > 0x600) {
+            continue;
+        }
+        D_80088080.x = dx = other->pos.x - pos->x;
+        D_80088080.z = dz = other->pos.z - pos->z;
+        dist = dx * dx + dz * dz;
+        if (dist > 331776.0f) {
+            continue;
+        }
+        D_80088080.y = dy = other->pos.y - pos->y;
+        r = D_80095F9C + *other->model->radius;
+        if (dist + dy * dy > r * r) {
+            continue;
+        }
+        D_80088130[0].x = a = other->noseX - self->noseX;
+        D_80088130[0].z = b = other->noseZ - self->noseZ;
+        D_800880C8.x = ex = other->vel.x - self->vel.x;
+        D_800880C8.z = ez = other->vel.z - self->vel.z;
+        if (a * ex + b * ez > 0.0f) {
+            continue;
+        }
+        k = D_800871F8[self->kind];
+        m = D_8007F8C8[other->frame];
+        D_80088130[0].x = k * D_80103AF0[0][2];
+        D_80088130[0].y = k * D_80103AF0[1][2];
+        D_80088130[0].z = k * D_80103AF0[2][2];
+        fs = D_80087138[self->kind];
+        k = D_80087228[other->kind];
+        rs = D_80087168[self->kind];
+        D_80088130[3].x = dx + k * m[0][2];
+        ro = D_80087168[other->kind];
+        fo = D_80087138[other->kind];
+        D_800880FC = ro;
+        D_80088130[3].y = dy + k * m[1][2];
+        D_800880F4 = rs;
+        D_80088130[3].z = dz + k * m[2][2];
+        ey = D_80088130[3].y - D_80088130[0].y;
+        ez = D_80088130[3].z - D_80088130[0].z;
+        D_800880F8 = fo;
+        ex = D_80088130[3].x - D_80088130[0].x;
+        D_800880F0 = fs;
+        r = fs + ro;
+        if (ex * ex + ey * ey + ez * ez < r * r) {
+            hit = 2;
+            break;
+        }
+        k = D_800871F8[other->kind];
+        D_80088130[2].x = dx + k * m[0][2];
+        D_80088130[2].y = dy + k * m[1][2];
+        D_80088130[2].z = dz + k * m[2][2];
+        ex = D_80088130[2].x - D_80088130[0].x;
+        ey = D_80088130[2].y - D_80088130[0].y;
+        ez = D_80088130[2].z - D_80088130[0].z;
+        r = fs + fo;
+        if (ex * ex + ey * ey + ez * ez < r * r) {
+            hit = 1;
+            break;
+        }
+        k = D_80087228[self->kind];
+        D_80088130[1].x = k * D_80103AF0[0][2];
+        D_80088130[1].y = k * D_80103AF0[1][2];
+        D_80088130[1].z = k * D_80103AF0[2][2];
+        ex = D_80088130[2].x - D_80088130[1].x;
+        ey = D_80088130[2].y - D_80088130[1].y;
+        ez = D_80088130[2].z - D_80088130[1].z;
+        r = rs + fo;
+        if (ex * ex + ey * ey + ez * ez < r * r) {
+            hit = 3;
+            break;
+        }
+        ex = D_80088130[3].x - D_80088130[1].x;
+        ey = D_80088130[3].y - D_80088130[1].y;
+        ez = D_80088130[3].z - D_80088130[1].z;
+        r = rs + ro;
+        if (ex * ex + ey * ey + ez * ez < r * r) {
+            hit = 4;
+            break;
+        }
+        D_800880F0 = mid = (fs + rs) * 0.5f;
+        D_80088130[0].x = (D_80088130[1].x + D_80088130[0].x) * 0.5f;
+        D_80088130[0].y = (D_80088130[1].y + D_80088130[0].y) * 0.5f;
+        D_80088130[0].z = (D_80088130[1].z + D_80088130[0].z) * 0.5f;
+        ex = D_80088130[3].x - D_80088130[0].x;
+        ey = D_80088130[3].y - D_80088130[0].y;
+        ez = D_80088130[3].z - D_80088130[0].z;
+        r = mid + fo;
+        if (ex * ex + ey * ey + ez * ez < r * r) {
+            hit = 3;
+            break;
+        }
+        ex = D_80088130[2].x - D_80088130[0].x;
+        ey = D_80088130[2].y - D_80088130[0].y;
+        ez = D_80088130[2].z - D_80088130[0].z;
+        r = mid + ro;
+        if (ex * ex + ey * ey + ez * ez < r * r) {
+            hit = 2;
+            break;
+        }
+    }
+    if (hit != 0) {
+        other->flags |= 0x80;
+        dv = self->speed - other->speed;
+        push = -D_80088080.y;
+        if ((dv < 0.0f ? -dv : dv) < 7.822222f) {
+            push = 0.0f;
+        }
+        f = other->flags;
+        if (f & 0x100000) {
+            push -= 144.0f;
+        }
+        g = self->flags;
+        if (g & 0x100000) {
+            push += 144.0f;
+        }
+        if (f & 0x200000) {
+            push += 112.0f;
+        }
+        if (g & 0x200000) {
+            push -= 112.0f;
+        }
+        if (push >= 128.0f) {
+            if (other->boosted == 0) {
+                if (!(f & 0x04000000)) {
+                    D_800880BC.x = other->vel.x * 0.85f - other->vel.x;
+                    D_800880BC.z = other->vel.z * 0.85f - other->vel.z;
+                    y = 0.0f;
+                    if (other->vel.y > 0.0f) {
+                        y = other->vel.y * 0.85f - other->vel.y;
+                    }
+                    D_800880BC.y = y;
+                    Bump(other, &D_800880BC);
+                }
+                other->vel.y -= self->speed * 0.05f + self->tyre->mass * func_80042A30(other->tyre->mass) * D_8006D17C;
+                other->flags |= 0x04000000;
+            }
+            if (self->flags & 0x02000000) {
+                return 0x80;
+            }
+            if ((self->flags & 0x100008) != 0x100000) {
+                self->vel.x *= 0.95f;
+                self->vel.z *= 0.95f;
+            } else {
+                self->vel.x *= 1.1f;
+                self->vel.z *= 1.1f;
+            }
+            skid = self->skid = func_800408D0(other->model);
+            if (skid != NULL) {
+                if (self->flags & 0x100000) {
+                    skid->kind = 2;
+                }
+                func_8004094C(self, self->skid->kind);
+                if (other->flags & 2) {
+                    func_80018160(D_80086A00[func_800098E0(other, self)], other->model, 0xFF);
+                } else if (self->flags & 2) {
+                    func_80018160(D_80086A00[func_800098E0(other, self)], self->model, 0xFF);
+                }
+            }
+            return 0x80;
+        }
+        if (push <= -128.0f) {
+            if (self->boosted == 0) {
+                if (!(g & 0x04000000)) {
+                    D_800880BC.x = self->vel.x * 0.85f - self->vel.x;
+                    D_800880BC.z = self->vel.z * 0.85f - self->vel.z;
+                    y = 0.0f;
+                    if (self->vel.y > 0.0f) {
+                        y = self->vel.y * 0.85f - self->vel.y;
+                    }
+                    D_800880BC.y = y;
+                    Bump(self, &D_800880BC);
+                }
+                self->vel.y -= other->speed * 0.05f + other->tyre->mass * func_80042A30(self->tyre->mass) * D_8006D17C;
+                self->flags |= 0x04000000;
+            }
+            if (other->flags & 0x02000000) {
+                return 0x100;
+            }
+            if ((other->flags & 0x100008) != 0x100000) {
+                other->vel.x *= 0.95f;
+                other->vel.z *= 0.95f;
+            } else {
+                other->vel.x *= 1.1f;
+                other->vel.z *= 1.1f;
+            }
+            skid = other->skid = func_800408D0(self->model);
+            if (skid != NULL) {
+                if (other->flags & 0x100000) {
+                    skid->kind = 2;
+                }
+                func_8004094C(other, other->skid->kind);
+                if (other->flags & 2) {
+                    func_80018160(D_80086A00[func_800098E0(self, other)], other->model, 0xFF);
+                } else if (self->flags & 2) {
+                    func_80018160(D_80086A00[func_800098E0(self, other)], self->model, 0xFF);
+                }
+            }
+            return 0x100;
+        }
+        if (g & 0x06000000) {
+            d = 0x100;
+            if (g & 0x02000000) {
+                d = 0x80;
+            }
+            return d;
+        }
+        D_800880C8.y = dy = other->vel.y - self->vel.y;
+        speed = sqrtf(D_800880C8.x * D_800880C8.x + dy * dy + D_800880C8.z * D_800880C8.z);
+        D_800880E0 = speed * 0.0036525426f;
+        if (D_800880E0 > 1.0f) {
+            D_800880E0 = 1.0f;
+        }
+        d = D_800880E0 * 9.0f;
+        if (other->flags & 2) {
+            func_80017F10(D_80086A08[d], other, 0xFF);
+        } else {
+            func_80017F10(D_80086A08[d], self, 0xFF);
+        }
+        func_80046BCC(self, D_800880E0);
+        func_80046BCC(other, D_800880E0);
+        if ((self->flags | other->flags) & 2) {
+            D_80088130[0].x = self->vel.x;
+            D_80088130[0].y = self->vel.y;
+            D_80088130[0].z = self->vel.z;
+            if (other->progress >= self->progress) {
+                ex = D_80088130[0].x + D_800880C8.x * 0.2f;
+                ey = D_80088130[0].y + D_800880C8.y * 0.2f;
+                ez = D_80088130[0].z + D_800880C8.z * 0.2f;
+                model = other->model;
+            } else {
+                ex = D_80088130[0].x + D_800880C8.x * 0.8f;
+                ey = D_80088130[0].y + D_800880C8.y * 0.8f;
+                ez = D_80088130[0].z + D_800880C8.z * 0.8f;
+                model = D_8012C2D4;
+            }
+            D_80088130[0].x = ex;
+            D_80088130[0].y = ey;
+            D_80088130[0].z = ez;
+            spark = func_8003C1D4(model, &D_80088130[0]);
+            if (spark != NULL) {
+                spark->x = pos->x + D_80088080.x * 0.5f;
+                spark->y = pos->y + D_80088080.y * 0.5f;
+                spark->z = pos->z + D_80088080.z * 0.5f;
+                if ((spark->owner != (s32)D_80105F18[0] && (D_80105F18[0]->flags & D_8007F974)) || D_8006DA10 == 2) {
+                    spark->x += D_80103AF0[0][2] * 256.0f;
+                    spark->y += D_80103AF0[1][2] * 256.0f;
+                    spark->z += D_80103AF0[2][2] * 256.0f;
+                }
+            }
+        }
+        D_80088080.x = other->pos.x - self->pos.x;
+        D_80088080.y = other->pos.y - self->pos.y;
+        D_80088080.z = other->pos.z - self->pos.z;
+        inv = func_80042A30(sqrtf(D_80088080.x * D_80088080.x + D_80088080.y * D_80088080.y + D_80088080.z * D_80088080.z));
+        D_80088080.x *= inv;
+        D_80088080.y *= inv;
+        D_80088080.z *= inv;
+        inv = func_80042A30(speed);
+        D_800880C8.x *= inv;
+        D_800880C8.y *= inv;
+        D_800880C8.z *= inv;
+        D_800880F0 = self->speed + other->speed;
+        if (!(other->flags & 0x20)) {
+            D_80088130[0].x = func_800421A8(self->heading, &D_80088130[0].z);
+            D_80088130[2].x = func_800421A8(func_8002837C(&other->yaw), &D_80088130[2].z);
+            a = D_80088130[0].x * D_80088130[2].x + D_80088130[0].z * D_80088130[2].z;
+            if (a < 0.0f) {
+                a = (a + 1.0f) * 0.3926991f;
+            } else {
+                a = (1.0f - a) * 0.3926991f;
+            }
+            if (D_80088130[2].z * D_80088130[0].x - D_80088130[2].x * D_80088130[0].z < 0.0f) {
+                a = -a;
+            }
+            a *= self->tyre->grip * self->speed * func_80042A30(other->tyre->grip * D_800880F0);
+            if (other->boosted != 0) {
+                a *= 0.5f;
+            }
+            if (self->boosted != 0) {
+                a *= 1.5f;
+            }
+            switch (hit) {
+            case 1:
+                other->spin += a;
+                break;
+            case 3:
+                other->spin += a;
+                break;
+            case 2:
+            case 4:
+                other->spin -= a;
+                break;
+            }
+            if (other->spin > 0.18f) {
+                other->spin = 0.18f;
+            } else if (other->spin < -0.18f) {
+                other->spin = -0.18f;
+            }
+            other->yaw += D_80105EA8 * other->spin * 6.8356525e8f;
+        }
+        if (!(self->flags & 0x20)) {
+            D_80088130[0].x = func_800421A8(other->heading, &D_80088130[0].z);
+            D_80088130[2].x = func_800421A8(func_8002837C(&self->yaw), &D_80088130[2].z);
+            a = D_80088130[0].x * D_80088130[2].x + D_80088130[0].z * D_80088130[2].z;
+            if (a < 0.0f) {
+                a = (a + 1.0f) * 0.3926991f;
+            } else {
+                a = (1.0f - a) * 0.3926991f;
+            }
+            if (D_80088130[2].z * D_80088130[0].x - D_80088130[2].x * D_80088130[0].z < 0.0f) {
+                a = -a;
+            }
+            a *= other->tyre->grip * other->speed * func_80042A30(self->tyre->grip * D_800880F0);
+            if (self->boosted != 0) {
+                a *= 0.5f;
+            }
+            if (other->boosted != 0) {
+                a *= 1.5f;
+            }
+            switch (hit) {
+            case 1:
+                self->spin += a;
+                break;
+            case 3:
+                self->spin += a;
+                break;
+            case 2:
+            case 4:
+                self->spin -= a;
+                break;
+            }
+            if (self->spin > 0.18f) {
+                self->spin = 0.18f;
+            } else if (self->spin < -0.18f) {
+                self->spin = -0.18f;
+            }
+            self->yaw += D_80105EA8 * self->spin * 6.8356525e8f;
+        }
+        D_80088130[1].x = self->vel.x;
+        D_80088130[1].y = self->vel.y;
+        D_80088130[1].z = self->vel.z;
+        inv = func_80042A30(self->tyre->mass + other->tyre->mass);
+        dm = self->tyre->mass - other->tyre->mass;
+        D_8008808C.x = D_80088080.x * 0.6f * D_800880C8.x;
+        D_8008808C.y = 0.2f;
+        D_8008808C.z = D_80088080.z * 0.6f * D_800880C8.z;
+        D_80088130[0].x = (D_80103948 * D_8008808C.x - D_8010010C * D_8008808C.z) * 1.75f;
+        D_80088130[0].z = D_8010010C * D_8008808C.x + D_80103948 * D_8008808C.z;
+        D_8008808C.x = D_80103948 * D_80088130[0].x + D_8010010C * D_80088130[0].z;
+        D_8008808C.z = D_80103948 * D_80088130[0].z - D_8010010C * D_80088130[0].x;
+        if (D_8008808C.x < 0.0f) {
+            y = -D_8008808C.x + 0.1f;
+        } else {
+            y = D_8008808C.x + 0.1f;
+        }
+        D_8008808C.x = y;
+        if (y > 1.0f) {
+            D_8008808C.x = 1.0f;
+        }
+        if (D_8008808C.z < 0.0f) {
+            y = -D_8008808C.z + 0.1f;
+        } else {
+            y = D_8008808C.z + 0.1f;
+        }
+        D_8008808C.z = y;
+        if (y > 1.0f) {
+            D_8008808C.z = 1.0f;
+        }
+        D_800880BC.x = (self->vel.x * dm + 2.0f * other->tyre->mass * other->vel.x) * inv * D_8008808C.x;
+        D_800880BC.y = (self->vel.y * dm + 2.0f * other->tyre->mass * other->vel.y) * inv * D_8008808C.y;
+        D_800880BC.z = (self->vel.z * dm + 2.0f * other->tyre->mass * other->vel.z) * inv * D_8008808C.z;
+        D_800880BC.x += self->vel.x * (1.0f - D_8008808C.x);
+        D_800880BC.y += self->vel.y * (1.0f - D_8008808C.y);
+        D_800880BC.z += self->vel.z * (1.0f - D_8008808C.z);
+        D_800880BC.x -= D_80088080.x * 7.822222f;
+        D_800880BC.z -= D_80088080.z * 7.822222f;
+        D_800880BC.x -= self->vel.x;
+        D_800880BC.y -= self->vel.y;
+        D_800880BC.z -= self->vel.z;
+        self->vel.x += D_800880BC.x;
+        self->vel.y += D_800880BC.y;
+        self->vel.z += D_800880BC.z;
+        self->bump.x = D_800880BC.x;
+        self->bump.y = D_800880BC.y;
+        self->bump.z = D_800880BC.z;
+        c = func_800421A8(func_8002837C(&other->yaw), &s);
+        D_8008808C.x = D_80088080.x * 0.6f * D_800880C8.x;
+        D_8008808C.z = D_80088080.z * 0.6f * D_800880C8.z;
+        D_80088130[0].x = (s * D_8008808C.x - c * D_8008808C.z) * 1.75f;
+        D_80088130[0].z = c * D_8008808C.x + s * D_8008808C.z;
+        D_8008808C.x = s * D_80088130[0].x + c * D_80088130[0].z;
+        D_8008808C.z = s * D_80088130[0].z - c * D_80088130[0].x;
+        if (D_8008808C.x < 0.0f) {
+            y = -D_8008808C.x + 0.1f;
+        dm = -dm;
+        } else {
+            y = D_8008808C.x + 0.1f;
+        }
+        D_8008808C.x = y;
+        if (y > 1.0f) {
+            D_8008808C.x = 1.0f;
+        }
+        if (D_8008808C.z < 0.0f) {
+            y = -D_8008808C.z + 0.1f;
+        } else {
+            y = D_8008808C.z + 0.1f;
+        }
+        D_8008808C.z = y;
+        if (y > 1.0f) {
+            D_8008808C.z = 1.0f;
+        }
+        D_800880BC.x = (other->vel.x * dm + 2.0f * self->tyre->mass * D_80088130[1].x) * inv * D_8008808C.x;
+        D_800880BC.y = (other->vel.y * dm + 2.0f * self->tyre->mass * D_80088130[1].y) * inv * D_8008808C.y;
+        D_800880BC.z = (other->vel.z * dm + 2.0f * self->tyre->mass * D_80088130[1].z) * inv * D_8008808C.z;
+        D_800880BC.x += other->vel.x * (1.0f - D_8008808C.x);
+        D_800880BC.y += other->vel.y * (1.0f - D_8008808C.y);
+        D_800880BC.z += other->vel.z * (1.0f - D_8008808C.z);
+        D_800880BC.x += D_80088080.x * 7.822222f;
+        D_800880BC.z += D_80088080.z * 7.822222f;
+        D_800880BC.x -= other->vel.x;
+        D_800880BC.y -= other->vel.y;
+        D_800880BC.z -= other->vel.z;
+        other->vel.x += D_800880BC.x;
+        other->vel.y += D_800880BC.y;
+        other->vel.z += D_800880BC.z;
+        other->bump.x = D_800880BC.x;
+        other->bump.y = D_800880BC.y;
+        other->bump.z = D_800880BC.z;
+        self->pos.x = self->pos.x * 0.6f + pos->x * 0.4f;
+        self->pos.y = self->pos.y * 0.6f + pos->y * 0.4f;
+        self->pos.z = self->pos.z * 0.6f + pos->z * 0.4f;
+        return 1;
+    }
+    return 0;
+}
