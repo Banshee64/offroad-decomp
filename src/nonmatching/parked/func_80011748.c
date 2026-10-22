@@ -2,7 +2,13 @@
  * The steer block matches with `a = abs(stick_x)` and the direction block
  * with the x/y reads through a pad pointer (so the branch reads reload).
  * Left: the direction block's layout; retail jumps from the x<y test to a
- * stick_y block placed after the stick_x block and rebuilds p*6 there. */
+ * stick_y block placed after the stick_x block and rebuilds p*6 there.
+ * 2026-10-22 (pass 29): kscore 27 -> 25 with `if (x >= y) { stick_x
+ * block } else { stick_y block }` (retail places the stick_x block first).
+ * Left: retail reads x/y with direct lui/addu/lb (no pad pointer) and
+ * duplicates the x < y test into both paths of the y negation (bltzl to
+ * a second copy); each direction block recomputes p*6 and reloads the
+ * stick byte. Direct reads here let CSE reuse them (31). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern int abs(int);
@@ -68,17 +74,17 @@ void func_80011748(u32 *buttons, s32 p, u8 (*binds)[10])
         if (y < 0) {
             y = -y;
         }
-        if (x < y) {
-            if (D_80103988[p].stick_y < -25) {
-                D_801021FC[p] |= 0x2000000;
-            } else if (D_80103988[p].stick_y >= 26) {
-                D_801021FC[p] |= 0x4000000;
-            }
-        } else {
+        if (x >= y) {
             if (D_80103988[p].stick_x < -25) {
                 D_801021FC[p] |= 0x800000;
             } else if (D_80103988[p].stick_x >= 26) {
                 D_801021FC[p] |= 0x1000000;
+            }
+        } else {
+            if (D_80103988[p].stick_y < -25) {
+                D_801021FC[p] |= 0x2000000;
+            } else if (D_80103988[p].stick_y >= 26) {
+                D_801021FC[p] |= 0x4000000;
             }
         }
     }

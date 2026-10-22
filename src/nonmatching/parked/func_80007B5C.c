@@ -11,7 +11,14 @@
  * Left: register allocation/spills (retail spills floats to int regs and
  *   sp+0x24/0x2C), loop invariants (we also hoist D_80088130+4/+8 and
  *   D_800871F8; retail stores the midpoint y/z absolutely), scheduling of
- *   the loop's table loads and of both impulse blocks. */
+ *   the loop's table loads and of both impulse blocks.
+ * 2026-10-22 (pass 29, fork): `extern const` on the per-kind tables (the
+ *   form that matched sibling 8000DA7C) scores 1,286/132 here, 1,175/132
+ *   after a re-climb; this file keeps the non-const draft (1,259/116 with
+ *   the fixed scorer). loop.c still hoists &D_800871F8 (lifetime 70 of 248
+ *   loop insns, so the move threshold cannot fail); retail's address
+ *   pseudo must be set more than once or short-lived. Retail also reloads
+ *   self->kind/other->kind six times above the D_80088130 stores. */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"

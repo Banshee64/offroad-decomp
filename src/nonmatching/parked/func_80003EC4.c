@@ -1,7 +1,17 @@
 /* kmc-flags: -g */
 /* NONMATCHING: penalty 1910. Retail keeps the two identical slot < count and
    slot < count + 2 arms (and both "- 0.02f" arms) as separate code; KMC
-   cross-jumps them here. */
+   cross-jumps them here.
+   2026-10-22 (pass 29): kscore 100 -> 82 (masked 19 -> 14). Mechanism:
+   jump2 runs after sched2; for each `j M` it first tries the code falling
+   into M (minimum 1 insn), then other jumps to M (minimum 2). Retail's
+   two "- 0.02f" arms each share the last arm's sub.s through the label
+   path (reorg then copies it into the j delay slot), so they never merge
+   with each other. That needs the last arm as `target = table + bias;
+   target -= 0.04f;` with target in f0 and the constant in f2, as retail.
+   Left: global alloc gives target f2 (it conflicts with f0, where
+   local-alloc put a block-local constant) and bias f4; integer registers
+   at the top (r in a2, t1/t0). */
 #include "offroad_types.h"
 
 typedef struct {
@@ -74,7 +84,8 @@ s32 func_80003EC4(Racer *r)
     } else if (slot + 1 < r->unk64) {
         target = D_8006BFE8[slot][0] - 0.02f;
     } else {
-        target = D_8006BFE8[slot][0] + bias - 0.04f;
+        target = D_8006BFE8[slot][0] + bias;
+        target -= 0.04f;
     }
     result = 2;
     if (r->progress < target * lead->progress) {

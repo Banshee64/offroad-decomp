@@ -7,7 +7,13 @@
  * Left: retail computes the cached-cell distance from the incoming f12/f14
  *   (a second pseudo for x and z), the order of the stack-argument loads,
  *   and the radius pointer being loaded before the loop label and on the
- *   back edge. */
+ *   back edge.
+ * 2026-10-22 (pass 29, fork): 100 -> 96 (masked 31 -> 28) with the loop
+ *   test `dx * dx + dz * dz`; all 48 loop statement orders score the same.
+ *   CSE's make_regs_eqv makes the longer-lived copy (f22) canonical, so no
+ *   x copy, parameter write or inline helper gets retail's f12/f14 dx/dz.
+ *   Retail also sets the call arguments (mov.s f14/f12) in the compare's
+ *   block, around the bc1t. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -126,7 +132,7 @@ next:
     dz = z - ((Cell *)p)->z;
     r = *rp;
     n--;
-    if (!(r * r < dz * dz + dx * dx)) {
+    if (!(r * r < dx * dx + dz * dz)) {
         y = func_8003EDAC(x, z, (Cell *)p, D_80096990, &D_80101B0C);
         *D_8012C128 = D_8012C4FC;
         if (y != 1.1754942e-38f) {

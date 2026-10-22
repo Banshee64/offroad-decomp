@@ -4,7 +4,21 @@
    bases before the eye values, keeps -16 in a1 ahead of the branch, and
    allocates the loop temporaries to t0-t5/a0/a2/a3 in a different order.
    The `stride` local reproduces retail's `mult` by 7, and idx/nodes are
-   reused by the draw loop as in retail (s0/s2). */
+   reused by the draw loop as in retail (s0/s2).
+   2026-10-22 (pass 29): kscore 103 -> 93 (masked 48 -> 27).
+   - The vertex/normal tables are loaded before the offsets are added
+     (v = D_8007F7C8; n = D_8007F7D4; v += ...; n += ...), as retail.
+   - x = *eye++; x -= *v++; (the subtraction stays a separate insn).
+   - The group slot is (u8 *)ctx + k * 20 + 0x80: retail adds 0x80 last.
+   - One call after an if/else that sets slot/count/scale/table. Retail
+     passes scale and the table through f4/a0 and moves them into f12/a3
+     (expand_call always copies expensive args into pseudos at -O2, since
+     flag_expensive_optimizations makes preserve_subexpressions_p true);
+     here those pseudos tie to f12/a3 directly. Separate calls per arm,
+     conditional-expression args and a for loop (loop.c then hoists
+     &D_80103AC8 and 1, frame 48) are all worse.
+   Left: that tie, the schedule of the dot-product loads, and -16 being
+   loaded before the compare in retail.  */
 #include "offroad_types.h"
 
 typedef signed char s8;
@@ -20,15 +34,19 @@ typedef struct {
 } Node; /* 0x1C bytes, 7 words */
 
 typedef struct {
+    u8 unk0[0x14];
+} Slot;
+
+typedef struct {
     u8 unk0[0x6C];
     float scale0;
     u8 unk70[0x78 - 0x70];
     float scale1;
     u8 unk7C[0x80 - 0x7C];
-    u8 slots[4][0x14];
+    Slot slots[4];
 } Ctx;
 
-extern void func_80013908(float, s32, void *, s32 *, Ctx *);
+extern void func_80013908(float, s32, Slot *, s32 *, Ctx *);
 extern void func_80013E7C(Ctx *, Node *, s32 *, Node *);
 extern float *D_8007F7C8;
 extern s8 *D_8007F7D4;
@@ -64,6 +82,10 @@ void func_8001364C(Ctx *ctx, s32 *nodes)
     float d;
     float x;
     float y;
+    float scale;
+    s32 cnt;
+    s32 *tbl;
+    Slot *slot;
 
     out = D_80096420;
     count = 0;
@@ -77,10 +99,13 @@ void func_8001364C(Ctx *ctx, s32 *nodes)
 next:
     node = (Node *)(nodes + stride * idx);
 visit:
-    v = D_8007F7C8 + node->vertex;
-    n = D_8007F7D4 + node->normal * 4;
+    v = D_8007F7C8;
+    n = D_8007F7D4;
+    v += node->vertex;
+    n += node->normal * 4;
     depth++;
-    x = *eye++ - *v++;
+    x = *eye++;
+    x -= *v++;
     d = (*eye - *v) * (n[2] * 0.0078125f) + (eye[1] - v[1]) * (n[1] * 0.0078125f);
     eye--;
     if (!(x * (n[3] * 0.0078125f) + d >= 0.0f)) {
@@ -124,10 +149,17 @@ draw:
             if (*flag == 0) {
                 *flag = 1;
                 if (k < 2) {
-                    func_80013908(ctx->scale0, D_8007F814, ctx->slots[k], D_80105F70, ctx);
+                    slot = (Slot *)((u8 *)ctx + k * 20 + 0x80);
+                    cnt = D_8007F814;
+                    scale = ctx->scale0;
+                    tbl = D_80105F70;
                 } else {
-                    func_80013908(ctx->scale1, D_8007F818, ctx->slots[k], D_801021C8, ctx);
+                    slot = (Slot *)((u8 *)ctx + k * 20 + 0x80);
+                    cnt = D_8007F818;
+                    scale = ctx->scale1;
+                    tbl = D_801021C8;
                 }
+                func_80013908(scale, cnt, slot, tbl, ctx);
             }
         }
         idx--;

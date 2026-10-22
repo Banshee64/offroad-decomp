@@ -1,8 +1,23 @@
-/* Non-matching draft (2026-10-15): asm_diff 39281, size 8,928 of 9,140.
+/* Non-matching draft (2026-10-15; pass 29 2026-10-22): kscore 873 raw /
+ * 392 masked of 2,284 lines (from 1,280 / 566), size 9,016 of 9,140.
  * Control flow follows retail (post loop, then fence loop with two corner
- * passes). Left: loop.c hoisting (retail keeps 0.15/31.29 and &D_800880BC
- * in registers and reloads 1.0), s-register assignment, and the second
- * fence pass. Ready-block calls are written in both arms as in 8000AB34. */
+ * passes). Pass 29:
+ * - The corner tests are written as statements (one store per line), not a
+ *   comma macro: retail's -g hazard nops sit between the [1].x/[1].z stores
+ *   and the dot product. First pass: a nested if chain with `continue` and
+ *   a single accept body; second pass: if/else with early `continue`s.
+ * - Float tests written `!(x >= 0.0f)` where retail jumps on c.le (x >= 0).
+ * - sqrtf of the new velocity comes after the 23.47 push and the [1]
+ *   rescale (retail schedules those into the sqrt block).
+ * Left: loop.c hoisting. Loop 1 hoists 1.0 and D_8010389C where retail
+ * hoists 0.15 (move_movables: savings * lifetime * threshold vs insn_count,
+ * threshold -3 per move). Loop 2 hoists &D_800880BC and the constant 1
+ * (retail keeps both inline and addresses D_800880BC absolutely, while all
+ * D_80088130 accesses go through $23/$17); this cascades into most of the
+ * remaining register/addressing hunks. Remaining size gap is mostly that.
+ * Tried: inline Side() helper (gets the nops but 9,304 bytes, worse),
+ * D_800880BC as three scalars (worse), goto-label accept in pass 2
+ * (387/869, kept the natural form). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -169,7 +184,7 @@ extern void func_8001A4CC(Racer *, s32);
 extern float func_8005D190(float);
 extern float sqrtf(float);
 
-#define SIDE(c, q) (D_80088130[1].x = (c)->x + pos->x - (q).x, D_80088130[1].z = (c)->z + pos->z - (q).z, D_80088130[0].x * D_80088130[1].x + D_80088130[0].z * D_80088130[1].z)
+#define DOT (D_80088130[0].x * D_80088130[1].x + D_80088130[0].z * D_80088130[1].z)
 
 /* Collide the racer at `pos` with the solid track props: first the props
    flagged D_8007F988 (round posts, tested against the car's footprint),
@@ -490,23 +505,34 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
         D_800880D4.z = 0.0f;
         D_800880E8 = -1.0f;
         D_800880E0 = D_80088130[0].z * D_80088130[1].x - D_80088130[0].x * D_80088130[1].z;
-        for (i = 0, c = D_8007F880; i < 2; c++) {
+        for (i = 0, c = D_8007F880; i < 2; i++, c++) {
             D_80088130[1].x = c->x + pos->x - D_80088130[3].x;
             D_80088130[1].z = c->z + pos->z - D_80088130[3].z;
             D_800880E4 = D_80088130[0].z * D_80088130[1].x - D_80088130[0].x * D_80088130[1].z;
             if ((D_800880E4 < 0.0f) != (D_800880E0 < 0.0f)) {
-                if (D_80088130[0].x * D_80088130[1].x + D_80088130[0].z * D_80088130[1].z > 0.0f || D_8012C594 == 1
-                    || SIDE(c + 2, D_80088130[3]) >= 0.0f) {
-                    D_800880E4 = (D_800880E4 < 0.0f) ? -D_800880E4 : D_800880E4;
-                    if (D_800880E8 < D_800880E4) {
-                        D_800880E8 = D_800880E4;
-                        best = i;
+                if (DOT <= 0.0f && D_8012C594 != 1) {
+                    D_80088130[1].x = (c + 2)->x + pos->x - D_80088130[3].x;
+                    D_80088130[1].z = (c + 2)->z + pos->z - D_80088130[3].z;
+                    if (!(DOT >= 0.0f)) {
+                        D_80088130[1].x = c->x + pos->x - D_80088130[2].x;
+                        D_80088130[1].z = c->z + pos->z - D_80088130[2].z;
+                        if (!(DOT >= 0.0f)) {
+                            D_80088130[1].x = (c + 2)->x + pos->x - D_80088130[3].x;
+                            D_80088130[1].z = (c + 2)->z + pos->z - D_80088130[3].z;
+                            if (!(DOT <= 0.0f)) {
+                                D_80088130[1].x = (c + 2)->x + pos->x - D_80088130[2].x;
+                                D_80088130[1].z = (c + 2)->z + pos->z - D_80088130[2].z;
+                            }
+                        }
+                        continue;
                     }
-                } else if (SIDE(c, D_80088130[2]) < 0.0f && SIDE(c + 2, D_80088130[3]) > 0.0f) {
-                    SIDE(c + 2, D_80088130[2]);
+                }
+                D_800880E4 = (D_800880E4 < 0.0f) ? -D_800880E4 : D_800880E4;
+                if (D_800880E8 < D_800880E4) {
+                    D_800880E8 = D_800880E4;
+                    best = i;
                 }
             }
-            i++;
         }
         if (best >= 0) {
             c = &D_8007F880[best];
@@ -559,11 +585,11 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                         }
                     }
                 }
-                len = sqrtf(D_800880C8 * D_800880C8 + D_800880D0 * D_800880D0);
                 D_800880F0 = D_80088130[1].x * 23.466667f;
                 D_800880F4 = D_80088130[1].z * 23.466667f;
                 D_80088130[1].x *= -D_80088118;
                 D_80088130[1].z *= -D_80088118;
+                len = sqrtf(D_800880C8 * D_800880C8 + D_800880D0 * D_800880D0);
                 if ((D_80088118 = len * 0.0036525426f) > 1.0f) {
                     D_80088118 = 1.0f;
                 }
@@ -584,23 +610,40 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
         }
         best = -1;
         D_800880E8 = -1.0f;
-        for (i = 2, c = &D_8007F880[2]; i < 4; c++) {
+        for (i = 2, c = &D_8007F880[2]; i < 4; i++, c++) {
             D_80088130[1].x = c->x + pos->x - D_80088130[3].x;
             D_80088130[1].z = c->z + pos->z - D_80088130[3].z;
             D_800880E4 = D_80088130[0].z * D_80088130[1].x - D_80088130[0].x * D_80088130[1].z;
             if ((D_800880E4 < 0.0f) != (D_800880E0 < 0.0f)) {
-                if (D_80088130[0].x * D_80088130[1].x + D_80088130[0].z * D_80088130[1].z <= 0.0f
-                        ? SIDE(&D_8007F880[i ^ 1], D_80088130[3]) >= 0.0f
-                        : (SIDE(c, D_80088130[2]) < 0.0f && SIDE(c - 2, D_80088130[3]) > 0.0f
-                           && SIDE(c - 2, D_80088130[2]) < 0.0f)) {
-                    D_800880E4 = (D_800880E4 < 0.0f) ? -D_800880E4 : D_800880E4;
-                    if (D_800880E8 < D_800880E4) {
-                        D_800880E8 = D_800880E4;
-                        best = i;
+                if (DOT <= 0.0f) {
+                    D_80088130[1].x = (&D_8007F880[i ^ 1])->x + pos->x - D_80088130[3].x;
+                    D_80088130[1].z = (&D_8007F880[i ^ 1])->z + pos->z - D_80088130[3].z;
+                    if (!(DOT >= 0.0f)) {
+                        continue;
+                    }
+                } else {
+                    D_80088130[1].x = c->x + pos->x - D_80088130[2].x;
+                    D_80088130[1].z = c->z + pos->z - D_80088130[2].z;
+                    if (DOT >= 0.0f) {
+                        continue;
+                    }
+                    D_80088130[1].x = (c - 2)->x + pos->x - D_80088130[3].x;
+                    D_80088130[1].z = (c - 2)->z + pos->z - D_80088130[3].z;
+                    if (DOT <= 0.0f) {
+                        continue;
+                    }
+                    D_80088130[1].x = (c - 2)->x + pos->x - D_80088130[2].x;
+                    D_80088130[1].z = (c - 2)->z + pos->z - D_80088130[2].z;
+                    if (DOT >= 0.0f) {
+                        continue;
                     }
                 }
+                D_800880E4 = (D_800880E4 < 0.0f) ? -D_800880E4 : D_800880E4;
+                if (D_800880E8 < D_800880E4) {
+                    D_800880E8 = D_800880E4;
+                    best = i;
+                }
             }
-            i++;
         }
         if (best >= 0) {
             c = &D_8007F880[best];
@@ -639,9 +682,9 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                     D_800880B0 = D_800880E8 * D_80088130[3].x;
                     D_800880B8 = D_800880E8 * D_80088130[3].z;
                 }
-                len = sqrtf(D_800880C8 * D_800880C8 + D_800880D0 * D_800880D0);
                 D_80088130[1].x = -D_80088118 * D_80088130[3].x;
                 D_80088130[1].z = -D_80088118 * D_80088130[3].z;
+                len = sqrtf(D_800880C8 * D_800880C8 + D_800880D0 * D_800880D0);
                 if ((D_80088118 = len * 0.0036525426f) > 1.0f) {
                     D_80088118 = 1.0f;
                 }

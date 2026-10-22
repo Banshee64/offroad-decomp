@@ -3,7 +3,12 @@
    collision triangle under (x, z): first the cached one, then a scan of the
    grid cell's triangle list. Loops are goto-style (retail has no loop
    optimisation here). Left: retail keeps one temporary in s1 for several
-   unrelated values, and the dx/dz/radius FP registers differ. */
+   unrelated values, and the dx/dz/radius FP registers differ.
+   2026-10-22 (pass 29): kscore 125 -> 109. Both exits now share retail's
+   tail (jump2 cross-jumps it): the hit path sets total = D_80096984, and
+   each exit reloads D_8012C21C into the reused n before
+   D_80096984 = (total << 8) | *cell. Left: s1/s3 reuse elsewhere and the
+   FP registers. */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 
@@ -175,11 +180,14 @@ loop2:
     return 1.1754942e-38f;
 found:
     *D_80097150 = T;
+    n = (s32)D_8012C21C;
     D_8015E5CC = saved;
-    D_80096984 = (total << 8) | *D_8012C21C;
+    D_80096984 = (total << 8) | *(s32 *)n;
     return res;
 hit:
+    total = D_80096984;
+    n = (s32)D_8012C21C;
     D_8015E5CC = saved;
-    D_80096984 = (D_80096984 << 8) | *D_8012C21C;
+    D_80096984 = (total << 8) | *(s32 *)n;
     return res;
 }
