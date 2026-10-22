@@ -1,35 +1,15 @@
-/* Parked draft (2026-10-22, pass 29): first semantic draft of the racer
- * ground-physics step (9,708 bytes). kscore 30 of 2,426 lines raw, 19 with
- * registers masked. Known:
+/* Racer ground-physics step (9,708 bytes). Matching notes:
  * - i is both the wheel-count loop index and the sub-step counter (s5).
  * - Per-wheel flag shift through a u32 temp (k = (flags & 0x80000000) >> 1).
- * - D_80090400 is an array (its accesses go through a hoisted address);
- *   D_80097090 is a Vec3f (in-struct store ordering vs r->vel reloads);
- *   D_80105D90 and D_801033E8 are read through their own symbols (absolute
- *   addresses) in one spot each, aliasing D_80105D88.z / D_801033E4.y.
- * - Friction factors multiply into one variable in each arm (a *= ...).
- * - The no-contact axle branches go through a temp (g = x * M[1][1]); the
- *   contact branch publishes D_80094964 via g; suspension clamps compare
- *   len > max; the ground height is read into g before the penetration test.
- * - Float locals were assigned per role by a role-variable climb (224 -> 30).
- * Left: the second axle-force block's schedule (retail computes the
- *   f30*f48*sin product before cos*0.5; 14 lines), the ground - 5.344 temp
- *   register (retail reuses the ground register, 4 x 2 lines) and the F1
- *   no-contact temp register (f10 vs f12).
- * 2026-10-22 (pass 30): 30 -> 18 raw.
- * - The penetration test subtracts in place: `g -= 5.344f; a = pos[1] - g;`
- *   (retail reuses the ground register).
- * - Second axle block: c, d, then `f = f50 * f30 * sin`.
- * Left (18 lines):
- * - Second axle block: retail reloads f30 for f. Our CSE merges the two
- *   f30 loads because no store lies between them. A scalar store
- *   between them (as in the first axle block, where D_80096A3C is stored)
- *   would force the reload, but all 104 valid statement orders of c/d/f
- *   and the four stores, in both operand orders, score >= 18.
- * - F1 no-contact temp: c is one pseudo for the axle product (retail
- *   f14) and this temp (retail f12); ours conflicts with f0-f8 and gets
- *   f10. Splitting the roles into two variables costs about 46 lines
- *   elsewhere in global allocation. */
+ * - The per-step counter resets go in counter order (B48, 47C, C2D8).
+ * - D_80090400 is an array; D_80097090 is a Vec3f; D_80105D90 and
+ *   D_801033E8 are read through their own symbols in one spot each.
+ * - Second axle block: `c = p->f30; c *= p->f48; f = c * cos;` -- the
+ *   reassignment of c drops the f30 load from CSE, so the later
+ *   `f = p->f30 * p->f50 * cos` reloads it as retail does; f is reused for
+ *   both axle products.
+ * - All four suspension heights use frontZ (retail reads 0x6C for the
+ *   rear wheels as well). */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
@@ -244,10 +224,10 @@ void func_8001ADA4(Racer *r)
         D_800920C4->flags = (D_800920C4->flags & 0x3FFFFFFF) | k;
         D_8012C258 = D_80094B48;
         D_80094B48 = 0;
-        D_80096A9C = D_8012C2D8;
-        D_8012C2D8 = 0;
         D_80105D94 = D_8009047C;
         D_8009047C = 0;
+        D_80096A9C = D_8012C2D8;
+        D_8012C2D8 = 0;
         D_80094964 = D_800920C4->len * D_80095994->f94 - D_80095994->f18 * 1.1f * (*D_800CF61C)[1][1];
         a = D_80094964 * func_80042A30(D_80095994->f18);
         if (a > 0.0f) {
@@ -448,11 +428,13 @@ void func_8001ADA4(Racer *r)
         D_801021B0 = -D_80096A3C * 0.91f;
         D_801021B4 = -D_800903B8 * 0.91f;
         D_80100108 = func_8004239C(D_8015E630->angle[2], &D_801001F0);
-        c = D_80095994->f30 * D_80095994->f48 * D_80100108;
+        c = D_80095994->f30;
+        c *= D_80095994->f48;
+        f = c * D_80100108;
         d = D_801001F0 * 0.5f;
-        f = D_80095994->f50 * D_80095994->f30 * D_80100108;
-        D_8015E5C4 = D_80096A3C * (d + c);
-        D_80103BB4 = D_80096A3C * (d - c);
+        D_8015E5C4 = D_80096A3C * (d + f);
+        D_80103BB4 = D_80096A3C * (d - f);
+        f = D_80095994->f30 * D_80095994->f50 * D_80100108;
         D_8010336C = D_800903B8 * (d + f);
         D_8009709C = D_800903B8 * (d - f);
         if (D_8015E5C4 > 0.0f) {
@@ -533,9 +515,9 @@ void func_8001ADA4(Racer *r)
                 D_80105D88.x += g * D_80095994->f34;
                 D_80105D88.z += g * D_80095994->f44;
             } else {
-                c = D_80103BB4 - D_80095994->f18 * 1.1f;
-                D_80090400[0] += c;
-                g = c * (*D_800CF61C)[1][1];
+                a = D_80103BB4 - D_80095994->f18 * 1.1f;
+                D_80090400[0] += a;
+                g = a * (*D_800CF61C)[1][1];
                 D_80105D88.x += g * D_80095994->f34;
                 D_80105D88.z += g * 0.5f * D_80095994->f44;
             }
@@ -804,7 +786,7 @@ void func_8001ADA4(Racer *r)
         D_800920C4->y = D_80095994->f00 - D_800920C4->len;
 
         D_800920C4 = &r->wheel[2];
-        D_80094964 = a * D_8015E630->rearZ - f * D_800920C4->x + g;
+        D_80094964 = a * D_8015E630->frontZ - f * D_800920C4->x + g;
         D_800920C4->len += D_80105EA8 * (D_80094964 - D_800920C4->f18);
         D_800920C4->f18 = D_80094964;
         if (D_800920C4->len < D_80095994->f10) {
@@ -816,7 +798,7 @@ void func_8001ADA4(Racer *r)
         D_800920C4->y = D_80095994->f0C - D_800920C4->len;
 
         D_800920C4 = &r->wheel[3];
-        D_80094964 = a * D_8015E630->rearZ - f * D_800920C4->x + g;
+        D_80094964 = a * D_8015E630->frontZ - f * D_800920C4->x + g;
         D_800920C4->len += D_80105EA8 * (D_80094964 - D_800920C4->f18);
         D_800920C4->f18 = D_80094964;
         if (D_800920C4->len < D_80095994->f10) {

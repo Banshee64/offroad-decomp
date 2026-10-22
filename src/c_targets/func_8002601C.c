@@ -1,25 +1,20 @@
-/* Parked draft (2026-10-22, pass 29): racer physics sub-step loop (9,056
- * bytes). kscore 12 of 2,263 lines raw, 6 masked. Pass 29 changes (269 -> 12 raw):
+/* Racer physics sub-step loop (9,056 bytes): D_80105FFC sub-steps of engine,
+ * wheel spin, suspension, integration, orientation and ground contact.
+ * Notes (passes 29-31):
  * - The orientation matrices are a struct (Mtx34 { float m[3][4]; }): its
- *   loads are MEM_IN_STRUCT, so sched no longer orders them after the
- *   address-taken k/hit stack stores ((*p)[i][j] loads are not in-struct).
- * - The contact offset is a Vec3f * (p->x/y/z): p[0] was a non-struct MEM.
- * - Per-gear ratios are an array of one-float structs (gear[i].ratio):
- *   COMPONENT_REF over a variable ARRAY_REF goes through get_inner_reference,
- *   which gives retail's base + index addu; ratio[i] gives index + base.
+ *   loads are MEM_IN_STRUCT, so sched does not order them after the
+ *   address-taken k/hit stack stores.
+ * - The contact offset is a Vec3f *; per-gear ratios are an array of
+ *   one-float structs (gear[i].ratio gives retail's base + index addu).
  * - Variables shared as in retail: a = cube, throttle, gear factor, spin and
- *   angvel[0] (f20, reg_n_sets > 1 so its load is not a "birthing" insn);
- *   d = gap/target/fraction (f22); w = suspension sum and ground height (f26).
- * - Ternaries as if/else, compares written len > f08, F4 >= F200, wheel
- *   positions through the D_800920C4/D_80101D64 pointers, unkCC/unkC8 update
- *   after the wheel flag shifts, table stores 1D68/6724/70D8.
- * Left: loop head only. Retail allocates the second unkC8 load to v1, which
- *   needs the D_80095994 -> f54 loads before it in the sched1 order (so
- *   D_80095994 dies first), and puts unk20 (not f54) in f0. All 4,480
- *   dependency-valid orders of the 8 head statements were scored in both
- *   operand orders (best 12 / 14 raw), and so were the index-expression
- *   variants; none gets that sched1 order. extern const tables change
- *   nothing (variable-index array MEMs never get RTX_UNCHANGING_P). */
+ *   angvel[0]; d = gap/target/fraction; w = suspension sum and ground height.
+ * - Loop head: t = unk20 * params->f54 is computed right after the angle copy
+ *   and stored to unk114 after the table lookups. Its loads then come early
+ *   in the RTL, so sched1 places them before the second unkC8 load (retail's
+ *   v1 reuse for D_80095994 and that load), and the multiply's first operand
+ *   is unk20. Writing the unk114 statement between the lookups instead
+ *   lengthens the D_800873F0 address pseudo's life past loop.c's threshold,
+ *   which hoists it into a register. */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
@@ -222,8 +217,7 @@ void func_8002601C(Racer *r)
     float e;
     float g;
     float h;
-    float u;
-    float v;
+    float t;
     float w;
     Vec3f *p;
 
@@ -234,12 +228,13 @@ void func_8002601C(Racer *r)
     D_800CF61C = &D_8007F8CC[r->id];
     for (; count > 0; count--) {
         D_80088208 = r->angle[0];
+        t = r->unk20 * D_80095994->f54;
         D_80105D94 = D_800873F0[r->unkCC & 3];
         D_80096A9C = D_800873F0[(r->unkCC >> 2) & 3];
         D_8012C258 = D_80105D94 + D_80096A9C;
         D_8009047C = D_800873F0[r->unkC8 & 3];
         D_8012C2D8 = D_800873F0[(r->unkC8 >> 2) & 3];
-        r->unk114 = D_80095994->f54 * r->unk20;
+        r->unk114 = t;
         D_80094B48 = D_8009047C + D_8012C2D8;
         if (D_80094B48 != 0) {
             D_80101D68 = D_8006EDC0[D_80094B48];
