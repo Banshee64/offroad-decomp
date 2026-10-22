@@ -14,7 +14,16 @@
  * s1 instead of v0; (2) with the shared temporary the bounds-test pz must be
  * its own variable (f4), but splitting it raises the temporary's priority
  * above `a` (refs*log2/live length: 12/33 vs 30/113) and swaps f6/f8
- * everywhere; (3) the load order of D_8007F8A8/D_8010337C at the rotation. */
+ * everywhere; (3) the load order of D_8007F8A8/D_8010337C at the rotation.
+ * 2026-10-23 (pass 30): 10 -> 4. Each arm of the call chain loads
+ * m = D_8007F8A8; base = D_8010337C; dz = D_80097158; itself. jump2
+ * cross-jumps the three copies into one before the join label. sched1 then
+ * sees separate blocks and keeps retail's order: it no longer slots the
+ * D_80097158 load between the body->x load and its sub.s. Left: the n
+ * vs p priority (global.c floor_log2(refs)*refs/live: n 15/94 with the
+ * twin's `D_800949FC = n * 12;`, p 30/181; n needs one more ref or a
+ * shorter life; live lengths come from sched1, so source moves do not
+ * change them) and pz in f8 vs retail f4. */
 #include "offroad_types.h"
 
 typedef signed char s8;
@@ -89,14 +98,20 @@ float func_8003FE94(float x, float z, Body *body, s32 key, s32 arg4, s32 flags)
         level = D_8007F8A8;
         if (flags & 0x10) {
             func_80041FEC(body->unk40);
+            m = D_8007F8A8;
+            base = D_8010337C;
+            dz = D_80097158;
         } else if (outside != 0) {
             func_800433A4(body->angles, level);
+            m = D_8007F8A8;
+            base = D_8010337C;
+            dz = D_80097158;
         } else {
             func_80041FEC(body->unk40);
+            m = D_8007F8A8;
+            base = D_8010337C;
+            dz = D_80097158;
         }
-        m = D_8007F8A8;
-        base = D_8010337C;
-        dz = D_80097158;
         base = body->x - base;
         dz = body->z - dz;
         c = func_80042A30(m[5]);

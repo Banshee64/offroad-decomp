@@ -10,7 +10,13 @@
  * local just before the call puts the two stack-argument stores after the
  * float arithmetic, as in retail; v/w swapped roles in the products.
  * Left: the partial products' f4/f6 split and the obj+0x30 load scheduled
- * before the D_80097158 load. */
+ * before the D_80097158 load.
+ * 2026-10-23 (pass 30): 11 -> 9. Both arms also load dx = D_8010337C and
+ * dz = D_80097158 before `goto draw` (cross-jumped into one copy), so
+ * sched1 keeps retail's load order at draw. Left: the partial products.
+ * Retail issues B = dx * mtx[0] right after its load. Here sched1 hoists
+ * that load (into f4), so B lands in f8. All 108 v/w/u role assignments
+ * and a 60-step order climb stay at 9. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -43,15 +49,17 @@ void func_8003F464(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, u8 *obj, s3
             m = obj + 0x3C;
             func_800433A4(m, cur);
             mtx = D_8007F8A8;
+            dx = D_8010337C;
+            dz = D_80097158;
             goto draw;
         }
     }
     m = *(void **)(obj + 0x40);
     func_80041FEC(m, cur);
     mtx = D_8007F8A8;
-draw:
     dx = D_8010337C;
     dz = D_80097158;
+draw:
     dx = *(float *)(obj + 0x30) - dx;
     dz = *(float *)(obj + 0x38) - dz;
     c = func_80042A30(mtx[5]);

@@ -15,7 +15,21 @@
  * Left: the second axle-force block's schedule (retail computes the
  *   f30*f48*sin product before cos*0.5; 14 lines), the ground - 5.344 temp
  *   register (retail reuses the ground register, 4 x 2 lines) and the F1
- *   no-contact temp register (f10 vs f12). */
+ *   no-contact temp register (f10 vs f12).
+ * 2026-10-22 (pass 30): 30 -> 18 raw.
+ * - The penetration test subtracts in place: `g -= 5.344f; a = pos[1] - g;`
+ *   (retail reuses the ground register).
+ * - Second axle block: c, d, then `f = f50 * f30 * sin`.
+ * Left (18 lines):
+ * - Second axle block: retail reloads f30 for f. Our CSE merges the two
+ *   f30 loads because no store lies between them. A scalar store
+ *   between them (as in the first axle block, where D_80096A3C is stored)
+ *   would force the reload, but all 104 valid statement orders of c/d/f
+ *   and the four stores, in both operand orders, score >= 18.
+ * - F1 no-contact temp: c is one pseudo for the axle product (retail
+ *   f14) and this temp (retail f12); ours conflicts with f0-f8 and gets
+ *   f10. Splitting the roles into two variables costs about 46 lines
+ *   elsewhere in global allocation. */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
@@ -247,7 +261,8 @@ void func_8001ADA4(Racer *r)
         }
         g = D_800920C4->ground;
         if (D_800920C4->pos[1] <= g + 5.344f) {
-            a = D_800920C4->pos[1] - (g - 5.344f);
+            g -= 5.344f;
+            a = D_800920C4->pos[1] - g;
             D_800920C4->len += a;
             if (D_800920C4->f18 < 0.0f) {
                 D_800920C4->f18 = 0.0f;
@@ -285,7 +300,8 @@ void func_8001ADA4(Racer *r)
         }
         g = D_800920C4->ground;
         if (D_800920C4->pos[1] <= g + 5.344f) {
-            a = D_800920C4->pos[1] - (g - 5.344f);
+            g -= 5.344f;
+            a = D_800920C4->pos[1] - g;
             D_800920C4->len += a;
             if (D_800920C4->f18 < 0.0f) {
                 D_800920C4->f18 = 0.0f;
@@ -323,7 +339,8 @@ void func_8001ADA4(Racer *r)
         }
         g = D_800920C4->ground;
         if (D_800920C4->pos[1] <= g + 5.344f) {
-            a = D_800920C4->pos[1] - (g - 5.344f);
+            g -= 5.344f;
+            a = D_800920C4->pos[1] - g;
             D_800920C4->len += a;
             if (D_800920C4->f18 < 0.0f) {
                 D_800920C4->f18 = 0.0f;
@@ -361,7 +378,8 @@ void func_8001ADA4(Racer *r)
         }
         g = D_800920C4->ground;
         if (D_800920C4->pos[1] <= g + 5.344f) {
-            a = D_800920C4->pos[1] - (g - 5.344f);
+            g -= 5.344f;
+            a = D_800920C4->pos[1] - g;
             D_800920C4->len += a;
             if (D_800920C4->f18 < 0.0f) {
                 D_800920C4->f18 = 0.0f;
@@ -431,8 +449,8 @@ void func_8001ADA4(Racer *r)
         D_801021B4 = -D_800903B8 * 0.91f;
         D_80100108 = func_8004239C(D_8015E630->angle[2], &D_801001F0);
         c = D_80095994->f30 * D_80095994->f48 * D_80100108;
-        f = D_80095994->f30 * D_80095994->f50 * D_80100108;
         d = D_801001F0 * 0.5f;
+        f = D_80095994->f50 * D_80095994->f30 * D_80100108;
         D_8015E5C4 = D_80096A3C * (d + c);
         D_80103BB4 = D_80096A3C * (d - c);
         D_8010336C = D_800903B8 * (d + f);

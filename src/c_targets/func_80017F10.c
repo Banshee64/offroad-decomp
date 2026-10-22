@@ -1,14 +1,8 @@
-/* Parked non-matching draft (2026-10-12): asm_diff penalty 315.
- * Only the return-0 layout differs: retail keeps separate j-end blocks for
- * the mask check and for the mode/distance failure; GCC merges them here.
- * 2026-10-19: the merge is jump2 cross-jumping (jump.c find_cross_jump):
- * the fail block is [label][v0=0][j end]; matching its v0=0 against the
- * mask block's and then hitting the label drops `minimum` to 0, so fail is
- * redirected into the mask block. A `goto fail` from the mask test keeps
- * the fail block and gives retail's tail (bc1t over it) but inverts the
- * mask test to beqz. Retail needs the two v0=0 insns to differ in RTL at
- * jump2, or an active insn between the mask bnez and its jump; no natural
- * source found (returns via variables, if/else layouts, gotos to end). */
+/* Emitter sound trigger. The return-0 layout comes from jump2 cross-jumping:
+ * the `mode != 3 || !mask` then-block is labelled (the mode test jumps to
+ * it), so it merges into the distance-fail block, and the mode branch is
+ * threaded there. The distance test is `if (t <= 9600) { ...; return 1; }
+ * return 0;`, which keeps that block ahead of the play path. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -50,10 +44,7 @@ s32 func_80017F10(s32 a, Emitter *e, s32 level)
     float d2;
     float t;
 
-    if (D_80102210 != 3) {
-        goto fail;
-    }
-    if (!(target[5] & D_8007F95C)) {
+    if (D_80102210 != 3 || !(target[5] & D_8007F95C)) {
         return 0;
     }
     found = -1;
@@ -85,11 +76,10 @@ s32 func_80017F10(s32 a, Emitter *e, s32 level)
         t *= -2.0f;
     }
     t += 1920.0f;
-    if (!(t <= 9600.0f)) {
-    fail:
-        return 0;
+    if (t <= 9600.0f) {
+        t *= 1.04166669e-4f;
+        func_800475D4(a, level - (s32)(t * 224.0f), (1.0f - t) * 0.8f + 0.2f);
+        return 1;
     }
-    t *= 1.04166669e-4f;
-    func_800475D4(a, level - (s32)(t * 224.0f), (1.0f - t) * 0.8f + 0.2f);
-    return 1;
+    return 0;
 }
