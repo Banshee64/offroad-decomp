@@ -8,7 +8,15 @@
  * Left: retail reads x/y with direct lui/addu/lb (no pad pointer) and
  * duplicates the x < y test into both paths of the y negation (bltzl to
  * a second copy); each direction block recomputes p*6 and reloads the
- * stick byte. Direct reads here let CSE reuse them (31). */
+ * stick byte. Direct reads here let CSE reuse them (31).
+ * 2026-10-22 (pass 32): 25 -> 6 with the direction test written as
+ * `if (x >= (y < 0 ? -y : y))` (x and y read directly, x made positive
+ * first). do_jump on the comparison expands the COND_EXPR operand into two
+ * copies of the x < |y| test, which is retail's bltzl-to-second-copy
+ * layout, and each direction block then re-reads the stick byte as retail
+ * does. Left: reorg fills the two `slti -25` branch delay slots from the
+ * fall-through (`lui a0, bit`) where retail fills them from the target
+ * (`slti v0,v1,26`); same code otherwise. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern int abs(int);
@@ -65,16 +73,12 @@ void func_80011748(u32 *buttons, s32 p, u8 (*binds)[10])
         D_80103A68[p].steer = 0;
     }
     if (D_80322C70 == 10 || D_80322C70 == 8 || D_8006EC20 != 0 || D_80322C70 == 5) {
-        pad = &D_80103988[p];
-        x = pad->stick_x;
-        y = pad->stick_y;
+        x = D_80103988[p].stick_x;
+        y = D_80103988[p].stick_y;
         if (x < 0) {
             x = -x;
         }
-        if (y < 0) {
-            y = -y;
-        }
-        if (x >= y) {
+        if (x >= (y < 0 ? -y : y)) {
             if (D_80103988[p].stick_x < -25) {
                 D_801021FC[p] |= 0x800000;
             } else if (D_80103988[p].stick_x >= 26) {

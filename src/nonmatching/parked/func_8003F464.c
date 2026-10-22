@@ -16,7 +16,15 @@
  * sched1 keeps retail's load order at draw. Left: the partial products.
  * Retail issues B = dx * mtx[0] right after its load. Here sched1 hoists
  * that load (into f4), so B lands in f8. All 108 v/w/u role assignments
- * and a 60-step order climb stay at 9. */
+ * and a 60-step order climb stay at 9.
+ * 2026-10-22 (pass 32): 9 -> 6 (masked 0). The rotation now follows the
+ * func_8003FE94 order: dx*m[1], dz*m[9], dx*m[0] issued before the first
+ * sum, then the second-row sum goes into w (`w += v; v = dx * mtx[-4];
+ * x += w; w = dz * mtx[4]; w += v;`). Left: the second-half temporaries
+ * come out f4/f6 swapped. Every partition of the seven products/sums over
+ * up to seven variables with both operand orders (1,288 files), every
+ * dependency-valid statement order of the block (934) and every declaration
+ * order stay at 6 or worse. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -32,7 +40,7 @@ extern void func_8003F5CC(float, float, void *, s32, s32, u8 *, s32);
 void func_8003F464(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, u8 *obj, s32 flags)
 {
     void *m;
-    float dx, dz, t, x, c, w, v;
+    float dx, dz, t, x, z, c, w, v;
     float *p;
     float *mtx;
     s32 any;
@@ -65,21 +73,20 @@ draw:
     c = func_80042A30(mtx[5]);
     v = dx * mtx[1];
     t = dz * mtx[9];
-    t += v;
-    t *= c;
-    v = dx * mtx[0];
+    w = dx * mtx[0];
     mtx += 4;
-    x = t * mtx[0];
-    w = dz * mtx[4];
+    t += v;
+    v = dz * mtx[4];
+    t *= c;
+    x = t * *mtx++;
+    z = t * mtx[1];
+    mtx++;
     w += v;
-    x += w;
-    mtx++;
-    t *= mtx[1];
-    mtx++;
     v = dx * mtx[-4];
+    x += w;
     w = dz * mtx[4];
     w += v;
-    t += w;
+    z += w;
     e = *(s32 *)(obj + 0x54);
-    func_8003F5CC(x, t, m, arg3, d, obj, e);
+    func_8003F5CC(x, z, m, arg3, d, obj, e);
 }

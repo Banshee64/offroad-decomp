@@ -23,7 +23,13 @@
  * vs p priority (global.c floor_log2(refs)*refs/live: n 15/94 with the
  * twin's `D_800949FC = n * 12;`, p 30/181; n needs one more ref or a
  * shorter life; live lengths come from sched1, so source moves do not
- * change them) and pz in f8 vs retail f4. */
+ * change them) and pz in f8 vs retail f4.
+ * 2026-10-22 (pass 32): 4 -> 2 (masked 0) with `n = n * 12; D_800949FC = n;`
+ * (n gets the 17 references it needs to outrank p: global.c priority
+ * floor_log2(refs)*refs/live, n 17/100 = 0.68 vs p 30/181 = 0.66; with
+ * `D_800949FC = n * 12` n has 15 refs and loses). Left: retail keeps the
+ * product in v0 instead of n's s1. Splitting n, moving the bounds load,
+ * a separate output-normal pointer and sign-bit test forms all lose. */
 #include "offroad_types.h"
 
 typedef signed char s8;
@@ -79,6 +85,7 @@ float func_8003FE94(float x, float z, Body *body, s32 key, s32 arg4, s32 flags)
     float base;
     float c;
     float pz;
+    float bz;
     float dx;
     float dz;
     float xlo;
@@ -135,13 +142,13 @@ float func_8003FE94(float x, float z, Body *body, s32 key, s32 arg4, s32 flags)
     }
     outside = 0;
     xlo = p[1] + x;
-    pz = p[3] + z;
+    bz = p[3] + z;
     if (!(xlo > 0.0f)) {
         a = p[4] + x;
         if (a < 0.0f) {
             outside = 1;
         }
-        if (!(pz > 0.0f)) {
+        if (!(bz > 0.0f)) {
             if (n < 0) {
                 outside = 1;
             }
@@ -168,12 +175,12 @@ float func_8003FE94(float x, float z, Body *body, s32 key, s32 arg4, s32 flags)
                         base = level[1];
                         pz = ((s8 *)m)[2] * 0.0078125f;
                         base += D_8012C1F8;
-                        a = ((s8 *)m)[3] * 0.0078125f;
-                        p[0] = a;
-                        a = ((s8 *)m)[1] * 0.0078125f;
+                        c = ((s8 *)m)[3] * 0.0078125f;
+                        p[0] = c;
+                        c = ((s8 *)m)[1] * 0.0078125f;
                         p++;
                         p[0] = pz;
-                        p[1] = a;
+                        p[1] = c;
                         dx = cam[0];
                         dx += D_8010337C;
                         dz = cam[1];

@@ -1,15 +1,19 @@
+/* Keyframe interpolation (852 bytes): position and wrapped rotation of the
+ * context object between keys frame and frame + 1. Matching notes:
+ * - Timer loop: do-while entered by goto (retail j + bgezl).
+ * - As in 8002A67C: the time scale goes through dx (`dx = c->timer;
+ *   scale *= dx;`) and the key base through a (`a = c->keys; ... a = a +
+ *   frame`), so sched1 does not hoist their loads as birthing insns;
+ *   `frame *= 24` is a byte offset (frame's own register).
+ * - Each difference loads the current key first (`dx = *a; dx = *b++ -
+ *   dx;`), so the sums reload the keys as retail does.
+ * - dx/dy/dz are reused for the angle differences, and the angles are
+ *   scaled to binary angle units in place (`dx *= 11930465.0f`).
+ * - The flag negations go through scale (dead by then): `scale = -dx; if
+ *   (flags & 1) dx = scale;` gives retail's neg.s before the branch and
+ *   mov.s in it, and its f8.
+ * - The third angle is wrapped using the second angle's test, as in retail. */
 /* kmc-flags: -g */
-/* NONMATCHING: penalty 4350 (m2c draft 7035). Keyframe interpolation with
-   goto-style angle-wrap loops (retail reloads 180/360 every pass). Left:
-   retail loads the current key before the next key in each difference and
-   allocates the key pointers/temporaries differently, and the timer loop is
-   a while loop whose exit test GCC did not duplicate.
-   2026-10-22 (pass 28): kscore 100 -> 97. The timer loop is a do-while
-   entered by goto (retail j/bgezl; a while loop's exit test is duplicated by
-   jump.c, duplicate_loop_exit_test). Setting b up before a (b = base;
-   b += 6; a = base) stops CSE expressing b as a + 24 (masked 37 with that,
-   but registers then score 105). Left: float allocation (scale f10, retail
-   f8) and the schedule of the three deltas and sums (as in 8002A67C). */
 #include "offroad_types.h"
 
 typedef struct {
@@ -46,7 +50,6 @@ s32 func_8002A788(s32 period, float scale, s32 flags)
     s32 frame;
     float *a;
     float *b;
-    float s;
     float dx;
     float dy;
     float dz;
@@ -66,19 +69,33 @@ s32 func_8002A788(s32 period, float scale, s32 flags)
         frame = c->count - 2;
     }
     c->frame = frame;
-    scale *= c->timer;
-    frame *= 6;
-    b = c->keys + frame;
-    a = c->keys + frame;
+    a = c->keys;
+    dx = c->timer;
+    scale *= dx;
+    frame *= 24;
+    b = (float *)((u8 *)a + frame);
     b += 6;
+    a = (float *)((u8 *)a + frame);
     o = c->obj;
-    dx = *b++ - *a++;
-    dy = *b++ - *a++;
-    dz = *b++ - *a++;
-    o->x = dx * scale + a[-3];
-    dx = *b++ - *a;
-    o->y = dy * scale + a[-2];
-    o->z = dz * scale + a[-1];
+    dx = *a;
+    dx = *b++ - dx;
+    a++;
+    dx *= scale;
+    dy = *a++;
+    dy = *b++ - dy;
+    dy *= scale;
+    dz = *a;
+    dz = *b++ - dz;
+    dz *= scale;
+    dx += a[-2];
+    dy += a[-1];
+    o->x = dx;
+    a++;
+    dx = *a;
+    dx = *b++ - dx;
+    dz += a[-1];
+    o->y = dy;
+    o->z = dz;
     if (dx < 0.0f) {
         goto rx_neg;
     }
@@ -96,7 +113,8 @@ rx_neg:
     goto rx_neg;
 rx_done:
     a++;
-    dy = *b++ - *a;
+    dy = *a;
+    dy = *b++ - dy;
     if (dy < 0.0f) {
         goto ry_neg;
     }
@@ -113,7 +131,8 @@ ry_neg:
     dy += 360.0f;
     goto ry_neg;
 ry_done:
-    dz = *b - a[1];
+    dz = a[1];
+    dz = *b - dz;
     if (dz < 0.0f) {
         goto rz_neg;
     }
@@ -130,21 +149,30 @@ rz_neg:
     dy += 360.0f;
     goto rz_neg;
 rz_done:
-    dx = dx * scale + a[-1];
-    dy = dy * scale + a[0];
-    dz = dz * scale + a[1];
+    dx *= scale;
+    dy *= scale;
+    dz *= scale;
+    dx += a[-1];
+    dy += a[0];
+    dz += a[1];
+    scale = -dx;
     if (flags & 1) {
-        dx = -dx;
+        dx = scale;
     }
+    scale = -dy;
     if (flags & 2) {
-        dy = -dy;
+        dy = scale;
     }
+    scale = -dz;
     if (flags & 4) {
-        dz = -dz;
+        dz = scale;
     }
-    o->ry = dy * 11930465.0f;
-    o->rx = dx * 11930465.0f;
-    o->rz = dz * 11930465.0f;
+    dx *= 11930465.0f;
+    dy *= 11930465.0f;
+    dz *= 11930465.0f;
+    o->rx = dx;
+    o->ry = dy;
+    o->rz = dz;
     n = c->frame - c->count + 2;
-    return n & ~(n >> 31);
+    return n < 0 ? 0 : n;
 }

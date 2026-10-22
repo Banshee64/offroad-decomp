@@ -1,0 +1,77 @@
+/* Point-list mover (268 bytes). Matching notes:
+ * - The time loop is a do-while entered by goto (retail j + bgezl; a while
+ *   loop's exit test would be duplicated by jump.c).
+ * - The time scale goes through dx (`dx = context[6]; rate *= dx;`) and the
+ *   list base through a (`a = context[7]; ... a = a + index`): both
+ *   variables are set more than once, so sched1 does not give their loads
+ *   the birthing-insn maximum priority, and they stay at the top of the
+ *   block as in retail.
+ * - `index *= 12` (a byte offset added to the u32 base) puts the offset in
+ *   index's register (a1).
+ * - Each difference loads the current point into its own variable first
+ *   (`dx = *a; dx = *b++ - dx;`); reassigning it makes CSE forget the load,
+ *   so the sums reload a[-1], a[0], a[1] as retail does. Only one increment
+ *   per pointer (b inside the first difference, then a).
+ * - The z product and sum reuse rate (retail mul.s f8,f8,f2 into rate's
+ *   register; `dz *= rate` gives the operands the other way round). */
+/* kmc-flags: -g */
+#include "offroad_types.h"
+extern u32 *D_80106000; /* current scheduler context */
+extern s32 D_800969AC;
+
+/* Advance along the point list in context word 7 (count in word 8, current
+   index in word 9, time in word 6) and place the context object between
+   points index and index + 1. Returns how far past the last segment it is. */
+s32 func_8002A67C(s32 period, float rate)
+{
+    u32 *context = D_80106000;
+    s32 time;
+    s32 index;
+    float *a;
+    float *b;
+    float dx;
+    float dy;
+    float dz;
+    float *obj;
+    s32 over;
+
+    time = context[6] + D_800969AC;
+    context[6] = time;
+    index = context[9];
+    goto next;
+    do {
+        context[6] = time;
+        index++;
+    next:;
+    } while ((time -= period) >= 0);
+    if (index > (s32)context[8] - 2) {
+        index = context[8] - 2;
+    }
+    context[9] = index;
+    a = (float *)context[7];
+    dx = (s32)context[6];
+    rate *= dx;
+    index *= 12;
+    b = (float *)((u32)a + index);
+    b += 3;
+    a = (float *)((u32)a + index);
+    dx = *a;
+    dx = *b++ - dx;
+    a++;
+    dx *= rate;
+    dy = a[0];
+    dy = b[0] - dy;
+    dy *= rate;
+    dz = a[1];
+    dz = b[1] - dz;
+    rate *= dz;
+    dx += a[-1];
+    dy += a[0];
+    rate += a[1];
+    obj = (float *)context[5];
+    obj[12] = dx;
+    obj[13] = dy;
+    obj[14] = rate;
+    over = context[9] - context[8] + 2;
+    return over < 0 ? 0 : over;
+}

@@ -11,7 +11,15 @@
    target -= 0.04f;` with target in f0 and the constant in f2, as retail.
    Left: global alloc gives target f2 (it conflicts with f0, where
    local-alloc put a block-local constant) and bias f4; integer registers
-   at the top (r in a2, t1/t0). */
+   at the top (r in a2, t1/t0).
+   2026-10-22 (pass 32): kscore 82 -> 70, masked 14 -> 0. The setup reads
+   slot before bias (lead last), and the count maximum is a conditional
+   expression, `count = (i = C090.count) < C068.count ? C068.count : i;`
+   (retail's count copy and load order). Left: registers only. In each
+   "- 0.02f" arm retail gives the table load f0 and the constant f2, so
+   target ties to f0; here sched1 puts the constant after the load, its
+   shorter life wins f0 in local-alloc and target goes to f2 (bias f4).
+   Integer: r copy a3 (retail a2), BFC4*8/lead t0/t1 swapped. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -45,14 +53,17 @@ extern s32 D_8012C594;
 
 s32 func_80003EC4(Racer *r)
 {
-    float bias = D_8006C068[D_8006BFC4].bias;
-    s32 slot = r->u48.slot & 0xF;
-    Racer *lead = &D_80103BF0[D_800D5310];
+    float bias;
+    s32 slot;
+    Racer *lead;
     s32 count;
     float target;
     s32 result;
     s32 i;
 
+    slot = r->u48.slot & 0xF;
+    bias = D_8006C068[D_8006BFC4].bias;
+    lead = &D_80103BF0[D_800D5310];
     if (D_801001C4 != 0) {
         count = D_8006C0D8[D_80103378].count;
         bias += D_8006C0D8[D_80103378].bias;
@@ -60,10 +71,7 @@ s32 func_80003EC4(Racer *r)
             bias -= 0.015f - D_8006C090[D_8012C594].bias;
         }
     } else {
-        count = D_8006C090[D_8012C594].count;
-        if (count < (i = D_8006C068[D_8006BFC4].count)) {
-            count = i;
-        }
+        count = (i = D_8006C090[D_8012C594].count) < D_8006C068[D_8006BFC4].count ? D_8006C068[D_8006BFC4].count : i;
         bias += D_8006C090[D_8012C594].bias;
     }
     if (slot < count) {
