@@ -8,7 +8,15 @@
    tail (jump2 cross-jumps it): the hit path sets total = D_80096984, and
    each exit reloads D_8012C21C into the reused n before
    D_80096984 = (total << 8) | *cell. Left: s1/s3 reuse elsewhere and the
-   FP registers. */
+   FP registers.
+   2026-10-22 (pass 34): 109 -> 108. Retail loads *hit in the distance-test block
+     (before bc1t), so the source reads it into a temporary before the test.
+     Unsolved: retail's f12/f14 operands (dx from the incoming f12, dz in f12
+     in the loops) and the call-argument moves placed before bc1t. Our
+     reading: CSE makes the long-lived x copy canonical (make_regs_eqv), so
+     the parameter pseudo never survives to the subtraction, and the call's
+     hard-register moves stay in the call block; no source shape found for
+     either (argument copies, parameter reuse, compare-block copies). */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 
@@ -67,6 +75,8 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
     float dz;
     float r;
     float res;
+    s32 t;
+    s32 *h;
 
     x = ax;
     z = az;
@@ -84,8 +94,9 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
         r = *c->radius;
         r *= r;
         D_800963BC = out;
+        t = *D_800963BC;
         if (!(r < ax + az)) {
-            if (*D_800963BC >= 0) {
+            if (t >= 0) {
                 D_8015E5D4 = 1;
             } else {
                 D_8015E5D4 = 0;

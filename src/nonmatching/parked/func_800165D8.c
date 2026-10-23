@@ -13,7 +13,20 @@
  *   nops only the -g build gives; same score). Retail per vertex stores
  *   ob/tc then the alpha byte, sched lifting the byte store to the front.
  * Left: vertex-block scheduling (retail loads x0..x2 at the top and keeps
- * x3 from the min/max code; a free reorder reaches 85 but is scrambled). */
+ * x3 from the min/max code; a free reorder reaches 85 but is scrambled).
+ * 2026-10-22 (pass 34): 131 -> 21 (masked 56 -> 14).
+ * - The depth is converted through an int, `ob[2] = (s32)D_8006D090`:
+ *   the fix result is then a plain SI pseudo (a HImode subreg dest is not
+ *   a "birthing" insn for sched), so each trunc sits just before its store.
+ * - The vertex x values are loaded into x0..x2 at the top and offset in
+ *   place (`x0 -= 256`). A variable set twice is not birthing either, so
+ *   its load is not pulled down to the store; retail loads x0..x2 first.
+ *   x3 is kept from the min/max code.
+ * - alpha is computed before the colour load.
+ * Left: per vertex retail loads the depth before reloading D_800971C4
+ *   (we reload the pointer first; every per-vertex statement order and
+ *   depth temporary was worse), and the primitive-colour packing order
+ *   (v0/v1 swapped). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 #define _LANGUAGE_C
@@ -44,7 +57,7 @@ void func_800165D8(Quad *q)
 {
     u16 *color;
     s32 minx, maxx, miny, maxy;
-    s32 x, y, x0, x1, x2, x3, y0, y1, y2, y3;
+    s32 x0, x1, x2, x3, y0, y1, y2, y3;
     u32 c;
     s32 alpha;
 
@@ -60,8 +73,9 @@ void func_800165D8(Quad *q)
     if (maxx < q->pt[1][0]) maxx = q->pt[1][0];
     if (q->pt[2][0] < minx) minx = q->pt[2][0];
     if (maxx < q->pt[2][0]) maxx = q->pt[2][0];
-    if (q->pt[3][0] < minx) minx = q->pt[3][0];
-    if (maxx < q->pt[3][0]) maxx = q->pt[3][0];
+    x3 = q->pt[3][0];
+    if (x3 < minx) minx = x3;
+    if (maxx < x3) maxx = x3;
     y0 = q->pt[0][1];
     miny = maxy = y0;
     y1 = q->pt[1][1];
@@ -79,29 +93,35 @@ void func_800165D8(Quad *q)
     if (miny > 400 || maxy < 0) {
         return;
     }
-    c = *color;
+    x0 = q->pt[0][0];
+    x1 = q->pt[1][0];
+    x2 = q->pt[2][0];
+    x0 -= 256;
+    x1 -= 256;
+    x2 -= 256;
     alpha = (q->u.flags & 0x2000) ? 0x80 : 0xFF;
-    D_800971C4[0].v.ob[0] = q->pt[0][0] - 256;
+    c = *color;
+    D_800971C4[0].v.ob[0] = x0;
     D_800971C4[0].v.ob[1] = 200 - y0;
-    D_800971C4[0].v.ob[2] = D_8006D090;
+    D_800971C4[0].v.ob[2] = (s32)D_8006D090;
     D_800971C4[0].v.tc[0] = 0;
     D_800971C4[0].v.tc[1] = 0;
     D_800971C4[0].v.cn[3] = alpha;
-    D_800971C4[1].v.ob[0] = q->pt[1][0] - 256;
+    D_800971C4[1].v.ob[0] = x1;
     D_800971C4[1].v.ob[1] = 200 - y1;
-    D_800971C4[1].v.ob[2] = D_8006D090;
+    D_800971C4[1].v.ob[2] = (s32)D_8006D090;
     D_800971C4[1].v.tc[0] = 0;
     D_800971C4[1].v.tc[1] = 0;
     D_800971C4[1].v.cn[3] = alpha;
-    D_800971C4[2].v.ob[0] = q->pt[2][0] - 256;
+    D_800971C4[2].v.ob[0] = x2;
     D_800971C4[2].v.ob[1] = 200 - y2;
-    D_800971C4[2].v.ob[2] = D_8006D090;
+    D_800971C4[2].v.ob[2] = (s32)D_8006D090;
     D_800971C4[2].v.tc[0] = 0;
     D_800971C4[2].v.tc[1] = 0;
     D_800971C4[2].v.cn[3] = alpha;
-    D_800971C4[3].v.ob[0] = q->pt[3][0] - 256;
+    D_800971C4[3].v.ob[0] = x3 - 256;
     D_800971C4[3].v.ob[1] = 200 - y3;
-    D_800971C4[3].v.ob[2] = D_8006D090;
+    D_800971C4[3].v.ob[2] = (s32)D_8006D090;
     D_800971C4[3].v.tc[0] = 0;
     D_800971C4[3].v.tc[1] = 0;
     D_800971C4[3].v.cn[3] = alpha;

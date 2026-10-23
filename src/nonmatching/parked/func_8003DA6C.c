@@ -13,7 +13,15 @@
  *   CSE's make_regs_eqv makes the longer-lived copy (f22) canonical, so no
  *   x copy, parameter write or inline helper gets retail's f12/f14 dx/dz.
  *   Retail also sets the call arguments (mov.s f14/f12) in the compare's
- *   block, around the bc1t. */
+ *   block, around the bc1t.
+ * 2026-10-22 (pass 34): 96 -> 95. Retail loads *hit in the distance-test block
+ *   (before bc1t), so the source reads it into a temporary before the test.
+ *   Unsolved: retail's f12/f14 operands (dx from the incoming f12, dz in f12
+ *   in the loops) and the call-argument moves placed before bc1t. Our
+ *   reading: CSE makes the long-lived x copy canonical (make_regs_eqv), so
+ *   the parameter pseudo never survives to the subtraction, and the call's
+ *   hard-register moves stay in the call block; no source shape found for
+ *   either (argument copies, parameter reuse, compare-block copies). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -89,8 +97,9 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
         dz = z - cur->z;
         r = *cur->radius;
         D_800963BC = hit;
+        k = *D_800963BC;
         if (!(r * r < dx * dx + dz * dz)) {
-            if (*hit >= 0) {
+            if (k >= 0) {
                 D_8015E5D4 = 1;
             } else {
                 D_8015E5D4 = 0;
