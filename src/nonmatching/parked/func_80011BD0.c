@@ -25,7 +25,10 @@
  *   retail's register use suggests one variable for depth x / cull temp /
  *   sorted x (f20), one for depth y / radius / sorted y (f12), z (f14), and
  *   shared sprite/eye/sort-input variables (f8, f16, f18). The fade's
- *   (z - 42566.4) / 4729.6 also goes through a named temporary in retail. */
+ *   (z - 42566.4) / 4729.6 also goes through a named temporary in retail.
+ * 2026-10-22 (pass 33): 236/51 -> 214/51. The fade goes through y
+ *   (`y = (z - 42566.4f) / 4729.6f; D_800D5500 = 255.0f - y * 255.0f;`)
+ *   and the LOD track delta shares n with the vertex counts. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -175,7 +178,6 @@ void func_80011BD0(void)
     s32 n;
     s32 lod;
     s32 depth;
-    s32 delta;
     s32 adjust;
     u32 flags;
     s32 i;
@@ -239,7 +241,8 @@ top:
             } else if (z >= 47296.0f) {
                 D_800D5500 = 0;
             } else if (z > 42566.4f) {
-                D_800D5500 = 255.0f - (z - 42566.4f) / 4729.6f * 255.0f;
+                y = (z - 42566.4f) / 4729.6f;
+                D_800D5500 = 255.0f - y * 255.0f;
             }
         }
         y = model->radius;
@@ -267,21 +270,21 @@ top:
                 }
                 lod = 0;
                 if (obj->flags & 0x20) {
-                    delta = obj->trackPos - D_801001A0[D_8006D0A0];
+                    n = obj->trackPos - D_801001A0[D_8006D0A0];
                     if (D_80105978[D_8006D0A0] == D_801067A4) {
                         adjust = 0;
-                        if (D_8010205C < delta) {
+                        if (D_8010205C < n) {
                             adjust = D_8012C250;
                         }
-                        if (delta <= D_80094A68) {
+                        if (n <= D_80094A68) {
                             adjust = D_800903E4;
                         }
-                        delta += adjust;
-                        obj->trackDelta = delta;
+                        n += adjust;
+                        obj->trackDelta = n;
                         if (obj->flags & 0x2080) {
                             if (obj->flags & 0x2000) {
-                                if (delta >= 0x1000) {
-                                    if (delta < 0x2400) {
+                                if (n >= 0x1000) {
+                                    if (n < 0x2400) {
                                         lod = 1;
                                         model = (Model *)((u8 *)model + 0x14);
                                     } else {
@@ -289,8 +292,8 @@ top:
                                         model = (Model *)((u8 *)model + 0x28);
                                     }
                                 }
-                            } else if (delta >= 0x2C00) {
-                                if (!(obj->flags & 0x40) || delta < 0x3400) {
+                            } else if (n >= 0x2C00) {
+                                if (!(obj->flags & 0x40) || n < 0x3400) {
                                     lod = 1;
                                     model = (Model *)((u8 *)model + 0x14);
                                 } else {
@@ -298,8 +301,8 @@ top:
                                     model = (Model *)((u8 *)model + 0x28);
                                 }
                             }
-                        } else if (delta >= 0x1C00) {
-                            if (!(obj->flags & 0x40) || delta < 0x2400) {
+                        } else if (n >= 0x1C00) {
+                            if (!(obj->flags & 0x40) || n < 0x2400) {
                                 lod = 1;
                                 model = (Model *)((u8 *)model + 0x14);
                             } else {

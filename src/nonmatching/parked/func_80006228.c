@@ -2,7 +2,14 @@
  * dist doubles as the D_8007F8E0 temporary and the three probe results use
  * their own variable, as in retail (f20 is reused for dist; the results stay
  * in f0). Left: retail moves h, x2, z2 and y2 into s-registers (s5, s2, s6,
- * s4) around the calls; this draft keeps h in f30. */
+ * s4) around the calls; this draft keeps h in f30.
+ * 2026-10-22 (pass 33): kscore 110/58 masked -> 82/27. The probe cell id
+ * is loaded into i early (multiply-assigned) and copied to k just before
+ * the target update (retail's early load, late stack store); h is loaded
+ * before the D_80095F88 reset; `t = g - 0.15f` (t is global) gives retail's
+ * f0/f12 roles; statement order from a 400-sample dependency-valid search.
+ * Left: reload spills y1 (f28 -> s6) where retail keeps y1 in f22 and moves
+ * h to s5. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -126,7 +133,8 @@ void func_80006228(CamRecord *src)
     if (D_80095F88[D_801001F4] != 0) {
         g = D_80096AA0[D_801001F4].lane;
         if (g <= 0.5f) {
-            k = func_80042868((g - 0.15f) * D_800971D4[D_801001F4], D_80102288[D_801001F4].unkC);
+            t = g - 0.15f;
+            k = func_80042868(t * D_800971D4[D_801001F4], D_80102288[D_801001F4].unkC);
             if (D_80096AA0[D_801001F4].flags & 0x100) {
                 k = -k;
                 goto far;
@@ -138,7 +146,8 @@ void func_80006228(CamRecord *src)
                 target = base;
             }
         } else {
-            k = func_80042868((g - 0.85f) * D_800971D4[D_801001F4], D_80102288[D_801001F4].unkC);
+            t = g - 0.85f;
+            k = func_80042868(t * D_800971D4[D_801001F4], D_80102288[D_801001F4].unkC);
             if (D_80096AA0[D_801001F4].flags & 0x100) {
                 k = -k;
                 goto near;
@@ -162,23 +171,23 @@ void func_80006228(CamRecord *src)
     if (table != 0) {
         target += table[D_80105F18[D_801001F4]->unk1C];
     }
-    k = D_80096AA0[D_801001F4].cell;
-    D_80095F88[D_801001F4] = 0;
+    i = D_80096AA0[D_801001F4].cell;
     h = D_80102288[D_801001F4].unkC;
+    D_80095F88[D_801001F4] = 0;
     m = D_8007F8A8;
     dist = D_8007F8E0;
     fy = (s32)dist;
-    h -= dist;
     cx = D_80100100->x - m[1] * 215.00002f + m[2] * fy;
-    dz = m[8] * 268.8f;
     dy = m[4] * 268.8f;
-    cy = D_80100100->y - m[5] * 215.00002f + m[6] * fy;
-    dx = m[0] * 268.8f;
+    h -= dist;
     cz = D_80100100->z - m[9] * 215.00002f + m[10] * fy;
-    y1 = cy + dy;
+    dx = m[0] * 268.8f;
+    dz = m[8] * 268.8f;
     z2 = cz - dz;
-    x2 = cx - dx;
+    cy = D_80100100->y - m[5] * 215.00002f + m[6] * fy;
     y2 = cy - dy;
+    x2 = cx - dx;
+    y1 = cy + dy;
     target -= D_80102288[D_801001F4].value;
     t = func_80006B34(cx + dx, cz + dz, &k);
     dist = 9000.0f;

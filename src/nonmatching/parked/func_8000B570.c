@@ -17,12 +17,23 @@
  * remaining register/addressing hunks. Remaining size gap is mostly that.
  * Tried: inline Side() helper (gets the nops but 9,304 bytes, worse),
  * D_800880BC as three scalars (worse), goto-label accept in pass 2
- * (387/869, kept the natural form). */
+ * (387/869, kept the natural form).
+ * 2026-10-22 (pass 33): 873/392 -> 643/303. Local declaration order climbed
+ *   (873 -> 820), then int locals shared where their source lifetimes do
+ *   not overlap (820 -> 643): the header count `total` and the sound kind
+ *   share `kind`; the prop countdown `left` and the corner index share `i`.
+ *   Float sharing and further declaration orders gave nothing. Left as
+ *   above (loop.c hoisting: loop 1 moves 1.0 where retail moves 0.15 --
+ *   0.15's movable has life 3 x savings 3, below threshold*life*savings >=
+ *   575; loop 2 addresses D_80088130 absolutely where retail uses base
+ *   registers, and hoists &D_800880BC where retail goes absolute). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
 typedef struct {
-    float x, y, z;
+    float x;
+    float y;
+    float z;
 } Vec3f;
 
 typedef struct {
@@ -191,32 +202,30 @@ extern float sqrtf(float);
    then the fences (line segments tested against the car's corners). */
 s32 func_8000B570(Racer *r, Vec3f *pos)
 {
+    s32 count;
     s32 *p;
-    Prop *prop;
+    s32 kind;
     Model *model;
     Sound *snd;
-    Spark *spark;
+    s32 result;
     Debris *debris;
     Vec3f *path;
     Vec3f *c;
-    s32 result;
     s32 ready;
-    s32 hits;
+    Spark *spark;
+    float dz;
     s32 n1;
     s32 n2;
-    s32 count;
-    s32 total;
-    s32 left;
-    s32 kind;
-    s32 j;
+    Prop *prop;
     s32 i;
+    s32 j;
     s32 best;
     s32 d;
     s32 a;
     s32 b;
     u32 tag;
     float dx;
-    float dz;
+    s32 hits;
     float rr;
     float k;
     float s;
@@ -227,19 +236,19 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
     result = 0;
     ready = 0;
     p = D_80090490;
-    left = *p++;
+    i = *p++;
     n1 = *p++;
     n2 = *p++;
     count = *p++;
     p += 2;
-    total = *p++;
+    kind = *p++;
     prop = (Prop *)p;
-    left += n1;
-    left += n2;
-    prop += left;
-    left = total - left;
+    i += n1;
+    i += n2;
+    prop += i;
+    i = kind - i;
     for (count--; count != -1; prop++, count--) {
-        left--;
+        i--;
         if (!(prop->flags & D_8007F988)) {
             continue;
         }
@@ -356,17 +365,17 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
             }
             func_8001A4CC(r, 1);
         }
-        tag = (D_80101F5C << 16) | 0x8000 | (left << 24);
-        left = 0;
+        tag = (D_80101F5C << 16) | 0x8000 | (i << 24);
+        i = 0;
         for (j = 0; j < D_8006DA10; j++) {
             d = D_80101F5C - D_8010389C[j];
             d = (d < 0) ? d + D_80102058 : d;
             if (D_801001BC[j] + D_801001AC[j] >= d) {
-                left = j + 1;
+                i = j + 1;
                 break;
             }
         }
-        if (left != 0) {
+        if (i != 0) {
             for (snd = D_800970B4; snd != 0; snd = snd->next) {
                 if (snd->tag == tag) {
                     break;
@@ -425,13 +434,13 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
 
     ready = 0;
     p = D_80090490;
-    left = *p++;
+    i = *p++;
     n1 = *p++;
     n2 = *p++;
     count = *p++;
     p += 4;
     prop = (Prop *)p;
-    prop += left + n1 + n2;
+    prop += i + n1 + n2;
     for (count--; count != -1; prop++, count--) {
         if (prop->flags & D_8007F988) {
             continue;

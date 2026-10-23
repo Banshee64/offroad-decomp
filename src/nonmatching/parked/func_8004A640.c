@@ -3,7 +3,14 @@
  * place, the 0x100 mask is a variable (retail keeps it in t0). Left: d ties
  * to q's register (retail v0), the prev path's block reload is cross-jumped
  * into the top label (retail's tail differs by the o param copy), and the
- * FP registers of the reflection block. */
+ * FP registers of the reflection block.
+ * 2026-10-22 (pass 33): kscore 50 -> 37. The offset test uses its own
+ * single-set variable (`off = it - q`): sched1 then gives it birthing
+ * priority, so it is computed after the n sums as in retail (d no longer
+ * conflicts with v0/v1). In the reflection, `k = c * vx` is computed first
+ * and k is reassigned for the second row. Left: retail's move s1,a1 is
+ * last in the entry block (so the prev path keeps its own block load), and
+ * retail copies sin into f10 (mov.s) while the first two products read f0. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -63,6 +70,7 @@ void func_8004A640(Item *it, Obj *o, Ctx *ctx)
     Item *q;
     s32 n;
     s32 d;
+    s32 off;
     s32 f;
     u32 mask;
     float s;
@@ -80,12 +88,12 @@ top:
     n += ((Block *)q)->n1;
     n += ((Block *)q)->n2;
     q = ((Block *)q)->items;
-    d = (s32)it - (s32)q;
+    off = (s32)it - (s32)q;
     n--;
-    if (d < 0) {
+    if (off < 0) {
         goto prev;
     }
-    d = n - d;
+    d = n - off;
     n = d + 1;
     mask = 0x100;
     if (d <= 0) {
@@ -160,7 +168,8 @@ stop:
     return;
 found2:
     s = func_800421A8(func_800426E8(q->x - it->x, q->z - it->z), &c);
-    a = (-s * ctx->vz + c * ctx->vx) * -0.95f;
+    k = c * ctx->vx;
+    a = (-s * ctx->vz + k) * -0.95f;
     k = s * ctx->vx + c * ctx->vz;
     vx = a * c + k * s;
     vz = k * c - a * s;
