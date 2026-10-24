@@ -68,7 +68,33 @@
  *   (retail keeps 31.288889 in f30 and reloads 1.0 into f4), the arm-1
  *   sincos argument (retail `addiu a1,s5,8`, z through s8), the loop-1
  *   kind load (retail v1), loop 2's prop->x/z f6/f8 roles, the |E8| copy
- *   (mov.s) in both corner passes and pass 2's first-arm branch layout. */
+ *   (mov.s) in both corner passes and pass 2's first-arm branch layout.
+ * 2026-10-24 (pass 36): 82/34 -> 55 raw. Semantics checked against the
+ *   pass-35 draft with a differential harness (scratch p36/b/semtest.py,
+ *   1,000 seeds, 0 differences).
+ *   - The push terms are conditional expressions: `D_800880BC.x =
+ *     -((r->vx < 0.0f ? -r->vx : r->vx) * 0.15f + 31.288889f) *
+ *     func_8004239C(..., &D_800880BC.z);` and the same for .z. fold()
+ *     distributes the * 0.15 / + 31.288889 into both arms and jump2
+ *     cross-jumps the tails back, giving retail's per-arm multiply,
+ *     shared add and bc1tl/neg. Because the call sits inside the .x store,
+ *     the store address (&D_800880BC) is forced into a register before the
+ *     call and CSE writes the argument as that register + 8 (retail
+ *     `addiu a1,s5,8`); .z is then addressed through s8.
+ *   - Loop 2 reads prop->x/prop->z once into `len`/`reach`; `len` is then
+ *     reused for the reach radius and squared in place (retail keeps x,
+ *     radius and radius^2 in one register). The first relative x is dx.
+ *   - Both height tests are written `pos->y + D_8012C264->y * 1.5f >
+ *     prop->y + height`, which gives retail's schedule of the 1.5 multiply.
+ *   Left: loop 1 hoists 1.0 (move_movables: savings 2 x life 6 x threshold
+ *   52 = 624 >= 602 real insns). Retail cannot have hoisted it, and padding
+ *   loop 1 with 23 empty asm statements (diagnostic only, not kept) brings
+ *   the score to 31: retail's loop 1 had >= 625 real RTL insns, about two
+ *   dozen more than this source, which later passes remove. With that,
+ *   0.15/31.288889 get f28/f30 as retail. Also left: the header kind load
+ *   (v1 in retail; splitting it from the sound kind swaps s0/s1), loop 1's
+ *   radius temp (f6 in retail), the |E8| copy register (f2 in retail), the
+ *   redundant `move a0` in a jal slot and pass 2's first-arm branch. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -269,9 +295,6 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
     u32 tag;
     float dx;
     s32 hits;
-    float rr;
-    float k;
-    float s;
     float len;
     float scale;
     float t;
@@ -301,7 +324,7 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
         if (reach * reach <= dz * dz + dx * dx) {
             continue;
         }
-        if (prop->y + model->height < pos->y + D_8012C264->y * 1.5f) {
+        if (pos->y + D_8012C264->y * 1.5f > prop->y + model->height) {
             continue;
         }
         if (!ready) {
@@ -374,17 +397,8 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
         }
         result = 8;
         if (r->speed < 70.4f) {
-            rr = func_8004239C(func_80042868(dx, dz), &D_800880BC.z);
-            if (r->vx < 0.0f) {
-                k = -r->vx;
-                k *= 0.15f;
-            } else {
-                k = r->vx;
-                k *= 0.15f;
-            }
-            D_800880BC.x = -(k + 31.288889f) * rr;
-            k = r->vz;
-            D_800880BC.z = D_800880BC.z * -((k < 0.0f ? -k : k) * 0.15f + 31.288889f);
+            D_800880BC.x = -((r->vx < 0.0f ? -r->vx : r->vx) * 0.15f + 31.288889f) * func_8004239C(func_80042868(dx, dz), &D_800880BC.z);
+            D_800880BC.z = D_800880BC.z * -((r->vz < 0.0f ? -r->vz : r->vz) * 0.15f + 31.288889f);
             D_800880BC.x -= r->vx;
             D_800880BC.z -= r->vz;
         } else {
@@ -487,21 +501,25 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
         if (prop->flags & D_8007F988) {
             continue;
         }
-        rr = prop->x - r->x;
-        dz = prop->z - r->z;
-        if (rr * r->vx + dz * r->vz < 0.0f) {
+        len = prop->x;
+        reach = prop->z;
+        dx = len - r->x;
+        dz = reach - r->z;
+        if (dx * r->vx + dz * r->vz < 0.0f) {
             continue;
         }
-        dx = prop->x - pos->x;
-        s = prop->model->x1 * 0.9f + D_80095F9C;
-        dz = prop->z - pos->z;
+        dx = len - pos->x;
+        len = prop->model->x1 * 0.9f;
+        len += D_80095F9C;
+        dz = reach - pos->z;
         if (D_8012C594 == 1) {
-            s *= 1.2f;
+            len *= 1.2f;
         }
-        if (s * s <= dz * dz + dx * dx) {
+        len *= len;
+        if (len <= dz * dz + dx * dx) {
             continue;
         }
-        if (prop->y + prop->model->height < pos->y + D_8012C264->y * 1.5f) {
+        if (pos->y + D_8012C264->y * 1.5f > prop->y + prop->model->height) {
             continue;
         }
         if (!ready) {
