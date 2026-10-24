@@ -1,45 +1,29 @@
-/* Parked non-matching draft (2026-10-22): kscore 239 of 1,263 lines, 54
- * with registers masked. Object render loop (depth key, distance fade,
- * screen culling, level of detail, model matrix, vertex transform and the
- * face renderers / BSP walk with a 27-entry part sort). -g.
- * Structure recovered:
- * - The object loop is not a loop loop.c sees (written with a label here):
- *   retail hoists no global addresses out of it.
- * - The matrix dispatch nests negated flag tests (4, 2, 0x2008, 1, 0x10);
- *   the 0x2008 branch's layout (rotation block before the 0x2000 slot test,
- *   shared func_800433A4/func_800130C0 tail, shared camera copy) is written
- *   with labels here; it probably comes from jump.c's then/else swap plus
- *   cross-jumping of a structured original.
- * - One func_80017370 call after the dispatch; the flag-4 path jumps past
- *   it. The LOD-0 "big" path, wheel paths (func_80013238/func_80013260 with
- *   a re-tested 0x800000 bit) and the !0x2000 eye path are laid out after
- *   the draw block as in retail.
- * - `z = D_80103BB8[2][3] = expr;` (chained assignment) gives retail's
- *   mov.s; the depth sum reuses the input variables.
- * - `v = D_8007F804; if (flags & 0x20000000) v = 0;` gives retail's
- *   branch-free sltiu/negu/and.
- * - The 27-entry transform loop uses a matrix pointer and splits
- *   `*dst = i; dst++;`.
- * Left: float/int register allocation. The float variables are named by
- *   role (scratch climb over role->variable assignments reached 239);
- *   retail's register use suggests one variable for depth x / cull temp /
- *   sorted x (f20), one for depth y / radius / sorted y (f12), z (f14), and
- *   shared sprite/eye/sort-input variables (f8, f16, f18). The fade's
- *   (z - 42566.4) / 4729.6 also goes through a named temporary in retail.
- * 2026-10-22 (pass 33): 236/51 -> 214/51. The fade goes through y
- *   (`y = (z - 42566.4f) / 4729.6f; D_800D5500 = 255.0f - y * 255.0f;`)
- *   and the LOD track delta shares n with the vertex counts.
- * 2026-10-22 (pass 34): 214/51 -> 147/31 masked.
- *   - Fixed a real bug: the depth row is m[2][0]*x + m[2][1]*y +
- *     m[2][2]*z (the draft read y and an uninitialised w).
- *   - The LOD level and the dispatch flags use their own short-lived
- *     locals (level, mode): retail keeps them in caller-saved registers.
- *   - The 27-entry transform loop loads px/py/pz into loop-local
- *     variables so the products tie as in retail; the screen-space
- *     transform's y offset uses s, and its first int result its own ix.
- *   - Eye-relative z in the two sprite paths uses its own locals (ez, ez2).
- *   Left: the transform loop counter (retail s1) and d register, and
- *   several load/store schedule swaps. */
+/* Object render loop (5,056 bytes): depth key, distance fade, screen
+ * culling, level of detail, model matrix, vertex transform and the face
+ * renderers, with a 27-entry part sort. Matching notes:
+ * - `depth = y; }` closes the far arm on one line: a separate `}` line
+ *   puts a -g line label between the mfc1 and the join label, so gas
+ *   emits the mfc1 hazard nop before the join and the near arm's j skips
+ *   it; retail's j lands on the nop.
+ * - The object loop and the outer sort loop are written with labels, so
+ *   loop.c does not see them (retail hoists nothing out of either).
+ * - One counter `i` serves every loop (transform, common call, faces,
+ *   27-entry transform, sort inner, final draw loop). Because it is also
+ *   the final loop's counter it outlives k, so CSE keeps i (not k) in the
+ *   sort's entry test. With the outer sort loop not a loop.c loop, i's
+ *   weighted refs fall to 43, below face's allocation priority, so face
+ *   gets s0 and i s1 as in retail.
+ * - n is the generic int temporary: track delta, sort-key swap and the
+ *   next-object link (stored as s32, as the sort keys hold part pointers);
+ *   its shared allocno gives the link retail's a2.
+ * - Depth key: obj->x and the squared-term temporaries share w, the sum is
+ *   accumulated in y; the fade is `y = z - 42566.4f; y /= 4729.6f;`.
+ * - `z = D_80103BB8[2][3] = expr;` gives retail's mov.s;
+ *   `v = D_8007F804; if (flags & 0x20000000) v = 0;` gives sltiu/negu/and.
+ * - Chained vertex stores `dst[3] = dst[0] = ...`; D_8007F7D0/D_8007F7D4
+ *   are one struct {dst, src}; the dist slot is read through t[1] (a giv)
+ *   and the key slot through p. */
+/* OFFROAD_TRAILING_ZERO_PADDING */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -132,8 +116,10 @@ extern s32 D_8007F808;
 extern float *D_801032F0[];
 extern s32 D_800FE110[];
 extern u32 D_8007F97C;
-extern float *D_8007F7D4;
-extern s32 *D_8007F7D0;
+extern struct {
+    s32 *dst;
+    float *src;
+} D_8007F7D0;
 extern float *D_8007F7C8;
 extern s32 D_801067F0[];
 extern s32 *D_8007FC70[];
@@ -169,21 +155,21 @@ extern void func_80013260(float, Part *, float *, Object *, float (*)[4]);
  * face renderers. */
 void func_80011BD0(void)
 {
-    s32 ix;
+    float r;
+    s32 n;
+    s32 tmp;
     float ez2;
     float ez;
     float px;
     float py;
     float pz;
     Object *obj;
-    Object *next;
     Model *model;
     float *slot;
     float x;
     float y;
     float z;
     float u;
-    float v;
     float w;
     float s;
     float d;
@@ -194,8 +180,6 @@ void func_80011BD0(void)
     s32 level;
     float *src;
     s32 *dst;
-    s32 n;
-    s32 lod;
     s32 depth;
     s32 adjust;
     u32 flags;
@@ -204,6 +188,8 @@ void func_80011BD0(void)
     float *p;
     float *q;
     SortEntry *e;
+    SortEntry *t;
+    s32 *key;
     s32 *faces;
     s32 *face;
     float *m;
@@ -230,27 +216,26 @@ top:
             depth = z;
         } else {
         far:
-            v = obj->x;
+            w = obj->x;
             y = obj->y;
             z = obj->z;
-            u = D_80100100->m[0][0] * v + D_80100100->m[0][1] * y + D_80100100->m[0][2] * z + D_80100100->m[0][3];
+            u = D_80100100->m[0][0] * w + D_80100100->m[0][1] * y + D_80100100->m[0][2] * z + D_80100100->m[0][3];
             D_80103BB8[0][3] = u;
-            b = D_80100100->m[1][0] * v + D_80100100->m[1][1] * y + D_80100100->m[1][2] * z + D_80100100->m[1][3];
+            b = D_80100100->m[1][0] * w + D_80100100->m[1][1] * y + D_80100100->m[1][2] * z + D_80100100->m[1][3];
             D_80103BB8[1][3] = b;
-            z = D_80103BB8[2][3] = D_80100100->m[2][0] * v + D_80100100->m[2][1] * y + D_80100100->m[2][2] * z + D_80100100->m[2][3];
-            w = u * 0.03125f;
+            z = D_80103BB8[2][3] = D_80100100->m[2][0] * w + D_80100100->m[2][1] * y + D_80100100->m[2][2] * z + D_80100100->m[2][3];
+            y = u * 0.03125f;
+            y *= y;
+            w = z * 0.03125f;
             w *= w;
-            y = z * 0.03125f;
-            y *= y;
-            w += y;
-            y = b * 0.03125f;
-            y *= y;
-            w += y;
+            y += w;
+            w = b * 0.03125f;
+            w *= w;
+            y += w;
             if (z < 0.0f) {
-                w = -w;
+                y = -y;
             }
-            depth = w;
-        }
+            depth = y; }
         model = obj->model;
         obj->depth[D_8006D0A0] = depth;
         D_800D5500 = 0xFF;
@@ -260,7 +245,8 @@ top:
             } else if (z >= 47296.0f) {
                 D_800D5500 = 0;
             } else if (z > 42566.4f) {
-                y = (z - 42566.4f) / 4729.6f;
+                y = z - 42566.4f;
+                y /= 4729.6f;
                 D_800D5500 = 255.0f - y * 255.0f;
             }
         }
@@ -289,7 +275,8 @@ top:
                 }
                 level = 0;
                 if (obj->flags & 0x20) {
-                    n = obj->trackPos - D_801001A0[D_8006D0A0];
+                    n = obj->trackPos;
+                    n -= D_801001A0[D_8006D0A0];
                     if (D_80105978[D_8006D0A0] == D_801067A4) {
                         adjust = 0;
                         if (D_8010205C < n) {
@@ -367,16 +354,16 @@ top:
                                 func_80041FEC(obj->angles[1], D_800969C0);
                                 c = D_800969C0[0][0];
                                 d = D_800969C0[2][0];
-                                a = D_800969C0[0][2];
+                                s = D_800969C0[0][2];
                                 D_80103BB8[0][0] = D_80100100->m[0][0] * c + D_80100100->m[0][2] * d;
                                 D_80103BB8[0][1] = D_80100100->m[0][1];
-                                D_80103BB8[0][2] = D_80100100->m[0][0] * a + D_80100100->m[0][2] * c;
+                                D_80103BB8[0][2] = D_80100100->m[0][0] * s + D_80100100->m[0][2] * c;
                                 D_80103BB8[1][0] = D_80100100->m[1][0] * c + D_80100100->m[1][2] * d;
                                 D_80103BB8[1][1] = D_80100100->m[1][1];
-                                D_80103BB8[1][2] = D_80100100->m[1][0] * a + D_80100100->m[1][2] * c;
+                                D_80103BB8[1][2] = D_80100100->m[1][0] * s + D_80100100->m[1][2] * c;
                                 D_80103BB8[2][0] = D_80100100->m[2][0] * c + D_80100100->m[2][2] * d;
                                 D_80103BB8[2][1] = D_80100100->m[2][1];
-                                D_80103BB8[2][2] = D_80100100->m[2][0] * a + D_80100100->m[2][2] * c;
+                                D_80103BB8[2][2] = D_80100100->m[2][0] * s + D_80100100->m[2][2] * c;
                                 goto common;
                             }
                             goto mul;
@@ -423,7 +410,7 @@ top:
                     } else {
                         x = obj->x;
                         s = obj->y;
-                        n = model->lastVert;
+                        i = model->lastVert;
                         d = 0.75f;
                         src = model->verts;
                         dst = D_800FE110;
@@ -450,21 +437,18 @@ top:
                         func_80017370(D_80103BB8, &src, 3, &dst);
                     } else {
                         a = D_8006D090 / D_80103BB8[2][3];
-                        x = D_80103BB8[0][3] * a;
-                        n = model->lastVert;
-                        src = model->verts;
                         c = D_80103BB8[2][3];
-                        s = D_80103BB8[1][3] * a;
-                        d = (a - 0.45f) * 0.6f;
+                        d = a - 0.45f;
+                        d *= 0.6f;
                         d += 0.45f;
+                        i = model->lastVert;
+                        src = model->verts;
+                        x = D_80103BB8[0][3] * a;
+                        s = D_80103BB8[1][3] * a;
                     transform:
-                        for (; n >= 0; n--) {
-                            ix = d * src[0] + x;
-                            dst[0] = ix;
-                            dst[3] = ix;
-                            k = d * src[1] + s;
-                            dst[4] = k;
-                            dst[1] = k;
+                        for (; i >= 0; i--) {
+                            dst[3] = dst[0] = d * src[0] + x;
+                            dst[1] = dst[4] = d * src[1] + s;
                             dst[2] = src[2] + c;
                             src += 3;
                             dst += 6;
@@ -473,13 +457,13 @@ top:
                     goto done;
                 }
             common:
-                n = model->lastVert;
+                i = model->lastVert;
                 src = model->verts;
                 dst = D_800FE110;
-                func_80017370(D_80103BB8, &src, n, &dst);
+                func_80017370(D_80103BB8, &src, i, &dst);
             done:
-                D_8007F7D4 = src;
-                D_8007F7D0 = dst;
+                D_8007F7D0.src = src;
+                D_8007F7D0.dst = dst;
                 if (obj->flags & 0x2008) {
                     goto big;
                 }
@@ -520,8 +504,8 @@ top:
                         func_800433A4(D_80103AE4, D_80105F70);
                         func_80013238(obj->scale0, &obj->parts[0], D_80105F70, obj, D_80103BB8);
                         func_80013238(obj->scale0, &obj->parts[1], D_80105F70, obj, D_80103BB8);
-                        D_80103AE4[1] = 0;
                         D_80103AE4[0] = obj->angle74;
+                        D_80103AE4[1] = 0;
                         func_800433A4(D_80103AE4, D_801021C8);
                         func_80013238(obj->scale1, &obj->parts[2], D_801021C8, obj, D_80103BB8);
                         func_80013238(obj->scale1, &obj->parts[3], D_801021C8, obj, D_80103BB8);
@@ -555,13 +539,13 @@ top:
                 if (D_8007F7F4 == 2) {
                     goto draw;
                 }
-                v = D_80100100->eye[0] - obj->x;
+                x = D_80100100->eye[0] - obj->x;
                 s = D_80100100->eye[1] - obj->y;
                 ez2 = D_80100100->eye[2] - obj->z;
                 c = ez2;
-                D_80101F20[0] = v * D_800969C0[0][0] + s * D_800969C0[1][0] + ez2 * D_800969C0[2][0];
-                D_80101F20[1] = v * D_800969C0[0][1] + s * D_800969C0[1][1] + ez2 * D_800969C0[2][1];
-                D_80101F20[2] = v * D_800969C0[0][2] + s * D_800969C0[1][2] + ez2 * D_800969C0[2][2];
+                D_80101F20[0] = x * D_800969C0[0][0] + s * D_800969C0[1][0] + ez2 * D_800969C0[2][0];
+                D_80101F20[1] = x * D_800969C0[0][1] + s * D_800969C0[1][1] + ez2 * D_800969C0[2][1];
+                D_80101F20[2] = x * D_800969C0[0][2] + s * D_800969C0[1][2] + ez2 * D_800969C0[2][2];
                 if (D_8007F7F4 == 0) {
                     dst = D_8007FC70[obj->kind];
                     if (dst != NULL) {
@@ -574,30 +558,30 @@ top:
                 D_80103AE4[0] = obj->angle68;
                 D_80103AE4[1] = obj->angle64;
                 func_800433A4(D_80103AE4, D_80105F70);
-                D_80103AE4[1] = 0;
                 D_80103AE4[0] = obj->angle74;
+                D_80103AE4[1] = 0;
                 func_800433A4(D_80103AE4, D_801021C8);
                 if (obj->flags & D_8007F964) {
                     D_8007F814 = (obj->flags >> 20) & 2;
                     D_8007F818 = (obj->flags >> 19) & 2;
                 }
-                lod = 26;
+                i = 26;
                 p = D_8007FCA0[0];
                 dst = (s32 *)D_800D5428;
                 m = D_80103BB8[0];
                 q = p + 2;
-                for (; lod >= 0; lod--) {
+                for (; i >= 0; i--) {
                     px = *p;
                     py = q[-1];
                     pz = *q;
                     w = px * m[0] + py * m[1] + pz * m[2] + m[3];
                     y = px * m[4] + py * m[5] + pz * m[6] + m[7];
-                    d = px * m[8] + py * m[9] + pz * m[10] + m[11];
+                    z = px * m[8] + py * m[9] + pz * m[10] + m[11];
                     q += 3;
                     p += 3;
-                    *dst = lod;
+                    *dst = i;
                     dst++;
-                    *(float *)dst = w * w + y * y + d * d;
+                    *(float *)dst = w * w + y * y + z * z;
                     dst++;
                 }
                 D_80103AC8[0] = 0;
@@ -607,28 +591,35 @@ top:
                 faces = model->faces;
                 k = 25;
                 dst = (s32 *)D_800D5428;
-                do {
-                    e = (SortEntry *)dst + k;
-                    face = &e[1].key;
-                    for (lod = k, q = &e[1].dist; lod >= 0; lod--) {
-                        if (!(*q <= ((SortEntry *)dst)->dist)) {
-                            n = *face;
-                            *face = dst[0];
+            sort:
+                {
+                    t = (SortEntry *)dst + k;
+                    p = (float *)&t[1].key;
+                    for (i = k; i >= 0; i--) {
+                        y = t[1].dist;
+                        r = ((SortEntry *)dst)->dist;
+                        if (!(y <= r)) {
+                            n = *(s32 *)p;
+                            tmp = dst[0];
                             dst[0] = n;
-                            d = ((SortEntry *)dst)->dist;
-                            ((SortEntry *)dst)->dist = *q;
-                            *q = d;
+                            *(s32 *)p = tmp;
+                            ((SortEntry *)dst)->dist = y;
+                            t[1].dist = r;
                         }
-                        q -= 2;
-                        face -= 2;
+                        t--;
+                        p -= 2;
                     }
                     *dst = faces[*dst];
                     dst += 2;
-                } while (--k >= 0);
+                }
+                if (--k >= 0) {
+                    goto sort;
+                }
                 *dst = faces[*dst];
                 D_800903F8 = obj;
+                i = 0;
                 e = D_800D5428;
-                for (lod = 0; lod < 27; lod++) {
+                for (; i < 27; i++) {
                     if (e->key != 0) {
                         func_8001364C(obj, (void *)e->key);
                     }
@@ -637,9 +628,9 @@ top:
             }
         }
     skip:
-        next = obj->next;
+        n = (s32)obj->next;
         obj->next = obj->link;
-        obj = next;
+        obj = (Object *)n;
     }
     if (obj != NULL) {
         goto top;

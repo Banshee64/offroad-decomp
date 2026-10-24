@@ -45,7 +45,30 @@
  *     short-lived variable in retail (caller-saved registers).
  *   Left: loop 1 hoists 1.0 where retail hoists 0.15 (move_movables
  *   threshold order), the &D_80088130/&D_800880BC s5/s6 swap, and the
- *   tail's per-arm r->node form (scores worse here). */
+ *   tail's per-arm r->node form (scores worse here).
+ * 2026-10-23 (pass 35): 169/75 -> 82/34 masked.
+ *   - The vz term is `k = r->vz; D_800880BC.z = D_800880BC.z *
+ *     -((k < 0.0f ? -k : k) * 0.15f + 31.288889f);`: the conditional
+ *     expression is not safe_from the .z MEM, so .z is loaded before the
+ *     branch (retail), and the loop-1 movables change so 0.15 is hoisted
+ *     and the &D_80088130/&D_800880BC s6/s5 roles come out as retail.
+ *   - The tail looks the path up per arm into dx/dz with r->spinY stored
+ *     per arm (cross-jumped as retail) and leaves the loop with `break`
+ *     (retail jumps to the shared `lw v0` before the epilogue).
+ *   - Loop 2's header sums into i (`i += b; i += n2;`) with b as the
+ *     second count; the two best-corner indices are one variable (n1,
+ *     retail s6 in both passes).
+ *   - ang[0], ang[1], ang[2] stored in order; corner stores x, y, z per
+ *     corner; D_80088118 = len * K on its own line before the > 1.0f test
+ *     (retail's -g hazard nops); pass 2's |E8| goes through reach;
+ *     D_800969AC is converted at each use (no dt temporary).
+ *   - webs4.py renames (host-gcc checked): the sincos result in loop 1
+ *     and loop 2's relative x use rr.
+ *   Left: 1.0 vs 31.288889 in the loop-1 callee-saved FP registers
+ *   (retail keeps 31.288889 in f30 and reloads 1.0 into f4), the arm-1
+ *   sincos argument (retail `addiu a1,s5,8`, z through s8), the loop-1
+ *   kind load (retail v1), loop 2's prop->x/z f6/f8 roles, the |E8| copy
+ *   (mov.s) in both corner passes and pass 2's first-arm branch layout. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -231,7 +254,6 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
     Sound *snd;
     s32 result;
     Debris *debris;
-    Vec3f *path;
     Vec3f *c;
     s32 ready;
     Spark *spark;
@@ -241,7 +263,6 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
     Prop *prop;
     s32 i;
     s32 j;
-    s32 best;
     s32 d;
     s32 a;
     s32 b;
@@ -252,7 +273,6 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
     float k;
     float s;
     float len;
-    float dt;
     float scale;
     float t;
 
@@ -354,7 +374,7 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
         }
         result = 8;
         if (r->speed < 70.4f) {
-            s = func_8004239C(func_80042868(dx, dz), &D_800880BC.z);
+            rr = func_8004239C(func_80042868(dx, dz), &D_800880BC.z);
             if (r->vx < 0.0f) {
                 k = -r->vx;
                 k *= 0.15f;
@@ -362,12 +382,9 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                 k = r->vx;
                 k *= 0.15f;
             }
-            D_800880BC.x = -(k + 31.288889f) * s;
+            D_800880BC.x = -(k + 31.288889f) * rr;
             k = r->vz;
-            if (k < 0.0f) {
-                k = -k;
-            }
-            D_800880BC.z = D_800880BC.z * -(k * 0.15f + 31.288889f);
+            D_800880BC.z = D_800880BC.z * -((k < 0.0f ? -k : k) * 0.15f + 31.288889f);
             D_800880BC.x -= r->vx;
             D_800880BC.z -= r->vz;
         } else {
@@ -433,10 +450,9 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                             debris->vx = r->vx * 0.8f;
                             debris->vy = 7.822222f;
                             debris->vz = r->vz * 0.8f;
-                            dt = D_800969AC;
-                            spark->x += dt * debris->vx;
-                            spark->y += dt * debris->vy;
-                            spark->z += dt * debris->vz;
+                            spark->x += D_800969AC * debris->vx;
+                            spark->y += D_800969AC * debris->vy;
+                            spark->z += D_800969AC * debris->vz;
                         }
                     }
                 }
@@ -459,12 +475,14 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
     ready = 0;
     p = D_80090490;
     i = *p++;
-    n1 = *p++;
+    b = *p++;
     n2 = *p++;
     count = *p++;
     p += 4;
     prop = (Prop *)p;
-    prop += i + n1 + n2;
+    i += b;
+    i += n2;
+    prop += i;
     for (count--; count != -1; prop++, count--) {
         if (prop->flags & D_8007F988) {
             continue;
@@ -490,14 +508,14 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
             D_8007F87C[0].x = D_8012C264->x0;
             D_8007F87C[0].y = 0.0f;
             D_8007F87C[0].z = D_8012C264->z1;
-            D_8007F87C[1].y = 0.0f;
             D_8007F87C[1].x = D_8012C264->x1;
+            D_8007F87C[1].y = 0.0f;
             D_8007F87C[1].z = D_8012C264->z1;
-            D_8007F87C[2].y = 0.0f;
             D_8007F87C[2].x = D_8012C264->x0;
+            D_8007F87C[2].y = 0.0f;
             D_8007F87C[2].z = D_8012C264->z0;
-            D_8007F87C[3].y = 0.0f;
             D_8007F87C[3].x = D_8012C264->x1;
+            D_8007F87C[3].y = 0.0f;
             D_8007F87C[3].z = D_8012C264->z0;
             func_800433A4(&D_8012C2D4->unk3C, D_8007F8A8);
             ready = 1;
@@ -512,8 +530,8 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
             s32 ang[3];
 
             ang[0] = 0;
-            ang[2] = 0;
             ang[1] = prop->rotY;
+            ang[2] = 0;
             func_800433A4(ang, D_8007F8B8);
             D_80088130[3].x = prop->model->x0 * D_8007F8B8[0] + prop->model->y0 * D_8007F8B8[1] + prop->x;
             D_80088130[3].z = prop->model->x0 * D_8007F8B8[8] + prop->model->y0 * D_8007F8B8[9] + prop->z;
@@ -622,7 +640,8 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                 D_80088130[1].x *= -D_80088118;
                 D_80088130[1].z *= -D_80088118;
                 len = sqrtf(D_800880C8.x * D_800880C8.x + D_800880C8.z * D_800880C8.z);
-                if ((D_80088118 = len * 0.0036525426f) > 1.0f) {
+                D_80088118 = len * 0.0036525426f;
+                if (D_80088118 > 1.0f) {
                     D_80088118 = 1.0f;
                 }
                 blend = (1.0f - D_80088118) * 0.25f + 0.15f;
@@ -639,7 +658,7 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                 D_800880D4.z += (D_80088130[1].x * D_8007F87C[n1].y - D_80088130[1].y * D_8007F87C[n1].x) * r->tyre->inertia * r->tyre->iz;
             }
         }
-        best = -1;
+        n1 = -1;
         D_800880E8 = -1.0f;
         for (i = 2; i < 4; i++) {
             c = &D_8007F880[i];
@@ -673,14 +692,14 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                 D_800880E4 = (D_800880E4 < 0.0f) ? -D_800880E4 : D_800880E4;
                 if (D_800880E8 < D_800880E4) {
                     D_800880E8 = D_800880E4;
-                    best = i;
+                    n1 = i;
                 }
             }
         }
-        if (best >= 0) {
-            D_800880C8.x = r->vx + D_8007F880[best].z * r->spinY + D_8007F880[best].y * r->spinZ;
+        if (n1 >= 0) {
+            D_800880C8.x = r->vx + D_8007F880[n1].z * r->spinY + D_8007F880[n1].y * r->spinZ;
             D_800880E4 = (D_80088130[0].x * dz - D_80088130[0].z * dx) * D_8008811C;
-            D_800880C8.z = r->vz - D_8007F880[best].x * r->spinY - D_8007F880[best].y * r->spinX;
+            D_800880C8.z = r->vz - D_8007F880[n1].x * r->spinY - D_8007F880[n1].y * r->spinX;
             a = func_800426E8(D_800880C8.x, D_800880C8.z);
             b = func_800426E8(D_80088130[0].x, D_80088130[0].z);
             if (b - a < 0) {
@@ -703,11 +722,11 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                         t = -t;
                     }
                     D_800880E4 = t;
-                    t = D_800880E8;
-                    if (t < 0.0f) {
-                        t = -t;
+                    reach = D_800880E8;
+                    if (reach < 0.0f) {
+                        reach = -reach;
                     }
-                    D_800880E8 = t;
+                    D_800880E8 = reach;
                 }
                 if (D_800880E8 < D_800880EC) {
                     D_800880B0.x = D_800880E8 * D_80088130[3].x;
@@ -716,7 +735,8 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                 D_80088130[1].x = -D_80088118 * D_80088130[3].x;
                 D_80088130[1].z = -D_80088118 * D_80088130[3].z;
                 len = sqrtf(D_800880C8.x * D_800880C8.x + D_800880C8.z * D_800880C8.z);
-                if ((D_80088118 = len * 0.0036525426f) > 1.0f) {
+                D_80088118 = len * 0.0036525426f;
+                if (D_80088118 > 1.0f) {
                     D_80088118 = 1.0f;
                 }
                 blend2 = (1.0f - D_80088118) * 0.25f + 0.15f;
@@ -727,10 +747,10 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                 D_80088130[3].x = D_800880C8.x * D_80103AF0[0] + D_800880C8.z * D_80103AF0[8];
                 D_80088130[3].y = D_800880C8.x * D_80103AF0[1] + D_800880C8.z * D_80103AF0[9];
                 D_80088130[3].z = D_800880C8.x * D_80103AF0[2] + D_800880C8.z * D_80103AF0[10];
-                D_800880D4.x += (D_80088130[3].y * D_8007F87C[best].z - D_80088130[3].z * D_8007F87C[best].y) * r->tyre->inertia * r->tyre->ix;
+                D_800880D4.x += (D_80088130[3].y * D_8007F87C[n1].z - D_80088130[3].z * D_8007F87C[n1].y) * r->tyre->inertia * r->tyre->ix;
                 D_80088118 = blend2;
-                D_800880D4.y += (D_80088130[3].x * D_8007F87C[best].z - D_80088130[3].z * D_8007F87C[best].x) * r->tyre->inertia * r->tyre->iy;
-                D_800880D4.z += (D_80088130[3].x * D_8007F87C[best].y - D_80088130[3].y * D_8007F87C[best].x) * r->tyre->inertia * r->tyre->iz;
+                D_800880D4.y += (D_80088130[3].x * D_8007F87C[n1].z - D_80088130[3].z * D_8007F87C[n1].x) * r->tyre->inertia * r->tyre->iy;
+                D_800880D4.z += (D_80088130[3].x * D_8007F87C[n1].y - D_80088130[3].y * D_8007F87C[n1].x) * r->tyre->inertia * r->tyre->iz;
             }
         }
         if (hits != 0) {
@@ -757,20 +777,19 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
             r->pushX = D_800880BC.x;
             r->pushZ = D_800880BC.z;
             if (r->side < 0.5f) {
-                path = D_8009040C;
-                k = -0.36f;
+                dx = D_8009040C[r->node + 3].x;
+                dz = D_8009040C[r->node + 3].z;
+                r->spinY = -0.36f;
             } else {
-                path = D_80095780;
-                k = 0.36f;
+                dx = D_80095780[r->node + 3].x;
+                dz = D_80095780[r->node + 3].z;
+                r->spinY = 0.36f;
             }
-            dx = path[r->node + 3].x;
-            rr = path[r->node + 3].z;
-            r->spinY = k;
-            a = func_80042868(dx - r->x, rr - r->z);
+            a = func_80042868(dx - r->x, dz - r->z);
             D_800880E0 = r->speed * 0.33f + 31.288889f;
             r->vx = D_800880E0 * func_8004239C(a, &r->vz);
             r->vz = r->vz * D_800880E0;
-            return result;
+            break;
         }
     }
     return result;

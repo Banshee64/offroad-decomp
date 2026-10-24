@@ -17,7 +17,13 @@
  * - setA stores wheel->tri first; setB computes surface before unk50.
  * Left: p/tri s1/s2 swap (tri's alloc priority 6*81/200 beats p's
  *   5*55/138); retail copies x/z into $f12/$f0 before the bc1t in the
- *   three block loops (as in 8003DE0C); base-load order in phase 1. */
+ *   three block loops (as in 8003DE0C); base-load order in phase 1.
+ * 2026-10-23 (pass 35): 370/102 -> 364/98 masked. nB is set to -1 before
+ *   nA (retail initialises s7 first), and the A-arm append stores the
+ *   cell (q[8]) before the triangle. Left as before; also seen: retail's
+ *   phase-1 search counter and id pointer share s0, and in loopB the
+ *   `D_8015E6F4 - k` index starts from a copy of k made in the bc1t delay
+ *   slot. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -161,8 +167,8 @@ void func_8003D0A0(Wheel *wheel)
     float *pnt;
 
     saved = D_8015E5CC;
-    nA = -1;
     nB = -1;
+    nA = -1;
     for (j = 3, v = wheel; j >= 0; j--, v++) {
         t = v->tri;
         c = v->cell;
@@ -173,8 +179,8 @@ void func_8003D0A0(Wheel *wheel)
                     goto foundA;
                 }
             }
-            *q = t;
             q[8] = (void *)c;
+            *q = t;
             q += 16;
             nA++;
             mm = 1;
