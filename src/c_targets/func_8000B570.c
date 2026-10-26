@@ -1,100 +1,33 @@
-/* Non-matching draft (2026-10-15; pass 29 2026-10-22): kscore 873 raw /
- * 392 masked of 2,284 lines (from 1,280 / 566), size 9,016 of 9,140.
- * Control flow follows retail (post loop, then fence loop with two corner
- * passes). Pass 29:
- * - The corner tests are written as statements (one store per line), not a
- *   comma macro: retail's -g hazard nops sit between the [1].x/[1].z stores
- *   and the dot product. First pass: a nested if chain with `continue` and
- *   a single accept body; second pass: if/else with early `continue`s.
- * - Float tests written `!(x >= 0.0f)` where retail jumps on c.le (x >= 0).
- * - sqrtf of the new velocity comes after the 23.47 push and the [1]
- *   rescale (retail schedules those into the sqrt block).
- * Left: loop.c hoisting. Loop 1 hoists 1.0 and D_8010389C where retail
- * hoists 0.15 (move_movables: savings * lifetime * threshold vs insn_count,
- * threshold -3 per move). Loop 2 hoists &D_800880BC and the constant 1
- * (retail keeps both inline and addresses D_800880BC absolutely, while all
- * D_80088130 accesses go through $23/$17); this cascades into most of the
- * remaining register/addressing hunks. Remaining size gap is mostly that.
- * Tried: inline Side() helper (gets the nops but 9,304 bytes, worse),
- * D_800880BC as three scalars (worse), goto-label accept in pass 2
- * (387/869, kept the natural form).
- * 2026-10-22 (pass 33): 873/392 -> 643/303. Local declaration order climbed
- *   (873 -> 820), then int locals shared where their source lifetimes do
- *   not overlap (820 -> 643): the header count `total` and the sound kind
- *   share `kind`; the prop countdown `left` and the corner index share `i`.
- *   Float sharing and further declaration orders gave nothing. Left as
- *   above (loop.c hoisting: loop 1 moves 1.0 where retail moves 0.15 --
- *   0.15's movable has life 3 x savings 3, below threshold*life*savings >=
- *   575; loop 2 addresses D_80088130 absolutely where retail uses base
- *   registers, and hoists &D_800880BC where retail goes absolute).
- * 2026-10-22 (pass 34): 643/303 -> 169/75 masked.
- *   - D_800880B0 and D_800880C8 are Vec3f (x/z used): the in-struct
- *     stores stop sched hoisting the scalar loads (446 -> 319).
- *   - Section 2 reads prop->model->... at each use (retail reloads it
- *     after the global stores) instead of a cached model.
- *   - (E4 < 0) != (E0/E8 < 0) tests are written with != so jump.c lays
- *     the arms out as retail.
- *   - Corner loops compute c = &D_8007F880[i] from i (a DEST_REG giv the
- *     address givs combine into); the best-corner blocks read
- *     D_8007F880[best] / D_8007F87C[best] fields directly (index+base).
- *   - The section-1 path lookups are written per arm (retail loads
- *     r->node in each arm; cross-jumping merged the tails).
- *   - Debris velocity stores in vx, vy, vz order.
- *   - Fresh locals for the push scale (scale), the two grip blends
- *     (blend, blend2) and the radius/abs temp (reach): each is a
- *     short-lived variable in retail (caller-saved registers).
- *   Left: loop 1 hoists 1.0 where retail hoists 0.15 (move_movables
- *   threshold order), the &D_80088130/&D_800880BC s5/s6 swap, and the
- *   tail's per-arm r->node form (scores worse here).
- * 2026-10-23 (pass 35): 169/75 -> 82/34 masked.
- *   - The vz term is `k = r->vz; D_800880BC.z = D_800880BC.z *
- *     -((k < 0.0f ? -k : k) * 0.15f + 31.288889f);`: the conditional
- *     expression is not safe_from the .z MEM, so .z is loaded before the
- *     branch (retail), and the loop-1 movables change so 0.15 is hoisted
- *     and the &D_80088130/&D_800880BC s6/s5 roles come out as retail.
- *   - The tail looks the path up per arm into dx/dz with r->spinY stored
- *     per arm (cross-jumped as retail) and leaves the loop with `break`
- *     (retail jumps to the shared `lw v0` before the epilogue).
- *   - Loop 2's header sums into i (`i += b; i += n2;`) with b as the
- *     second count; the two best-corner indices are one variable (n1,
- *     retail s6 in both passes).
- *   - ang[0], ang[1], ang[2] stored in order; corner stores x, y, z per
- *     corner; D_80088118 = len * K on its own line before the > 1.0f test
- *     (retail's -g hazard nops); pass 2's |E8| goes through reach;
- *     D_800969AC is converted at each use (no dt temporary).
- *   - webs4.py renames (host-gcc checked): the sincos result in loop 1
- *     and loop 2's relative x use rr.
- *   Left: 1.0 vs 31.288889 in the loop-1 callee-saved FP registers
- *   (retail keeps 31.288889 in f30 and reloads 1.0 into f4), the arm-1
- *   sincos argument (retail `addiu a1,s5,8`, z through s8), the loop-1
- *   kind load (retail v1), loop 2's prop->x/z f6/f8 roles, the |E8| copy
- *   (mov.s) in both corner passes and pass 2's first-arm branch layout.
- * 2026-10-24 (pass 36): 82/34 -> 55 raw. Semantics checked against the
- *   pass-35 draft with a differential harness (scratch p36/b/semtest.py,
- *   1,000 seeds, 0 differences).
- *   - The push terms are conditional expressions: `D_800880BC.x =
- *     -((r->vx < 0.0f ? -r->vx : r->vx) * 0.15f + 31.288889f) *
- *     func_8004239C(..., &D_800880BC.z);` and the same for .z. fold()
- *     distributes the * 0.15 / + 31.288889 into both arms and jump2
- *     cross-jumps the tails back, giving retail's per-arm multiply,
- *     shared add and bc1tl/neg. Because the call sits inside the .x store,
- *     the store address (&D_800880BC) is forced into a register before the
- *     call and CSE writes the argument as that register + 8 (retail
- *     `addiu a1,s5,8`); .z is then addressed through s8.
- *   - Loop 2 reads prop->x/prop->z once into `len`/`reach`; `len` is then
- *     reused for the reach radius and squared in place (retail keeps x,
- *     radius and radius^2 in one register). The first relative x is dx.
- *   - Both height tests are written `pos->y + D_8012C264->y * 1.5f >
- *     prop->y + height`, which gives retail's schedule of the 1.5 multiply.
- *   Left: loop 1 hoists 1.0 (move_movables: savings 2 x life 6 x threshold
- *   52 = 624 >= 602 real insns). Retail cannot have hoisted it, and padding
- *   loop 1 with 23 empty asm statements (diagnostic only, not kept) brings
- *   the score to 31: retail's loop 1 had >= 625 real RTL insns, about two
- *   dozen more than this source, which later passes remove. With that,
- *   0.15/31.288889 get f28/f30 as retail. Also left: the header kind load
- *   (v1 in retail; splitting it from the sound kind swaps s0/s1), loop 1's
- *   radius temp (f6 in retail), the |E8| copy register (f2 in retail), the
- *   redundant `move a0` in a jal slot and pass 2's first-arm branch. */
+/* Prop collision for a racer (9,140 bytes): first the posts flagged
+ * D_8007F988 (round footprint, then the two-triangle test of the car's
+ * footprint, push-out and sounds/sparks), then the fences (line segments
+ * tested against the car's corners in two passes). Matching notes:
+ * - The car-footprint corners D_80088148/D_80088150/... are read as
+ *   D_80088130[2].x etc. (one object): the shared base register changes
+ *   loop 1's movables so 1.0 stays inline and 0.15/31.288889 are hoisted.
+ * - func_80046738 takes no arguments (random sample); a stray argument
+ *   left a redundant `move a0` in a jal slot.
+ * - Header: `count = *p++; p += 2; prop = (Prop *)(p + 1); ...;
+ *   i = *p - i;` (retail p += 12, prop = p + 4, load *p into a temp).
+ *   Loop 2's header advances p by 3 after count (prop = base + 28; the old
+ *   draft used + 32) and sums its second count in its own local b2, so b
+ *   is block-local and takes v1, leaving a0 to p.
+ * - The sound search is a goto-written list walk: as a for loop its refs
+ *   are weighted by loop depth and snd outranks kind for s0 (retail kind
+ *   s0, snd s1).
+ * - Radius test through len (`len = radius; len += D; len *= len;`), as
+ *   in loop 2.
+ * - |D_800880E8| in the corner passes: the then-arm reads E4 into t first
+ *   and takes |E8| through a pass-local variable (e8a / e8c), the else-arm
+ *   through e8b; this gives retail's E8 load register and copy.
+ * - Pass 2's first arm is `if (DOT >= 0.0f) goto hit; continue;` (the
+ *   conditional jump around the continue is not inverted), as in
+ *   8000DA7C's `goto hit`; `if (D_800880EC > D_800880E8)` loads EC first.
+ * - D_80088128 is a conditional expression of the two func_80042A30
+ *   calls: one more RTL insn in loop 1 makes the int-truncated allocation
+ *   priorities of 0.15 and 31.288889 tie, so 0.15 gets f28 as retail.
+ */
+/* OFFROAD_TRAILING_ZERO_PADDING */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -257,7 +190,7 @@ extern Spark *func_8002A558(s32 *, s32, void *);
 extern s32 func_80018160(s32, Camera *, s32);
 extern void func_80007AB0(Sound *, Racer *);
 extern void func_80007AB8(Racer *, s32);
-extern float func_80046738(Racer *);
+extern float func_80046738(void);
 extern void func_800476BC(s32);
 extern void func_8001A4CC(Racer *, s32);
 extern float func_8005D190(float);
@@ -271,6 +204,9 @@ extern float sqrtf(float);
 s32 func_8000B570(Racer *r, Vec3f *pos)
 {
     float reach;
+    float e8c;
+    float e8a;
+    float e8b;
     float blend2;
     float blend;
     s32 count;
@@ -292,6 +228,7 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
     s32 d;
     s32 a;
     s32 b;
+    s32 b2;
     u32 tag;
     float dx;
     s32 hits;
@@ -306,12 +243,12 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
     b = *p++;
     d = *p++;
     count = *p++;
-    prop = (Prop *)(p + 3);
-    kind = p[2];
+    p += 2;
+    prop = (Prop *)(p + 1);
     i += b;
     i += d;
     prop += i;
-    i = kind - i;
+    i = *p - i;
     for (count--; count != -1; prop++, count--) {
         i--;
         if (!(prop->flags & D_8007F988)) {
@@ -320,8 +257,10 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
         dz = prop->z - pos->z;
         model = prop->model;
         dx = prop->x - pos->x;
-        reach = model->radius + D_80095F9C;
-        if (reach * reach <= dz * dz + dx * dx) {
+        len = model->radius;
+        len += D_80095F9C;
+        len *= len;
+        if (len <= dz * dz + dx * dx) {
             continue;
         }
         if (pos->y + D_8012C264->y * 1.5f > prop->y + model->height) {
@@ -351,20 +290,16 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
             } else {
                 D_80088120 = func_80042A30(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
             }
-            D_80088108 = D_80088154 - D_80088148;
-            D_8008810C = D_8008815C - D_80088150;
-            D_80088110 = D_8008813C - D_80088148;
-            D_80088114 = D_80088144 - D_80088150;
+            D_80088108 = D_80088130[3].x - D_80088130[2].x;
+            D_8008810C = D_80088130[3].z - D_80088130[2].z;
+            D_80088110 = D_80088130[1].x - D_80088130[2].x;
+            D_80088114 = D_80088130[1].z - D_80088130[2].z;
             if (D_80088108 != 0.0f) {
                 D_8008812C = func_80042A30(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
             } else {
                 D_8008812C = func_80042A30(D_80088110);
             }
-            if (D_80088110 == 0.0f) {
-                D_80088128 = func_80042A30(D_80088108);
-            } else {
-                D_80088128 = func_80042A30(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
-            }
+            D_80088128 = (D_80088110 == 0.0f) ? func_80042A30(D_80088108) : func_80042A30(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
         }
         D_800880F0 = dx - D_80088130[0].x;
         D_800880F4 = dz - D_80088130[0].z;
@@ -379,8 +314,8 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
             D_80088118 = (D_80088104 * D_800880F0 - D_80088100 * D_800880F4) * D_80088120;
         }
         if (D_8008811C < 0.0f || D_80088118 < 0.0f || D_8008811C > 1.0f || D_80088118 > 1.0f) {
-            D_800880F0 = dx - D_80088148;
-            D_800880F4 = dz - D_80088150;
+            D_800880F0 = dx - D_80088130[2].x;
+            D_800880F4 = dz - D_80088130[2].z;
             if (D_80088108 == 0.0f) {
                 D_8008811C = D_800880F0 * D_8008812C;
             } else {
@@ -431,9 +366,14 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
             }
         }
         if (i != 0) {
-            for (snd = D_800970B4; snd != 0; snd = snd->next) {
-                if (snd->tag == tag) {
-                    break;
+            snd = D_800970B4;
+            if (snd != 0) {
+            find:
+                if (snd->tag != tag) {
+                    snd = snd->next;
+                    if (snd != 0) {
+                        goto find;
+                    }
                 }
             }
             if (snd != 0) {
@@ -482,19 +422,19 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
         if ((D_80088118 = r->vx * r->vx + r->vz * r->vz) < 1529.679f) {
             func_80007AB8(r, 0x1E);
         } else if (r->flags & 2) {
-            func_800476BC(func_80046738(r) > 0.0f ? 0x501 : 0x525);
+            func_800476BC(func_80046738() > 0.0f ? 0x501 : 0x525);
         }
     }
 
     ready = 0;
     p = D_80090490;
     i = *p++;
-    b = *p++;
+    b2 = *p++;
     n2 = *p++;
     count = *p++;
-    p += 4;
+    p += 3;
     prop = (Prop *)p;
-    i += b;
+    i += b2;
     i += n2;
     prop += i;
     for (count--; count != -1; prop++, count--) {
@@ -617,8 +557,12 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                 result = 8;
                 hits++;
                 if ((D_800880E4 < 0.0f) != (D_800880E8 < 0.0f)) {
-                    D_800880E8 = (D_800880E8 < 0.0f) ? -D_800880E8 : D_800880E8;
                     t = D_800880E4;
+                    e8a = D_800880E8;
+                    if (e8a < 0.0f) {
+                        e8a = -e8a;
+                    }
+                    D_800880E8 = e8a;
                     if (t < 0.0f) {
                         t = -t;
                     }
@@ -629,11 +573,11 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                         t = -t;
                     }
                     D_800880E4 = t;
-                    reach = D_800880E8;
-                    if (reach < 0.0f) {
-                        reach = -reach;
+                    e8b = D_800880E8;
+                    if (e8b < 0.0f) {
+                        e8b = -e8b;
                     }
-                    D_800880E8 = reach;
+                    D_800880E8 = e8b;
                 }
                 D_800880B0.x = D_800880E8 * D_80088130[1].x;
                 D_800880B0.z = D_800880E8 * D_80088130[1].z;
@@ -687,9 +631,10 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                 if (DOT <= 0.0f) {
                     D_80088130[1].x = (&D_8007F880[i ^ 1])->x + pos->x - D_80088130[3].x;
                     D_80088130[1].z = (&D_8007F880[i ^ 1])->z + pos->z - D_80088130[3].z;
-                    if (!(DOT >= 0.0f)) {
-                        continue;
+                    if (DOT >= 0.0f) {
+                        goto hit;
                     }
+                    continue;
                 } else {
                     D_80088130[1].x = c->x + pos->x - D_80088130[2].x;
                     D_80088130[1].z = c->z + pos->z - D_80088130[2].z;
@@ -707,6 +652,7 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                         continue;
                     }
                 }
+            hit:
                 D_800880E4 = (D_800880E4 < 0.0f) ? -D_800880E4 : D_800880E4;
                 if (D_800880E8 < D_800880E4) {
                     D_800880E8 = D_800880E4;
@@ -728,8 +674,12 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                 result = 0x200;
                 hits++;
                 if ((D_800880E4 < 0.0f) != (D_800880E8 < 0.0f)) {
-                    D_800880E8 = (D_800880E8 < 0.0f) ? -D_800880E8 : D_800880E8;
                     t = D_800880E4;
+                    e8c = D_800880E8;
+                    if (e8c < 0.0f) {
+                        e8c = -e8c;
+                    }
+                    D_800880E8 = e8c;
                     if (t < 0.0f) {
                         t = -t;
                     }
@@ -740,13 +690,13 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
                         t = -t;
                     }
                     D_800880E4 = t;
-                    reach = D_800880E8;
-                    if (reach < 0.0f) {
-                        reach = -reach;
+                    e8b = D_800880E8;
+                    if (e8b < 0.0f) {
+                        e8b = -e8b;
                     }
-                    D_800880E8 = reach;
+                    D_800880E8 = e8b;
                 }
-                if (D_800880E8 < D_800880EC) {
+                if (D_800880EC > D_800880E8) {
                     D_800880B0.x = D_800880E8 * D_80088130[3].x;
                     D_800880B0.z = D_800880E8 * D_80088130[3].z;
                 }

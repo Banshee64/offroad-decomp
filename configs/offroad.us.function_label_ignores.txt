@@ -989,3 +989,10 @@ func_80069560 # Internal C2-DMA tail inside __osLeoInterrupt at 0x80069170 (2026
 func_80069654 # Shared errStatus/abnormal-resume tail inside __osLeoInterrupt at 0x80069170.
 func_80069658 # Shared abnormal-resume tail inside __osLeoInterrupt at 0x80069170.
 func_80069664 # Shared return epilogue inside __osLeoInterrupt at 0x80069170.
+# 2026-10-25 (pass 37): join labels / tails reached only by the preceding function's j.
+func_8005C3A0 # alHeapInit join label (only reference: j at 8005C394).
+func_8005CB88 # Tail of func_8005CB00 (its semantic C already emits these bytes).
+func_8005CC9C # Tail of func_8005CBA0 (its semantic C already emits these bytes).
+func_8005CD68 # Tail of func_8005CCC8 (its semantic C already emits these bytes).
+func_8005E8B8 # Tail of func_8005E710 (its semantic C already emits these bytes).
+func_8005EA90 # Tail of func_8005EA50 (its semantic C already emits these bytes).

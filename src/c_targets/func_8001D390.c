@@ -109,7 +109,29 @@
  * - Left: r/k swap (retail k=s0, r=s1; r's global-alloc priority wins here),
  *   so most raw lines differ only in s0/s1; D_800881A4 base-register vs
  *   absolute accesses in a few blocks; sched order in the axle-load blocks. */
+/* 2026-10-25 (pass 37): 71 raw -> exact (exact.py: only the jump-table
+ * %hi/%lo words, which the build relocates via the kmc-rodata marker).
+ * - GCC 2.7 gives each variable one pseudo, so retail's register per web
+ *   says which webs share a variable. Every callee-saved float web was
+ *   regrouped onto the variable of its retail register (w=f20, b=f22,
+ *   c=f24, rx=f26, q=f28; each rename semtest-gated), with j kept separate
+ *   (j and b are both f22 but j's rows overlap b's def). Many per-section
+ *   names became unused and were dropped.
+ * - Front block: the steer-dot j is q; b = r->unkE8 for D_80097090 is w;
+ *   the rotated row/z (h2/rz) are w in place (`w = j*m20 + w*m22`,
+ *   `w = b*s + w*c`). Rear grip block: the limit is b and its square c
+ *   (front/rear now alike). The cube factor uses c; the 2056 clamp limit
+ *   is a separate local (retail temp f2).
+ * - `D_800881BC = 0.0f;` sits with the D_800881A4 zeroing (store order).
+ * - D_801021B4 is computed before D_801021B0 (exact.py; kscore masks it).
+ * - Zero-init pairs (`b = 0; c = 0;` before the loose-ground loop, `j = 0;
+ *   c = 0;` before the contact switch): CSE makes the longer-lived register
+ *   canonical and swaps the copy, so retail's b-const/c-copy and
+ *   j-const/c-copy need b and j to outlive c. Hence the loose-ground
+ *   counters are j (not b) and the per-wheel spin value at the end is j;
+ *   c's last use is the wheel[2] product. */
 /* kmc-flags: -g */
+/* kmc-rodata: 0x80087510 60 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 
@@ -435,35 +457,23 @@ void func_8001D390(Racer *r)
     s32 n;
     float b;
     float c;
-    float d;
     float rx;
     float j;
-    float l;
     float o;
     float spd;
     float q;
-    float u;
     float w;
     float rev;
-    float a2;
-    float c2;
-    float d2;
     float e2;
-    float f2;
     float lat;
     float g2;
     float slip;
-    float h2;
     float i2;
     float ax2;
-    float l2;
-    float m2;
     float o2;
     float bscale;
-    float rz;
     float sc;
     s32 res;
-    float lim;
     float a3;
     float dz3;
 
@@ -561,22 +571,22 @@ void func_8001D390(Racer *r)
         if (r->gear > 0) {
             if ((r->unkC8 & 0xC) && (b = D_800881C4 - b) > 0.0f) {
                 D_800881C0 = 0.0f;
-                d = D_80087488[k] * (1.0f - c) + D_80087488[k + 1] * c;
-                d *= D_80095994->gear[r->gear].ratio;
+                c = D_80087488[k] * (1.0f - c) + D_80087488[k + 1] * c;
+                c *= D_80095994->gear[r->gear].ratio;
                 if (D_80087488[k + 1] == 0.0f) {
                     r->flags &= ~0x400;
                 }
                 if (r->flags & 0x400) {
-                    d *= 100.0f;
+                    c *= 100.0f;
                 } else {
-                    d *= 10.0f;
+                    c *= 10.0f;
                 }
                 if (b < 1000.0f) {
                     b *= 0.001f;
                     r->flags &= ~0x400;
-                    d *= b;
+                    c *= b;
                 }
-                D_800881CC += d;
+                D_800881CC += c;
             } else {
                 tq = D_80087440[k] * (1.0f - c) + D_80087440[k + 1] * c;
                 r->flags &= ~0x400;
@@ -679,36 +689,36 @@ void func_8001D390(Racer *r)
             } else if (j < -0.77f) {
                 j = -0.77f;
             }
-            l = r->unkF0 * 0.0036525426f;
-            if (l > 1.0f) {
-                l = 1.0f;
+            c = r->unkF0 * 0.0036525426f;
+            if (c > 1.0f) {
+                c = 1.0f;
             }
-            l = (r->unk2DC - 0.9f) * (l * 0.8f + 0.2f) + 1.0f;
+            c = (r->unk2DC - 0.9f) * (c * 0.8f + 0.2f) + 1.0f;
             if (j > 0.18150002f) {
-                j = l * (j - 0.18150002f) + 0.18150002f;
+                j = c * (j - 0.18150002f) + 0.18150002f;
             } else if (j < -0.2541f) {
-                j = l * (j - -0.2541f) + -0.2541f;
+                j = c * (j - -0.2541f) + -0.2541f;
             }
-            d2 = j * (-D_80095994->f64 * 3.0f * D_80095994->f30 * D_801001F0);
-            D_80088170 = (D_8015E5BC * (-D_80095994->f38 * D_801001F0 - D_80095994->f30 * D_80100108) - d2) * D_80095994->f40;
-            D_80088174 = (D_8015E5BC * (D_80095994->f34 * D_801001F0 + D_80095994->f30 * D_80100108) + d2) * D_80095994->f40;
+            b = j * (-D_80095994->f64 * 3.0f * D_80095994->f30 * D_801001F0);
+            D_80088170 = (D_8015E5BC * (-D_80095994->f38 * D_801001F0 - D_80095994->f30 * D_80100108) - b) * D_80095994->f40;
+            D_80088174 = (D_8015E5BC * (D_80095994->f34 * D_801001F0 + D_80095994->f30 * D_80100108) + b) * D_80095994->f40;
         } else {
             D_80088170 = D_80088174 = -D_80095994->f64 * 1.1f * 0.5f;
         }
         if (__builtin_abs(D_8015E630->angle[2]) <= 0x3FFFFFFF) {
-            D_801021B0 = -D_80088170 * 0.91f;
             D_801021B4 = -D_80088174 * 0.91f;
+            D_801021B0 = -D_80088170 * 0.91f;
             j = D_8015E630->unkE8;
             D_80100108 = func_8004239C(j, &D_801001F0);
             o = D_801001F0 * 0.5f;
-            l = D_80095994->f30 * D_80095994->f48 * D_80100108;
-            m2 = r->unkDC * r->unk2DC * D_80095994->f30 * D_801001F0 * D_801021B0 * D_80095994->f48;
-            D_80088178 = D_80088170 * (o + l) - m2;
-            D_8008817C = D_80088170 * (o - l) + m2;
-            l = D_80095994->f30 * D_80095994->f50 * D_80100108;
-            m2 = r->unkDC * r->unk2DC * D_80095994->f30 * D_801001F0 * D_801021B4 * D_80095994->f50;
-            D_80088180 = D_80088174 * (o + l) - m2;
-            D_80088184 = D_80088174 * (o - l) + m2;
+            c = D_80095994->f30 * D_80095994->f48 * D_80100108;
+            b = r->unkDC * r->unk2DC * D_80095994->f30 * D_801001F0 * D_801021B0 * D_80095994->f48;
+            D_80088178 = D_80088170 * (o + c) - b;
+            D_8008817C = D_80088170 * (o - c) + b;
+            c = D_80095994->f30 * D_80095994->f50 * D_80100108;
+            b = r->unkDC * r->unk2DC * D_80095994->f30 * D_801001F0 * D_801021B4 * D_80095994->f50;
+            D_80088180 = D_80088174 * (o + c) - b;
+            D_80088184 = D_80088174 * (o - c) + b;
         } else {
             D_80088178 = D_8008817C = D_80096A3C * 0.5f;
             D_80088180 = D_80088184 = D_800903B8 * 0.5f;
@@ -759,11 +769,11 @@ void func_8001D390(Racer *r)
         D_80088170 = D_80088178 + D_8008817C;
         D_80088174 = D_80088180 + D_80088184;
         if (D_80088170 + D_80088174 < D_8015E5BC * 6.0f) {
-            u = D_8015E5BC * 6.0f * func_80042A30(D_80088170 + D_80088174);
-            D_80088178 *= u;
-            D_8008817C *= u;
-            D_80088180 *= u;
-            D_80088184 *= u;
+            b = D_8015E5BC * 6.0f * func_80042A30(D_80088170 + D_80088174);
+            D_80088178 *= b;
+            D_8008817C *= b;
+            D_80088180 *= b;
+            D_80088184 *= b;
         }
 
         /* Throttle/steer weight transfer onto the four wheels. */
@@ -913,14 +923,14 @@ void func_8001D390(Racer *r)
             D_80088168 *= bscale;
             D_800903FC.y += D_80094964 * D_801038A8->m[1][1];
             D_80100108 = func_8004239C(r->unk114, &D_801001F0);
-            c2 = r->unkEC + r->angvel[1] * D_80095994->f34;
-            f2 = r->unkE8;
-            D_80097090.x = c2 * D_801001F0 - f2 * D_80100108;
-            D_80097090.z = c2 * D_80100108 + f2 * D_801001F0;
-            j = D_800881B0.x * D_801033E4.x + D_800881B0.z * D_801033E4.z;
+            rx = r->unkEC + r->angvel[1] * D_80095994->f34;
+            w = r->unkE8;
+            D_80097090.x = rx * D_801001F0 - w * D_80100108;
+            D_80097090.z = rx * D_80100108 + w * D_801001F0;
+            q = D_800881B0.x * D_801033E4.x + D_800881B0.z * D_801033E4.z;
             D_80094964 = -D_80096A3C + 2.0f * D_80095994->f18 * 1.1f;
-            if (j < 0.0f) {
-                D_80094964 -= j * D_801021B0;
+            if (q < 0.0f) {
+                D_80094964 -= q * D_801021B0;
             }
             q = r->vel[0] * D_801033E4.x + r->vel[1] * D_801033E4.y + r->vel[2] * D_801033E4.z;
             if (q < 0.0f) {
@@ -929,25 +939,25 @@ void func_8001D390(Racer *r)
             D_800881A4.x = 0.0f;
             D_800881A4.y = 0.0f;
             D_800881A4.z = 0.0f;
+            D_800881BC = 0.0f;
             D_800903FC.y += (D_80088178 + D_8008817C) * D_801033E4.y;
             D_8015E5BC = -D_80096A3C;
             D_8015E5BC += D_8009047C * D_80095994->f18 * 1.1f;
             j = D_8015E5BC * D_801033E4.x;
-            a2 = D_8015E5BC * D_801033E4.z;
-            b = j * D_800CF61C->m[0][0] + a2 * D_800CF61C->m[0][2];
-            u = j * D_800CF61C->m[1][0] + a2 * D_800CF61C->m[1][2];
-            h2 = j * D_800CF61C->m[2][0] + a2 * D_800CF61C->m[2][2];
-            rx = b * D_801001F0 - h2 * D_80100108;
-            D_800881BC = 0.0f;
-            rz = b * D_80100108 + h2 * D_801001F0;
+            w = D_8015E5BC * D_801033E4.z;
+            b = j * D_800CF61C->m[0][0] + w * D_800CF61C->m[0][2];
+            q = j * D_800CF61C->m[1][0] + w * D_800CF61C->m[1][2];
+            w = j * D_800CF61C->m[2][0] + w * D_800CF61C->m[2][2];
+            rx = b * D_801001F0 - w * D_80100108;
+            w = b * D_80100108 + w * D_801001F0;
             if (D_800920C4->spin != 0.0f) {
-                f2 = rx * D_801001F0 + rz * D_80100108;
+                b = rx * D_801001F0 + w * D_80100108;
             } else {
-                f2 = 0.0f;
+                b = 0.0f;
             }
-            D_800903FC.x += f2 * D_801038A8->m[0][0] + u * D_801038A8->m[0][1];
-            dz3 = f2 * D_801038A8->m[2][0] + u * D_801038A8->m[2][1];
-            D_800881A4.z += rz * D_801001F0 - rx * D_80100108;
+            D_800903FC.x += b * D_801038A8->m[0][0] + q * D_801038A8->m[0][1];
+            dz3 = b * D_801038A8->m[2][0] + q * D_801038A8->m[2][1];
+            D_800881A4.z += w * D_801001F0 - rx * D_80100108;
             D_800881A4.x -= D_800881D8 * D_8012C488 * 0.5f * D_801001F0;
             D_800881A4.z += D_800881D8 * D_8012C488 * 0.5f * D_80100108;
             D_800903FC.z += dz3;
@@ -956,17 +966,17 @@ void func_8001D390(Racer *r)
             } else {
                 D_80088188 = D_80088190;
             }
-            c2 = r->grip[0] * D_80097090.x * D_801021B0;
+            rx = r->grip[0] * D_80097090.x * D_801021B0;
             D_80088198 += D_80088188;
             b = D_8015E5BC * D_80088188;
-            if (c2 < 0.0f) {
+            if (rx < 0.0f) {
                 b = -b;
-                if (b < c2) {
-                    b = c2;
+                if (b < rx) {
+                    b = rx;
                 }
-            } else if (c2 > 0.0f) {
-                if (c2 < b) {
-                    b = c2;
+            } else if (rx > 0.0f) {
+                if (rx < b) {
+                    b = rx;
                 }
             } else {
                 b = 0.0f;
@@ -996,37 +1006,37 @@ void func_8001D390(Racer *r)
             }
             D_800881A4.x -= b * D_80100108;
             D_800881A4.z -= b * D_801001F0;
-            c2 = D_800881A4.x * 0.67f;
-            c2 *= c2;
-            d2 = D_800881A4.z;
-            if (d2 < 0.0f) {
-                d2 *= 0.67f;
+            rx = D_800881A4.x * 0.67f;
+            rx *= rx;
+            w = D_800881A4.z;
+            if (w < 0.0f) {
+                w *= 0.67f;
             } else {
-                d2 *= 0.8f;
+                w *= 0.8f;
             }
-            d2 *= d2;
-            lim = D_80094964 * D_80088188 * boost;
-            q = lim * lim;
-            if (c2 + d2 < q) {
+            w *= w;
+            b = D_80094964 * D_80088188 * boost;
+            c = b * b;
+            if (rx + w < c) {
                 if (r->grip[0] >= 0.95f) {
                     r->grip[0] = 1.0f;
                 } else {
-                    lim = 0.98f - (boost - 1.0f) * 0.1f;
-                    r->grip[0] = lim * r->grip[0] + (1.0f - lim);
+                    b = 0.98f - (boost - 1.0f) * 0.1f;
+                    r->grip[0] = b * r->grip[0] + (1.0f - b);
                     if (r->grip[0] > 1.0f) {
                         r->grip[0] = 1.0f;
                     }
                 }
-                if (q * 0.94f < c2 + d2
+                if (c * 0.94f < rx + w
                     || (D_800920C4->surface >= 3 && D_80101D64->surface >= 3 && r->grip[0] < 0.95f) || ((D_800920C4->surface < 3 || D_80101D64->surface < 3) && r->grip[0] < 0.65f)) {
                     if (D_800881A4.z < 0.0f) {
                         D_800920C4->flags |= 0x20;
                         D_80101D64->flags |= 0x20;
                     }
-                    if (d2 * 1.5f <= c2) {
+                    if (w * 1.5f <= rx) {
                         D_800920C4->flags |= 4;
                         D_80101D64->flags |= 4;
-                    } else if (c2 * 1.5f <= d2) {
+                    } else if (rx * 1.5f <= w) {
                         D_800920C4->flags |= 8;
                         D_80101D64->flags |= 8;
                     } else {
@@ -1035,23 +1045,23 @@ void func_8001D390(Racer *r)
                     }
                 }
             } else {
-                fr3 = sqrtf(c2 + d2);
-                c = lim * func_80042A30(fr3);
+                fr3 = sqrtf(rx + w);
+                c = b * func_80042A30(fr3);
                 if (r->grip[0] < c) {
-                    f2 = 0.98f - (boost - 1.0f) * 0.1f;
-                    r->grip[0] = f2 * r->grip[0] + (1.0f - f2) * c;
+                    b = 0.98f - (boost - 1.0f) * 0.1f;
+                    r->grip[0] = b * r->grip[0] + (1.0f - b) * c;
                 } else {
-                    q = (boost - 1.0f) * 0.1f + 0.69f;
-                    r->grip[0] = q * r->grip[0] + (1.0f - q) * c;
+                    b = (boost - 1.0f) * 0.1f + 0.69f;
+                    r->grip[0] = b * r->grip[0] + (1.0f - b) * c;
                 }
                 if (D_800881A4.z < 0.0f) {
                     D_800920C4->flags |= 0x20;
                     D_80101D64->flags |= 0x20;
                 }
-                if (d2 * 1.5f <= c2) {
+                if (w * 1.5f <= rx) {
                     D_800920C4->flags |= 4;
                     D_80101D64->flags |= 4;
-                } else if (c2 * 1.5f <= d2) {
+                } else if (rx * 1.5f <= w) {
                     D_800920C4->flags |= 8;
                     D_80101D64->flags |= 8;
                 } else {
@@ -1114,23 +1124,23 @@ void func_8001D390(Racer *r)
             }
             D_800920C4->spin *= 0.98f;
             D_80101D64->spin *= 0.98f;
-            a2 = (D_800920C4->spin + D_80101D64->spin) * 0.5f;
-            d2 = D_800881C8 * D_80095994->f20 * 0.5f;
-            if (a2 < 0.0f) {
-                d2 = -d2;
-            } else if (a2 == 0.0f) {
-                d2 = 0.0f;
+            w = (D_800920C4->spin + D_80101D64->spin) * 0.5f;
+            b = D_800881C8 * D_80095994->f20 * 0.5f;
+            if (w < 0.0f) {
+                b = -b;
+            } else if (w == 0.0f) {
+                b = 0.0f;
             }
-            if (d2 < 0.0f) {
-                if (d2 < a2) {
-                    d2 = a2;
+            if (b < 0.0f) {
+                if (b < w) {
+                    b = w;
                 }
-            } else if (d2 > 0.0f) {
-                if (a2 < d2) {
-                    d2 = a2;
+            } else if (b > 0.0f) {
+                if (w < b) {
+                    b = w;
                 }
             }
-            D_800920C4->spin -= d2 * 0.3f;
+            D_800920C4->spin -= b * 0.3f;
             D_80101D64->spin = D_800920C4->spin;
         }
 
@@ -1230,95 +1240,95 @@ void func_8001D390(Racer *r)
             D_800903FC.y += (D_80088180 + D_80088184) * D_801033E4.y;
             D_8015E5BC = -D_800903B8;
             D_8015E5BC += D_8012C2D8 * D_80095994->f24 * 1.1f;
-            d2 = D_8015E5BC * D_801033E4.x;
-            l2 = D_8015E5BC * D_801033E4.z;
-            i2 = d2 * D_800CF61C->m[0][0] + l2 * D_800CF61C->m[0][2];
-            h2 = d2 * D_800CF61C->m[1][0] + l2 * D_800CF61C->m[1][2];
+            b = D_8015E5BC * D_801033E4.x;
+            w = D_8015E5BC * D_801033E4.z;
+            rx = b * D_800CF61C->m[0][0] + w * D_800CF61C->m[0][2];
+            q = b * D_800CF61C->m[1][0] + w * D_800CF61C->m[1][2];
             D_80088198 += D_80088188;
-            l2 = d2 * D_800CF61C->m[2][0] + l2 * D_800CF61C->m[2][2];
+            w = b * D_800CF61C->m[2][0] + w * D_800CF61C->m[2][2];
             if (D_800920C4->spin == 0.0f) {
-                i2 = 0.0f;
+                rx = 0.0f;
             }
-            D_800903FC.x += i2 * D_801038A8->m[0][0] + h2 * D_801038A8->m[0][1];
-            D_800903FC.z += i2 * D_801038A8->m[2][0] + h2 * D_801038A8->m[2][1];
-            D_800881A4.z += l2;
-            u = D_800881C0 * func_80042A30(D_800920C4->f14);
-            D_800881A4.z += u;
-            c2 = r->grip[1] * D_80097090.x * D_801021B4;
-            D_800881BC += u;
-            d2 = D_8015E5BC * D_80088188;
-            if (c2 < 0.0f) {
-                d2 = -d2;
-                if (d2 < c2) {
-                    d2 = c2;
+            D_800903FC.x += rx * D_801038A8->m[0][0] + q * D_801038A8->m[0][1];
+            D_800903FC.z += rx * D_801038A8->m[2][0] + q * D_801038A8->m[2][1];
+            D_800881A4.z += w;
+            b = D_800881C0 * func_80042A30(D_800920C4->f14);
+            D_800881A4.z += b;
+            rx = r->grip[1] * D_80097090.x * D_801021B4;
+            D_800881BC += b;
+            b = D_8015E5BC * D_80088188;
+            if (rx < 0.0f) {
+                b = -b;
+                if (b < rx) {
+                    b = rx;
                 }
-            } else if (c2 > 0.0f) {
-                if (c2 < d2) {
-                    d2 = c2;
+            } else if (rx > 0.0f) {
+                if (rx < b) {
+                    b = rx;
                 }
             } else {
-                d2 = 0.0f;
+                b = 0.0f;
             }
             g2 = D_80097090.z * D_801021B4;
-            D_800881A4.x -= d2;
+            D_800881A4.x -= b;
             if (D_800881CC > 0.0f) {
                 g2 += D_800881A4.z;
             }
             if (D_800920C4->spin == 0.0f && D_800881CC > 0.0f) {
-                d2 = D_8015E5BC * D_80088188;
+                b = D_8015E5BC * D_80088188;
             } else {
-                d2 = D_800881CC * func_80042A30(D_800920C4->f14) + D_8015E5BC * D_80088168;
+                b = D_800881CC * func_80042A30(D_800920C4->f14) + D_8015E5BC * D_80088168;
             }
             if (g2 < 0.0f) {
-                d2 = -d2;
-                if (d2 < g2) {
-                    d2 = g2;
+                b = -b;
+                if (b < g2) {
+                    b = g2;
                 }
             } else if (g2 > 0.0f) {
-                if (g2 < d2) {
-                    d2 = g2;
+                if (g2 < b) {
+                    b = g2;
                 }
             } else {
-                d2 = 0.0f;
+                b = 0.0f;
             }
-            D_800881A4.z -= d2;
+            D_800881A4.z -= b;
             D_800881A4.x -= D_800881D8 * D_8012C488 * 0.5f;
             rx = D_800881A4.x * 0.67f;
             rx *= rx;
-            l2 = D_800881A4.z;
-            if (l2 < 0.0f) {
-                l2 *= 0.67f;
+            w = D_800881A4.z;
+            if (w < 0.0f) {
+                w *= 0.67f;
             } else {
-                l2 *= 0.8f;
+                w *= 0.8f;
             }
-            l2 *= l2;
-            c = D_80094964 * D_80088188 * boost;
+            w *= w;
+            b = D_80094964 * D_80088188 * boost;
             if (r->flags & 0x800000) {
-                c *= 0.67f;
+                b *= 0.67f;
             } else if (r->flags & 0x400000) {
-                c *= 2.5f;
+                b *= 2.5f;
             }
-            j = c * c;
-            if (rx + l2 < j) {
+            c = b * b;
+            if (rx + w < c) {
                 if (r->grip[1] >= 0.95f) {
                     r->grip[1] = 1.0f;
                 } else {
-                    c = 0.98f - (boost - 1.0f) * 0.1f;
-                    r->grip[1] = c * r->grip[1] + (1.0f - c);
+                    b = 0.98f - (boost - 1.0f) * 0.1f;
+                    r->grip[1] = b * r->grip[1] + (1.0f - b);
                     if (r->grip[1] > 1.0f) {
                         r->grip[1] = 1.0f;
                     }
                 }
-                if (j * 0.94f < rx + l2
+                if (c * 0.94f < rx + w
                     || (D_800920C4->surface >= 3 && D_80101D64->surface >= 3 && r->grip[1] < 0.95f) || ((D_800920C4->surface < 3 || D_80101D64->surface < 3) && r->grip[1] < 0.65f)) {
                     if (D_800881A4.z < 0.0f) {
                         D_800920C4->flags |= 0x20;
                         D_80101D64->flags |= 0x20;
                     }
-                    if (l2 * 1.5f <= rx) {
+                    if (w * 1.5f <= rx) {
                         D_800920C4->flags |= 4;
                         D_80101D64->flags |= 4;
-                    } else if (rx * 1.5f <= l2) {
+                    } else if (rx * 1.5f <= w) {
                         if (D_800881A4.z > 0.0f) {
                             D_800920C4->flags |= 0x18;
                             D_80101D64->flags |= 0x18;
@@ -1339,23 +1349,23 @@ void func_8001D390(Racer *r)
                     }
                 }
             } else {
-                slip = sqrtf(rx + l2);
-                i2 = c * func_80042A30(slip);
-                if (r->grip[1] < i2) {
+                slip = sqrtf(rx + w);
+                c = b * func_80042A30(slip);
+                if (r->grip[1] < c) {
                     j = 0.98f - (boost - 1.0f) * 0.1f;
-                    r->grip[1] = j * r->grip[1] + (1.0f - j) * i2;
+                    r->grip[1] = j * r->grip[1] + (1.0f - j) * c;
                 } else {
-                    m2 = (boost - 1.0f) * 0.1f + 0.69f;
-                    r->grip[1] = m2 * r->grip[1] + (1.0f - m2) * i2;
+                    b = (boost - 1.0f) * 0.1f + 0.69f;
+                    r->grip[1] = b * r->grip[1] + (1.0f - b) * c;
                 }
                 if (D_800881A4.z < 0.0f) {
                     D_800920C4->flags |= 0x20;
                     D_80101D64->flags |= 0x20;
                 }
-                if (l2 * 1.5f <= rx) {
+                if (w * 1.5f <= rx) {
                     D_800920C4->flags |= 4;
                     D_80101D64->flags |= 4;
-                } else if (rx * 1.5f <= l2) {
+                } else if (rx * 1.5f <= w) {
                     if (D_800881A4.z > 0.0f) {
                         D_800920C4->flags |= 0x18;
                         D_80101D64->flags |= 0x18;
@@ -1374,8 +1384,8 @@ void func_8001D390(Racer *r)
                         D_80101D64->flags |= 8;
                     }
                 }
-                D_800881A4.x *= i2;
-                D_800881A4.z *= i2;
+                D_800881A4.x *= c;
+                D_800881A4.z *= c;
             }
             D_800881BC -= D_800881A4.z;
             if (D_800881BC < 0.0f) {
@@ -1383,31 +1393,31 @@ void func_8001D390(Racer *r)
             }
             if (D_800920C4->flags & 8) {
                 g2 = (D_800920C4->spin + D_80101D64->spin) * 0.5f * D_80095994->f28 * func_80042A30(D_800920C4->f14) + D_800881BC;
-                d2 = D_800881CC * func_80042A30(D_800920C4->f14);
+                b = D_800881CC * func_80042A30(D_800920C4->f14);
                 if (g2 < 0.0f) {
-                    d2 = -d2;
+                    b = -b;
                 } else if (g2 == 0.0f) {
-                    d2 = 0.0f;
+                    b = 0.0f;
                 }
-                if (d2 < 0.0f) {
-                    if (d2 < g2) {
-                        d2 = g2;
+                if (b < 0.0f) {
+                    if (b < g2) {
+                        b = g2;
                     }
-                } else if (d2 > 0.0f) {
-                    if (g2 < d2) {
-                        d2 = g2;
+                } else if (b > 0.0f) {
+                    if (g2 < b) {
+                        b = g2;
                     }
                 }
-                D_800881BC -= d2;
+                D_800881BC -= b;
             }
-            m2 = D_800881BC * D_800920C4->f14 * D_80095994->f2C * 0.5f;
-            D_800920C4->spin += m2 * 0.3f;
+            b = D_800881BC * D_800920C4->f14 * D_80095994->f2C * 0.5f;
+            D_800920C4->spin += b * 0.3f;
             D_80101D64->spin = D_800920C4->spin;
-            if (((D_800920C4->flags >> 4) & 1) & (m2 > 0.0f)) {
+            if (((D_800920C4->flags >> 4) & 1) & (b > 0.0f)) {
                 if (r->gear > 0) {
-                    d = 572.95776f;
-                    d *= D_80095994->gear[r->gear].ratio * r->unk2D4;
-                    D_800881C4 = D_80097090.z * func_80042A30(D_800920C4->f14) * d;
+                    c = 572.95776f;
+                    c *= D_80095994->gear[r->gear].ratio * r->unk2D4;
+                    D_800881C4 = D_80097090.z * func_80042A30(D_800920C4->f14) * c;
                     if (D_800881C4 >= 4500.0f) {
                         D_800920C4->flags &= ~0x18;
                         D_80101D64->flags &= ~0x18;
@@ -1447,20 +1457,20 @@ void func_8001D390(Racer *r)
             } else {
                 D_800920C4->flags |= 0x20;
                 D_80101D64->flags |= 0x20;
-                a2 = (D_800920C4->spin + D_80101D64->spin) * 0.5f;
+                w = (D_800920C4->spin + D_80101D64->spin) * 0.5f;
                 b = (D_800881CC - D_800881C0) * D_80095994->f2C * 0.5f;
-                if (a2 < 0.0f) {
+                if (w < 0.0f) {
                     b = -b;
-                } else if (a2 == 0.0f) {
+                } else if (w == 0.0f) {
                     b = 0.0f;
                 }
                 if (b < 0.0f) {
-                    if (b < a2) {
-                        b = a2;
+                    if (b < w) {
+                        b = w;
                     }
                 } else if (b > 0.0f) {
-                    if (a2 < b) {
-                        b = a2;
+                    if (w < b) {
+                        b = w;
                     }
                 }
                 b = -b;
@@ -1473,13 +1483,13 @@ void func_8001D390(Racer *r)
         if (D_8009047C != 0 && D_8012C2D8 != 0 && !(r->flags & 0x10)) {
             D_80088198 *= 0.5f;
             r->angvel[1] *= 1.0f - D_80088198 * 0.08f;
-            m2 = r->grip[0] - r->grip[1];
-            if (m2 > 0.0f) {
-                m2 *= r->unk20 * 0.005f;
+            b = r->grip[0] - r->grip[1];
+            if (b > 0.0f) {
+                b *= r->unk20 * 0.005f;
                 if (r->unkE8 > 0.0f) {
-                    r->angvel[1] += m2;
+                    r->angvel[1] += b;
                 } else {
-                    r->angvel[1] -= m2;
+                    r->angvel[1] -= b;
                 }
                 if (r->angvel[1] > 0.18f) {
                     r->angvel[1] = 0.18f;
@@ -1519,24 +1529,24 @@ void func_8001D390(Racer *r)
             }
             if (D_80094B48 < 3) {
                 j = D_801000F0.x * D_800CF61C->m[0][0] + D_801000F0.y * D_800CF61C->m[0][1] + D_801000F0.z * D_800CF61C->m[0][2];
-                h2 = D_801000F0.x * D_800CF61C->m[1][0] + D_801000F0.y * D_800CF61C->m[1][1] + D_801000F0.z * D_800CF61C->m[1][2];
+                q = D_801000F0.x * D_800CF61C->m[1][0] + D_801000F0.y * D_800CF61C->m[1][1] + D_801000F0.z * D_800CF61C->m[1][2];
                 w = D_801000F0.x * D_800CF61C->m[2][0] + D_801000F0.y * D_800CF61C->m[2][1] + D_801000F0.z * D_800CF61C->m[2][2];
-                j = func_800422D8(func_80042868(j, h2));
-                c = func_800422D8(func_80042868(w, h2));
-                h2 = (D_80095994->f64 + D_80095994->f18 + D_80095994->f24) * 0.66f;
+                j = func_800422D8(func_80042868(j, q));
+                c = func_800422D8(func_80042868(w, q));
+                q = (D_80095994->f64 + D_80095994->f18 + D_80095994->f24) * 0.66f;
                 if (j > 0.0f) {
                     if (!(r->unkC8 & 5) && D_80105D88.z <= 0.0f) {
-                        D_80105D88.z += j * h2 * 0.5f * (D_80095994->f44 + D_80095994->f4C);
+                        D_80105D88.z += j * q * 0.5f * (D_80095994->f44 + D_80095994->f4C);
                     }
                 } else if (j < 0.0f && !(r->unkC8 & 0xA) && D_80105D88.z >= 0.0f) {
-                    D_80105D88.z += j * h2 * 0.5f * (D_80095994->f44 + D_80095994->f4C);
+                    D_80105D88.z += j * q * 0.5f * (D_80095994->f44 + D_80095994->f4C);
                 }
                 if (c > 0.0f) {
                     if (!(r->unkC8 & 3) && D_80105D88.x >= 0.0f) {
-                        D_80105D88.x -= c * h2 * D_80095994->f3C;
+                        D_80105D88.x -= c * q * D_80095994->f3C;
                     }
                 } else if (c < 0.0f && !(r->unkC8 & 0xC) && D_80105D88.x <= 0.0f) {
-                    D_80105D88.x -= c * h2 * D_80095994->f3C;
+                    D_80105D88.x -= c * q * D_80095994->f3C;
                 }
             }
         } else {
@@ -1565,23 +1575,23 @@ void func_8001D390(Racer *r)
         /* Boost push. */
         if (r->flags & 0x1000) {
             if (D_8012C2D8 != 0) {
-                m2 = r->throttle + 0.5f;
-                if (m2 > 1.0f) {
-                    m2 = 1.0f;
+                b = r->throttle + 0.5f;
+                if (b > 1.0f) {
+                    b = 1.0f;
                 }
                 if (r->flags & 0x01000000) {
-                    m2 *= 54.755554f;
+                    b *= 54.755554f;
                 } else {
-                    m2 *= 39.11111f;
+                    b *= 39.11111f;
                 }
                 c = func_8001A170(r);
-                if (c < r->unkE8 + m2) {
-                    m2 = c - r->unkE8;
-                    if (m2 < 0.0f) {
-                        m2 = 0.0f;
+                if (c < r->unkE8 + b) {
+                    b = c - r->unkE8;
+                    if (b < 0.0f) {
+                        b = 0.0f;
                     }
                 }
-                sc = m2 * D_8012C488;
+                sc = b * D_8012C488;
                 D_800903FC.x += sc * D_801038A8->m[0][2];
                 D_800903FC.y += sc * D_801038A8->m[1][2];
                 D_800903FC.z += sc * D_801038A8->m[2][2];
@@ -1596,19 +1606,19 @@ void func_8001D390(Racer *r)
         D_800881A4.z = D_800903FC.x * D_800CF61C->m[2][0] + D_800903FC.y * D_800CF61C->m[2][1] + D_800903FC.z * D_800CF61C->m[2][2];
         if ((D_800881A4.x < 0.0f) == (r->unkEC < 0.0f)) {
             if (r->unkEC < 0.0f) {
-                i2 = -r->unkEC * 0.0036525426f;
+                c = -r->unkEC * 0.0036525426f;
             } else {
-                i2 = r->unkEC * 0.0036525426f;
+                c = r->unkEC * 0.0036525426f;
             }
-            if (i2 > 1.0f) {
-                i2 = 1.0f;
-            } else if (i2 < 0.05f) {
-                i2 = 0.0f;
+            if (c > 1.0f) {
+                c = 1.0f;
+            } else if (c < 0.05f) {
+                c = 0.0f;
             }
-            i2 = 1.0f - i2;
-            i2 *= i2 * i2;
-            i2 = 1.0f - i2;
-            D_800881A4.x *= -i2;
+            c = 1.0f - c;
+            c *= c * c;
+            c = 1.0f - c;
+            D_800881A4.x *= -c;
             D_800903FC.x = D_800881A4.x * D_801038A8->m[0][0] + D_800881A4.y * D_801038A8->m[0][1] + D_800881A4.z * D_801038A8->m[0][2];
             D_800903FC.y = D_800881A4.x * D_801038A8->m[1][0] + D_800881A4.y * D_801038A8->m[1][1] + D_800881A4.z * D_801038A8->m[1][2];
             D_800903FC.z = D_800881A4.x * D_801038A8->m[2][0] + D_800881A4.y * D_801038A8->m[2][1] + D_800881A4.z * D_801038A8->m[2][2];
@@ -1672,9 +1682,9 @@ void func_8001D390(Racer *r)
 
         /* Suspension. */
         b = r->angvel[0];
-        i2 = r->angvel[2];
+        c = r->angvel[2];
         D_800920C4 = &r->wheel[0];
-        h2 = r->vel[0] * D_800CF61C->m[1][0] + r->vel[1] * D_800CF61C->m[1][1] + r->vel[2] * D_800CF61C->m[1][2];
+        q = r->vel[0] * D_800CF61C->m[1][0] + r->vel[1] * D_800CF61C->m[1][1] + r->vel[2] * D_800CF61C->m[1][2];
         D_800920C4->flags &= ~2;
         if (!(D_800920C4->flags & 0x80000000)) {
             D_80094964 = D_800920C4->len * D_80095994->f94;
@@ -1686,7 +1696,7 @@ void func_8001D390(Racer *r)
             }
             D_800920C4->f18 += D_80094964;
         }
-        D_80094964 = b * D_8015E630->frontZ - i2 * D_800920C4->x + h2;
+        D_80094964 = b * D_8015E630->frontZ - c * D_800920C4->x + q;
         D_800881A4.y = D_80094964 - D_800920C4->f18;
         D_800920C4->f18 = D_80094964;
         if (D_800920C4->f18 > 0.0f) {
@@ -1727,7 +1737,7 @@ void func_8001D390(Racer *r)
             }
             D_800920C4->f18 += D_80094964;
         }
-        D_80094964 = b * D_8015E630->frontZ - i2 * D_800920C4->x + h2;
+        D_80094964 = b * D_8015E630->frontZ - c * D_800920C4->x + q;
         D_800881A4.y = D_80094964 - D_800920C4->f18;
         D_800920C4->f18 = D_80094964;
         if (D_800920C4->f18 > 0.0f) {
@@ -1768,7 +1778,7 @@ void func_8001D390(Racer *r)
             }
             D_800920C4->f18 += D_80094964;
         }
-        D_80094964 = b * D_8015E630->rearZ - i2 * D_800920C4->x + h2;
+        D_80094964 = b * D_8015E630->rearZ - c * D_800920C4->x + q;
         D_800881A4.y = D_80094964 - D_800920C4->f18;
         D_800920C4->f18 = D_80094964;
         if (D_800920C4->f18 > 0.0f) {
@@ -1811,7 +1821,7 @@ void func_8001D390(Racer *r)
             }
             D_800920C4->f18 += D_80094964;
         }
-        D_80094964 = b * D_8015E630->rearZ - i2 * D_800920C4->x + h2;
+        D_80094964 = b * D_8015E630->rearZ - c * D_800920C4->x + q;
         D_800881A4.y = D_80094964 - D_800920C4->f18;
         D_800920C4->f18 = D_80094964;
         if (D_800920C4->f18 > 0.0f) {
@@ -1944,9 +1954,9 @@ void func_8001D390(Racer *r)
         w = D_801038A8->m[0][2] * D_8015E630->rearZ + r->pos[0];
         D_800920C4->pos[0] = D_801038A8->m[0][0] * D_800920C4->x + D_801038A8->m[0][1] * (D_800920C4->y - D_8015E630->rearY) + w;
         D_80101D64->pos[0] = D_801038A8->m[0][0] * D_80101D64->x + D_801038A8->m[0][1] * (D_80101D64->y - D_8015E630->rearY) + w;
-        l2 = D_801038A8->m[1][2] * D_8015E630->rearZ + r->pos[1];
-        D_800920C4->pos[1] = D_801038A8->m[1][0] * D_800920C4->x + D_801038A8->m[1][1] * (D_800920C4->y - D_8015E630->rearY) + l2;
-        D_80101D64->pos[1] = D_801038A8->m[1][0] * D_80101D64->x + D_801038A8->m[1][1] * (D_80101D64->y - D_8015E630->rearY) + l2;
+        w = D_801038A8->m[1][2] * D_8015E630->rearZ + r->pos[1];
+        D_800920C4->pos[1] = D_801038A8->m[1][0] * D_800920C4->x + D_801038A8->m[1][1] * (D_800920C4->y - D_8015E630->rearY) + w;
+        D_80101D64->pos[1] = D_801038A8->m[1][0] * D_80101D64->x + D_801038A8->m[1][1] * (D_80101D64->y - D_8015E630->rearY) + w;
         w = D_801038A8->m[2][2] * D_8015E630->rearZ + r->pos[2];
         D_800920C4->pos[2] = D_801038A8->m[2][0] * D_800920C4->x + D_801038A8->m[2][1] * (D_800920C4->y - D_8015E630->rearY) + w;
         D_80101D64->pos[2] = D_801038A8->m[2][0] * D_80101D64->x + D_801038A8->m[2][1] * (D_80101D64->y - D_8015E630->rearY) + w;
@@ -1967,7 +1977,7 @@ void func_8001D390(Racer *r)
         D_8012C2DC = 0.0f;
         D_8015E628 = 0.0f;
         D_8009712C = 0.0f;
-        d = func_80042A30(D_801038A8->m[1][1]);
+        c = func_80042A30(D_801038A8->m[1][1]);
         D_800920C4 = &r->wheel[0];
         k = (D_800920C4->flags & 0x80000000) >> 1;
         D_800920C4->flags = (D_800920C4->flags & 0x3FFFFFFF) | k;
@@ -1975,30 +1985,30 @@ void func_8001D390(Racer *r)
             r->flags &= 0xFFFEFFFF;
         }
         q = D_800920C4->ground;
-        u = D_800920C4->pos[1] - q;
-        if (u > 0.0f) {
-            u *= d; tq = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f08;
-            if (tq < u) {
-                u = tq;
+        b = D_800920C4->pos[1] - q;
+        if (b > 0.0f) {
+            b *= c; tq = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f08;
+            if (tq < b) {
+                b = tq;
             }
-            if (D_80095994->f08 < D_800920C4->len + u) {
-                u = D_80095994->f08 - D_800920C4->len;
+            if (D_80095994->f08 < D_800920C4->len + b) {
+                b = D_80095994->f08 - D_800920C4->len;
             }
-            D_800920C4->len += u;
+            D_800920C4->len += b;
             D_800920C4->y = D_80095994->f00 - D_800920C4->len;
-            D_800920C4->pos[1] -= u * D_801038A8->m[1][1];
+            D_800920C4->pos[1] -= b * D_801038A8->m[1][1];
         }
         if (D_800920C4->pos[1] <= q + 5.344f) {
-            u = D_800920C4->pos[1] - q;
-            if (u < 0.0f) {
-                D_80106004 = -u;
-                u = D_80106004 * 0.33f * d;
-                if (D_800920C4->len - u < D_80095994->f04) {
-                    u = D_800920C4->len - D_80095994->f04;
+            b = D_800920C4->pos[1] - q;
+            if (b < 0.0f) {
+                D_80106004 = -b;
+                b = D_80106004 * 0.33f * c;
+                if (D_800920C4->len - b < D_80095994->f04) {
+                    b = D_800920C4->len - D_80095994->f04;
                 }
-                D_800920C4->len -= u;
+                D_800920C4->len -= b;
                 D_800920C4->y = D_80095994->f00 - D_800920C4->len;
-                D_80106004 -= u * D_801038A8->m[1][1];
+                D_80106004 -= b * D_801038A8->m[1][1];
             }
             if (D_800920C4->f18 < 0.0f) {
                 D_800920C4->f18 = 0.0f;
@@ -2015,7 +2025,7 @@ void func_8001D390(Racer *r)
         q = D_800920C4->ground;
         j = D_800920C4->pos[1] - q;
         if (j > 0.0f) {
-            j *= d; tq = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f08;
+            j *= c; tq = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f08;
             if (tq < j) {
                 j = tq;
             }
@@ -2030,7 +2040,7 @@ void func_8001D390(Racer *r)
             j = D_800920C4->pos[1] - q;
             if (j < 0.0f) {
                 D_8012C2DC = -j;
-                j = D_8012C2DC * 0.33f * d;
+                j = D_8012C2DC * 0.33f * c;
                 if (D_800920C4->len - j < D_80095994->f04) {
                     j = D_800920C4->len - D_80095994->f04;
                 }
@@ -2050,12 +2060,12 @@ void func_8001D390(Racer *r)
         if (D_800920C4->surfaceFlags & 0x100) {
             r->flags &= 0xFFFEFFFF;
         }
-        h2 = D_800920C4->ground;
-        b = D_800920C4->pos[1] - h2;
+        q = D_800920C4->ground;
+        b = D_800920C4->pos[1] - q;
         if (b > 0.0f) {
-            b *= d; g2 = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f14;
-            if (g2 < b) {
-                b = g2;
+            b *= c; i2 = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f14;
+            if (i2 < b) {
+                b = i2;
             }
             if (D_80095994->f14 < D_800920C4->len + b) {
                 b = D_80095994->f14 - D_800920C4->len;
@@ -2064,11 +2074,11 @@ void func_8001D390(Racer *r)
             D_800920C4->y = D_80095994->f0C - D_800920C4->len;
             D_800920C4->pos[1] -= b * D_801038A8->m[1][1];
         }
-        if (D_800920C4->pos[1] <= h2 + 5.344f) {
-            b = D_800920C4->pos[1] - h2;
+        if (D_800920C4->pos[1] <= q + 5.344f) {
+            b = D_800920C4->pos[1] - q;
             if (b < 0.0f) {
                 D_8015E628 = -b;
-                b = D_8015E628 * 0.33f * d;
+                b = D_8015E628 * 0.33f * c;
                 if (D_800920C4->len - b < D_80095994->f10) {
                     b = D_800920C4->len - D_80095994->f10;
                 }
@@ -2089,30 +2099,30 @@ void func_8001D390(Racer *r)
             r->flags &= 0xFFFEFFFF;
         }
         q = D_800920C4->ground;
-        u = D_800920C4->pos[1] - q;
-        if (u > 0.0f) {
-            u *= d; tq = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f14;
-            if (tq < u) {
-                u = tq;
+        b = D_800920C4->pos[1] - q;
+        if (b > 0.0f) {
+            b *= c; tq = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f14;
+            if (tq < b) {
+                b = tq;
             }
-            if (D_80095994->f14 < D_800920C4->len + u) {
-                u = D_80095994->f14 - D_800920C4->len;
+            if (D_80095994->f14 < D_800920C4->len + b) {
+                b = D_80095994->f14 - D_800920C4->len;
             }
-            D_800920C4->len += u;
+            D_800920C4->len += b;
             D_800920C4->y = D_80095994->f0C - D_800920C4->len;
-            D_800920C4->pos[1] -= u * D_801038A8->m[1][1];
+            D_800920C4->pos[1] -= b * D_801038A8->m[1][1];
         }
         if (D_800920C4->pos[1] <= q + 5.344f) {
-            u = D_800920C4->pos[1] - q;
-            if (u < 0.0f) {
-                D_8009712C = -u;
-                u = D_8009712C * 0.33f * d;
-                if (D_800920C4->len - u < D_80095994->f10) {
-                    u = D_800920C4->len - D_80095994->f10;
+            b = D_800920C4->pos[1] - q;
+            if (b < 0.0f) {
+                D_8009712C = -b;
+                b = D_8009712C * 0.33f * c;
+                if (D_800920C4->len - b < D_80095994->f10) {
+                    b = D_800920C4->len - D_80095994->f10;
                 }
-                D_800920C4->len -= u;
+                D_800920C4->len -= b;
                 D_800920C4->y = D_80095994->f0C - D_800920C4->len;
-                D_8009712C -= u * D_801038A8->m[1][1];
+                D_8009712C -= b * D_801038A8->m[1][1];
             }
             if (D_800920C4->f18 < 0.0f) {
                 D_800920C4->f18 = 0.0f;
@@ -2122,37 +2132,37 @@ void func_8001D390(Racer *r)
         }
 
         /* Wheels on loose ground (surface flag 2) slow the car on landing. */
-        u = 0.0f;
-        i2 = 0.0f;
+        j = 0.0f;
+        c = 0.0f;
         for (k = 0; k < 4; k++) {
             D_800920C4 = &r->wheel[k];
             if (D_80087338[D_800920C4->surface] & 2) {
-                u += 1.0f;
+                j += 1.0f;
                 if (!(D_800920C4->flags & 0x80000000)) {
-                    i2 += 1.0f;
+                    c += 1.0f;
                 }
             }
         }
         if (r->unkC8 != 0) {
             if (!(r->flags & 0x08000000)) {
-                if (u - i2 > 0.0f) {
+                if (j - c > 0.0f) {
                     r->flags |= 0x08000000;
                     if (r->unk104 >= 11) {
-                        u *= 0.1f;
+                        j *= 0.1f;
                     } else {
-                        u = 0.2f;
+                        j = 0.2f;
                     }
                     if (r->unk2BC != 0) {
-                        u *= 0.5f;
+                        j *= 0.5f;
                     }
-                    u = 1.0f - ((1.0f - D_80095994->f5C) * 0.5f + 0.5f) * u;
-                    r->vel[0] *= u;
-                    r->vel[2] *= u;
+                    j = 1.0f - ((1.0f - D_80095994->f5C) * 0.5f + 0.5f) * j;
+                    r->vel[0] *= j;
+                    r->vel[2] *= j;
                 }
-            } else if (u < 1.0f) {
+            } else if (j < 1.0f) {
                 r->flags &= 0xF7FFFFFF;
             }
-        } else if (u < 1.0f || r->unk104 >= 121) {
+        } else if (j < 1.0f || r->unk104 >= 121) {
             r->flags &= 0xF7FFFFFF;
         }
 
@@ -2172,8 +2182,8 @@ void func_8001D390(Racer *r)
             if (r->unk104 >= 11) {
                 k = 0;
                 if (r->vel[1] < 0.0f) {
-                    f2 = -r->vel[1] * 0.09625668f;
-                    k = f2 + func_80046888();
+                    j = -r->vel[1] * 0.09625668f;
+                    k = j + func_80046888();
                     if (k >= 9) {
                         k = 8;
                     } else if (k < 0) {
@@ -2193,20 +2203,20 @@ void func_8001D390(Racer *r)
                     k2 = D_800874D0[k];
                 }
                 func_80017F10(k2, r, 0xFF);
-                u = D_801000F0.y * 0.8f + (1.0f - D_801000F0.y);
-                i2 = (1.0f - u) * r->vel[1];
+                j = D_801000F0.y * 0.8f + (1.0f - D_801000F0.y);
+                c = (1.0f - j) * r->vel[1];
                 if (r->unkC8 == 5) {
-                    r->angvel[2] -= i2 * func_80042A30((D_8015E630->unk94 + D_8015E630->unkBC) * 0.5f);
+                    r->angvel[2] -= c * func_80042A30((D_8015E630->unk94 + D_8015E630->unkBC) * 0.5f);
                 } else if (r->unkC8 == 0xA) {
-                    r->angvel[2] -= i2 * func_80042A30((D_8015E630->unk80 + D_8015E630->unkA8) * 0.5f);
+                    r->angvel[2] -= c * func_80042A30((D_8015E630->unk80 + D_8015E630->unkA8) * 0.5f);
                 }
-                i2 *= 0.25f;
+                c *= 0.25f;
                 if (!(r->unkC8 & 0xC)) {
-                    r->angvel[0] -= i2 * func_80042A30(D_8015E630->frontZ);
+                    r->angvel[0] -= c * func_80042A30(D_8015E630->frontZ);
                 } else if (!(r->unkC8 & 3)) {
-                    r->angvel[0] -= i2 * func_80042A30(D_8015E630->rearZ);
+                    r->angvel[0] -= c * func_80042A30(D_8015E630->rearZ);
                 }
-                r->vel[1] *= u;
+                r->vel[1] *= j;
             } else {
                 if (r->unk104 >= 5 && (r->flags & 2)) {
                     func_80017F10(D_800874F4[func_80046814(2)], r, 0xFF);
@@ -2248,7 +2258,7 @@ void func_8001D390(Racer *r)
                 k |= 8;
             }
             j = 0.0f;
-            i2 = 0.0f;
+            c = 0.0f;
             switch (k) {
             case 6:
             case 7:
@@ -2266,57 +2276,57 @@ void func_8001D390(Racer *r)
                 D_8015E628 -= q;
                 D_8009712C -= q;
                 j = ((D_8012C2DC + D_80106004) * func_80042A30(D_8015E630->frontZ) + (D_8009712C + D_8015E628) * func_80042A30(D_8015E630->rearZ)) * 0.5f;
-                i2 = ((D_8012C2DC - D_80106004) * func_80042A30(r->wheel[0].x) + (D_8009712C - D_8015E628) * func_80042A30(r->wheel[2].x)) * 0.5f;
+                c = ((D_8012C2DC - D_80106004) * func_80042A30(r->wheel[0].x) + (D_8009712C - D_8015E628) * func_80042A30(r->wheel[2].x)) * 0.5f;
                 break;
             case 3:
                 q = (D_8012C2DC + D_80106004) * 0.5f;
-                u = q * 0.5f * func_80042A30(D_801038A8->m[1][1]);
+                b = q * 0.5f * func_80042A30(D_801038A8->m[1][1]);
                 D_800920C4 = &r->wheel[0];
-                if (D_800920C4->len - u < D_80095994->f04) {
-                    u = D_800920C4->len - D_80095994->f04;
+                if (D_800920C4->len - b < D_80095994->f04) {
+                    b = D_800920C4->len - D_80095994->f04;
                 }
-                D_800920C4->len -= u;
+                D_800920C4->len -= b;
                 D_800920C4->y = D_80095994->f00 - D_800920C4->len;
                 D_800920C4 = &r->wheel[1];
-                D_80106004 -= u * D_801038A8->m[1][1];
-                if (D_800920C4->len - u < D_80095994->f04) {
-                    u = D_800920C4->len - D_80095994->f04;
+                D_80106004 -= b * D_801038A8->m[1][1];
+                if (D_800920C4->len - b < D_80095994->f04) {
+                    b = D_800920C4->len - D_80095994->f04;
                 }
-                D_800920C4->len -= u;
+                D_800920C4->len -= b;
                 D_800920C4->y = D_80095994->f00 - D_800920C4->len;
-                D_8012C2DC -= u * D_801038A8->m[1][1];
-                q -= u * D_801038A8->m[1][1];
+                D_8012C2DC -= b * D_801038A8->m[1][1];
+                q -= b * D_801038A8->m[1][1];
                 q *= func_80042A30(D_8015E630->rearZ);
                 r->pos[0] -= q * D_801000F0.x;
                 r->pos[1] -= q * D_801000F0.y;
                 r->pos[2] -= q * D_801000F0.z;
                 j = (D_8012C2DC + D_80106004) * func_80042A30(D_8015E630->frontZ) * 0.5f;
-                i2 = (D_8012C2DC - D_80106004) * func_80042A30(r->wheel[0].x);
+                c = (D_8012C2DC - D_80106004) * func_80042A30(r->wheel[0].x);
                 break;
             case 12:
                 q = (D_8009712C + D_8015E628) * 0.5f;
-                u = q * 0.5f * func_80042A30(D_801038A8->m[1][1]);
+                b = q * 0.5f * func_80042A30(D_801038A8->m[1][1]);
                 D_800920C4 = &r->wheel[2];
-                if (D_800920C4->len - u < D_80095994->f10) {
-                    u = D_800920C4->len - D_80095994->f10;
+                if (D_800920C4->len - b < D_80095994->f10) {
+                    b = D_800920C4->len - D_80095994->f10;
                 }
-                D_800920C4->len -= u;
+                D_800920C4->len -= b;
                 D_800920C4->y = D_80095994->f0C - D_800920C4->len;
                 D_800920C4 = &r->wheel[3];
-                D_80106004 -= u * D_801038A8->m[1][1];
-                if (D_800920C4->len - u < D_80095994->f10) {
-                    u = D_800920C4->len - D_80095994->f10;
+                D_80106004 -= b * D_801038A8->m[1][1];
+                if (D_800920C4->len - b < D_80095994->f10) {
+                    b = D_800920C4->len - D_80095994->f10;
                 }
-                D_800920C4->len -= u;
+                D_800920C4->len -= b;
                 D_800920C4->y = D_80095994->f0C - D_800920C4->len;
-                D_8009712C -= u * D_801038A8->m[1][1];
-                q -= u * D_801038A8->m[1][1];
+                D_8009712C -= b * D_801038A8->m[1][1];
+                q -= b * D_801038A8->m[1][1];
                 q *= func_80042A30(D_8015E630->frontZ);
                 r->pos[0] += q * D_801000F0.x;
                 r->pos[1] += q * D_801000F0.y;
                 r->pos[2] += q * D_801000F0.z;
                 j = (D_8009712C + D_8015E628) * func_80042A30(D_8015E630->rearZ) * 0.5f;
-                i2 = (D_8009712C - D_8015E628) * func_80042A30(r->wheel[2].x);
+                c = (D_8009712C - D_8015E628) * func_80042A30(r->wheel[2].x);
                 break;
             case 5:
                 q = (D_80106004 + D_8015E628) * 0.5f * func_80042A30(r->wheel[3].x);
@@ -2324,7 +2334,7 @@ void func_8001D390(Racer *r)
                 r->pos[1] -= q * D_801000F0.y;
                 r->pos[2] -= q * D_801000F0.z;
                 j = D_80106004 * func_80042A30(D_8015E630->frontZ) + D_8015E628 * func_80042A30(D_8015E630->rearZ);
-                i2 = -(D_80106004 * func_80042A30(r->wheel[0].x) + D_8015E628 * func_80042A30(r->wheel[2].x)) * 0.5f;
+                c = -(D_80106004 * func_80042A30(r->wheel[0].x) + D_8015E628 * func_80042A30(r->wheel[2].x)) * 0.5f;
                 break;
             case 10:
                 q = (D_8012C2DC + D_8009712C) * 0.5f * func_80042A30(r->wheel[2].x);
@@ -2332,33 +2342,33 @@ void func_8001D390(Racer *r)
                 r->pos[1] += q * D_801000F0.y;
                 r->pos[2] += q * D_801000F0.z;
                 j = D_8012C2DC * func_80042A30(D_8015E630->frontZ) + D_8009712C * func_80042A30(D_8015E630->rearZ);
-                i2 = -(D_8012C2DC * func_80042A30(r->wheel[1].x) + D_8009712C * func_80042A30(r->wheel[3].x)) * 0.5f;
+                c = -(D_8012C2DC * func_80042A30(r->wheel[1].x) + D_8009712C * func_80042A30(r->wheel[3].x)) * 0.5f;
                 break;
             case 1:
                 j = D_80106004 * func_80042A30(D_8015E630->frontZ);
-                i2 = -D_80106004 * func_80042A30(r->wheel[0].x);
+                c = -D_80106004 * func_80042A30(r->wheel[0].x);
                 break;
             case 2:
                 j = D_8012C2DC * func_80042A30(D_8015E630->frontZ);
-                i2 = -D_8012C2DC * func_80042A30(r->wheel[1].x);
+                c = -D_8012C2DC * func_80042A30(r->wheel[1].x);
                 break;
             case 4:
                 j = D_8015E628 * func_80042A30(D_8015E630->rearZ);
-                i2 = -D_8015E628 * func_80042A30(r->wheel[2].x);
+                c = -D_8015E628 * func_80042A30(r->wheel[2].x);
                 break;
             case 8:
                 j = D_8009712C * func_80042A30(D_8015E630->rearZ);
-                i2 = -D_8009712C * func_80042A30(r->wheel[3].x);
+                c = -D_8009712C * func_80042A30(r->wheel[3].x);
                 break;
             }
             j *= 2.2557654e8f;
-            i2 *= 2.2557654e8f;
+            c *= 2.2557654e8f;
             if (j > 5.368709e8f) {
                 j *= 0.5f;
             }
             r->angle[0] += j;
-            r->angle[2] += i2;
-            if (((q != 0.0f) | (j != 0.0f)) || i2 != 0.0f) {
+            r->angle[2] += c;
+            if (((q != 0.0f) | (j != 0.0f)) || c != 0.0f) {
                 D_8015E630->angle[0] = func_8002837C(&r->angle[0]);
                 D_8015E630->angle[1] = func_8002837C(&r->angle[1]);
                 D_8015E630->angle[2] = func_8002837C(&r->angle[2]);
@@ -2419,26 +2429,26 @@ void func_8001D390(Racer *r)
             D_80103330 = 1.0f;
         }
         r->unkE4 = r->unkE4 * 0.67f + D_80103330 * 0.33f;
-        u = r->accel[0] * D_800CF61C->m[2][0] + r->accel[1] * D_800CF61C->m[2][1] + r->accel[2] * D_800CF61C->m[2][2];
-        u += D_800881E8;
-        r->unkE0 = r->unkE0 * 0.65f + u * 0.35f;
-        a2 = r->unkE8;
-        if (a2 < 1.0f) {
-            if (a2 > -1.0f) {
-                a2 = 0.0f;
+        b = r->accel[0] * D_800CF61C->m[2][0] + r->accel[1] * D_800CF61C->m[2][1] + r->accel[2] * D_800CF61C->m[2][2];
+        b += D_800881E8;
+        r->unkE0 = r->unkE0 * 0.65f + b * 0.35f;
+        c = r->unkE8;
+        if (c < 1.0f) {
+            if (c > -1.0f) {
+                c = 0.0f;
             }
         }
         D_800920C4 = &r->wheel[0];
-        m2 = a2 * func_80042A30(r->wheel[0].f14);
+        j = c * func_80042A30(r->wheel[0].f14);
         if (!(D_800920C4->flags & 8) && (D_800920C4->flags & 0xC0000000)) {
-            D_800920C4->spin = m2;
+            D_800920C4->spin = j;
         }
         D_800920C4 = &r->wheel[1];
         if (!(D_800920C4->flags & 8) && (D_800920C4->flags & 0xC0000000)) {
-            D_800920C4->spin = m2;
+            D_800920C4->spin = j;
         }
         D_800920C4 = &r->wheel[2];
-        j = a2 * func_80042A30(r->wheel[2].f14);
+        j = c * func_80042A30(r->wheel[2].f14);
         if (!(D_800920C4->flags & 8) && (D_800920C4->flags & 0xC0000000)) {
             D_800920C4->spin = j;
         }

@@ -320,3 +320,4 @@ ram_start	name	reason
 0x80056520	func_80056520	IDO object-file boundary: alignment nops after jr ra in func_800563B8; next .o starts here (2026-10-14).
 0x80056BD0	func_80056BD0	IDO object-file boundary: alignment nops after jr ra in func_80056B58; next .o starts here (2026-10-14).
 0x80057DB0	func_80057DB0	IDO object-file boundary: alignment nops after jr ra in func_80057CE8; next .o starts here (2026-10-14).
+0x800698D0	func_800698D0	Zero word then libgcc 64-bit multiply asm after the memset wrapper 800698A0..800698D0 (pass 37).

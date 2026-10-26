@@ -23,7 +23,16 @@
  *   cell (q[8]) before the triangle. Left as before; also seen: retail's
  *   phase-1 search counter and id pointer share s0, and in loopB the
  *   `D_8015E6F4 - k` index starts from a copy of k made in the bc1t delay
- *   slot. */
+ *   slot.
+ * 2026-10-25 (pass 37): 364/98 -> 362/94 masked. In loopB and loopA the
+ *   table index goes through a copy `n = k;` taken before the radius test
+ *   (`D_8006EBCC[D_8015E6F4 - n]`): n is used later in the function, so CSE
+ *   keeps n canonical and the copy survives, giving retail's `addu a0,s0`
+ *   in the bc1t delay slot and a plain (non-likely) bc1t. Retail does the
+ *   same with the hitA search counter (a copy of the D_800903F0 load) and
+ *   with nA/k loaded into a temp then copied; the loopS/F/R x/z argument
+ *   copies before bc1t are likely the same mechanism, but no source
+ *   variable both lives past x/z and fits there. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -261,8 +270,9 @@ void func_8003D0A0(Wheel *wheel)
             r = obj->shape->radius * obj->shape->radius;
             if (nA == ((s32 *)p)[8]) {
                 D_8015E5D4 = ((s32 *)p)[16];
+                n = k;
                 if (!(r < (x - obj->x) * (x - obj->x) + (z - obj->z) * (z - obj->z))) {
-                    D_800963BC = D_8006EBCC[D_8015E6F4 - k];
+                    D_800963BC = D_8006EBCC[D_8015E6F4 - n];
                     nrm = &wheel->nx;
                     pnt = &wheel->px;
                     h = func_8003EE58(x, z, obj, nrm, pnt);
@@ -321,8 +331,9 @@ void func_8003D0A0(Wheel *wheel)
                 D_8015E5D4 = ((s32 *)p)[16];
                 dx = x - tri->x;
                 dz = z - tri->z;
+                n = k;
                 if (!(tri->shape->radius * tri->shape->radius < dx * dx + dz * dz)) {
-                    D_800963BC = D_8006EBC8[D_800903F0 - k];
+                    D_800963BC = D_8006EBC8[D_800903F0 - n];
                     nrm = &wheel->nx;
                     pnt = &wheel->px;
                     h = func_8003EDAC(x, z, tri, nrm, pnt);
