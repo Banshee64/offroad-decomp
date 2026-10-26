@@ -193,6 +193,8 @@ CALLBACK = r'''
 #include <setjmp.h>
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80048160.c"
+/* The three empty functions after it start a new object (index split, 0x80048310). */
+#include "src/c_targets/func_80048310.c"
 s32 D_8006DA10, D_80103AF4, D_801038A4, D_80100130, D_800969AC;
 u32 D_8012C33C, D_800817EC[7];
 char *D_800817D0[7];

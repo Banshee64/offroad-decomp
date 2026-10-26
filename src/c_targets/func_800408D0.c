@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 /* Construct a companion and copy its initial position and orientation words. */
 #include "offroad_dma_matching.h"
 extern u32 *func_800447C0(u32);
@@ -15,7 +16,5 @@ u32 *func_800408D0(u32 *parent)
     child[7] = 6;
     child[2] = (u32)(unsigned long)parent;
     child[6] = flags;
-    SCHEDULER_RETURN_BARRIER(child);
     return child;
 }
-SCHEDULER_RETURN_TAIL();

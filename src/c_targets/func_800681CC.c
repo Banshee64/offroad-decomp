@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     unsigned char dummy;
     unsigned char txsize;
@@ -39,4 +40,3 @@ void func_800681CC(unsigned char command) {
     }
     *ptr = 0xfe;
 }
-__asm__("nop");

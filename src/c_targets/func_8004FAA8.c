@@ -1,4 +1,5 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 #include "offroad_dma_matching.h"
 
 extern void * volatile D_800849F4, * volatile D_800849F8;
@@ -17,7 +18,6 @@ void func_8004FAA8(void)
     if (pending) {
         D_800849F8 = pending;
         D_800849F4 = 0;
-        DMA_NOP();
         func_8004FBD0();
     }
     frame = func_8005DB30();
@@ -27,7 +27,6 @@ void func_8004FAA8(void)
         if (D_8012C518 >= 0) D_800971AC[D_8012C518 * 2] = 1;
         D_8012C518 = index;
         D_801067CC = -1;
-        DMA_NOP();
         func_8004FE60();
     }
     if (D_800849F0) D_800849F4 = func_800509CC();
@@ -35,6 +34,4 @@ void func_8004FAA8(void)
         void (*callback)(void) = D_80088390;
         if (callback) callback();
     }
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

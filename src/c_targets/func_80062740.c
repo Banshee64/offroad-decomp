@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticPriorityThread {
     struct SemanticPriorityThread *next;
     int priority;
@@ -32,4 +33,3 @@ void func_80062740(SemanticPriorityThread *thread, int priority) {
     }
     func_80061D20(saved);
 }
-__asm__("nop; nop");

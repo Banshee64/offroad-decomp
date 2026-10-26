@@ -16,25 +16,17 @@ extern volatile u32 test_ai_dacrate, test_ai_bitrate, test_ai_control;
 /* osAiSetFrequency: choose the nearest supported DAC divisor and enable DMA. */
 s32 func_8005D6B0(u32 frequency)
 {
-#ifdef OFFROAD_HOST_TEST
-    s32 dac_rate;
-    u8 bit_rate;
-    u32 programmed_bit_rate;
-#else
-    register s32 dac_rate __asm__("$6");
-    register u8 bit_rate __asm__("$7");
-    register u32 programmed_bit_rate __asm__("$3");
-#endif
+    register unsigned int dacRate;
+    register unsigned char bitRate;
+    register float f;
 
-    dac_rate = (u32)((float)D_80085AB8 / (float)frequency + 0.5f);
-    if ((u32)dac_rate < 132)
-        return -1;
-    bit_rate = (u32)dac_rate / 66;
-    if ((u32)bit_rate >= 17)
-        bit_rate = 16;
-    AI_DACRATE_REG = dac_rate - 1;
-    programmed_bit_rate = (u32)bit_rate & 0xff;
-    AI_BITRATE_REG = programmed_bit_rate - 1;
+    f = D_80085AB8 / (float)frequency + .5f;
+    dacRate = f;
+    if (dacRate < 132) return -1;
+    bitRate = dacRate / 66;
+    if (bitRate > 16) bitRate = 16;
+    AI_DACRATE_REG = dacRate - 1;
+    AI_BITRATE_REG = bitRate - 1;
     AI_CONTROL_REG = 1;
-    return D_80085AB8 / dac_rate;
+    return D_80085AB8 / (s32)dacRate;
 }

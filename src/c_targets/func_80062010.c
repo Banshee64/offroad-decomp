@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 extern unsigned int D_80090438;
 extern unsigned long long D_80097160;
 extern unsigned int func_80061B60(void);
@@ -15,4 +16,3 @@ unsigned long long func_80062010(void) {
     func_80061D20(saved);
     return current + elapsed;
 }
-__asm__("nop; nop; nop");

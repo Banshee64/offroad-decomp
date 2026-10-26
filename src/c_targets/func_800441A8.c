@@ -1,4 +1,5 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
 extern OffroadSchedulerItem *currentSchedulerItem;
@@ -6,7 +7,7 @@ extern OffroadSchedulerItem *freeSchedulerItemHead;
 
 OffroadSchedulerItem *func_800441A8(u32 value, u32 mask, OffroadSchedulerPredicate predicate) {
     OffroadSchedulerItem *cursor = (OffroadSchedulerItem *)&activeSchedulerItemHead;
-    SCHEDULER_RESULT(OffroadSchedulerItem *, result);
+    OffroadSchedulerItem *result;
     value &= mask;
     while (cursor->next != 0) {
         cursor = cursor->next;
@@ -18,7 +19,5 @@ OffroadSchedulerItem *func_800441A8(u32 value, u32 mask, OffroadSchedulerPredica
     }
     result = 0;
 done:
-    SCHEDULER_RETURN_BARRIER(result);
     return result;
 }
-SCHEDULER_RETURN_TAIL();

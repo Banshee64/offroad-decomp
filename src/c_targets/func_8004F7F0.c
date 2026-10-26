@@ -1,4 +1,5 @@
-#include "offroad_dma_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 extern void *volatile D_800849FC;
 extern s16 D_800904B8;
 extern volatile u16 D_80094A64;
@@ -11,40 +12,21 @@ extern void func_8004FE8C(void *), func_8004FE60(void);
 void func_8004F7F0(void)
 {
     if (D_800849FC) {
-        DMA_LOCAL(s32, activeKind, "$2");
-        activeKind = D_800904B8;
-        DMA_KEEP(activeKind);
-        if (activeKind) {
+        if (D_800904B8) {
             D_800849FC = 0;
-            DMA_NOP();
-            goto notify;
+            func_8004FE60();
+            return;
         }
-        {
-            DMA_LOCAL(void *, task, "$4");
-            task = D_80084A08;
-            DMA_KEEP(task);
-            DMA_NOP();
-            if (!func_8005DAE0(task)) {
-                D_80094A64 = 0;
-                D_80105EBC[D_800963A8 * 5] = 1;
-                __asm__ volatile("" ::: "memory");
-                D_800963A8 = -1;
-            }
-            task = D_800849FC;
-            DMA_KEEP(task);
-            DMA_NOP();
-            func_8004FE8C(task);
+        if (!func_8005DAE0(D_80084A08)) {
+            D_80094A64 = 0;
+            *(u32 *)((u8 *)D_80105EBC + D_800963A8 * 20) = 1;
+            D_800963A8 = -1;
         }
+        func_8004FE8C(D_800849FC);
         D_800904B8 = 1;
-        DMA_NOP();
-        goto done;
+        return;
     }
-    D_80105EBC[D_800963A8 * 5] = 1;
-    __asm__ volatile("" ::: "memory");
+    *(u32 *)((u8 *)D_80105EBC + D_800963A8 * 20) = 1;
     D_800963A8 = -1;
-notify:
     func_8004FE60();
-done:
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

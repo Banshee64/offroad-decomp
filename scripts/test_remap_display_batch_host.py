@@ -119,41 +119,44 @@ int main(void){
 '''
 COUNTER = r'''
 #include "src/c_targets/func_80033584.c"
-volatile u32 D_8009615C,D_800D4264,D_8012C2E0,D_8012C268,D_80101F58;
-u32 *D_80082730,*D_80106000,D_80097168[4];s16 D_8006DA14;
+/* Types follow func_80033584's declarations (signed counters; -fwrapv models
+   the target's wrapping addu/multu). */
+s32 D_8009615C,D_800D4264,D_8012C2E0,D_8012C268,D_80101F58;
+s32 *D_80082730,D_80097168[4];u32 *D_80106000;s16 D_8006DA14;
+#define U(x) ((u32)(x))
 static u32 params[10],context[8],child[8],a,b,c,total,bonus[4];static int calls,child_present;
 void func_80048410(s32 command){
     if(calls==0){
-        assert(command==0x6A && D_8012C268==a && D_80101F58==b && D_8012C2E0==c && D_8009615C==total);
+        assert(command==0x6A && U(D_8012C268)==a && U(D_80101F58)==b && U(D_8012C2E0)==c && U(D_8009615C)==total);
         a^=0x19;b^=0x27;c^=0x53;D_8012C268=a;D_80101F58=b;D_8012C2E0=c;
         params[5]^=0x17;total=(a+b)*params[5]+c;
     }else assert(calls==4 && command==0x6D);
     calls++;
 }
-void func_80048408(s32 command,u32 value){
-    assert(command==0xF4+calls && value==(calls==1?a:calls==2?c:b) && D_8009615C==total);
+void func_80048408(s32 command,s32 value){
+    assert(command==0xF4+calls && U(value)==(calls==1?a:calls==2?c:b) && U(D_8009615C)==total);
     if(calls==1){c^=0x66;D_8012C2E0=c;}calls++;
 }
 void func_80047668(s32 command){
     assert(calls++==5 && command==0x43B);
-    for(int i=0;i<4;i++)assert(D_80097168[i]==bonus[i]);
+    for(int i=0;i<4;i++)assert(U(D_80097168[i])==bonus[i]);
     context[6]=child_present?(u32)(uintptr_t)child:0;
 }
 int main(void){
-    D_80082730=params;D_80106000=context;
+    D_80082730=(s32 *)params;D_80106000=context;
     for(int t=0;t<2048;t++){
         a=D_8012C268=random32();b=D_80101F58=random32();c=D_8012C2E0=random32();
         total=D_8009615C=random32();D_800D4264=random32();params[5]=random32();
         D_8006DA14=t%4;child_present=t&1;child[5]=0xABCD;context[6]=0;
         for(int i=0;i<4;i++)bonus[i]=D_80097168[i]=random32();
-        int accepted=(s32)total>=(s32)D_800D4264;
+        int accepted=(s32)total>=D_800D4264;
         if(accepted){
-            c-=D_800D4264;
+            c-=U(D_800D4264);
             if((s32)c<0){a--;if((s32)a<0){b+=a;a=0;}c+=params[5];}
             bonus[D_8006DA14]+=20;
         }
         calls=0;assert(func_80033584()==accepted && calls==(accepted?6:0));
-        assert(D_8012C268==a && D_80101F58==b && D_8012C2E0==c && D_8009615C==total);
+        assert(U(D_8012C268)==a && U(D_80101F58)==b && U(D_8012C2E0)==c && U(D_8009615C)==total);
         assert(child[5]==(accepted && child_present?0u:0xABCDu));
     }
     puts("Counter borrow/display/child dispatch: 2048 cases passed");
@@ -167,8 +170,8 @@ INIT = r'''
 #include "src/c_targets/func_800336E8.c"
 #undef D_80106000
 #undef func_80043EBC
-u32 *volatile D_80082730,*volatile D_80106000;
-volatile u32 D_8012C268,D_80101F58;
+u32 *D_80082730,*D_80106000;
+u32 D_8012C268,D_80101F58;
 u32 D_80101D58,D_8009615C,D_800D4264,*wrapper_context;
 static u32 params[10],context[10],expected[10];static int calls;
 void func_80033794(void){}
@@ -269,7 +272,8 @@ def main():
             path, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             path.write_text(PRELUDE + harness)
             subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
-                            "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
+                            "-fno-strict-aliasing", "-ffp-contract=off", "-fwrapv", "-Wno-int-to-pointer-cast", "-Wno-pointer-to-int-cast",
+                            "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
                             str(path), "-o", str(binary)], check=True)
             result = subprocess.run([str(binary)], cwd=tmp, capture_output=bool(mutation), text=True)

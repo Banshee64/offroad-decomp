@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticSetTimer SemanticSetTimer;
 struct SemanticSetTimer {
     SemanticSetTimer *next;
@@ -26,4 +27,3 @@ int func_80062810(
     if (D_80085AF0->next == timer) func_80062BA0(time);
     return 0;
 }
-__asm__("nop; nop; nop");

@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern s32 D_80096A34;
 extern u32 *D_8006EB00[];
@@ -14,13 +15,9 @@ void func_8003BC50(u32 *object, s32 slot)
             if (choice >= 4) choice = 3;
             {
                 u32 *template = D_8006EB00[choice];
-                DMA_KEEP(template);
-                DMA_NOP();
                 created = func_80044510(template);
             }
             if (created) func_8003C080(created, object, owner, slot, 32);
         }
     }
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

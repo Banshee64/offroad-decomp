@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_types.h"
 
 extern u32 *D_8007F834;
@@ -9,13 +10,11 @@ extern u32 D_8007F9BC;
 /* Allocate a smaller model object from its dedicated free list. */
 u32 *func_80044510(u32 *template)
 {
-    register u32 *object __asm__("$3") = D_8007F834;
-    register u32 *result __asm__("$2") = 0;
+    u32 *object = D_8007F834;
+    u32 *result = 0;
 
     if (object == 0) {
-        register u32 failures __asm__("$3") = D_8007F9BC;
-        failures++;
-        D_8007F9BC = failures;
+        D_8007F9BC++;
         return 0;
     }
     result = (u32 *)object[0];
@@ -25,7 +24,6 @@ u32 *func_80044510(u32 *template)
     object[0x14 / 4] = template[0];
     template = (u32 *)template[1];
     result = object;
-    __asm__ volatile("" : : : "memory");
     object[0x00 / 4] = 0;
     object[0x0C / 4] = 0;
     object[0x04 / 4] = 0;

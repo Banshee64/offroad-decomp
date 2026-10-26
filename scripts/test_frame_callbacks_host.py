@@ -5,6 +5,10 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SEPARATE = r'''
+#define OFFROAD_HOST_TEST
+#include "src/c_targets/func_80041444.c"
+'''
 HARNESS = r'''
 #include <assert.h>
 #include <stdint.h>
@@ -14,7 +18,9 @@ HARNESS = r'''
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80041148.c"
 #include "src/c_targets/func_80041248.c"
-#include "src/c_targets/func_80041444.c"
+/* func_80041444 declares these globals without volatile; it is built as its own
+   translation unit (as in the game) so the qualifiers do not clash. */
+void func_80041444(void);
 #include "src/c_targets/func_800416F8.c"
 #include "src/c_targets/func_80041918.c"
 #include "src/c_targets/func_80041118.c"
@@ -175,10 +181,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="frame-callbacks-") as tmp:
         source, binary = Path(tmp) / "test.c", Path(tmp) / "test"
         source.write_text(HARNESS)
+        separate = Path(tmp) / "separate.c"
+        separate.write_text(SEPARATE)
         subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
                         "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
-                        str(source), "-o", str(binary)], check=True)
+                        str(source), str(separate), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
 
 

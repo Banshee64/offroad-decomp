@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 extern char D_80087F30;
 extern char D_80087F34;
 extern int func_80069150(void);
@@ -20,4 +21,3 @@ int func_80066490(int direction, void *dram_address) {
     if (direction == 0) func_80061BD0(dram_address, 64);
     return 0;
 }
-__asm__("nop; nop");

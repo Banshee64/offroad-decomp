@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 unsigned char func_80066688(unsigned char *data) {
     unsigned char value;
     unsigned char mask;
@@ -16,4 +17,3 @@ unsigned char func_80066688(unsigned char *data) {
     }
     return value;
 }
-__asm__("nop");

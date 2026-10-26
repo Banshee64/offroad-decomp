@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     unsigned char dummy;
     unsigned char txsize;
@@ -34,4 +35,3 @@ void func_80066924(int channel, unsigned short address) {
     ptr += sizeof(SemanticRamPacket);
     ptr[0] = 0xfe;
 }
-__asm__("nop");

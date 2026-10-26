@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_types.h"
 
 /* Serialized model words have integer/pointer or float interpretations.
@@ -14,7 +15,7 @@ extern ModelWord *D_8012C334;
 
 /* Pop one runtime object and initialize it from the 17-word model template.
  * As in the retail routine, the caller must supply a nonempty free list. */
-ModelWord *func_80044598(ModelWord *template)
+ModelWord *func_80044598(u32 *template)
 {
     ModelWord *object = D_8007F838;
     ModelWord *auxiliary;
@@ -22,25 +23,23 @@ ModelWord *func_80044598(ModelWord *template)
     float height;
 
     D_8007F838 = object[0].pointer;
-    /* Preserve publication of the free-list head before template reads. */
-    __asm__ volatile("" : : : "memory");
-    object[0x14 / 4].bits = (template++)->bits;
-    object[0x54 / 4].bits = (template++)->bits;
-    object[0x48 / 4].bits = (template++)->bits;
-    object[0x60 / 4].bits = (template++)->bits;
-    object[0x6C / 4].scalar = (template++)->scalar;
-    object[0x70 / 4].scalar = (template++)->scalar;
-    object[0x88 / 4].bits = (template++)->bits;
-    object[0x9C / 4].bits = (template++)->bits;
-    object[0x78 / 4].scalar = (template++)->scalar;
-    object[0x7C / 4].scalar = (template++)->scalar;
-    object[0xB0 / 4].bits = (template++)->bits;
-    object[0xC4 / 4].bits = (template++)->bits;
-    object[0x80 / 4].scalar = (template++)->scalar;
-    object[0x94 / 4].scalar = (template++)->scalar;
-    object[0xA8 / 4].scalar = (template++)->scalar;
-    object[0xBC / 4].scalar = template->scalar;
-    auxiliaryMesh = template[1].bits;
+    object[0x14 / 4].bits = *template++;
+    object[0x54 / 4].bits = *template++;
+    object[0x48 / 4].bits = *template++;
+    object[0x60 / 4].bits = *template++;
+    object[0x6C / 4].scalar = *(float *)template++;
+    object[0x70 / 4].scalar = *(float *)template++;
+    object[0x88 / 4].bits = *template++;
+    object[0x9C / 4].bits = *template++;
+    object[0x78 / 4].scalar = *(float *)template++;
+    object[0x7C / 4].scalar = *(float *)template++;
+    object[0xB0 / 4].bits = *template++;
+    object[0xC4 / 4].bits = *template++;
+    object[0x80 / 4].scalar = *(float *)template++;
+    object[0x94 / 4].scalar = *(float *)template++;
+    object[0xA8 / 4].scalar = *(float *)template++;
+    object[0xBC / 4].scalar = *(float *)template;
+    auxiliaryMesh = template[1];
     auxiliary = object[0x60 / 4].pointer;
 
     object[0x00 / 4].bits = 0;

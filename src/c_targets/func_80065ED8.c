@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     unsigned int input;
     unsigned int output;
@@ -23,4 +24,3 @@ float func_80065ED8(SemanticDelay *d, int count) {
     val -= 2.0 / 2;
     return d->rsgain * val;
 }
-__asm__("nop; nop; nop");

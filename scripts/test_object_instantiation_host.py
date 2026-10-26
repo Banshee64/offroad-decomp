@@ -13,6 +13,8 @@ SPAWN = r'''
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_800493CC.c"
 #include "src/c_targets/func_80049210.c"
+/* Placement words hold either integers or floats. */
+typedef union { u32 word; float scalar; } SpawnWord;
 u8 D_80105DA8[256];
 u32 D_8007F964, D_8007F954, D_8007F980, D_8007F96C;
 u32 D_80082780, D_8008708C[256];

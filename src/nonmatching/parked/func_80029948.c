@@ -12,6 +12,20 @@
  *   front block. Reassigning t inside the branch fixes both (try
  *   `t = rear[1].z;` feeding the angle call), but that moves the other FP
  *   registers.
+ * 2026-10-26 (pass 38): kscore 397 -> 404 raw, masked 182 -> 164.
+ *   - Prologue in retail order (fx, fy/ry, f, fz, then rx = x - s * step and
+ *     rz = z - c).
+ *   - `n` also holds D_800D5318 in the wait loop (retail a2 for both).
+ *   - One `t` for both points, reassigned to the next node's z before the
+ *     angle call in each advance branch: t no longer lives across the calls,
+ *     so step takes f26 and the frame is 88 as in retail.
+ *   Left: inv takes f20 and seg f22 (retail the reverse; inv's priority
+ *   0.489 vs seg 0.448), t lands in f16 (retail f4), and the f stores to
+ *   24(sp) sink to the end of each block. Retail keeps them before the ctx
+ *   loads, which suggests the ctx position fields were not in-struct
+ *   accesses (a struct field load with a varying address is never ordered
+ *   after a fixed scalar store). Path nodes as a float pointer (front[4]
+ *   etc.) order the front loads after the stores too, unlike retail (431).
  * Next: the FP allocation order (retail seg f20, inv f22, k f24, step f26,
  * t f4) and the scheduling of the dot-product loads. */
 /* kmc-flags: -g */
@@ -127,7 +141,6 @@ void func_80029948(void)
     float seg;
     float t;
     float d;
-    float t2;
     float c;
 
     ctx = D_80106000;
@@ -152,7 +165,6 @@ void func_80029948(void)
     s = func_8004239C(obj->rotY, &f);
     step = obj->model->halflen;
     k = s * step;
-    ctx->u.run.rx = obj->x - s * step;
     k = k + obj->x;
     ctx->u.run.fx = k;
     k = obj->y;
@@ -160,18 +172,21 @@ void func_80029948(void)
     ctx->u.run.ry = k;
     f = step * f;
     c = f;
-    ctx->u.run.rz = obj->z - c;
     f = obj->z + f;
     ctx->u.run.fz = f;
+    ctx->u.run.rx = obj->x - s * step;
+    ctx->u.run.rz = obj->z - c;
     rear = (PathNode *)((s32 *)rear + 1);
     front = rear;
 wait:
     func_80043FBC(0, 1);
-    if (D_800D5318 != 0) {
+    n = D_800D5318;
+    if (n != 0) {
         goto run;
     }
-    D_800D5318 = func_800323F4((float)obj->unk20 - 51200.0f);
-    if (D_800D5318 != 0) {
+    n = func_800323F4((float)obj->unk20 - 51200.0f);
+    D_800D5318 = n;
+    if (n != 0) {
         goto run;
     }
     f = front[1].z;
@@ -256,7 +271,8 @@ run:
         if (!(ctx->u.run.idxF < last)) {
             goto done;
         }
-        ctx->angF = (float)func_80042868(front[1].x - front->x, front[1].z - front->z);
+        t = front[1].z;
+        ctx->angF = (float)func_80042868(front[1].x - front->x, t - front->z);
         k = func_8004239C(ctx->angF, &f) * inv;
         f = inv * f;
         k = k + front->x;
@@ -288,12 +304,13 @@ run:
     ctx->u.run.rx = k;
     f = ctx->u.run.rz + f;
     ctx->u.run.rz = f;
-    t2 = ((rear[1].z - rear->z) * (f - rear->z) + (rear[1].x - rear->x) * (k - rear->x)) * inv - seg;
-    if (!(t2 < 0.0f)) {
-        inv = t2;
+    t = ((rear[1].z - rear->z) * (f - rear->z) + (rear[1].x - rear->x) * (k - rear->x)) * inv - seg;
+    if (!(t < 0.0f)) {
+        inv = t;
         rear++;
         ctx->u.run.idxR++;
-        ctx->angR = (float)func_80042868(rear[1].x - rear->x, rear[1].z - rear->z);
+        t = rear[1].z;
+        ctx->angR = (float)func_80042868(rear[1].x - rear->x, t - rear->z);
         k = func_8004239C(ctx->angR, &f) * inv;
         f = inv * f;
         k = k + rear->x;
@@ -302,12 +319,12 @@ run:
         ctx->u.run.rz = f;
         seg = rear[1].dist;
         s = func_80042A30(seg - rear->dist);
-        t2 = inv;
+        t = inv;
         inv = s;
     }
     k = rear[1].y;
     k = k - rear->y;
-    k = k * (t2 * inv) + rear->y;
+    k = k * (t * inv) + rear->y;
     k = k - obj->model->yoff;
     ctx->u.run.ry = k;
     if (func_8003DE0C(ctx->u.run.rx, ctx->u.run.rz, &ctx->cellR, &D_80100110, &ctx->triR, &ctx->surfR) != 1.1754942e-38f) {

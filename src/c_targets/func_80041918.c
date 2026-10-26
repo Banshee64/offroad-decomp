@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern volatile s32 D_8006EC20;
 extern volatile s32 D_801001CC, D_8015E5B0;
@@ -13,6 +14,4 @@ void func_80041918(void)
         (void)D_801001CC;
         if (limit >= 5) D_8015E5B0 = 2;
     }
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

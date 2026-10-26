@@ -110,7 +110,6 @@ ram_start	name	reason
 0x80060D50	func_80060D50	SDK-symbol-confirmed osCartRomInit entry after osEPiRawStartDma returns and alignment padding.
 0x80060E20	func_80060E20	SDK-symbol-confirmed osLeoDiskInit entry after osCartRomInit returns and alignment padding.
 0x80060F10	func_80060F10	SDK-symbol-confirmed __osDevMgrMain entry after osLeoDiskInit returns and alignment padding.
-0x80061324	func_80061324	SDK-symbol-confirmed __osPiGetAccess entry after __osPiCreateAccessQueue returns.
 0x80061390	func_80061390	SDK-symbol-confirmed __osPiRelAccess entry after __osPiGetAccess returns.
 0x80063600	func_80063600	SDK-symbol-confirmed alAdpcmPull entry after alSaveNew returns and one alignment nop.
 0x80063A44	func_80063A44	SDK-symbol-confirmed alRaw16Pull entry after alAdpcmPull returns.
@@ -321,3 +320,4 @@ ram_start	name	reason
 0x80056BD0	func_80056BD0	IDO object-file boundary: alignment nops after jr ra in func_80056B58; next .o starts here (2026-10-14).
 0x80057DB0	func_80057DB0	IDO object-file boundary: alignment nops after jr ra in func_80057CE8; next .o starts here (2026-10-14).
 0x800698D0	func_800698D0	Zero word then libgcc 64-bit multiply asm after the memset wrapper 800698A0..800698D0 (pass 37).
+0x80048310	func_80048310	KMC object boundary: retail pads 80048160 file to 16 bytes (nop at 8004830C); three empty functions 80048310/18/20 belong to the next object (pass 38).

@@ -1,4 +1,5 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 extern s32 D_8006DA10, D_80103AF4, D_801038A4, D_80100130, D_800969AC;
 extern u32 D_8012C33C, D_800817EC[];
 extern char *D_800817D0[];
@@ -12,18 +13,14 @@ void func_80048160(void)
 {
     func_80052B18();
     func_80046E3C();
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
 
 void func_80048188(void)
 {
     D_8012C33C |= 0x400;
     func_80054718(1);
     func_80043EBC(func_800481CC, 1);
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
 
 void func_800481CC(void)
 {
@@ -31,9 +28,6 @@ void func_800481CC(void)
     if (D_8006DA10 == 2) func_80043FF0();
     if (D_80103AF4) {
         D_80103AF4 = 1;
-#ifndef OFFROAD_HOST_TEST
-        __asm__ volatile(".set nomove");
-#endif
     } else {
         D_801038A4 = (s32)((u32)D_801038A4 + 1);
         if (D_801038A4 >= 7) D_801038A4 = 0;
@@ -56,15 +50,4 @@ void func_800481CC(void)
         D_80103AF4 = 0;
     }
     func_80043FF0();
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
-#ifndef OFFROAD_HOST_TEST
-__asm__("nop");
-#endif
-void func_80048310(void) {}
-void func_80048318(void) {}
-void func_80048320(void) {}
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set move");
-#endif

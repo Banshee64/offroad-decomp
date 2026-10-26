@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern volatile s32 D_801001CC, D_800969AC, D_8012C1F0, D_8015E5B0, D_8009639C;
 extern volatile u32 D_8012C500, D_8009599C;
@@ -32,7 +33,6 @@ void func_80041148(void)
     }
     func_8004F600();
     D_8009639C = 1;
-    DMA_NOP();
     func_80048358();
     {
         u32 frames = D_8012C500;
@@ -40,6 +40,4 @@ void func_80041148(void)
         D_8012C500 = frames + 1;
         D_8009599C = display ^ 1;
     }
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

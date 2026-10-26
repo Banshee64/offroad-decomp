@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 
 /* Only the first seven configuration words are initialized at this call site. */
@@ -10,7 +11,7 @@ typedef struct {
 } OffroadAudioBootConfig;
 extern u8 D_8012C508[], D_800971F0[];
 extern u8 D_00C75030[], D_00C84340[], D_00C871C0[];
-extern volatile s32 D_80000300;
+extern s32 D_80000300;
 extern void func_8005C380(void *, void *, u32), func_80057140(void (*)(void));
 extern void func_8004FF9C(void), func_800502BC(OffroadAudioBootConfig *);
 extern void func_80053040(s32), func_8005328C(s32);
@@ -31,10 +32,8 @@ void func_8004FFA4(void)
     func_8005C380(D_8012C508, D_800971F0, 0x38400);
     {
         typedef void (*Callback)(void);
-        DMA_LOCAL(Callback, callback, "$4");
+        Callback callback;
         callback = func_8004FF9C;
-        DMA_KEEP(callback);
-        DMA_NOP();
         func_80057140(callback);
     }
     if (D_80000300 == 0) config.refreshRate = 50.0f;
@@ -56,6 +55,4 @@ void func_8004FFA4(void)
     func_8005BB94(func_80051324(), (u32)(unsigned long)D_00C84340, 0, data, bankSize);
     func_80052B18();
     func_80050128();
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

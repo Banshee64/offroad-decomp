@@ -14,11 +14,7 @@ extern OffroadPoolRecord *D_8007F854;
 void func_80044410(void) {
     OffroadPoolRecord *previous = D_8007F854;
     OffroadPoolRecord *current = D_8007F844;
-#ifdef OFFROAD_HOST_TEST
     s32 clear = 0;
-#else
-    register s32 clear __asm__("$5") = 0;
-#endif
     s32 remaining = 15;
 
     do {

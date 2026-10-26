@@ -45,13 +45,20 @@ int main(void) {
     puts("Strings: 16385 cases passed");
 }
 '''
+# The query functions view the 756-byte racer records at D_80103BF0
+# differently (RaceEntry, Racer, bytes); each is built as its own translation
+# unit, as in the game.
+QUERIES_UNITS = ['#define OFFROAD_HOST_TEST\n#include "src/c_targets/func_%s.c"\n' % f
+                 for f in ("800323F4", "8003249C", "80032560", "8003260C")]
 QUERIES = r'''
-#include "src/c_targets/func_800323F4.c"
-#include "src/c_targets/func_8003249C.c"
-#include "src/c_targets/func_80032560.c"
-#include "src/c_targets/func_8003260C.c"
+#include "offroad_types.h"
+s32 func_800323F4(s32 threshold);
+s32 func_8003249C(s32 lower, s32 upper);
+s32 func_80032560(s32 threshold);
+s32 func_8003260C(s32 threshold);
 s32 D_80102210,D_800D5310,D_80101B1C;
 u32 D_80103BF0[8*189];
+extern s32 D_80103C24[], D_80103C44[];
 __asm__(".globl D_80103C24\n.set D_80103C24,D_80103BF0+52\n"
         ".globl D_80103C44\n.set D_80103C44,D_80103BF0+84");
 s32 *D_80105FA4[8];
@@ -89,20 +96,25 @@ int main(void) {
 LOOKUP = r'''
 #include "src/c_targets/func_8003142C.c"
 s32 D_8006DA10,D_800D5310[8];
-u32 D_80103BF0[9*189];
+Racer D_80103BF0[9];
+_Static_assert(sizeof(Racer)==189*4,"racer record size");
 int main(void) {
     for(int t=0;t<4096;t++) {
         D_8006DA10=t%11-2;
         for(int i=0;i<8;i++)D_800D5310[i]=random32()%8;
         int id=t%9,expected=0;
         for(int i=0;i<D_8006DA10;i++)if(D_800D5310[i]==id){expected=i;break;}
-        assert(func_8003142C(D_80103BF0+id*189)==expected);
+        assert(func_8003142C(D_80103BF0+id)==expected);
     }
     puts("Model lookup: 4096 cases passed");
 }
 '''
+# func_80031054 views the load table and spawned objects as structs; it is
+# built as its own translation unit against the word views below.
+CACHE_UNITS = ['#define OFFROAD_HOST_TEST\n#include "src/c_targets/func_80031054.c"\n']
 CACHE = r'''
-#include "src/c_targets/func_80031054.c"
+#include "offroad_types.h"
+void func_80031054(u32 *ids, s32 count);
 u32 D_8006E190[12*4],D_8006D9E8[4];
 __asm__(".globl D_8006E194\n.set D_8006E194,D_8006E190+4\n"
         ".globl D_8006E198\n.set D_8006E198,D_8006E190+8\n"
@@ -237,8 +249,9 @@ def main():
     args = parser.parse_args()
     directory = "src/nonmatching/state" if args.draft else "src/c_targets"
     with tempfile.TemporaryDirectory(prefix="model-cache-string-") as tmp:
-        def run(name, harness, mutation=None):
+        def run(name, harness, mutation=None, units=()):
             harness = harness.replace("src/c_targets", directory)
+            units = [unit.replace("src/c_targets", directory) for unit in units]
             if mutation:
                 function, old, new = mutation
                 path = f"{directory}/func_{function}.c"
@@ -247,23 +260,31 @@ def main():
                 changed = Path(tmp) / (name + "_mutation.c")
                 changed.write_text(source.replace(old, new))
                 harness = harness.replace(f'"{path}"', f'"{changed}"')
+                units = [unit.replace(f'"{path}"', f'"{changed}"') for unit in units]
             path, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             path.write_text(PRELUDE + harness)
+            separate = [Path(tmp) / f"{name}_unit{i}.c" for i in range(len(units))]
+            for unit, text in zip(separate, units):
+                unit.write_text(text)
             subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
-                            str(path), "-o", str(binary)], check=True)
+                            str(path), *map(str, separate), "-o", str(binary)], check=True)
             result = subprocess.run([str(binary)], cwd=tmp, capture_output=bool(mutation), text=True)
             if mutation:
                 assert result.returncode != 0 and "Assertion" in result.stderr, (name, result.stderr)
             else:
                 result.check_returncode()
 
-        for name, harness in (("strings", STRINGS), ("queries", QUERIES), ("lookup", LOOKUP),
-                              ("cache", CACHE), ("counters", COUNTERS), ("video", VIDEO)):
+        for name, harness in (("strings", STRINGS), ("lookup", LOOKUP),
+                              ("counters", COUNTERS), ("video", VIDEO)):
             run(name, harness)
-        run("strict_bound", QUERIES, ("80032560", "D_80103C24[D_800D5310*189] >= threshold", "D_80103C24[D_800D5310*189] > threshold"))
-        run("cache_stride", CACHE, ("80031054", "offset=id*16;", "offset=id*12;"))
+        run("cache", CACHE, units=CACHE_UNITS)
+        run("queries", QUERIES, units=QUERIES_UNITS)
+        run("strict_bound", QUERIES, ("80032560", "*(s32 *)(D_80103C24 + D_800D5310 * 756) >= threshold",
+                                      "*(s32 *)(D_80103C24 + D_800D5310 * 756) > threshold"), QUERIES_UNITS)
+        run("cache_stride", CACHE, ("80031054", "    u32 cache;\n} LoadEntry;", "    u32 cache;\n    u32 extra;\n} LoadEntry;"),
+            CACHE_UNITS)
         run("region_select", VIDEO, ("8004F8E0", "region == 2", "region == 3"))
         print("61441 cases passed; all 3 deliberate mutations rejected")
 

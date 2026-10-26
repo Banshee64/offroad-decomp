@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 /* Largest absolute Z coordinate in a packed XYZ array; empty input returns zero. */
 #include "offroad_dma_matching.h"
 float func_8004C404(float *points, s32 count)
@@ -10,7 +11,5 @@ float func_8004C404(float *points, s32 count)
         points += 3;
         if (maximum < value) maximum = value;
     }
-    SCHEDULER_VOID_RETURN_BARRIER();
     return maximum;
 }
-SCHEDULER_RETURN_TAIL();

@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     int status;
     void *queue;
@@ -95,4 +96,3 @@ int func_8005F960(SemanticStatePfs *pfs, int file_number,
     for (i = 0; i < 4; i++) state->ext_name[i] = directory.ext_name[i];
     return 0;
 }
-__asm__("nop");

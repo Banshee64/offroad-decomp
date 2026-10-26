@@ -27,20 +27,14 @@ long func_8005F2CC(SemanticReleasePfs *pfs, SemanticReleaseInode *inode,
     SemanticReleasePage next_page;
     SemanticReleasePage old_page;
     long result;
-    unsigned int initial_page;
-    register int offset __asm__("$3");
+    int offset;
     result = 0;
     next_page = inode->page[start_page];
-    initial_page = next_page.value;
-    if (initial_page != 1) {
-        if (next_page.fields.bank > 0) offset = 1;
-        else offset = pfs->inode_start_page;
-    } else {
-        if (bank > 0) offset = 1;
-        else offset = pfs->inode_start_page;
-    }
+    if (next_page.value != 1)
+        offset = (next_page.fields.bank > 0) ? 1 : pfs->inode_start_page;
+    else
+        offset = (bank > 0) ? 1 : pfs->inode_start_page;
     if (next_page.fields.page < offset && next_page.value != 1) return 3;
-    __asm__ ("" : : "r"(initial_page));
     *last_page = next_page;
     if (flag == 1) inode->page[start_page].value = 3;
     result = func_8005F464(pfs, start_page, sum, bank);

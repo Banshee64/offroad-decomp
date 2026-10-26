@@ -1,7 +1,5 @@
+/* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set nomove");
-#endif
 extern u32 D_801A9E00[][6];
 extern s32 D_8006D9A0;
 extern u32 D_80096A2C[], D_800920B8[];
@@ -16,9 +14,7 @@ void func_8002F9C8(s32 index)
                          ((u32 *)(unsigned long)D_801A9E00[index][0])[2]);
     D_800920B8[D_8006D9A0] = handle;
     D_80096340[D_8006D9A0++] = index;
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
 
 void func_8002FA7C(s32 index, u32 handle)
 {
@@ -27,9 +23,4 @@ void func_8002FA7C(s32 index, u32 handle)
                          ((u32 *)(unsigned long)D_801A9E00[index][0])[2]);
     D_800920B8[D_8006D9A0] = handle;
     D_80096340[D_8006D9A0++] = index;
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set move");
-#endif

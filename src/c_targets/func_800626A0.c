@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct { void *queue; void *message; } SemanticEventState;
 extern SemanticEventState D_8012C178[];
 extern unsigned int func_80061D00(void);
@@ -10,4 +11,3 @@ void func_800626A0(int event, void *queue, void *message) {
     state->message = message;
     func_80061D20(saved);
 }
-__asm__("nop; nop");

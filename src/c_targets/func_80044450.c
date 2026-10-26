@@ -1,9 +1,6 @@
+/* kmc-flags: -g */
 #include "offroad_types.h"
-#ifdef OFFROAD_HOST_TEST
 #define OBJECT_REGISTER(type, name, reg) type name
-#else
-#define OBJECT_REGISTER(type, name, reg) register type name __asm__(reg)
-#endif
 
 extern u32 *D_8007F834, *D_80092950, *D_800D426C, *D_8012C334;
 extern u32 D_8007F9BC;
@@ -28,12 +25,9 @@ u32 *func_80044460(u32 *template)
     D_800D426C = template;
     D_8007F834 = result;
     value = template[0];
-    __asm__ volatile("" : "=r"(value) : "0"(value));
     object[0x14 / 4] = value;
     value = template[1];
-    __asm__ volatile("" : "=r"(value) : "0"(value));
     result = object;
-    __asm__ volatile("" : : : "memory");
     result[0x00 / 4] = 0;
     result[0x0C / 4] = 0;
     result[0x04 / 4] = 0;

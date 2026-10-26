@@ -32,7 +32,15 @@
  *   same with the hitA search counter (a copy of the D_800903F0 load) and
  *   with nA/k loaded into a temp then copied; the loopS/F/R x/z argument
  *   copies before bc1t are likely the same mechanism, but no source
- *   variable both lives past x/z and fits there. */
+ *   variable both lives past x/z and fits there.
+ * 2026-10-26 (pass 38): 362 -> 343. loopS/F/R square and sum in place
+ *   (`dx = x - tri->x; dx *= dx; dz = z - tri->z; dz *= dz; dx += dz;`),
+ *   then `dz = x; h = z;` before the test and the call takes (dz, h):
+ *   retail's `mov.s f0,f22` delay-slot copy into f0 (h, used later, stays
+ *   canonical). The x copy (f12) still moves into the call block: x is
+ *   used after the loops (the miss-path height), so it outlives dz and CSE
+ *   folds the copy. In 8003DA6C/8003DE0C the copy targets are the
+ *   parameters, which are set again in the loops. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -303,11 +311,16 @@ void func_8003D0A0(Wheel *wheel)
             r = shp->radius;
         loopS:
             dx = x - tri->x;
+            dx *= dx;
             dz = z - tri->z;
-            if (!(r * r < dx * dx + dz * dz)) {
+            dz *= dz;
+            dx += dz;
+            dz = x;
+            h = z;
+            if (!(r * r < dx)) {
                 nrm = &wheel->nx;
                 pnt = &wheel->px;
-                h = func_8003EDAC(x, z, tri, nrm, pnt);
+                h = func_8003EDAC(dz, h, tri, nrm, pnt);
                 if (h != 1.1754942e-38f) {
                     goto hitA;
                 }
@@ -375,11 +388,16 @@ void func_8003D0A0(Wheel *wheel)
         loopF:
             r = tri->shape->radius;
             dx = x - tri->x;
+            dx *= dx;
             dz = z - tri->z;
-            if (!(r * r < dx * dx + dz * dz)) {
+            dz *= dz;
+            dx += dz;
+            dz = x;
+            h = z;
+            if (!(r * r < dx)) {
                 nrm = &wheel->nx;
                 pnt = &wheel->px;
-                h = func_8003EDAC(x, z, tri, nrm, pnt);
+                h = func_8003EDAC(dz, h, tri, nrm, pnt);
                 if (h != 1.1754942e-38f) {
                     goto hitA;
                 }
@@ -396,11 +414,16 @@ void func_8003D0A0(Wheel *wheel)
         loopR:
             r = tri->shape->radius;
             dx = x - tri->x;
+            dx *= dx;
             dz = z - tri->z;
-            if (!(r * r < dx * dx + dz * dz)) {
+            dz *= dz;
+            dx += dz;
+            dz = x;
+            h = z;
+            if (!(r * r < dx)) {
                 nrm = &wheel->nx;
                 pnt = &wheel->px;
-                h = func_8003EDAC(x, z, tri, nrm, pnt);
+                h = func_8003EDAC(dz, h, tri, nrm, pnt);
                 if (h != 1.1754942e-38f) {
                     goto hitA;
                 }

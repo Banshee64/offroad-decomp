@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticMesgThread SemanticMesgThread;
 typedef struct {
     SemanticMesgThread *mtqueue;
@@ -42,4 +43,3 @@ int func_800623F0(SemanticMesgQueue *queue, void **message, int flags) {
     func_80061D20(saved);
     return 0;
 }
-__asm__("nop; nop; nop");

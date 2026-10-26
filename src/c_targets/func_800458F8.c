@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
 
 extern void **D_8007F834;
@@ -12,6 +13,4 @@ void func_800458F8(void)
     if (count < D_8007FDE8) {
         D_8007FDE8 = count;
     }
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

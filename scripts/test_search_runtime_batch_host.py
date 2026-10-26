@@ -311,6 +311,9 @@ def main():
             source.write_text(PRELUDE + harness)
             subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
+                            # Sources keep 32-bit pointer words as on the target; the
+                            # harness objects are static and -no-pie keeps them below 4 GB.
+                            "-Wno-int-to-pointer-cast", "-Wno-pointer-to-int-cast",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
                             str(source), "-o", str(binary)], check=True)
             result = subprocess.run([str(binary)], cwd=tmp, capture_output=bool(mutation), text=True)
@@ -322,15 +325,15 @@ def main():
                               ("companion", COMPANION), ("lookup", LOOKUP), ("wrappers", WRAPPERS),
                               ("buffer", BUFFER), ("timed", TIMED), ("float_helper", FLOAT_HELPER)):
             run(name, harness)
-        run("search_count", SEARCH, ("800404C4", "remaining>=0", "remaining>0"))
+        run("search_count", SEARCH, ("800404C4", "--remaining >= 0", "--remaining > 0"))
         run("search_base", SEARCH, ("80040554", "base+offset", "((void)base,object[11]+offset)"))
         run("failure_mask", DISPATCH, ("80028460", "object[5]&=D_8007F96C", "object[5]&=~D_8007F96C"))
-        run("ramp_step", COMPANION, ("8002F42C", "current+4", "current+3"))
+        run("ramp_step", COMPANION, ("8002F42C", "current + 4", "current + 3"))
         run("pool_flag", POOL, ("800041AC", "entry[2]&0x10000000", "entry[2]&0x20000000"))
         run("threshold", WRAPPERS, ("8004719C", ">=15", ">15"))
         run("pending", BUFFER, ("8004F538", "D_80105EBC+offset)=0", "D_80105EBC+offset)=1"))
-        run("duration", TIMED, ("80019FBC", "duration=180", "duration=181"))
-        run("float_order", FLOAT_HELPER, ("8001A0E0", "*base)*result", "*result)*base"))
+        run("duration", TIMED, ("80019FBC", "else object[175] = 180;", "else object[175] = 181;"))
+        run("float_order", FLOAT_HELPER, ("8001A0E0", "[181]*base*result", "[181]*result*base"))
         print("59392 cases passed; all 9 deliberate mutations rejected")
 
 

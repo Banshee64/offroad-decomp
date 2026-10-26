@@ -1,8 +1,9 @@
-#include "offroad_scheduler_matching.h"
+/* ido: 5.3 */
+typedef int s32;
 
-extern int D_80084B30;
+extern s32 D_80084B30;
 
-void func_800571FC(void) {
-    register int one __asm__("$14") = 1;
-    D_80084B30 = one;
+void func_800571FC(void)
+{
+    D_80084B30 = 1;
 }

@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     int status;
     void *queue;
@@ -40,4 +41,3 @@ int func_8005F464(SemanticBlockPfs *pfs, unsigned char page_number,
     result = func_800678EC(pfs);
     return result;
 }
-__asm__("nop; nop; nop");

@@ -1,79 +1,55 @@
-#include "offroad_dma_matching.h"
-extern u32 D_8006E190[], D_8006E194[], D_8006E198[], D_8006E19C[];
-extern u32 *D_80096A50[], D_8006D9E8[];
+/* kmc-flags: -g */
+#include "offroad_types.h"
+typedef struct {
+    u32 resource;
+    u32 file;
+    u32 loaded;
+    u32 cache;
+} LoadEntry;
+extern LoadEntry D_8006E190[12];
+typedef struct {
+    u8 unk00[0x18];
+    u32 tag;
+    u32 id;
+    u32 unk20;
+    u8 unk24[0x4C - 0x24];
+    u32 asset;
+    u32 cache;
+} SpawnObject;
+extern SpawnObject *D_80096A50[];
+extern u32 D_8006D9E8[];
 extern void func_80044410(void), func_80040E60(void), func_80040E84(u32);
-extern u32 *func_80044598(u32);
+extern SpawnObject *func_80044598(u32);
 extern u32 func_80040DE8(u32, u32 *);
+
+/* Spawn one object per id (loading its shared asset once), then run the
+   first four default ids. */
 void func_80031054(u32 *ids, s32 count)
 {
-    DMA_LOCAL(u32 *, initial, "$16") = ids;
-    DMA_LOCAL(s32, total, "$22") = count;
-    DMA_LOCAL(s32, i, "$18");
-    DMA_LOCAL(u32 *, cursor, "$20");
-    DMA_LOCAL(u32 **, objects, "$21");
-    DMA_LOCAL(u32 *, cache, "$23");
-    DMA_LOCAL(u32, id, "$19");
-    DMA_LOCAL(u32, offset, "$16");
-    DMA_LOCAL(u32 *, object, "$17");
-    s32 clear;
-#ifndef OFFROAD_HOST_TEST
-    u32 reserved[3];
-#endif
-    for (clear=0xB0; clear>=0; clear-=16)
-        *(u32 *)((unsigned long)D_8006E19C + clear) = 0;
-    i=0;
+    s32 i, n;
+    u32 id;
+    u32 cached;
+    SpawnObject *object;
+
+    for (i = 11; i >= 0; i--) D_8006E190[i].cache = 0;
     func_80044410();
     func_80040E60();
-    if (total>0) {
-        cache=D_8006E19C;
-        objects=D_80096A50;
-        cursor=initial;
-        do {
-            DMA_LOCAL(u32, argument, "$4");
-            DMA_LOCAL(u32, cached, "$3");
-            id=*cursor;
-            func_80040E84(id);
-            offset=id*16;
-            argument=*(u32 *)(offset+(unsigned long)D_8006E190);
-            DMA_KEEP(argument); DMA_NOP();
-            object=func_80044598(argument);
-            if (!*(u32 *)(offset+(unsigned long)D_8006E19C)) {
-                u32 loaded=func_80040DE8(*(u32 *)(offset+(unsigned long)D_8006E194),
-                                       (u32 *)(offset+(unsigned long)cache));
-                *(u32 *)(offset+(unsigned long)D_8006E198)=loaded;
-            }
-            object[19]=*(u32 *)(offset+(unsigned long)D_8006E198);
-            cursor++;
-#ifndef OFFROAD_HOST_TEST
-            __asm__ volatile("" : : : "memory");
-#endif
-            cached=*(u32 *)(offset+(unsigned long)D_8006E19C);
-            object[6]=((u32)i<<16)|0x2000;
-            object[8]=0;
-            object[7]=id;
-            object[20]=cached;
-            *objects++=object;
-            i++;
-        } while(i<total);
+    for (i = 0; i < count; i++) {
+        id = ids[i];
+        func_80040E84(id);
+        object = func_80044598(D_8006E190[id].resource);
+        if (!D_8006E190[id].cache)
+            D_8006E190[id].loaded = func_80040DE8(D_8006E190[id].file, &D_8006E190[id].cache);
+        object->asset = D_8006E190[id].loaded;
+        cached = D_8006E190[id].cache;
+        object->tag = (i << 16) | 0x2000;
+        object->unk20 = 0;
+        object->id = id;
+        object->cache = cached;
+        D_80096A50[i] = object;
     }
     func_80040E60();
-    {
-        DMA_LOCAL(s32, limit, "$17")=4;
-        DMA_LOCAL(u32 *, extra, "$16");
-        if (total<4) limit=total;
-        i=0;
-        if (limit>0) {
-            extra=D_8006D9E8;
-            do {
-                u32 argument=*extra++;
-                i++;
-                func_80040E84(argument);
-            } while(i<limit);
-        }
-    }
-#ifndef OFFROAD_HOST_TEST
-    __asm__("" : "=m"(reserved));
-#endif
-    SCHEDULER_VOID_RETURN_BARRIER();
+    n = 4;
+    if (count < 4) n = count;
+    for (i = 0; i < n; i++) func_80040E84(D_8006D9E8[i]);
 }
-SCHEDULER_RETURN_TAIL();

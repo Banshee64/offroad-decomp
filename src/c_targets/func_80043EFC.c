@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
@@ -9,15 +10,9 @@ extern void func_8004D4B8(OffroadSchedulerContext *, OffroadSchedulerContext *);
 
 void func_80043EFC(void) {
     int i;
-    OffroadSchedulerItem *cursor = (OffroadSchedulerItem *)&activeSchedulerItemHead;
-#ifdef OFFROAD_HOST_TEST
-    OffroadSchedulerItem *next = cursor->next;
-#else
-    register OffroadSchedulerItem *next __asm__("$3") = cursor->next;
-#endif
-    currentSchedulerItem = cursor;
-    __asm__ volatile("1:" : : "r"(next));
-    if (next != 0) do {
+
+    currentSchedulerItem = (OffroadSchedulerItem *)&activeSchedulerItemHead;
+    while (currentSchedulerItem->next != 0) {
         currentSchedulerItem = currentSchedulerItem->next;
         if (--currentSchedulerItem->delay <= 0) {
             currentSchedulerItem->delay = 0;
@@ -26,8 +21,6 @@ void func_80043EFC(void) {
                 D_800D4270[i] = 0;
             func_8004D4B8(&currentSchedulerItem->context, &rootSchedulerContext);
         }
-    } while (currentSchedulerItem->next != 0);
+    }
     currentSchedulerItem = 0;
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

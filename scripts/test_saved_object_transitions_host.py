@@ -192,6 +192,9 @@ def main():
         subprocess.run(['cc', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',
                         '-no-pie', '-fno-strict-aliasing', '-ffp-contract=off',
                         '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                        # func_80049620 tests bit 31 with (1 << bit), as the
+                        # target's sllv does; only that shift base check is off.
+                        '-fno-sanitize=shift-base',
                         '-I', str(ROOT), '-I', str(ROOT / 'include'),
                         str(source), '-o', str(binary)], check=True)
         subprocess.run([str(binary)], check=True)

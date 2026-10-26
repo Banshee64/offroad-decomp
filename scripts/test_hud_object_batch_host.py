@@ -15,15 +15,32 @@ static unsigned seed = 0x38129;
 static unsigned random32(void) { seed = seed * 1664525u + 1013904223u; return seed; }
 '''
 
-HUD = r'''
+HUD_SEPARATE = r'''
+#define OFFROAD_HOST_TEST
 #include "src/c_targets/func_8003A120.c"
+'''
+HUD = r'''
 #include "src/c_targets/func_8003A5E4.c"
 #include "src/c_targets/func_8003AE88.c"
 #include "src/c_targets/func_80040404.c"
 #include "src/c_targets/func_80040438.c"
-u32 D_800969F0;
-volatile u32 D_800969F8, D_800969FC, D_80096A00, D_80096A04;
-volatile u32 D_80096A08, D_80096A0C, D_80096A10, D_80096A14;
+/* func_8003A120 writes the blit command as a Blit struct; it is built as its
+   own translation unit (as in the game) against the word view below. */
+void func_8003A120(s32 flags, s32 x, s32 y, s32 width, s32 height);
+/* The blit command D_800969F0..D_80096A28 is one 15-word block in the game. */
+volatile u32 hud_blit[15];
+extern volatile u32 D_800969F0;
+extern volatile u32 D_800969F8, D_800969FC, D_80096A00, D_80096A04;
+extern volatile u32 D_80096A08, D_80096A0C, D_80096A10, D_80096A14;
+__asm__(".globl D_800969F0\n.set D_800969F0, hud_blit\n"
+        ".globl D_800969F8\n.set D_800969F8, hud_blit+8\n"
+        ".globl D_800969FC\n.set D_800969FC, hud_blit+12\n"
+        ".globl D_80096A00\n.set D_80096A00, hud_blit+16\n"
+        ".globl D_80096A04\n.set D_80096A04, hud_blit+20\n"
+        ".globl D_80096A08\n.set D_80096A08, hud_blit+24\n"
+        ".globl D_80096A0C\n.set D_80096A0C, hud_blit+28\n"
+        ".globl D_80096A10\n.set D_80096A10, hud_blit+32\n"
+        ".globl D_80096A14\n.set D_80096A14, hud_blit+36");
 signed char D_80106788[16], D_8006E824[256];
 volatile u32 D_80100130, D_8010220C;
 s32 D_801ACC40[64][6];
@@ -32,7 +49,7 @@ u32 D_800CF618, D_800928E0, D_801BE8B0[6], D_8015E5D4, D_8009714C;
 static u32 x, y, w, h, flags, cursor, texels, palettes, arg;
 static int calls, cases, blink, bank, length;
 static signed char expected[16];
-void func_80015160(void *p) {
+void func_80015160(volatile void *p) {
     assert(p == &D_800969F0 && D_800969F0 == (flags ? flags : 0x2000));
     assert(D_800969F8 == x && D_80096A10 == x);
     assert(D_800969FC == y && D_80096A04 == y);
@@ -188,7 +205,7 @@ int main(void) {
 
 SEARCH = r'''
 #include "src/c_targets/func_8003E2C8.c"
-volatile s32 D_8006DA10;
+s32 D_8006DA10;
 u32 D_80102058, D_801001BC[4], D_801001AC[4], D_8010389C[4];
 u32 *D_8012C270;
 static u32 nodes[5][8];
@@ -228,11 +245,16 @@ def main():
         for name, harness in (("hud", HUD), ("reset", RESET), ("search", SEARCH)):
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             source.write_text(PRELUDE + harness)
+            separate = []
+            if name == "hud":
+                separate = [Path(tmp) / "hud_separate.c"]
+                separate[0].write_text(HUD_SEPARATE)
             subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
-                            "-no-pie", "-fno-strict-aliasing", "-ffp-contract=off",
+                            "-no-pie", "-fno-strict-aliasing", "-ffp-contract=off", "-fwrapv",
+                            "-Wno-int-to-pointer-cast", "-Wno-pointer-to-int-cast",
                             "-fsanitize=undefined", "-fno-sanitize-recover=all",
                             "-I", str(ROOT), "-I", str(ROOT / "include"),
-                            str(source), "-o", str(binary)], check=True)
+                            str(source), *map(str, separate), "-o", str(binary)], check=True)
             subprocess.run([str(binary)], check=True)
 
 

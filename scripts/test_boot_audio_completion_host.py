@@ -5,28 +5,41 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SEPARATE = [
+    '#define OFFROAD_HOST_TEST\n#include "src/c_targets/func_8004EFCC.c"\n',
+]
 HARNESS = r'''
 #include <assert.h>
 #include <setjmp.h>
 #include <stdint.h>
 #include <stdio.h>
 #define OFFROAD_HOST_TEST
-#include "src/c_targets/func_8004EFCC.c"
 #include "src/c_targets/func_8004FFA4.c"
 #include "src/c_targets/func_80050128.c"
 #include "src/c_targets/func_8004F7A4.c"
 #include "src/c_targets/func_8004F7F0.c"
+/* func_8004EFCC declares these globals with different qualifiers from the other
+   sources; built as a separate translation unit (as in the game). */
+void func_8004EFCC(void *argument);
 
-volatile s32 D_80000300,D_800963D8,D_80100138,D_800849F0,D_800963A8;
+/* Qualifiers follow the sources in this unit (func_8004FFA4, func_80050128,
+   func_8004F7A4, func_8004F7F0). */
+s32 D_80000300,D_800849F0;
+volatile s32 D_800963D8,D_80100138,D_800963A8;
 volatile u32 D_8006D0C4;
 void *D_80096988;
 void *volatile D_800849FC;
 s16 D_800904B8;
 volatile u16 D_80094A64;
 u32 D_80105EBC[20];
-void (*volatile D_80088390)(void);
+void (*D_80088390)(void);
 u8 D_80084D40[64],D_800851A0[64],D_80085600[64];
-u8 D_8008A000[64],D_80089880[64],D_800886C8[64];
+u8 D_8008A000[64],D_800886C8[64];
+/* func_8004EFCC passes the idle stack top as D_80088880 + 0x1000, which is
+   D_80089880 (the PI manager buffer) in the game's layout. */
+u8 D_80088880[0x1000 + 480 * 4] __attribute__((aligned(8)));
+extern u8 D_80089880[];
+__asm__(".globl D_80089880\n.set D_80089880, D_80088880 + 0x1000");
 u8 D_8012C508[64],D_800971F0[64],D_00C75030[4],D_00C84340[4],D_00C871C0[4];
 u8 D_800CF5F0[64],D_80084A08[64];
 static int events[64],count,cases,region,boot,allocation,allocation_null;
@@ -167,10 +180,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix="boot-audio-") as tmp:
         source, binary = Path(tmp) / "test.c", Path(tmp) / "test"
         source.write_text(HARNESS)
-        subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+        separate = [source.with_name("separate%d.c" % i) for i in range(len(SEPARATE))]
+        for unit, text in zip(separate, SEPARATE):
+            unit.write_text(text)
+        subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter",
                         "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
                         "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
-                        str(source), "-o", str(binary)], check=True)
+                        str(source), *map(str, separate), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
 
 

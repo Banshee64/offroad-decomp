@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     void *source;
     void *handler;
@@ -25,4 +26,3 @@ int func_80066070(void *filter, int paramID, void *param) {
     }
     return 0;
 }
-__asm__("nop; nop");

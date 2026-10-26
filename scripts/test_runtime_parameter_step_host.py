@@ -17,8 +17,9 @@ s32 D_8012C2D0;
 s32 D_8015E5B8;
 static int update_calls;
 
-void func_80046ED0(void) {
+void func_80046ED0(s32 value) {
     update_calls++;
+    D_80090428 = value;
 }
 
 int main(void) {
@@ -26,12 +27,14 @@ int main(void) {
     D_8012C2D0 = 7;
     D_8015E5B8 = -1;
     func_80047104();
-    if (update_calls != 1 || D_8012C2D0 != 0 || D_8015E5B8 != 28) return 1;
+    if (update_calls != 1 || D_8012C2D0 != 0 || D_8015E5B8 != 28 ||
+        D_80090428 != 28) return 1;
 
     D_80090428 = 250;
     D_8012C2D0 = 9;
     func_80047104();
-    if (update_calls != 2 || D_8012C2D0 != 0 || D_8015E5B8 != 255) return 2;
+    if (update_calls != 2 || D_8012C2D0 != 0 || D_8015E5B8 != 255 ||
+        D_80090428 != 255) return 2;
 
     return 0;
 }

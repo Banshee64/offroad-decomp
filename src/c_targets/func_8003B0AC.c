@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern s32 D_8006DA10;
 extern u32 *D_80106000;
@@ -14,6 +15,4 @@ void func_8003B0AC(void)
     }
     D_80106000[9] = 255;
     D_80106000[12] = 255;
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

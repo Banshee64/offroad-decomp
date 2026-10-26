@@ -1,10 +1,9 @@
+/* kmc-flags: -g */
 #include "offroad_object_lifecycle.h"
 void func_8004C658(OffroadListObject *object) {
     OffroadListObject *node, *previous, *selected;
     if (object->flags & D_8007F95C) {
         node = D_8007F848;
-        /* Keep these loads outside the following jump delay slots. */
-        __asm__ volatile("1:" : : "r"(node));
     }
     else node = D_8007F84C;
     if (!(object->flags & 0x5400)) {
@@ -23,20 +22,15 @@ void func_8004C658(OffroadListObject *object) {
         } else {
             func_8004C524(object, D_8007F868);
             selected = D_8007F86C;
-            __asm__ volatile("1:" : : "r"(selected));
             func_8004C524(object, selected);
         }
     } else if (object->flags & 0x400) {
         selected = D_8007F864;
-        __asm__ volatile("1:" : : "r"(selected));
         func_8004C524(object, selected);
     } else if (object->flags & 0x1000) {
         selected = D_8007F870;
-        __asm__ volatile("1:" : : "r"(selected));
         func_8004C524(object, selected);
     }
     else func_8004C524(object, D_8007F878);
 done:
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

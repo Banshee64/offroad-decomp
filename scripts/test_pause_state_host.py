@@ -5,14 +5,21 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SEPARATE = r'''
+#define OFFROAD_HOST_TEST
+#include "src/c_targets/func_8004197C.c"
+#include "src/c_targets/func_80041D4C.c"
+'''
 HARNESS = r'''
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
 #define OFFROAD_HOST_TEST
-#include "src/c_targets/func_8004197C.c"
 #include "src/c_targets/func_80041AC4.c"
-#include "src/c_targets/func_80041D4C.c"
+/* func_8004197C, func_80041D4C declare these globals with different qualifiers from the other
+   sources; built as a separate translation unit (as in the game). */
+s32 func_8004197C(s32 mode);
+void func_80041D4C(s32 mode);
 volatile s32 D_8006EC20,D_80102210;
 s32 D_80102278,D_8006D0A0,D_801033E0;
 u32 D_80100130;
@@ -113,10 +120,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="pause-state-") as tmp:
         source, binary = Path(tmp) / "test.c", Path(tmp) / "test"
         source.write_text(HARNESS)
+        separate = source.with_name("separate.c")
+        separate.write_text(SEPARATE)
         subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
                         "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
-                        str(source), "-o", str(binary)], check=True)
+                        str(source), str(separate), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
 
 

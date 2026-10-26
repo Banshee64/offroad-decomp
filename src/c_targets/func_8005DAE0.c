@@ -1,23 +1,21 @@
-#include "offroad_scheduler_matching.h"
+#include "offroad_types.h"
 
 typedef struct {
-    u32 reserved;
+    u32 type;
     u32 flags;
 } OffroadSpTask;
 
 extern u32 func_80066120(void);
 
-/* Report whether an SP task yielded and reflect the status in its task flags. */
+/* osSpTaskYielded: report whether an SP task yielded (SP status 0x100) and,
+   if a yield was requested (0x80), record it in the task flags and clear
+   OS_TASK_DP_WAIT. */
 s32 func_8005DAE0(OffroadSpTask *task) {
     u32 status = func_80066120();
-#ifdef OFFROAD_HOST_TEST
-    s32 yielded = (status >> 8) & 1;
-#else
-    register s32 yielded __asm__("$4") = (status >> 8) & 1;
-#endif
+    s32 result = (status & 0x100) != 0;
 
     if (status & 0x80) {
-        task->flags = (task->flags | yielded) & ~2;
+        task->flags = (task->flags | result) & ~2;
     }
-    return yielded;
+    return result;
 }

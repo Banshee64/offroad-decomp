@@ -1,7 +1,5 @@
-#include "offroad_scheduler_matching.h"
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set nomove");
-#endif
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
 extern void func_8004F148(void), func_80041918(void);
 extern void func_8004FBC0(void (*callback)(void));
@@ -38,9 +36,4 @@ void func_80041030(void)
     func_80043E28(func_80032630, 0xD000);
     D_8012C350 = D_8006EC14;
     func_80041118();
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set move");
-#endif

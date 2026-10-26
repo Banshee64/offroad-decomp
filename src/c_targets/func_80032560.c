@@ -1,41 +1,31 @@
-#include "offroad_dma_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 extern s32 D_80102210, D_800D5310, D_80101B1C;
-extern u32 D_80103BF0[];
-extern s32 D_80103C24[];
+extern u8 D_80103BF0[];
+extern u8 D_80103C24[];
+
+/* Reports whether the given player (single-player mode) or any active racer
+   has reached the threshold score. */
 s32 func_80032560(s32 threshold)
 {
-    SCHEDULER_RESULT(s32, result);
-#ifndef OFFROAD_HOST_TEST
-    u32 reserved;
-#endif
-    if (D_80102210==1) {
-        result=D_80103C24[D_800D5310*189] >= threshold;
-    } else {
-        DMA_LOCAL(s32, count, "$2")=D_80101B1C;
-        DMA_LOCAL(s32, i, "$5")=0;
-        DMA_LOCAL(s32, limit, "$6");
-        DMA_LOCAL(u32, offset, "$3");
-        if(count>0) {
-            limit=count;
-            offset=0;
-            do {
-                if (*(u32 *)(offset+(unsigned long)D_80103BF0)&1) {
-                    if(*(s32 *)(offset+(unsigned long)D_80103C24) >= threshold) {
-                        result=1;
-                        goto done;
-                    }
-                }
-                i++;
-                offset+=756;
-            } while(i<limit);
-        }
-        result=0;
+    s32 i;
+    u32 offset;
+    s32 limit;
+
+    if (D_80102210 == 1) {
+        return *(s32 *)(D_80103C24 + D_800D5310 * 756) >= threshold;
     }
-done:
-#ifndef OFFROAD_HOST_TEST
-    __asm__("" : "=m"(reserved));
-#endif
-    SCHEDULER_RETURN_BARRIER(result);
-    return result;
+    i = 0;
+    if (i < D_80101B1C) {
+        limit = D_80101B1C;
+        offset = 0;
+        do {
+            if ((*(u32 *)(D_80103BF0 + offset) & 1) && *(s32 *)(D_80103C24 + offset) >= threshold) {
+                return 1;
+            }
+            i++;
+            offset += 756;
+        } while (i < limit);
+    }
+    return 0;
 }
-SCHEDULER_RETURN_TAIL();

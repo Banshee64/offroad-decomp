@@ -1,14 +1,12 @@
-#include "offroad_scheduler_matching.h"
+/* OFFROAD_TRAILING_ZERO_PADDING */
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
 extern u32 D_800903D0[], D_8006D080;
 extern int D_8006D084;
 extern int D_80082748, D_80082740, D_8008273C, D_80082744;
 extern int func_80011A1C(u32, u32, u32);
 extern void func_800476BC(int);
-
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set nomove");
-#endif
 
 /* Ordered rising-combination controls; counter gameplay roles are unconfirmed. */
 void func_80011A3C(void) {
@@ -38,9 +36,4 @@ notify:
 history:
     D_8006D080 = D_800903D0[0];
 done:
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set move\n\tnop\n\tnop\n\tnop");
-#endif

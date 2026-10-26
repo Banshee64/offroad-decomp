@@ -106,8 +106,9 @@ s32 func_80006C10(u32 a){
     return yields==limit?(s32)context[6]:(s32)context[6]+1;
 }
 u32 *func_80004248(u32 *p){assert(p==object && yields==limit);D_8007F96C=mask;return has_owner?owner:0;}
-void func_800475D4(u32 a,u32 b,u32 c){
-    assert(a==context[7] && b==(context[8]&255) && c==0x3F800000 && !stopped);sounded++;
+void func_800475D4(s32 a,u8 b,float c){
+    /* On the target the 1.0f travels in a2 as 0x3F800000 (o32, int first argument). */
+    assert((u32)a==context[7] && b==(context[8]&255) && c==1.0f && !stopped);sounded++;
 }
 void func_80043FF0(void){assert(object[22]==0 && stopped++==0);}
 int main(void){
@@ -300,7 +301,7 @@ def main():
                               ("component", COMPONENT), ("event", EVENT)):
             run(name, harness)
         run("child_kind", COMPANIONS, ("8002851C", "child[24] = 2", "child[24] = 3"))
-        run("slot_priority", WAITER, ("8004CE80", "if (*first)", "if (!*first)"))
+        run("slot_priority", WAITER, ("8004CE80", "if (D_8010227C[index])", "if (!D_8010227C[index])"))
         run("capacity", COMPONENT, ("8003BAE8", ">= 90", "> 90"))
         run("serial_variant", COMPONENT, ("8003BAE8", "D_80102208 & 3", "D_80102208 & 1"))
         run("event_mask", EVENT, ("80007760", "object[0] & 9", "object[0] & 1"))

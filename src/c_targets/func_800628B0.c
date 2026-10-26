@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticStartThread SemanticStartThread;
 struct SemanticStartThread {
     SemanticStartThread *next;
@@ -40,4 +41,3 @@ void func_800628B0(SemanticStartThread *thread) {
     }
     func_80061D20(saved);
 }
-__asm__("nop; nop");

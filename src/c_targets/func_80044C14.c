@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
 extern u32 *D_8012C270;
 extern s32 D_8012C368[], D_8010389C[], D_80102058;
@@ -16,6 +17,4 @@ void func_80044C14(s32 searchCount, s32 index)
         func_80044DE0(&D_8010223C, &D_800970B0, searchCount, window_span);
         func_80044CE0(&D_801067B8, searchCount, window_span, index);
     }
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

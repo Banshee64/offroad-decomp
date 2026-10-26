@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
 
 /* Snapshot all four columns of the right operand before writing the product. */
@@ -13,6 +14,4 @@ void func_8001317C(float left[][4], float right[][4], float output[][4]) {
             output[row][column] = (x * saved[0][column] + y * saved[1][column]) +
                                   z * saved[2][column];
     }
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

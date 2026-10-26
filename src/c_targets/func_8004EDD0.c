@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern OffroadDmaRequestQueue D_80088384, D_8008837C;
 extern OffroadDmaRequest * volatile D_800849E0;
@@ -16,16 +17,9 @@ void func_8004EDD0(void *argument)
         if (high->head) queue = high;
         else if (normal->head) queue = normal;
         else goto empty;
-        DMA_KEEP(queue);
         func_8004EE74(func_8004EA88(queue));
         continue;
 empty:
         D_800849E0 = 0;
-#ifndef OFFROAD_HOST_TEST
-        __asm__ volatile(".set nomove");
-#endif
     }
 }
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set move");
-#endif

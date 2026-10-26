@@ -1,7 +1,5 @@
-#include "offroad_scheduler_matching.h"
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set nomove");
-#endif
+/* kmc-flags: -g */
+#include "offroad_types.h"
 extern u32 D_80082780, D_8007F954, D_8008708C[], D_8007F980, D_8007F96C;
 extern u32 *func_80049568(u32 *);
 extern void func_80044A50(u32 *), func_80049620(u32 *), func_80028460(u32 *);
@@ -10,15 +8,10 @@ void func_80049210(u32 *cursor)
 {
     u32 *description, *object;
     u32 flags, mask;
-    SCHEDULER_RESULT(u32, value);
+    u32 value;
     s32 remaining;
-#ifdef OFFROAD_HOST_TEST
     u32 first;
     s32 second;
-#else
-    register u32 first __asm__("$3");
-    register s32 second __asm__("$4");
-#endif
     first = *cursor++;
     if (first != 0) {
         remaining = (s32)(first - 1U);
@@ -34,38 +27,21 @@ void func_80049210(u32 *cursor)
                     object[7] = description[3];
                     first = description[4];
                     mask = D_8007F954;
-#ifndef OFFROAD_HOST_TEST
-                    __asm__ volatile("" : "=r"(first) : "0"(first), "r"(mask));
-#endif
                     second = first;
-#ifndef OFFROAD_HOST_TEST
-                    __asm__ volatile("" : "=r"(first), "=r"(second) : "0"(first), "1"(second));
-#endif
                     first &= mask;
                     cursor++;
                     if (first != 0xffff) {
                         value = object[6];
                         first <<= 24;
-#ifndef OFFROAD_HOST_TEST
-                        __asm__ volatile("" : "=r"(first) : "0"(first), "r"(value));
-#endif
                         second >>= 16;
                         first |= value & 0x00ff8000;
-                        object[2] = first >> 16;
+                        first >>= 16;
+                        object[2] = first;
                         if (second >= 0) {
                             value = object[6];
-#ifndef OFFROAD_HOST_TEST
-                            __asm__ volatile("" : "=r"(value) : "0"(value));
-#endif
                             second = (s32)((u32)second << 24);
-#ifndef OFFROAD_HOST_TEST
-                            __asm__ volatile("" : "=r"(second) : "0"(second));
-#endif
                             first = (u32)second | (value & 0x00ff8000);
                             value = first >> 16;
-#ifndef OFFROAD_HOST_TEST
-                            __asm__ volatile("" : "=r"(value) : "0"(value));
-#endif
                             object[4] = value;
                         }
                     }
@@ -89,9 +65,4 @@ void func_80049210(u32 *cursor)
             } while (--remaining >= 0);
         }
     }
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set move");
-#endif

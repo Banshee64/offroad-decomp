@@ -16,7 +16,16 @@
      reading: CSE makes the long-lived x copy canonical (make_regs_eqv), so
      the parameter pseudo never survives to the subtraction, and the call's
      hard-register moves stay in the call block; no source shape found for
-     either (argument copies, parameter reuse, compare-block copies). */
+     either (argument copies, parameter reuse, compare-block copies).
+   2026-10-26 (pass 38): 108 -> 88. Same fix as 8003DA6C: the parameters
+     ax/az are the call-argument variables (`az = z; ax = x;` before each
+     loop test, the calls take ax/az) and ax holds dz squared in the loops;
+     ax/az are set again in the loops, so they outlive x/z, CSE keeps them
+     canonical and the copies stay before bc1t. The cached test is in place
+     (`ax += az; if (!(r < ax))`). The sum must avoid ax's register: loop 1
+     sums into dz (`dz = ax + dx`), loop 2 into dx (`dx += ax`); using dz in
+     both ties it to ax (f12). Left: GPR choices at entry and in the tails,
+     the s1/s2 roles, and the loop-2 index computation. */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 
@@ -95,7 +104,8 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
         r *= r;
         D_800963BC = out;
         t = *D_800963BC;
-        if (!(r < ax + az)) {
+        ax += az;
+        if (!(r < ax)) {
             if (t >= 0) {
                 D_8015E5D4 = 1;
             } else {
@@ -138,13 +148,16 @@ loop1:
     total--;
     if (!(T->flags & 0x04000000)) {
         dx = x - T->x;
-        dz = z - T->z;
+        ax = z - T->z;
         dx *= dx;
-        dz *= dz;
+        ax *= ax;
         r = *T->radius;
         r *= r;
-        if (!(r < dz + dx)) {
-            res = func_8003EDAC(x, z, T, D_80096990, &D_80101B0C);
+        dz = ax + dx;
+        az = z;
+        ax = x;
+        if (!(r < dz)) {
+            res = func_8003EDAC(ax, az, T, D_80096990, &D_80101B0C);
             *D_8012C128 = D_8012C4FC;
             if (res != 1.1754942e-38f) {
                 goto found;
@@ -166,12 +179,15 @@ loop2:
         total--;
         if (!(T->flags & 0x04000000)) {
             dx = x - T->x;
-            dz = z - T->z;
+            ax = z - T->z;
             dx *= dx;
-            dz *= dz;
+            ax *= ax;
             r *= r;
-            if (!(r < dz + dx)) {
-                res = func_8003EDAC(x, z, T, D_80096990, &D_80101B0C);
+            dx += ax;
+            az = z;
+            ax = x;
+            if (!(r < dx)) {
+                res = func_8003EDAC(ax, az, T, D_80096990, &D_80101B0C);
                 *D_8012C128 = D_8012C4FC;
                 if (res != 1.1754942e-38f) {
                     goto found;

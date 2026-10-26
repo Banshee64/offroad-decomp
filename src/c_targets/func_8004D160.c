@@ -1,4 +1,5 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 extern u32 *D_800827E0;
 extern void func_80015160(u32 *);
 void func_8004D160(void)
@@ -15,6 +16,4 @@ void func_8004D160(void)
     state[7] = 0x18f;
     state[0] = 0;
     func_80015160(state);
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     int status;
     void *queue;
@@ -79,4 +80,3 @@ int func_8005FFF0(SemanticRepairIdPfs *pfs) {
     if (result != 0) return result;
     return 0;
 }
-__asm__("nop; nop; nop");

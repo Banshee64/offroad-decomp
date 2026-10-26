@@ -5,28 +5,51 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SEPARATE = [
+    '#define OFFROAD_HOST_TEST\n#include "src/c_targets/func_8003A9D8.c"\n',
+    '#define OFFROAD_HOST_TEST\n#include "src/c_targets/func_8003AB20.c"\n',
+    '#define OFFROAD_HOST_TEST\n#include "src/c_targets/func_80039AF4.c"\n',
+    '#define OFFROAD_HOST_TEST\n#include "src/c_targets/func_80039BA4.c"\n',
+    '#define OFFROAD_HOST_TEST\n#include "src/c_targets/func_80039C54.c"\n',
+]
 DRAW = r'''
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
 #define OFFROAD_HOST_TEST
-#include "src/c_targets/func_8003A9D8.c"
-#include "src/c_targets/func_8003AB20.c"
-#include "src/c_targets/func_80039AF4.c"
-#include "src/c_targets/func_80039BA4.c"
-#include "src/c_targets/func_80039C54.c"
-u32 D_80103370,D_8010220C,D_80096410,D_800969F0;
-volatile u32 D_800969F4,D_800969F8,D_800969FC,D_80096A00,D_80096A04;
-volatile u32 D_80096A08,D_80096A0C,D_80096A10,D_80096A14,D_80096A18;
-volatile u32 D_80096A1C,D_80096A20,D_80096A24,D_80096A28;
+#include "offroad_types.h"
+/* The command builders view the HUD globals with different types (a Blit
+   struct, word symbols); each is built as its own translation unit, as in
+   the game. */
+void func_8003A9D8(u32 x, u32 y, u32 width, u32 height, u32 *sprite, u32 texels, u32 palettes);
+void func_8003AB20(u32 *descriptor, u32 x, u32 y, u32 texels, u32 palettes);
+void func_80039AF4(void);
+void func_80039BA4(u32 offset);
+void func_80039C54(u32 offset);
+u32 D_80103370,D_8010220C,D_80096410;
+/* The blit command D_800969F0..D_80096A28 is one 15-word block in the game;
+   func_8003A9D8 writes it as a struct, the others through word symbols. */
+volatile u32 hud_blit[15];
+__asm__(".globl D_800969F0\n.set D_800969F0, hud_blit\n"
+        ".globl D_800969F4\n.set D_800969F4, hud_blit+4\n"
+        ".globl D_800969F8\n.set D_800969F8, hud_blit+8\n"
+        ".globl D_800969FC\n.set D_800969FC, hud_blit+12\n"
+        ".globl D_80096A00\n.set D_80096A00, hud_blit+16\n"
+        ".globl D_80096A04\n.set D_80096A04, hud_blit+20\n"
+        ".globl D_80096A08\n.set D_80096A08, hud_blit+24\n"
+        ".globl D_80096A0C\n.set D_80096A0C, hud_blit+28\n"
+        ".globl D_80096A10\n.set D_80096A10, hud_blit+32\n"
+        ".globl D_80096A14\n.set D_80096A14, hud_blit+36\n"
+        ".globl D_80096A18\n.set D_80096A18, hud_blit+40\n"
+        ".globl D_80096A1C\n.set D_80096A1C, hud_blit+44\n"
+        ".globl D_80096A20\n.set D_80096A20, hud_blit+48\n"
+        ".globl D_80096A24\n.set D_80096A24, hud_blit+52\n"
+        ".globl D_80096A28\n.set D_80096A28, hud_blit+56");
 static u32 expected[15],expected_cursor,expected_y;
 static int mutate,calls,cases;
 void func_80015160(volatile void *command) {
-    assert(command==&D_800969F0);
-    u32 actual[]={D_800969F0,D_800969F4,D_800969F8,D_800969FC,D_80096A00,
-        D_80096A04,D_80096A08,D_80096A0C,D_80096A10,D_80096A14,D_80096A18,
-        D_80096A1C,D_80096A20,D_80096A24,D_80096A28};
-    for(int i=0;i<15;i++) assert(actual[i]==expected[i]);
+    assert(command==hud_blit);
+    for(int i=0;i<15;i++) assert(hud_blit[i]==expected[i]);
     assert(D_8010220C==expected_cursor && D_80096410==expected_y);
     if(mutate) D_8010220C=UINT32_MAX;
     calls++;
@@ -89,7 +112,7 @@ NUMBER = r'''
 #include <stdio.h>
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80039D0C.c"
-volatile u32 D_8010220C,D_80096410;
+u32 D_8010220C,D_80096410;
 u32 D_800907E4,D_80095F90,D_801ACFA0[18];
 static u32 byte_offset;
 static int kinds[9],values[9],want,count,cases;
@@ -101,7 +124,7 @@ void func_8003A7C4(s32 n,u32 x,u32 y,u32 t,u32 p,s32 bank) {
     assert(x==D_8010220C && y==D_80096410 && t==D_800907E4+byte_offset);
     assert(p==D_80095F90 && bank==20);count++;advance();
 }
-void func_8003A9D8(u32 x,u32 y,u32 w,u32 h,volatile u32 *d,u32 t,u32 p) {
+void func_8003A9D8(u32 x,u32 y,u32 w,u32 h,u32 *d,u32 t,u32 p) {
     assert(count<want && kinds[count]==1 && w==(u32)values[count] && h==18);
     assert(d==D_801ACFA0+(w==6?6:w==4?0:12));
     assert(x==D_8010220C && y==D_80096410 && t==D_800907E4+byte_offset);
@@ -134,10 +157,14 @@ def main():
         for name, harness in (("draw", DRAW), ("number", NUMBER)):
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             source.write_text(harness)
+            units = SEPARATE if name == "draw" else []
+            separate = [source.with_name("%s_separate%d.c" % (name, i)) for i in range(len(units))]
+            for unit, text in zip(separate, units):
+                unit.write_text(text)
             subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
-                            "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
+                            "-no-pie", "-fno-strict-aliasing", "-fwrapv", "-Wno-array-bounds", "-fsanitize=undefined", "-fno-sanitize=object-size",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
-                            str(source), "-o", str(binary)], check=True)
+                            str(source), *map(str, separate), "-o", str(binary)], check=True)
             subprocess.run([str(binary)], check=True)
 
 

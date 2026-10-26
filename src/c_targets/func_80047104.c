@@ -1,28 +1,18 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
 extern s32 D_80090428;
 extern s32 D_8012C2D0;
 extern s32 D_8015E5B8;
-extern void func_80046ED0(void);
+extern void func_80046ED0(s32 value);
 
-/* Advance the bounded runtime parameter, clear its pending flag, then update state. */
+/* Advance the bounded runtime parameter by 8 (clamped to 255), clear its
+   pending flag, and store it back through func_80046ED0. */
 void func_80047104(void) {
-#ifdef OFFROAD_HOST_TEST
-    s32 raw = D_80090428;
-    s32 value = raw + 8;
-#else
-    register s32 raw __asm__("$2") = D_80090428;
-    register s32 value __asm__("$4") = raw + 8;
-#endif
+    s32 value = D_80090428 + 8;
+
     D_8012C2D0 = 0;
     if (value >= 0x100) value = 0xFF;
     D_8015E5B8 = value;
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile("nop" : : "r"(value));
-#endif
-    func_80046ED0();
-#ifndef OFFROAD_HOST_TEST
-    SCHEDULER_VOID_RETURN_BARRIER();
-#endif
+    func_80046ED0(value);
 }
-SCHEDULER_RETURN_TAIL();

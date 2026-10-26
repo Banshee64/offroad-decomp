@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_rewards.h"
 
 void func_800462F8(void) {
@@ -5,10 +6,8 @@ void func_800462F8(void) {
     int slot = currentSchedulerItem->unk1C;
     int y;
     int mode = D_8006DA10;
-    int one = 1;
     OffroadSchedulerItem *task;
-    __asm__ volatile("1:" : : "r"(slot), "r"(mode), "r"(one));
-    if (mode == one || D_8006D0A0 != slot) {
+    if (mode == 1 || D_8006D0A0 != slot) {
         y = 262;
         if (mode == 1) y = 352;
         func_8002FB10(1);
@@ -36,6 +35,4 @@ void func_800462F8(void) {
     }
     func_80043EBC(currentSchedulerItem->callback, 1);
 done:
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

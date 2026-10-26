@@ -996,3 +996,5 @@ func_8005CC9C # Tail of func_8005CBA0 (its semantic C already emits these bytes)
 func_8005CD68 # Tail of func_8005CCC8 (its semantic C already emits these bytes).
 func_8005E8B8 # Tail of func_8005E710 (its semantic C already emits these bytes).
 func_8005EA90 # Tail of func_8005EA50 (its semantic C already emits these bytes).
+# Pass 38 (2026-10-26): retail inlines __osPiCreateAccessQueue into __osPiGetAccess; 80061324 only matches compiled with 800612D0 in one file.
+func_80061324

@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 OffroadDmaRequest *func_8004E8E0(OffroadDmaRequestQueue *queue, OffroadDmaRequest *node)
 {
@@ -14,7 +15,5 @@ OffroadDmaRequest *func_8004E8E0(OffroadDmaRequestQueue *queue, OffroadDmaReques
         queue->head = node;
         func_80061DA0(mask);
     }
-    SCHEDULER_RETURN_BARRIER(node);
     return node;
 }
-SCHEDULER_RETURN_TAIL();

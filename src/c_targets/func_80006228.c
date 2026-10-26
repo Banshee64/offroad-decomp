@@ -1,15 +1,24 @@
-/* Parked non-matching draft (2026-10-16): asm_diff 2900 (from 4055).
- * dist doubles as the D_8007F8E0 temporary and the three probe results use
- * their own variable, as in retail (f20 is reused for dist; the results stay
- * in f0). Left: retail moves h, x2, z2 and y2 into s-registers (s5, s2, s6,
- * s4) around the calls; this draft keeps h in f30.
- * 2026-10-22 (pass 33): kscore 110/58 masked -> 82/27. The probe cell id
- * is loaded into i early (multiply-assigned) and copied to k just before
- * the target update (retail's early load, late stack store); h is loaded
- * before the D_80095F88 reset; `t = g - 0.15f` (t is global) gives retail's
- * f0/f12 roles; statement order from a 400-sample dependency-valid search.
- * Left: reload spills y1 (f28 -> s6) where retail keeps y1 in f22 and moves
- * h to s5. */
+/* Camera height/pitch update (2,316 bytes): blends the yaw target from the
+ * racer's lane, then probes the ground under three points of the camera
+ * (func_80006B34) and eases the pitch towards the nearest clearance.
+ * Matching notes:
+ * - k (the probe's cached cell, passed by address) is seeded from the
+ *   racer's cell in its own local n: retail loads it early into a0 and
+ *   stores it to k's stack slot just before the first probe. The old draft
+ *   never initialised k.
+ * - The truncated camera distance goes through the loop counter i
+ *   (`i = D_8007F8E0;` then `m[2] * i`): retail's mfc1/mtc1 pair uses the
+ *   loop counter's register a2, and with i global the index temporaries
+ *   take retail's a1/a3/v1.
+ * - h = c - D_8007F8E0 with c loaded early (before the D_80095F88 reset)
+ *   in its own local and D_8007F8E0 read again: the separate temporaries
+ *   give retail's f22/f20, and with only two refs h is the register
+ *   reload spills (f30 spill, h in s5) instead of y1.
+ * - The final 0.2/0.5 scale has its own local sc (f2), not g (f12).
+ * - Statement order of the probe set-up block and the declaration order
+ *   (pseudo numbers, allocation ties) come from dependency-checked
+ *   searches; a host differential test (2,000 seeds) shows the same
+ *   behaviour as the draft with k initialised. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -93,28 +102,30 @@ extern float func_80006B34(float, float, s32 *);
 
 void func_80006228(CamRecord *src)
 {
-    Racer *r;
-    s32 base;
+    float c;
     s32 target;
+    float dz;
+    Racer *r;
     s32 k;
-    s32 i;
-    s32 *table;
-    float *m;
-    float dist;
-    float cx;
     float z2;
-    float y1;
-    float fy;
+    s32 base;
+    s32 i;
+    float dx;
+    float dist;
     float g;
     float t;
-    float dx;
-    float dy;
-    float h;
-    float dz;
-    float cz;
-    float y2;
+    float y1;
+    float cx;
     float cy;
+    float sc;
+    float *m;
+    float y2;
     float x2;
+    s32 *table;
+    float dy;
+    s32 n;
+    float cz;
+    float h;
 
     func_80006078(src, 0);
     r = &D_80103BF0[D_800D5310[D_801001F4]];
@@ -171,24 +182,24 @@ void func_80006228(CamRecord *src)
     if (table != 0) {
         target += table[D_80105F18[D_801001F4]->unk1C];
     }
-    i = D_80096AA0[D_801001F4].cell;
-    h = D_80102288[D_801001F4].unkC;
-    D_80095F88[D_801001F4] = 0;
+    n = D_80096AA0[D_801001F4].cell;
+    i = D_8007F8E0;
+    c = D_80102288[D_801001F4].unkC;
     m = D_8007F8A8;
-    dist = D_8007F8E0;
-    fy = (s32)dist;
-    cx = D_80100100->x - m[1] * 215.00002f + m[2] * fy;
+    h = c - D_8007F8E0;
+    D_80095F88[D_801001F4] = 0;
+    cx = D_80100100->x - m[1] * 215.00002f + m[2] * i;
+    cz = D_80100100->z - m[9] * 215.00002f + m[10] * i;
     dy = m[4] * 268.8f;
-    h -= dist;
-    cz = D_80100100->z - m[9] * 215.00002f + m[10] * fy;
-    dx = m[0] * 268.8f;
+    cy = D_80100100->y - m[5] * 215.00002f + m[6] * i;
     dz = m[8] * 268.8f;
-    z2 = cz - dz;
-    cy = D_80100100->y - m[5] * 215.00002f + m[6] * fy;
-    y2 = cy - dy;
-    x2 = cx - dx;
-    y1 = cy + dy;
+    dx = m[0] * 268.8f;
     target -= D_80102288[D_801001F4].value;
+    y1 = cy + dy;
+    x2 = cx - dx;
+    k = n;
+    y2 = cy - dy;
+    z2 = cz - dz;
     t = func_80006B34(cx + dx, cz + dz, &k);
     dist = 9000.0f;
     if (t != 1.1754942e-38f) {
@@ -233,9 +244,9 @@ void func_80006228(CamRecord *src)
     if (base < target) {
         target = base;
     }
-    g = 0.2f;
+    sc = 0.2f;
     if (D_801067C4[D_801001F4] != 0) {
-        g = 0.5f;
+        sc = 0.5f;
     }
-    D_80102288[D_801001F4].value += (s32)(target * g);
+    D_80102288[D_801001F4].value += (s32)(target * sc);
 }

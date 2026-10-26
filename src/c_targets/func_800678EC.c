@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     int status;
     void *queue;
@@ -24,4 +25,3 @@ int func_800678EC(SemanticSelectPfs *pfs) {
     result = func_80066AD0(pfs->queue, pfs->channel, 1024, temp, 0);
     return result;
 }
-__asm__("nop; nop");

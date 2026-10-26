@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_rewards.h"
 
 void func_800464AC(OffroadRewardEntity *entity, int kind, int amount) {
@@ -17,7 +18,6 @@ void func_800464AC(OffroadRewardEntity *entity, int kind, int amount) {
                 task->unk1C = slot;
                 D_800959A0[slot] = 1;
                 D_80101F84[slot] = task;
-                __asm__ volatile("1:");
             }
         } else {
             task = D_80101F84[slot];
@@ -25,6 +25,4 @@ void func_800464AC(OffroadRewardEntity *entity, int kind, int amount) {
                 task->unk18 = 60;
         }
     }
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

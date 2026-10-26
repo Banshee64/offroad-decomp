@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticYieldThread {
     void *next;
     int priority;
@@ -16,4 +17,3 @@ void func_80062D70(void) {
     func_80068C34(&D_80085AD8);
     func_80061D20(saved);
 }
-__asm__("nop; nop");

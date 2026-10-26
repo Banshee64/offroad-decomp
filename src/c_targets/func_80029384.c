@@ -1,20 +1,12 @@
-/* Parked non-matching draft (2026-10-18): kscore 28 lines (asm_diff 920 before).
- * The spawned object stores now match (unk50 before flags). Left: retail
- * reloads c (sp+0x10) before the o->pos.x store, so at CSE time something
- * kills c while sched still sees no conflict; no source form found. That also
- * moves f from f12 to retail f10.
- * 2026-10-19: CSE (cse.c invalidate_memory) drops an entry on an in-struct
- * varying store only if the entry itself is in_struct; the flag comes from
- * the MEM that created the entry (the first read of c after the call).
- * sched (true_dependence) lets a scalar fixed-address load pass an
- * in-struct varying store. So retail's pattern needs an in-struct first
- * read of c and a scalar second read. `float c[1]` gives the reload but
- * after the store (both reads in-struct); `*c` is in-struct too.
- * 2026-10-22 (pass 28): 34 -> 17 with `float *cp = &c;` declared at the top
- * and the first read of c through it (func_800421A8(r, cp), then
- * *cp * 1474.29602f): retail's reload of c and its f10. Left: cp lives across
- * the loop and calls, so it takes s4 (extra save/restore, 0(s4) for
- * 16(sp)). Whether the alias is the original form is open. */
+/* Object-thread task that cycles four states (two timed spins, a rise and
+ * a fall with a spawned child that follows it) (752 bytes). Matching notes:
+ * - The child position uses `func_800421A8(r, &c)` (sine returned, cosine
+ *   through c). The first read of c goes into x, which is then reassigned
+ *   (`x = c; x *= K; x += ...`): CSE drops the c equivalence when x changes,
+ *   so `c *= -20.761f` reloads c from the stack as retail does.
+ * - `f = obj->pos.z - f; f += c;` reuses f (global pseudo): the subtraction
+ *   then cannot tie to the loaded pos.z temp and lands in f's f10.
+ */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -70,8 +62,7 @@ void func_80029384(void)
     s32 step;
     float f;
     float c;
-    float *cp = &c;
-    float *pos;
+    float x;
     Obj *o;
     Obj *n;
     s32 r;
@@ -159,11 +150,17 @@ loop:
     o->pos.y = f;
     r = obj->rotY;
     o->rotY = r;
-    f = func_800421A8(r, cp);
-    o->pos.x = *cp * 1474.29602f + obj->pos.x + f * -20.7609997f;
+    f = func_800421A8(r, &c);
+    x = c;
+    x *= 1474.29602f;
+    x += obj->pos.x;
+    x += f * -20.7609997f;
+    o->pos.x = x;
     f *= 1474.29602f;
     c *= -20.7609997f;
-    o->pos.z = obj->pos.z - f + c;
+    f = obj->pos.z - f;
+    f += c;
+    o->pos.z = f;
     goto loop;
 add:
     step += obj->rotY;

@@ -1,9 +1,12 @@
-/* Parked non-matching draft (2026-10-17): asm_diff 400 (from 530). Every FP
- * register matches. Left: sched1 boosts setters of block-live-out registers
- * that are set exactly once (birthing_insn_p), so the `out` load is pushed
- * to the end of the block; retail loads it early, so retail's `out` is set
- * twice somewhere. Sharing a variable with lvl proves the mechanism but
- * gives the wrong register. */
+/* Ground height under a bounded shape (856 bytes). Matching notes:
+ * - The output vector pointer `out` is advanced in each branch (`out += 2`
+ *   in the then-branch, `out++` in the else-branch). combine folds the
+ *   increments into the store offsets, but `out` is then set more than once,
+ *   so sched1 no longer sinks its load to the end of the block
+ *   (birthing_insn_p); out then conflicts with surf and gets a2, surf a3.
+ * - `hit = surf->index;` before `p = D_80096990;`; in the else-branch
+ *   out[2] is stored and dz adjusted before out[1].
+ */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -111,8 +114,8 @@ float func_8003F078(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *
                 surf = D_80096364;
                 if (hit != 0) {
                     base = lvl->y;
-                    p = D_80096990;
                     hit = surf->index;
+                    p = D_80096990;
                     cam = D_8007F87C;
                     base += D_8012C1F8;
                     D_80094B40 = surf;
@@ -134,7 +137,8 @@ float func_8003F078(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *
                         dz += D_80097158;
                         out[0] = dx;
                         out[1] = base;
-                        out[2] = dz;
+                        out += 2;
+                        *out = dz;
                         dx = cam[0];
                         dz = cam[1];
                     } else {
@@ -167,9 +171,10 @@ float func_8003F078(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *
                         dz += shape->z;
                         out[0] = dx;
                         dx -= D_8010337C;
-                        out[1] = base;
                         out[2] = dz;
                         dz -= D_80097158;
+                        out++;
+                        *out = base;
                     }
                     c = func_80042A30(p[0]);
                     ny = p[-1] * dx;

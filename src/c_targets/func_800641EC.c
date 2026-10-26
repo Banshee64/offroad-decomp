@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticAuxParamFilter SemanticAuxParamFilter;
 struct SemanticAuxParamFilter {
     SemanticAuxParamFilter *source;
@@ -26,4 +27,3 @@ int func_800641EC(void *filter, int parameter_id, void *parameter) {
     }
     return 0;
 }
-__asm__("nop");

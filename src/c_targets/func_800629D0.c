@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticThreadLink {
     struct SemanticThreadLink *next;
 } SemanticThreadLink;
@@ -12,4 +13,3 @@ void func_800629D0(SemanticThreadLink **queue, SemanticThreadLink *thread) {
         current = current->next;
     }
 }
-__asm__("nop; nop; nop");

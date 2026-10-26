@@ -1,4 +1,5 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
 typedef struct { u32 base, offset; } ObjectTemplateEntry;
 extern ObjectTemplateEntry D_8007F9C0[];
@@ -17,9 +18,6 @@ u32 *func_800447C0(s32 index)
     return object;
 }
 
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set nomove");
-#endif
 void func_80044818(volatile u32 *object)
 {
     volatile u32 *head;
@@ -27,16 +25,9 @@ void func_80044818(volatile u32 *object)
     if (object[5] & D_8007F970)
         object[22] = func_800041AC(object, object[21]);
     flags = object[5] | D_8007F95C;
-    __asm__ volatile("" : "=r"(flags) : "0"(flags));
     head = &D_8012C270;
-    __asm__ volatile("" : "=r"(head) : "0"(head) : "memory");
     object[5] = flags;
     object[0] = *head;
     object[3] = *head;
     *head = (u32)(unsigned long)object;
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set move");
-#endif

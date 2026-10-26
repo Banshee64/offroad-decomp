@@ -1,21 +1,17 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
+/* Take a free item, make its successor the active head and link it after the current item. */
 
 extern OffroadSchedulerItem *activeSchedulerItemHead, *currentSchedulerItem;
 extern OffroadSchedulerItem *func_80043E28(OffroadSchedulerCallback, u32);
 
 OffroadSchedulerItem *func_80043E6C(OffroadSchedulerCallback callback, u32 mask) {
     OffroadSchedulerItem *item = func_80043E28(callback, mask);
-    SCHEDULER_RESULT(OffroadSchedulerItem *, result);
-    if (item == 0) {
-        result = 0;
-        goto done;
+    if (item != 0) {
+        activeSchedulerItemHead = item->next;
+        item->next = currentSchedulerItem->next;
+        currentSchedulerItem->next = item;
+        return item;
     }
-    activeSchedulerItemHead = item->next;
-    item->next = currentSchedulerItem->next;
-    currentSchedulerItem->next = item;
-    result = item;
-done:
-    SCHEDULER_RETURN_BARRIER(result);
-    return result;
+    return 0;
 }
-SCHEDULER_RETURN_TAIL();

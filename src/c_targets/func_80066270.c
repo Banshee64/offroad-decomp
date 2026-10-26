@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     unsigned char type;
     unsigned char pad01[3];
@@ -38,4 +39,3 @@ void func_80066270(void) {
     *(volatile unsigned int *)0xA4400000 = 0;
     func_8005E110();
 }
-__asm__("nop; nop; nop");

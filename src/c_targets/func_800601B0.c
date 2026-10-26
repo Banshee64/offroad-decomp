@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     unsigned short type;
     unsigned char status;
@@ -27,4 +28,3 @@ int func_800601B0(void *queue, int channel) {
     if ((data[channel].status & 4) != 0) return 4;
     return result;
 }
-__asm__("nop; nop; nop");

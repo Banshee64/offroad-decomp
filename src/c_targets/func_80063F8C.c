@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     unsigned int w0;
     unsigned int w1;
@@ -55,4 +56,3 @@ SemanticDecodeCommand *func_80063F8C(
     decoder->first = 0;
     return ptr;
 }
-__asm__("nop; nop; nop");

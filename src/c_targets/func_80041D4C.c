@@ -1,5 +1,6 @@
+/* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern volatile s32 D_8006EC20;
+extern s32 D_8006EC20;
 extern s32 D_8006D0A0, D_80102278, D_801033E0;
 extern u32 D_80100130;
 extern char D_80087970[], D_80087978[], D_80087984[];
@@ -16,13 +17,7 @@ void func_80041D4C(s32 mode)
         D_801033E0 = 0;
         D_80100130 = flags | 4;
     }
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile(".set nomove");
-#endif
     if (mode) {
-#ifndef OFFROAD_HOST_TEST
-        __asm__ volatile(".set move");
-#endif
         if (D_8006D0A0 == D_8006EC20 - 1) goto done;
     }
     switch (D_80102278) {
@@ -56,6 +51,4 @@ void func_80041D4C(s32 mode)
         break;
     }
 done:
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

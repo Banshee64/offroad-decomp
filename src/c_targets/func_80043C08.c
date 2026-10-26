@@ -1,4 +1,5 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
 extern s32 D_801038AC;
 extern s32 D_800969B4;
@@ -15,6 +16,4 @@ void func_80043C08(s32 screenX, s32 screenY, s32 phaseOffset, s32 transformState
     D_8012C494 = transformState;
     D_80103A18 = originX;
     D_8012C504 = originY;
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

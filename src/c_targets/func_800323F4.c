@@ -1,41 +1,23 @@
-#include "offroad_dma_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
+typedef struct {
+    u32 flags;
+    u8 pad04[0x50];
+    s32 progress;
+    u8 pad58[756 - 0x58];
+} RaceEntry;
 extern s32 D_80102210, D_800D5310, D_80101B1C;
-extern u32 D_80103BF0[];
-extern s32 D_80103C44[];
+extern RaceEntry D_80103BF0[];
 s32 func_800323F4(s32 threshold)
 {
-    SCHEDULER_RESULT(s32, result);
-#ifndef OFFROAD_HOST_TEST
-    u32 reserved;
-#endif
-    if (D_80102210==1) {
-        result=threshold < D_80103C44[D_800D5310*189];
-    } else {
-        DMA_LOCAL(s32, count, "$2")=D_80101B1C;
-        DMA_LOCAL(s32, i, "$5")=0;
-        DMA_LOCAL(s32, limit, "$6");
-        DMA_LOCAL(u32, offset, "$3");
-        if(count>0) {
-            limit=count;
-            offset=0;
-            do {
-                if (*(u32 *)(offset+(unsigned long)D_80103BF0)&1) {
-                    if(threshold < *(s32 *)(offset+(unsigned long)D_80103C44)) {
-                        result=1;
-                        goto done;
-                    }
-                }
-                i++;
-                offset+=756;
-            } while(i<limit);
-        }
-        result=0;
+    s32 i;
+    if (D_80102210 == 1) {
+        return threshold < D_80103BF0[D_800D5310].progress;
     }
-done:
-#ifndef OFFROAD_HOST_TEST
-    __asm__("" : "=m"(reserved));
-#endif
-    SCHEDULER_RETURN_BARRIER(result);
-    return result;
+    for (i = 0; i < D_80101B1C; i++) {
+        if ((D_80103BF0[i].flags & 1) && threshold < D_80103BF0[i].progress) {
+            return 1;
+        }
+    }
+    return 0;
 }
-SCHEDULER_RETURN_TAIL();

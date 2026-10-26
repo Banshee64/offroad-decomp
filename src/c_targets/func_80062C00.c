@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticInsertTimer SemanticInsertTimer;
 struct SemanticInsertTimer {
     SemanticInsertTimer *next;
@@ -28,4 +29,3 @@ unsigned long long func_80062C00(SemanticInsertTimer *timer) {
     func_80061D20(saved);
     return time;
 }
-__asm__("nop; nop");

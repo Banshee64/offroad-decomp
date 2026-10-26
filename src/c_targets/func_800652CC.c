@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticFilter SemanticFilter;
 typedef int (*SemanticSetParam)(void *, int, void *);
 struct SemanticFilter {
@@ -59,4 +60,3 @@ int func_800652CC(void *filter, int paramID, void *param) {
     }
     return 0;
 }
-__asm__("nop");

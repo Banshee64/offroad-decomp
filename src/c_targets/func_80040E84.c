@@ -1,4 +1,5 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
 extern s32 D_800963E0[12];
 extern s32 D_8006EBE0[];
@@ -25,20 +26,14 @@ void func_80040E84(s32 channel)
     }
     D_800963E0[channel] = 1;
     func_8004DFE8(D_8006EBE0[channel], 0);
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
 
 void func_80040FBC(void)
 {
     func_8004DFE8(15, 0);
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
 
 void func_80040FE0(void)
 {
     func_8004DFE8(14, 0);
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

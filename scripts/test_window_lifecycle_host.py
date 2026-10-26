@@ -120,7 +120,7 @@ u32 D_8012C210[4], D_80096338;
 float D_80106798;
 s32 D_8006DA10;
 u32 D_80096A48[8], D_80105978[8];
-volatile u32 D_801001D8, D_8012C200, D_80090430;
+u32 D_801001D8, D_8012C200, D_80090430;
 u32 D_80100200[65536], D_80101F90[2048];
 static u32 object[24], original[24], view[20], alternate_view[20];
 static unsigned step, slot_calls, final_calls;

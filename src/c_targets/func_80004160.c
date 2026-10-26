@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 /* Initialize the 200-entry, 20-byte descriptor-state free list. */
 #include "offroad_dma_matching.h"
 extern u8 D_80102340[],D_801032CC[];
@@ -13,6 +14,4 @@ void func_80004160(void)
     *(u32 *)D_801032CC=0;
     D_8012C338=(u32)(unsigned long)D_80102340;
     D_80105EAC=0;
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

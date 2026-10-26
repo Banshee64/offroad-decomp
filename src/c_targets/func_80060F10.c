@@ -109,14 +109,15 @@ void func_80060F10(void *arguments) {
                 message->pi_handle, 0x05000510,
                 transfer_info->bm_control_shadow | 0x80000000
             );
-            while (1) {
+        /* The event wait loop is a goto loop (loop.c does not see it, so the
+           PI status address stays inside the error-29 block as in retail). */
+        next_event:
                 func_800623F0(manager->event_queue, &event_message, 1);
                 transfer_info = &message->pi_handle->transfer_info;
                 block_info =
                     &transfer_info->block[transfer_info->block_number];
                 if (block_info->error_status == 29) {
                     unsigned int status;
-                    volatile unsigned long *pi_status_register;
                     func_80068580(
                         message->pi_handle, 0x05000510,
                         transfer_info->bm_control_shadow | 0x10000000
@@ -135,23 +136,17 @@ void func_80060F10(void *arguments) {
                         );
                     }
                     block_info->error_status = 4;
-                    pi_status_register = (volatile unsigned long *)
-                        ((unsigned long)(0x04600010) | 0xA0000000);
-                    __asm__ (
-                        "" : "=r"(pi_status_register) :
-                        "0"(pi_status_register), "r"(block_info)
-                    );
-                    *pi_status_register = (unsigned long)2;
+                    *(volatile unsigned long *)((unsigned long)(0x04600010) | 0xA0000000) = (unsigned long)2;
                     func_80062700(0x00100C01);
                 }
                 func_80062570(
                     message->header.return_queue, message, 0
                 );
-                if (send_another_message != 1) break;
-                if (message->pi_handle->transfer_info.block[0].error_status != 0)
-                    break;
-                send_another_message = 0;
-            }
+                if (send_another_message == 1 &&
+                    message->pi_handle->transfer_info.block[0].error_status == 0) {
+                    send_another_message = 0;
+                    goto next_event;
+                }
             func_80062570(manager->access_queue, 0, 0);
             if (message->pi_handle->transfer_info.block_number == 1)
                 func_80062D70();

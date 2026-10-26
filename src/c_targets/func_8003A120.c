@@ -1,21 +1,42 @@
-#include "offroad_dma_matching.h"
-extern u32 D_800969F0;
-extern volatile u32 D_800969F8, D_800969FC, D_80096A00, D_80096A04;
-extern volatile u32 D_80096A08, D_80096A0C, D_80096A10, D_80096A14;
-extern void func_80015160(void *);
-void func_8003A120(u32 flags, u32 x, u32 y, u32 width, volatile u32 height)
+/* kmc-flags: -g */
+
+#include "offroad_types.h"
+
+typedef struct {
+    s32 flags;
+    s32 image;
+    s32 x0;
+    s32 y0;
+    s32 x1;
+    s32 y1;
+    s32 x2;
+    s32 y2;
+    s32 x3;
+    s32 y3;
+    s32 u0;
+    s32 u1;
+    s32 tile0;
+    s32 tile1;
+    s32 palette;
+} Blit;
+
+extern Blit D_800969F0;
+extern void func_80015160(Blit *);
+
+/* Blit a solid rectangle (flags 0 selects mode 0x2000). */
+void func_8003A120(s32 flags, s32 x, s32 y, s32 width, s32 height)
 {
-    volatile u32 *command = &D_800969F0;
-    u32 bottom;
-    *command = flags;
-    bottom = height;
-    if (!flags) *command = 0x2000;
-    D_80096A08 = x + width; D_80096A00 = x + width;
-    D_80096A10 = x; D_800969F8 = x;
-    D_80096A04 = y; D_800969FC = y;
-    D_80096A14 = y + bottom; D_80096A0C = y + bottom;
-    DMA_KEEP(command);
-    func_80015160((void *)command);
-    SCHEDULER_VOID_RETURN_BARRIER();
+    Blit *blit = &D_800969F0;
+
+    blit->flags = flags;
+    if (!flags) blit->flags = 0x2000;
+    D_800969F0.x2 = x + width;
+    D_800969F0.x1 = x + width;
+    D_800969F0.x3 = x;
+    D_800969F0.x0 = x;
+    D_800969F0.y1 = y;
+    D_800969F0.y0 = y;
+    D_800969F0.y3 = y + height;
+    D_800969F0.y2 = y + height;
+    func_80015160(blit);
 }
-SCHEDULER_RETURN_TAIL();

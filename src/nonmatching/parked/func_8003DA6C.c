@@ -21,7 +21,21 @@
  *   reading: CSE makes the long-lived x copy canonical (make_regs_eqv), so
  *   the parameter pseudo never survives to the subtraction, and the call's
  *   hard-register moves stay in the call block; no source shape found for
- *   either (argument copies, parameter reuse, compare-block copies). */
+ *   either (argument copies, parameter reuse, compare-block copies).
+ * 2026-10-26 (pass 38): 95 -> 49. The f12/f14 operands and the argument
+ *   moves before bc1t are solved: the parameters x/z are the call-argument
+ *   variables and ax/az (copies made at entry) carry the values. The
+ *   cached test works on the parameters in place (`x -= cur->x; x *= x;
+ *   ... x += z; if (!(r < x))`), and the loop sets `z = az; x = ax;` before
+ *   the test. Because the parameters are set again in the loop, they
+ *   outlive ax/az, so CSE keeps them canonical: the entry copies survive,
+ *   the cached subtraction reads the incoming f12, and the loop copies stay
+ *   in the compare block (retail's mov.s f14 / bc1t / mov.s f12 delay
+ *   slot). Also: r = *rp first in the loop body with rp set before the
+ *   ax/az reloads, the result reuses r (f4), and both exits load
+ *   D_8012C21C before a shared `n |= *i; D_8015E5CC = saved;
+ *   D_80096984 = n;` tail. Left: GPR choices (v0/v1/a0 for cell, hit,
+ *   the D_8012C128/D_80097150 pointers) and dz in f2 instead of f12. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -73,32 +87,36 @@ extern s32 func_8004904C(Area *, s32, s32);
 float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
 {
     Area *saved = D_8015E5CC;
-    Cell *c;
-    Cell *cur;
-    s32 *p;
-    float *rp;
-    s32 j;
-    s32 k;
-    Cell *cells;
-    float dx;
-    float dz;
     float r;
-    float y;
     s32 i;
+    float az;
+    Cell *cur;
     s32 n;
+    s32 *p;
+    s32 k;
+    float *rp;
+    float dz;
+    float dx;
+    float ax;
 
+    ax = x;
+    az = z;
     D_8012C21C = area;
     D_80096990 = key;
     D_80097150 = cell;
     cur = (Cell *)*cell;
     D_8012C128 = hit;
     if ((s32)cur < 0) {
-        dx = x - cur->x;
-        dz = z - cur->z;
+        x -= cur->x;
+        x *= x;
+        z -= cur->z;
+        z *= z;
         r = *cur->radius;
+        r *= r;
         D_800963BC = hit;
         k = *D_800963BC;
-        if (!(r * r < dx * dx + dz * dz)) {
+        x += z;
+        if (!(r < x)) {
             if (k >= 0) {
                 D_8015E5D4 = 1;
             } else {
@@ -110,21 +128,21 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
             i = (s32)((Area *)i)->grid;
             i = (s32)((Grid *)i)->cells;
             D_80096984 = ((s32 *)i)[-1] - (u32)((s32)cur - i) / sizeof(Cell) - 1;
-            y = func_8003EDAC(x, z, cur, D_80096990, &D_80101B0C);
+            r = func_8003EDAC(ax, az, cur, D_80096990, &D_80101B0C);
             *D_8012C128 = D_8012C4FC;
-            if (y != 1.1754942e-38f) {
+            if (r != 1.1754942e-38f) {
                 goto cached;
             }
         }
     }
     D_8015E5D4 = 0;
-    D_8010337C = x;
-    D_80097158 = z;
-    func_8004904C(&D_80103AFC[*D_8012C21C], x, z);
+    D_8010337C = ax;
+    D_80097158 = az;
+    func_8004904C(&D_80103AFC[*D_8012C21C], ax, az);
     p = (s32 *)D_8015E5CC->grid;
-    *D_8012C21C = D_8015E5CC->id;
     p += 10;
     i = *p;
+    *D_8012C21C = D_8015E5CC->id;
     p++;
     i += *p;
     p++;
@@ -133,18 +151,23 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
     n = *p;
     p++;
     i--;
-    x = D_8010337C;
-    z = D_80097158;
     rp = ((Cell *)p)->radius;
+    ax = D_8010337C;
+    az = D_80097158;
 next:
-    dx = x - ((Cell *)p)->x;
-    dz = z - ((Cell *)p)->z;
     r = *rp;
+    dz = az - ((Cell *)p)->z;
+    dx = ax - ((Cell *)p)->x;
+    dx *= dx;
+    dz *= dz;
     n--;
-    if (!(r * r < dx * dx + dz * dz)) {
-        y = func_8003EDAC(x, z, (Cell *)p, D_80096990, &D_80101B0C);
+    dx += dz;
+    z = az;
+    x = ax;
+    if (!(r * r < dx)) {
+        r = func_8003EDAC(x, z, (Cell *)p, D_80096990, &D_80101B0C);
         *D_8012C128 = D_8012C4FC;
-        if (y != 1.1754942e-38f) {
+        if (r != 1.1754942e-38f) {
         goto found;
         }
     }
@@ -160,13 +183,16 @@ next:
     return 1.1754942e-38f;
 found:
     *D_80097150 = (s32)p;
+    i = (s32)D_8012C21C;
     n <<= 8;
     goto done;
 cached:
-    n = D_80096984 << 8;
-done:
+    n = D_80096984;
     i = (s32)D_8012C21C;
+    n <<= 8;
+done:
+    n |= *(s32 *)i;
     D_8015E5CC = saved;
-    D_80096984 = n | *(s32 *)i;
-    return y;
+    D_80096984 = n;
+    return r;
 }

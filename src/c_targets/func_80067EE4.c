@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     int status;
     void *queue;
@@ -58,4 +59,3 @@ int func_80067EE4(SemanticCorruptPfs *pfs, SemanticInodeUnit file_page,
     }
     return hits;
 }
-__asm__("nop");

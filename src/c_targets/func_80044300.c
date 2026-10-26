@@ -1,4 +1,5 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
 typedef struct PoolRecord {
     struct PoolRecord *next;
@@ -20,18 +21,11 @@ void func_80044300(void)
     PoolRecord **link = D_8007F850;
     PoolRecord *record = D_8007F840;
     int i;
-#ifdef OFFROAD_HOST_TEST
     u32 clearFlags;
-#else
-    register u32 clearFlags __asm__("$7");
-#endif
     PoolRecord *active;
     float initialValue;
     i = 1599;
     clearFlags = 0;
-#ifndef OFFROAD_HOST_TEST
-    __asm__("" : "=r"(clearFlags) : "0"(clearFlags), "r"(i), "r"(record), "r"(link));
-#endif
     for (; i != 0; i--) {
         *link = record;
         link = &record->next;
@@ -59,16 +53,8 @@ void func_80044300(void)
         D_800949B8[i] = 0;
     }
     active = D_8007F848;
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile("" : : "r"(active) : "memory");
-#endif
     initialValue = D_8007F8F0;
     D_8007F824 = (s32)D_8007F8F8;
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile("" : "=r"(active) : "0"(active), "m"(D_8007F824), "f"(initialValue));
-#endif
     D_8007F7A0 = active;
     D_8007F82C = initialValue;
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

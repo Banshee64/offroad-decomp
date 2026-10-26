@@ -1,7 +1,5 @@
+/* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set nomove");
-#endif
 
 extern s32 D_80102210, D_8006EBD4, D_8006EBDC, D_8015E5B0;
 extern s32 D_8006EBD0, D_8006EBD8;
@@ -21,11 +19,7 @@ void func_80030E50(void)
     s32 mode = 6;
     s32 selection0, selection1;
     s32 randomValue;
-#ifdef OFFROAD_HOST_TEST
     float scale;
-#else
-    register float scale __asm__("$f2");
-#endif
     D_80102210 = mode;
     D_8006EBD4 = 0;
     D_8006EBDC = 0;
@@ -60,17 +54,8 @@ void func_80030E50(void)
     D_8006EBDC = selection1;
     randomValue = func_80048388(30);
     scale = 0.1f;
-#ifndef OFFROAD_HOST_TEST
-    /* Preserve the retail floating-point transfer delay. */
-    __asm__ volatile("nop" : "=f"(scale) : "0"(scale), "r"(randomValue));
-#endif
     D_80101B24 = (float)randomValue * scale;
     D_80094A60 = func_80048388(40);
     D_80092940 = 900;
     func_80046700(0);
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set move");
-#endif

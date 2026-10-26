@@ -1,7 +1,5 @@
+/* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set nomove");
-#endif
 /* Only the observed 44-byte copy extent is described here, not field meanings. */
 typedef struct {u32 words[11];} RuntimeViewRecord;
 extern u32 D_80097128,D_80096178,D_80096A50[],D_801001F4,D_8006D0A0;
@@ -16,7 +14,7 @@ void func_80007088(void)
     u32 selected=D_80096A50[D_80097128];
     u32 mode=D_80096178;
     u32 *task;
-    DMA_LOCAL(u32,address,"$2");
+    u32 address;
     D_801001F4=0;D_8006D0A0=0;
     address=(u32)(unsigned long)D_80094A70;
     D_80100100=address;
@@ -33,9 +31,6 @@ void func_80007088(void)
     D_8015E698=D_80102288;
     func_80004644(&D_80102288);
     func_80048F2C();func_800059BC();func_80005D58();
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile(".set move");
-#endif
     task=func_80043E28((u32)(unsigned long)func_80004420,0x8C00);
     task[5]=0;
 }

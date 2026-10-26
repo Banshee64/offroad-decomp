@@ -1,4 +1,5 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
 /* 800176DC is the continuation of this eight-record loop, not another entry. */
 extern u32 D_8006D13C[];
@@ -29,39 +30,22 @@ void func_800175C0(int index) {
     u32 primary;
     float scale;
     int recordIndex;
-    u32 recordOffset;
-#ifdef OFFROAD_HOST_TEST
     u32 recordFlags;
     u32 oddColor;
-#else
-    /* Keep the invariant flags load outside the loop in the retail register. */
-    register u32 recordFlags __asm__("$24");
-    /* Retail keeps the odd-record color in s0 across the initialization loop. */
-    register u32 oddColor __asm__("$16");
-#endif
 
     if (selector != 0xFFFFFFFFu)
         func_8004DFE8((int)selector, 0);
     primary = func_80040DE8((const void *)(unsigned long)D_8006D0E0[index],
                             &D_80096348);
-    oddColor = 0xAEFF;
     recordIndex = 0;
     recordFlags = 0x100;
+    oddColor = 0xAEFF;
     D_80103B74 = primary;
     D_8012C170 = D_8006D114[index].first;
     D_800971CC = D_8006D114[index].second;
     D_80102328 = D_8006D114[index].third;
     for (; recordIndex < 8; recordIndex++) {
-        /* Derive the byte stride so the compiler owns its induction variable. */
-        recordOffset = recordIndex * 60;
-#ifdef OFFROAD_HOST_TEST
-        /* Preserve the retail store order; volatility is a matching constraint. */
-        *(volatile u32 *)((u8 *)D_80101B30 + recordOffset) = recordFlags;
-#else
-        /* One indexed store avoids a copy of the compiler's induction value. */
-        __asm__ volatile("sw %1,D_80101B30(%0)"
-                         : : "r"(recordOffset), "r"(recordFlags) : "memory");
-#endif
+        D_80101B30[recordIndex].flags = recordFlags;
         if (recordIndex & 1) {
             D_80101B30[recordIndex].palette = primary + 0x20;
             D_80101B30[recordIndex].word28 = 0;
@@ -79,12 +63,5 @@ void func_800175C0(int index) {
     D_80101B30[8].flags = D_80087258[index] | 0x1000;
     D_80101B30[8].palette = D_80103B74;
     scale = 0.007914570160210132598876953125f;
-#ifndef OFFROAD_HOST_TEST
-    /* Keep the retail float-transfer slot and the final record-before-scale stores. */
-    __asm__("nop" : "=f"(scale) : "0"(scale));
-    __asm__ volatile("" : : : "memory");
-#endif
     D_80094B60 = scale;
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

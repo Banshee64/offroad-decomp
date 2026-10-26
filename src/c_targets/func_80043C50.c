@@ -1,4 +1,5 @@
-#include "offroad_scheduler_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
 extern OffroadSchedulerItem schedulerItemPool[135];
 extern OffroadSchedulerItem *activeSchedulerItemHead, *freeSchedulerItemHead;
@@ -10,26 +11,13 @@ extern void func_8004D3F4(OffroadSchedulerContext *);
 
 void func_80043C50(void) {
     int i;
-    OffroadSchedulerItem *item = schedulerItemPool;
-#ifdef OFFROAD_HOST_TEST
-    OffroadSchedulerContext *root;
-#else
-    register OffroadSchedulerContext *root __asm__("$4");
-#endif
     activeSchedulerItemHead = 0;
-    freeSchedulerItemHead = item;
-    func_800698A0(item, sizeof(schedulerItemPool), 0);
-    item += 134;
-    /* The signed byte offset is the ROM's loop counter. */
-    for (i = 133 * sizeof(OffroadSchedulerItem); i >= 0; i -= sizeof(OffroadSchedulerItem)) {
-        ((OffroadSchedulerItem *)((char *)schedulerItemPool + i))->next = item;
-        item--;
+    freeSchedulerItemHead = schedulerItemPool;
+    func_800698A0(schedulerItemPool, sizeof(schedulerItemPool), 0);
+    for (i = 0; i < 134; i++) {
+        schedulerItemPool[i].next = &schedulerItemPool[i + 1];
     }
-    root = &rootSchedulerContext;
     D_800FDC60 = 0;
     currentSchedulerItem = (OffroadSchedulerItem *)&activeSchedulerItemHead;
-    __asm__ volatile("1:" : : "r"(root));
-    func_8004D3F4(root);
-    SCHEDULER_VOID_RETURN_BARRIER();
+    func_8004D3F4(&rootSchedulerContext);
 }
-SCHEDULER_RETURN_TAIL();

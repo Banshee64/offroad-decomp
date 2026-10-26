@@ -1,52 +1,70 @@
-#include "offroad_dma_matching.h"
-extern u32 D_80103370, D_8010220C;
-extern u32 D_800969F0;
-extern volatile u32 D_800969F4, D_800969F8, D_800969FC;
-extern volatile u32 D_80096A00, D_80096A04, D_80096A08, D_80096A0C;
-extern volatile u32 D_80096A10, D_80096A14, D_80096A18, D_80096A1C;
-extern volatile u32 D_80096A20, D_80096A24, D_80096A28;
-extern void func_80015160(volatile void *);
+/* kmc-flags: -g */
+#include "offroad_types.h"
 
-void func_8003A9D8(u32 x, u32 y, u32 width, u32 height,
-                   volatile u32 *descriptor, u32 texels, u32 palettes)
+typedef struct {
+    s32 flags;
+    s32 image;
+    s32 x0;
+    s32 y0;
+    s32 x1;
+    s32 y1;
+    s32 x2;
+    s32 y2;
+    s32 x3;
+    s32 y3;
+    s32 u0;
+    s32 u1;
+    s32 tile0;
+    s32 tile1;
+    s32 palette;
+} Blit;
+
+typedef struct {
+    s32 flags;
+    s32 offset;
+    s32 width;
+    s32 height;
+    s32 u;
+    s32 palette;
+} Sprite;
+
+extern s32 D_80103370, D_8010220C;
+extern Blit D_800969F0;
+extern void func_80015160(Blit *);
+
+/* Blit a sprite into the rectangle at (x, y) of the given size. */
+void func_8003A9D8(s32 x, s32 y, s32 width, s32 height, Sprite *sprite,
+                   s32 texels, s32 palettes)
 {
-    DMA_LOCAL(u32 *, command, "$10");
-    DMA_LOCAL(u32, right, "$6");
-    DMA_LOCAL(u32, bottom, "$7");
-    u32 mode = D_80103370;
-    u32 flags;
+    Blit *blit;
+    s32 right;
+    s32 bottom;
+    s32 mode = D_80103370;
+    s32 flags;
+    s32 pal;
+
     right = x + width;
-    flags = descriptor[0];
-    command = &D_800969F0;
+    flags = sprite->flags;
+    blit = &D_800969F0;
     bottom = y + height;
     D_8010220C = right;
-    *command = flags | 0x200;
-    if (mode) *command = flags | 0x2200;
-    D_800969F4 = texels + descriptor[1] * 2;
-    {
-        u32 palette = descriptor[5];
-        D_800969F8 = x; D_800969FC = y;
-        D_80096A00 = right; D_80096A04 = y;
-        D_80096A08 = right; D_80096A0C = bottom;
-        D_80096A10 = x; D_80096A14 = bottom;
-        D_80096A28 = palettes + palette * 128;
-    }
-    D_80096A18 = descriptor[4];
-    D_80096A1C = descriptor[4] + descriptor[2] - 1;
-    {
-        u32 h = descriptor[3];
-        u32 u = descriptor[4];
-        u32 w = descriptor[2];
-        D_80096A20 = ((h - 1) << 8) | (u + w - 1);
-    }
-    {
-        u32 h = descriptor[3];
-        u32 u = descriptor[4];
-        D_80096A24 = ((h - 1) << 8) | u;
-    }
-    __asm__ volatile("" ::: "memory");
-    func_80015160(command);
+    blit->flags = flags | 0x200;
+    if (mode) blit->flags = flags | 0x2200;
+    D_800969F0.image = texels + sprite->offset * 2;
+    pal = sprite->palette;
+    D_800969F0.x0 = x;
+    D_800969F0.y0 = y;
+    D_800969F0.x1 = right;
+    D_800969F0.y1 = y;
+    D_800969F0.x2 = right;
+    D_800969F0.y2 = bottom;
+    D_800969F0.x3 = x;
+    D_800969F0.y3 = bottom;
+    D_800969F0.palette = palettes + pal * 128;
+    D_800969F0.u0 = sprite->u;
+    D_800969F0.u1 = sprite->u + sprite->width - 1;
+    D_800969F0.tile0 = ((sprite->height - 1) << 8) | (sprite->u + sprite->width - 1);
+    D_800969F0.tile1 = ((sprite->height - 1) << 8) | sprite->u;
+    func_80015160(blit);
     D_8010220C++;
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();

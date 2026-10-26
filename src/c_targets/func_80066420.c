@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 extern char D_80087F1C;
 extern char D_80087F20;
 extern int func_80069150(void);
@@ -8,4 +9,3 @@ int func_80066420(unsigned int address, unsigned int value) {
     *(volatile unsigned int *)(0xA0000000 | address) = value;
     return 0;
 }
-__asm__("nop");

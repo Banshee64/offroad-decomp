@@ -1,3 +1,4 @@
+/* kmc-flags: -g */
 #include "offroad_object_lifecycle.h"
 void func_8004C524(OffroadListObject *object, OffroadListObject *node) {
     OffroadListObject *previous;
@@ -21,6 +22,4 @@ void func_8004C524(OffroadListObject *object, OffroadListObject *node) {
         object->flags &= ~D_8007F95C;
     }
 done:
-    SCHEDULER_VOID_RETURN_BARRIER();
 }
-SCHEDULER_RETURN_TAIL();
