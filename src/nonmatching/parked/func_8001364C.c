@@ -43,7 +43,14 @@
    up), the tbl pseudo tying to a3 (retail a0 then addu a3,a0), the scale
    in f2 (retail f4), the -16/depth++ order around the compare, and the
    eye++/node->vertex load order (180 statement orders of the visit block
-   give no masked gain). Semtested (same 3,000 digests). */
+   give no masked gain). Semtested (same 3,000 digests).
+   2026-10-27 (pass 43): `stride` cannot be replaced by a literal. GCC
+   2.7 expand_mult synthesises every CONST_INT multiplier into shifts and
+   adds ("it seems better to use synth_mult always", expmed.c), fold
+   would also merge `idx * 7` with the pointer scale into `idx * 28`, and
+   a `const s32` local is folded back to 7 by decl_constant_value. Retail's
+   hoisted `li t5,7` + `mult t5,s0` and the separate `sll 2` therefore come
+   from a non-const variable holding 7 in the original source. */
 #include "offroad_types.h"
 
 typedef signed char s8;

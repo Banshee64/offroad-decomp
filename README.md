@@ -14,15 +14,15 @@ match shows the code compiles identically, not that a name is the original.
 ## Status
 
 - Indexed code: 432,144 bytes in 1,083 function ranges.
-- Semantic C: **401,320 bytes (92.9%)** in 1,030 ranges, each matching its
+- Semantic C: **401,792 bytes (93.0%)** in 1,031 ranges, each matching its
   retail bytes exactly; the rest is still assembly.
-- Of that, **397,464 bytes (92.0%)** is clean C with no inline asm at all;
-  19 ranges (3,856 bytes) still use asm helpers such as register pins or
+- Of that, **399,052 bytes (92.3%)** is clean C with no inline asm at all;
+  14 ranges (2,740 bytes) still use asm helpers such as register pins or
   barriers (`scripts/report_semantic_progress.py` reports both figures).
 - 42 ranges (6,124 bytes) were hand-written assembly in the retail build
   (libultra `.s` routines, the compiler's 64-bit integer runtime and the
   game's context switch), listed in `configs/offroad.us.handwritten_asm.tsv`.
-  Leaving those out, clean C covers **93.3% of compiler-generated code**.
+  Leaving those out, clean C covers **93.7% of compiler-generated code**.
 - Game code (below `0x80050000`) was built with KMC GCC using `-g`. Sources
   opt in with a `/* kmc-flags: -g */` marker. libultra code was not built
   with `-g`.

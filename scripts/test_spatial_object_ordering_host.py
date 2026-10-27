@@ -90,9 +90,9 @@ SORT = r'''
 #include <stdio.h>
 #include <string.h>
 #define OFFROAD_HOST_TEST
-#ifdef CALLER
-/* func_800451D0 walks the nodes as u32 words (next at word 0, backup at word
-   3, keys at word 10); this build is 32-bit (-m32) so pointers fit a word. */
+/* func_800451D0 and func_80045124 walk the nodes as u32 words (next at word
+   0, backup at word 3, keys at word 10); this build is 32-bit (-m32) so
+   pointers fit a word. */
 #include "offroad_types.h"
 typedef struct SortNode {
     struct SortNode *next;
@@ -101,6 +101,7 @@ typedef struct SortNode {
     u32 words4_9[6];
     s32 keys[3];
 } SortNode;
+#ifdef CALLER
 #include "src/c_targets/func_800451D0.c"
 u32 *D_8007F848;
 u32 D_8007F830, D_8009599C, D_8015E5B4;
@@ -123,13 +124,8 @@ CALLBACK(func_80045480, 7)
 #else
 #include "src/c_targets/func_80045124.c"
 #endif
-#ifdef CALLER
 u32 *D_8012C270;
 #define LIST_HEAD (*(SortNode **)(void *)&D_8012C270)
-#else
-SortNode *D_8012C270;
-#define LIST_HEAD D_8012C270
-#endif
 static SortNode nodes[9];
 int main(void) {
     int count, seed, axis, i, j, id, order[9], cases = 0;
@@ -300,7 +296,7 @@ int main(void) {
 def main():
     with tempfile.TemporaryDirectory(prefix="offroad-spatial-ordering-") as temp:
         for name, content, defines in [
-            ("spatial", SPATIAL, []), ("sort", SORT, []),
+            ("spatial", SPATIAL, []), ("sort", SORT, ["-m32"]),
             ("sort-caller", SORT, ["-DCALLER", "-m32"]), ("pass", PASS, ["-m32"]),
             ("registration", REGISTRATION, []),
         ]:

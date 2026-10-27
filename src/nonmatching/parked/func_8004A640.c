@@ -10,7 +10,14 @@
  * conflicts with v0/v1). In the reflection, `k = c * vx` is computed first
  * and k is reassigned for the second row. Left: retail's move s1,a1 is
  * last in the entry block (so the prev path keeps its own block load), and
- * retail copies sin into f10 (mov.s) while the first two products read f0. */
+ * retail copies sin into f10 (mov.s) while the first two products read f0.
+ * 2026-10-27 (pass 43): kscore 37 -> 35 (masked 12 -> 12) from the legal
+ * permuter (declaration order, n-- before the offset test, vz computed
+ * before vx, dt * vz). Semtest sem/h_a640.c (3,000 seeds) identical.
+ * Entry: sched2 picks the block load (priority 3) over the param copy
+ * (priority 1) for the last slot, so jump2 cross-jumps the prev path.
+ * Sin copy: CSE only keeps a copy whose target outlives the CSE block, so
+ * retail's f10 copy implies a float variable live outside this block. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -66,20 +73,20 @@ extern float func_800421A8(s32, float *);
    zeroed. */
 void func_8004A640(Item *it, Obj *o, Ctx *ctx)
 {
-    Cell *cell;
-    Item *q;
-    s32 n;
     s32 d;
     s32 off;
+    Cell *cell;
+    s32 n;
     s32 f;
-    u32 mask;
-    float s;
     float c;
-    float a;
+    Item *q;
+    float s;
+    u32 mask;
     float k;
-    float vx;
     float vz;
+    float a;
     float dt;
+    float vx;
 
     cell = &D_80103AFC[ctx->cell];
     q = (Item *)cell->block;
@@ -87,10 +94,10 @@ top:
     n = ((Block *)q)->n0;
     n += ((Block *)q)->n1;
     n += ((Block *)q)->n2;
+    n--;
     q = ((Block *)q)->items;
     off = (s32)it - (s32)q;
-    n--;
-    if (off < 0) {
+    if (0 > off) {
         goto prev;
     }
     d = n - off;
@@ -124,6 +131,7 @@ next1:
     it = ((Block *)it)->items;
     goto dec1;
 found1:
+    q = it + 1;
     n--;
     q = it + 1;
     if (n < 0) {
@@ -152,8 +160,8 @@ next2:
     n = ((Block *)q)->n0;
     n += ((Block *)q)->n1;
     n += ((Block *)q)->n2;
-    q = ((Block *)q)->items;
     n--;
+    q = ((Block *)q)->items;
     goto test2;
 prev:
     if (cell->flags & 1) {
@@ -171,6 +179,7 @@ found2:
     k = c * ctx->vx;
     a = (-s * ctx->vz + k) * -0.95f;
     k = s * ctx->vx + c * ctx->vz;
+    vz = k * c - a * s;
     vx = a * c + k * s;
     vz = k * c - a * s;
     ctx->vz = vz;
@@ -179,5 +188,5 @@ found2:
     c = o->x + c;
     ctx->vx = vx;
     o->x = c;
-    o->z += vz * D_800969AC;
+    o->z += D_800969AC * vz;
 }

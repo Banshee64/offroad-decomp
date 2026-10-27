@@ -12,7 +12,23 @@
  * ties the product to a dying block-local operand, and w is a global pseudo
  * (set in several blocks), so with `w = *q` the tie goes to the *p value.
  * Without w assigned there the settle block's allocation shifts (14 lines);
- * w in the other terms or a separate settle variable did not recover it. */
+ * w in the other terms or a separate settle variable did not recover it.
+ * 2026-10-27 (pass 43): 7 -> 5. The third product goes through w
+ * (`k2 = *p++; w = k2 * *q; dt = f + d + w;`): w is global, so the
+ * product is not tied to a dying local and takes w's f4, with k2 in f4 and
+ * the matrix value in f0, which matches retail's registers for that term.
+ * Only the load order is left (retail loads the matrix value first).
+ * Term 1: w must stay `w = *q; f = w * *p++;`. That multiply is what gives
+ * w a preference for f2 (set_preference, op0 to a local in f2), and
+ * expand_preferences passes it to the settle block's `z - w` result
+ * (z dies there). Without it, prune_preferences leaves f2 in that
+ * pseudo's regs_someone_prefers and it takes f10 (14 lines). Retail's
+ * `*q * *p++` term 1 therefore needs some other f2 preference on w; none
+ * of the w/a/dt/k2 operand placements tried provides one. Pointer order
+ * (q in v0 whenever both terms are `*q * *p++`) is a local-alloc tie:
+ * after CSE, reusing p/q in later blocks leaves them block-local.
+ * Semtest: sem/ac_dot.c (dot block, 5,000 seeds, bit-identical; the
+ * (f + w) + d mutant differs in 716). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -213,7 +229,8 @@ next:
     d = *q * *p++;
     q += 4;
     k2 = *p++;
-    dt = f + d + *q * k2;
+    w = k2 * *q;
+    dt = f + d + w;
     f = dt;
     d = dt;
     if (d < 0.0f) {

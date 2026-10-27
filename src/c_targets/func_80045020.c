@@ -1,70 +1,60 @@
-#include "offroad_scheduler_matching.h"
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set nomove");
-#endif
+/* kmc-flags: -g */
+#include "offroad_types.h"
+
 extern s32 D_8007F898, D_8007F894;
 extern u32 D_801020B0, D_8012C270, D_8007F95C;
 extern s32 func_8004CCA4(u32 *, s32);
-#ifdef OFFROAD_HOST_TEST
-#define LOCAL(type, name, reg) type name
-#else
-#define LOCAL(type, name, reg) register type name __asm__(reg)
-#endif
 
+/* Walk the list behind D_801020B0 and move every node whose signed distance
+   on axis (func_8004CCA4), widened by its radius (word 21 points at a float),
+   falls inside [D_8007F898, D_8007F894] to the front of D_8012C270, setting
+   the D_8007F95C flag in word 5 and the backup link in word 3. Returns the
+   number of nodes moved. Written with labels like its siblings: the list
+   test appears at the restart and after each move (jump2 cross-jumps the two
+   copies), and one u32 value carries the link words and the distance. */
 s32 func_80045020(s32 axis)
 {
-    LOCAL(s32, low, "$19") = D_8007F898;
-    LOCAL(s32, moved, "$17") = 0;
-    LOCAL(u32 *, previous, "$18") = &D_801020B0;
-    LOCAL(u32 *, destination, "$21") = &D_8012C270;
-    LOCAL(u32 *, record, "$16");
-    LOCAL(u32, value, "$4");
-    LOCAL(s32, radius, "$3");
-    u32 next, mask;
-    SCHEDULER_RESULT(s32, result);
+    s32 low;
+    s32 moved;
+    u32 *previous;
+    u32 *destination;
+    u32 *record;
+    u32 head;
+    u32 value;
+    s32 radius;
+
+    moved = 0;
+    previous = &D_801020B0;
+    low = D_8007F898;
+    destination = &D_8012C270;
 again:
-    value = previous[0];
-    goto check;
+    value = *previous;
+    if (value) goto visit;
+    return moved;
 visit:
+    record = (u32 *)(unsigned long)value;
     value = func_8004CCA4(record, axis);
-    radius = (s32)*(float *)(unsigned long)record[21];
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile("nop" : "=r"(radius) : "0"(radius));
-#endif
+    radius = *(float *)(unsigned long)record[21];
     if ((s32)value < 0) {
-        value += (u32)radius;
+        value += radius;
         if ((s32)value >= low) goto insert;
+skip:
         previous = record;
         goto again;
     }
-    value -= (u32)radius;
-    if (D_8007F894 < (s32)value) {
-        previous = record;
-        goto again;
-    }
+    value -= radius;
+    if (D_8007F894 < (s32)value) goto skip;
 insert:
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile("" : : "r"(value));
-#endif
     value = record[5];
-    mask = D_8007F95C;
-    next = destination[0];
-    value |= mask;
+    head = *destination;
+    value |= D_8007F95C;
     record[5] = value;
     value = record[0];
     moved++;
-    record[3] = next;
-    previous[0] = value;
-    record[0] = next;
-    destination[0] = (u32)(unsigned long)record;
-check:
-    record = (u32 *)(unsigned long)value;
+    record[3] = head;
+    *previous = value;
+    record[0] = head;
+    *destination = (u32)(unsigned long)record;
     if (value) goto visit;
-    result = moved;
-    SCHEDULER_RETURN_BARRIER(result);
-    return result;
+    return moved;
 }
-SCHEDULER_RETURN_TAIL();
-#ifndef OFFROAD_HOST_TEST
-__asm__(".set move");
-#endif

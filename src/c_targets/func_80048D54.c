@@ -1,13 +1,3 @@
-/* Parked non-matching draft (2026-10-18): kscore 21 lines (32 before).
- * D_80105F18 is read as a one-pointer struct array (`.p`), which keeps the
- * symbol in the load address (retail's i*4 offset and lui/addu at the use).
- * Left: global allocation order; retail gives the D_80096A48 walker s0,
- * `changed` s1 and the i*72 offset s3 (here changed s0, i*72 s1, walker s3),
- * plus the object pointer in v0 and x in f0.
- * 2026-10-19: global priorities (floor_log2(refs)*refs/len): changed 16/40
- * = 1.6, i*72 offset 14/32 = 1.31, walker 14/33 = 1.27. Retail needs walker
- * > changed > i*72, which these counts cannot give; retail also has two
- * changed++ sites, so the difference is in the walker/offset givs. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -37,13 +27,13 @@ extern void func_80048C14(void);
    (D_80105F18 object, else the D_80094A70 record) with func_8004904C and
    reset it to D_8015E5CC when that reports a change. When anything changed
    (including D_80105978 entries), refresh all players through
-   func_80048A50, then func_80048B88, wait a frame and func_80048C14. */
+   func_80048A50, then func_80048B88, wait a frame and func_80048C14.
+   Each position source makes its own func_8004904C call; jump2
+   cross-jumps the two calls into one. */
 void func_80048D54(void)
 {
     s32 changed;
     s32 i;
-    float x;
-    float z;
 
     while (1) {
         changed = 0;
@@ -52,13 +42,11 @@ void func_80048D54(void)
                 changed++;
             } else {
                 if (D_80105F18[i].p != 0) {
-                    x = D_80105F18[i].p[12];
-                    z = D_80105F18[i].p[14];
-                } else {
-                    x = D_80094A70[i].x;
-                    z = D_80094A70[i].z;
-                }
-                if (func_8004904C(D_80096A48[i], (s32)x, (s32)z)) {
+                    if (func_8004904C(D_80096A48[i], (s32)D_80105F18[i].p[12], (s32)D_80105F18[i].p[14])) {
+                        changed++;
+                        D_80096A48[i] = D_8015E5CC;
+                    }
+                } else if (func_8004904C(D_80096A48[i], (s32)D_80094A70[i].x, (s32)D_80094A70[i].z)) {
                     changed++;
                     D_80096A48[i] = D_8015E5CC;
                 }

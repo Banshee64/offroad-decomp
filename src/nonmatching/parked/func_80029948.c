@@ -27,7 +27,31 @@
  *   after a fixed scalar store). Path nodes as a float pointer (front[4]
  *   etc.) order the front loads after the stores too, unlike retail (431).
  * Next: the FP allocation order (retail seg f20, inv f22, k f24, step f26,
- * t f4) and the scheduling of the dot-product loads. */
+ * t f4) and the scheduling of the dot-product loads.
+ * 2026-10-27 (pass 43): kscore 404 -> 174 raw, 164 -> 45 masked
+ * (semtest sem/harness.c, 3,000 seeds identical to the pass-38 draft;
+ * the harness catches 8 of 8 mutants). Levers:
+ * - The ctx position words are read and written as `*(float *)&ctx[i]`
+ *   (ctx is an s32 word array). That MEM is not MEM_IN_STRUCT (the
+ *   address is a cast, not a PLUS_EXPR), so sched keeps the address-taken
+ *   scalar `f` stores ordered against it: retail's early f stores.
+ * - The done block (func_8002AADC + return) sits inside the front-advance
+ *   branch; the loop-top test jumps into it (retail's layout).
+ * - `CF(11) += f; f = CF(11);` (fz store before the f store); seg as
+ *   `seg = a; seg -= b;` (seg takes f20, inv f22 as retail); step as
+ *   `step = D_800969AC; step = step * f;` and the y blend split
+ *   (`t = t * inv; k = k * t; k = k + y;`) for retail's -g nops.
+ * - One s32 n carries every short int value retail keeps in a2 (cell
+ *   byte, D_800D5318, the rotZ step, the timer, the new cell).
+ * - Wait-loop test split per line with reused floats (s = x term, c = z
+ *   term, t = sum); collision-call args through s/d; prologue
+ *   `c = f; ... c = step * c; f = c;`; angle results through d.
+ * Left: FP register choices (prologue c f14, wait-loop temps), retail's
+ * D_80096984 / (s32)step loads ahead of the collision and timer branches,
+ * and the fall block's k * t placement. A structurally closer variant
+ * (masked 34, raw 206; run dot product split per line, f stored three
+ * times) is p43/i4/alt_func_80029948_masked34.c (pass-43 scratch).
+ */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -67,37 +91,8 @@ typedef struct {
     Model *model;
 } Obj;
 
-typedef struct {
-    u8 pad0[0xC];
-    u32 flags;
-    u8 pad10[4];
-    Obj *obj;
-    union {
-        struct {
-            s32 cell;
-            s32 idxF;
-            s32 idxR;
-            float fx, fy, fz;
-            float rx, ry, rz;
-        } run;
-        struct {
-            float vx, vy, vz;
-            float sx, sy, sz;
-            s32 a, b;
-        } fall;
-    } u;
-    s32 angF;
-    s32 angR;
-    s32 cellF;
-    s32 cellR;
-    Tri *triF;
-    Tri *triR;
-    s32 surfF;
-    s32 surfR;
-    s32 timer;
-} Ctx;
 
-extern Ctx *D_80106000;
+extern s32 *D_80106000;
 extern s32 *D_8006D468;
 extern s32 D_800D5318;
 extern s32 D_8009042C;
@@ -108,7 +103,7 @@ extern s32 *D_80082784;
 extern float D_801020A0, D_801020A4, D_801020A8;
 extern s32 D_80100110;
 extern void func_80043FBC(s32, s32);
-extern void func_80043EEC(Ctx *, void (*)(void));
+extern void func_80043EEC(s32 *, void (*)(void));
 extern s32 func_800323F4(s32);
 extern float func_8004239C(s32, float *);
 extern float func_80042A30(float);
@@ -125,9 +120,11 @@ extern void func_8004AC8C(void);
    sits midway between them, faces from rear to front and is pitched by the
    height difference. Until D_800D5318 is set it only tracks its start
    nodes; when D_8009042C is set it is thrown off with a random spin. */
+#define CF(i) (*(float *)&ctx[i])
+
 void func_80029948(void)
 {
-    Ctx *ctx;
+    s32 *ctx;
     Obj *obj;
     PathNode *rear;
     PathNode *front;
@@ -145,37 +142,38 @@ void func_80029948(void)
 
     ctx = D_80106000;
     rear = (PathNode *)D_8006D468;
-    obj = ctx->obj;
+    obj = ((Obj *)ctx[5]);
     D_800D5318 = 0;
     D_8009042C = 0;
-    ctx->u.run.idxF = 0;
-    ctx->u.run.idxR = 0;
-    ctx->triF = 0;
-    ctx->triR = 0;
-    ctx->timer = 0;
-    ctx->surfF = -1;
-    ctx->surfR = -1;
+    ctx[7] = 0;
+    ctx[8] = 0;
+    ctx[19] = 0;
+    ctx[20] = 0;
+    ctx[23] = 0;
+    ctx[21] = -1;
+    ctx[22] = -1;
     last = *(s32 *)rear - 1;
     n = obj->u18.b[1];
-    ctx->u.run.cell = n;
-    ctx->cellF = n;
-    ctx->cellR = n;
-    ctx->angF = obj->rotY;
-    ctx->angR = obj->rotY;
+    ctx[6] = n;
+    ctx[17] = n;
+    ctx[18] = n;
+    ctx[15] = obj->rotY;
+    ctx[16] = obj->rotY;
     s = func_8004239C(obj->rotY, &f);
     step = obj->model->halflen;
+    c = f;
     k = s * step;
     k = k + obj->x;
-    ctx->u.run.fx = k;
+    CF(9) = k;
     k = obj->y;
-    ctx->u.run.fy = k;
-    ctx->u.run.ry = k;
-    f = step * f;
-    c = f;
+    CF(10) = k;
+    CF(13) = k;
+    c = step * c;
+    f = c;
     f = obj->z + f;
-    ctx->u.run.fz = f;
-    ctx->u.run.rx = obj->x - s * step;
-    ctx->u.run.rz = obj->z - c;
+    CF(11) = f;
+    CF(12) = obj->x - s * step;
+    CF(14) = obj->z - c;
     rear = (PathNode *)((s32 *)rear + 1);
     front = rear;
 wait:
@@ -190,62 +188,74 @@ wait:
         goto run;
     }
     f = front[1].z;
-    k = front[1].x - front->x;
+    k = front[1].x;
+    k = k - front->x;
     f = f - front->z;
-    d = (ctx->u.run.fz - front->z) * f + (ctx->u.run.fx - front->x) * k;
-    if (!(d < 0.0f)) {
+    s = CF(9) - front->x;
+    s *= k;
+    c = CF(11) - front->z;
+    c *= f;
+    t = c + s;
+    if (!(t < 0.0f)) {
         front++;
-        ctx->u.run.idxF++;
+        ctx[7]++;
     }
     f = rear[1].z;
-    k = rear[1].x - rear->x;
+    k = rear[1].x;
+    k = k - rear->x;
     f = f - rear->z;
-    d = (ctx->u.run.fz - rear->z) * f + (ctx->u.run.fx - rear->x) * k;
-    if (!(d < 0.0f)) {
+    s = CF(9) - rear->x;
+    s *= k;
+    c = CF(11) - rear->z;
+    c *= f;
+    t = c + s;
+    if (!(t < 0.0f)) {
         rear++;
-        ctx->u.run.idxR++;
+        ctx[8]++;
     }
     goto wait;
 run:
     func_80043FBC(0, 1);
-    if (!(ctx->u.run.idxF < last)) {
+    if (!(ctx[7] < last)) {
         goto done;
     }
     if (D_8009042C != 0) {
         float tenth;
         float big;
 
-        ctx->flags = (ctx->flags & ~0x200) | 0x400;
+        ctx[3] = (ctx[3] & ~0x200) | 0x400;
         tenth = 0.1f;
         k = func_80046888() * tenth;
         t = k;
         k = k + 0.9f;
         s = D_801020A0 * k;
         f = 0.7f - t;
-        ctx->u.fall.vx = s;
+        CF(6) = s;
         f = D_801020A4 * f;
-        ctx->u.fall.vy = f;
+        CF(7) = f;
         k = k * D_801020A8;
-        ctx->u.fall.vz = k;
+        CF(8) = k;
         t = D_800969AC;
         s = s * t;
-        f = t * f;
         k = k * t;
+        f = t * f;
+        s = s + obj->x;
         t = obj->y + f;
         k = k + obj->z;
-        s = s + obj->x;
-        obj->z = k;
         obj->x = s;
         f = t;
+        obj->z = k;
         obj->y = t;
-        ctx->u.fall.sx = func_80046888() * 11930465.0f;
+        CF(9) = func_80046888() * 11930465.0f;
         big = 35791396.0f;
-        ctx->u.fall.sy = func_80046888() * big * tenth;
-        ctx->u.fall.sz = func_80046888() * tenth * big + big;
-        k = k * D_800969AC;
-        obj->rotZ += (s32)k;
-        ctx->u.fall.a = 750;
-        ctx->u.fall.b = 255;
+        CF(10) = func_80046888() * big * tenth;
+        CF(11) = func_80046888() * tenth * big + big;
+        t = D_800969AC;
+        k = k * t;
+        n = k;
+        obj->rotZ += n;
+        ctx[12] = 750;
+        ctx[13] = 255;
         func_80043EEC(ctx, func_8004AC8C);
         func_80043FBC(0, 1);
         return;
@@ -254,31 +264,36 @@ run:
     if (D_80105D84 != 0) {
         f = 164.2f;
     }
-    seg = front[1].dist - front->dist;
-    step = D_800969AC * f;
+    seg = front[1].dist;
+    seg -= front->dist;
+    step = D_800969AC;
+    step = step * f;
     inv = func_80042A30(seg);
-    k = func_8004239C(ctx->angF, &f) * step;
+    k = func_8004239C(ctx[15], &f) * step;
     f = step * f;
-    k = k + ctx->u.run.fx;
-    ctx->u.run.fx = k;
-    f = ctx->u.run.fz + f;
-    ctx->u.run.fz = f;
-    t = ((front[1].z - front->z) * (f - front->z) + (front[1].x - front->x) * (k - front->x)) * inv - seg;
+    k = k + CF(9);
+    CF(9) = k;
+    CF(11) += f;
+    f = CF(11);
+    t = ((front[1].x - front->x) * (k - front->x) + (front[1].z - front->z) * (f - front->z)) * inv - seg;
     if (!(t < 0.0f)) {
         inv = t;
-        ctx->u.run.idxF++;
+        ctx[7]++;
         front++;
-        if (!(ctx->u.run.idxF < last)) {
-            goto done;
+        if (!(ctx[7] < last)) {
+done:
+            func_8002AADC(obj);
+            return;
         }
         t = front[1].z;
-        ctx->angF = (float)func_80042868(front[1].x - front->x, t - front->z);
-        k = func_8004239C(ctx->angF, &f) * inv;
+        d = func_80042868(front[1].x - front->x, t - front->z);
+        ctx[15] = d;
+        k = func_8004239C(ctx[15], &f) * inv;
         f = inv * f;
         k = k + front->x;
-        ctx->u.run.fx = k;
+        CF(9) = k;
         f = front->z + f;
-        ctx->u.run.fz = f;
+        CF(11) = f;
         seg = front[1].dist;
         s = func_80042A30(seg - front->dist);
         t = inv;
@@ -286,37 +301,43 @@ run:
     }
     k = front[1].y;
     k = k - front->y;
-    k = k * (t * inv) + front->y;
+    t = t * inv;
+    k = k * t;
+    k = k + front->y;
     k = k - obj->model->yoff;
-    ctx->u.run.fy = k;
-    if (func_8003DE0C(ctx->u.run.fx, ctx->u.run.fz, &ctx->cellF, &D_80100110, &ctx->triF, &ctx->surfF) != 1.1754942e-38f) {
-        obj->unk20 = ctx->triF->unk8;
-        obj->unk8 = func_8003E38C(ctx->triF, D_80096984, ctx->cellF, obj->unk8);
+    CF(10) = k;
+    d = CF(9);
+    s = CF(11);
+    if (func_8003DE0C(d, s, &ctx[17], &D_80100110, (Tri **)&ctx[19], &ctx[21]) != 1.1754942e-38f) {
+        obj->unk20 = ((Tri *)ctx[19])->unk8;
+        obj->unk8 = func_8003E38C(((Tri *)ctx[19]), D_80096984, ctx[17], obj->unk8);
     } else {
         obj->unk8 = 0;
         obj->unk20 += (s32)step;
     }
-    seg = rear[1].dist - rear->dist;
+    seg = rear[1].dist;
+    seg -= rear->dist;
     inv = func_80042A30(seg);
-    k = func_8004239C(ctx->angR, &f) * step;
+    k = func_8004239C(ctx[16], &f) * step;
     f = step * f;
-    k = k + ctx->u.run.rx;
-    ctx->u.run.rx = k;
-    f = ctx->u.run.rz + f;
-    ctx->u.run.rz = f;
-    t = ((rear[1].z - rear->z) * (f - rear->z) + (rear[1].x - rear->x) * (k - rear->x)) * inv - seg;
+    k = k + CF(12);
+    CF(12) = k;
+    CF(14) += f;
+    f = CF(14);
+    t = ((rear[1].x - rear->x) * (k - rear->x) + (rear[1].z - rear->z) * (f - rear->z)) * inv - seg;
     if (!(t < 0.0f)) {
         inv = t;
         rear++;
-        ctx->u.run.idxR++;
+        ctx[8]++;
         t = rear[1].z;
-        ctx->angR = (float)func_80042868(rear[1].x - rear->x, t - rear->z);
-        k = func_8004239C(ctx->angR, &f) * inv;
+        d = func_80042868(rear[1].x - rear->x, t - rear->z);
+        ctx[16] = d;
+        k = func_8004239C(ctx[16], &f) * inv;
         f = inv * f;
         k = k + rear->x;
-        ctx->u.run.rx = k;
+        CF(12) = k;
         f = rear->z + f;
-        ctx->u.run.rz = f;
+        CF(14) = f;
         seg = rear[1].dist;
         s = func_80042A30(seg - rear->dist);
         t = inv;
@@ -324,33 +345,37 @@ run:
     }
     k = rear[1].y;
     k = k - rear->y;
-    k = k * (t * inv) + rear->y;
+    t = t * inv;
+    k = k * t;
+    k = k + rear->y;
     k = k - obj->model->yoff;
-    ctx->u.run.ry = k;
-    if (func_8003DE0C(ctx->u.run.rx, ctx->u.run.rz, &ctx->cellR, &D_80100110, &ctx->triR, &ctx->surfR) != 1.1754942e-38f) {
-        obj->unk20 = ctx->triR->unk8;
-        obj->unk10 = func_8003E38C(ctx->triR, D_80096984, ctx->cellR, obj->unk10);
-        ctx->timer = 0;
+    CF(13) = k;
+    d = CF(12);
+    s = CF(14);
+    if (func_8003DE0C(d, s, &ctx[18], &D_80100110, (Tri **)&ctx[20], &ctx[22]) != 1.1754942e-38f) {
+        obj->unk20 = ((Tri *)ctx[20])->unk8;
+        obj->unk10 = func_8003E38C(((Tri *)ctx[20]), D_80096984, ctx[18], obj->unk10);
+        ctx[23] = 0;
     } else {
-        ctx->timer = D_800969AC + ctx->timer;
-        if (ctx->timer >= 13) {
+        n = D_800969AC + ctx[23];
+        ctx[23] = n;
+        if (n >= 13) {
             obj->unk10 = 0;
         }
         obj->unk20 += (s32)step;
     }
-    k = (ctx->u.run.fx + ctx->u.run.rx) * 0.5f;
+    k = (CF(9) + CF(12)) * 0.5f;
     obj->x = k;
-    k = (ctx->u.run.fy + ctx->u.run.ry) * 0.5f;
+    k = (CF(10) + CF(13)) * 0.5f;
     obj->y = k;
-    k = (ctx->u.run.fz + ctx->u.run.rz) * 0.5f;
+    k = (CF(11) + CF(14)) * 0.5f;
     obj->z = k;
-    obj->rotY = (float)func_80042868(ctx->u.run.fx - ctx->u.run.rx, ctx->u.run.fz - ctx->u.run.rz);
-    obj->rotX = (float)func_80042868(ctx->u.run.fy - ctx->u.run.ry, obj->model->halflen + obj->model->halflen);
-    D_80082784[ctx->u.run.cell]--;
-    ctx->u.run.cell = func_80048CF8(obj, ctx->u.run.cell);
-    D_80082784[ctx->u.run.cell]++;
-    obj->u18.w = (obj->u18.w & 0xFF00FFFF) | (ctx->u.run.cell << 16);
+    obj->rotY = (float)func_80042868(CF(9) - CF(12), CF(11) - CF(14));
+    obj->rotX = (float)func_80042868(CF(10) - CF(13), obj->model->halflen + obj->model->halflen);
+    D_80082784[ctx[6]]--;
+    n = func_80048CF8(obj, ctx[6]);
+    ctx[6] = n;
+    D_80082784[n]++;
+    obj->u18.w = (obj->u18.w & 0xFF00FFFF) | (n << 16);
     goto run;
-done:
-    func_8002AADC(obj);
 }

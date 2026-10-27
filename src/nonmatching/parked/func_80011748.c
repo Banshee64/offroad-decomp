@@ -16,7 +16,18 @@
  * layout, and each direction block then re-reads the stick byte as retail
  * does. Left: reorg fills the two `slti -25` branch delay slots from the
  * fall-through (`lui a0, bit`) where retail fills them from the target
- * (`slti v0,v1,26`); same code otherwise. */
+ * (`slti v0,v1,26`); same code otherwise.
+ * 2026-10-27 (pass 43): exact mechanism. jump2 cross-jumps the four
+ * `or/sw` tails, the simple pass fills each arm's `j` with its
+ * `lui a0, bit`, and fill_eager_delay_slots on the beqz (EQ: predicted
+ * not taken, fallthrough first) walks the arm, stops at the j SEQUENCE
+ * and steal_delay_list_from_fallthrough takes the lui because a0 is not
+ * in opposite_needed. mark_target_live_regs stops its forward scan at the
+ * target's own bnez, so a0 counts as live there only through
+ * basic_block_live_at_start of the else-if block (a pseudo in a0 live on
+ * entry per flow, use removed later) or find_basic_block() == -1 (target
+ * label not a flow block head). The permuter (1 h, legal transforms) found
+ * nothing below 6. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern int abs(int);
