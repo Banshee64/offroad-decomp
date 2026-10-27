@@ -1,0 +1,231 @@
+/* kmc-flags: -g */
+/* Ground height at (ax, az) through the cell grid: try the cached triangle
+ * first, then the cell's own triangles (loop1) and the shared ones (loop2).
+ * Returns 1.1754942e-38f (FLT_MIN) on a miss.
+ *
+ * Matching notes (pass 44, evidence from retail's registers):
+ * - The triangle-cache parameter `t` is reused as the scratch integer (hit
+ *   word, cell offset/quotient/index, D_8012C4FC copies, -1), all in v1.
+ * - `e` carries &D_80101B0C into all three calls (set more than once, so the
+ *   la is scheduled early in the cached block as in retail).
+ * - loop2's skip count: `count` keeps the count for the test while skip is
+ *   turned into a byte offset in place (retail's s2 = (skip - 1) * 36).
+ * - loop2 sums into its own `dist` (block-local, f0) while loop1 uses dz. */
+#include "offroad_types.h"
+
+typedef struct {
+    u32 flags;
+    s32 radius; /* address of the radius float */
+    u8 unk8[0x14 - 0x8];
+    float x;
+    float y;
+    float z;
+    u8 unk20[0x24 - 0x20];
+} Tri;
+
+typedef struct {
+    s32 unk0;
+    s32 cell;
+    s32 unk8;
+    s32 *block;
+} Grid;
+
+typedef struct {
+    u8 unk0[0xC];
+    s32 block;
+} Cell;
+
+extern float func_8003EDAC(float, float, Tri *, s32, s32 *);
+extern void func_8004904C(Cell *, s32, s32);
+extern s32 D_800963BC; /* address of the hit word */
+extern s32 D_80096984;
+extern s32 D_80096990;
+extern Tri **D_80097150;
+extern float D_80097158;
+extern s32 D_80101B0C;
+extern float D_8010337C;
+extern u32 D_80103AFC; /* address of the cell table */
+extern s32 D_8012C128; /* address of the hit word */
+extern s32 D_8012C21C; /* address of the cell index */
+extern s32 D_8012C4FC;
+extern u32 D_8015E5CC; /* address of the current grid */
+extern s32 D_8015E5D4;
+
+#define T ((Tri *)p)
+
+float func_8003DE0C(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
+{
+    s32 saved;
+    Tri *c;
+    s32 *p;
+    s32 n;
+    s32 skip;
+    s32 total;
+    s32 off;
+    float x;
+    float z;
+    float dx;
+    float dz;
+    float r;
+    float res;
+    float dist;
+    s32 h;
+    s32 count;
+    s32 *e;
+
+    x = ax;
+    z = az;
+    saved = D_8015E5CC;
+    D_8012C21C = cell;
+    D_80096990 = d;
+    D_80097150 = (Tri **)t;
+    c = *(Tri **)t;
+    D_8012C128 = out;
+    if ((s32)c < 0) {
+        ax -= c->x;
+        ax *= ax;
+        az -= c->z;
+        az *= az;
+        h = c->radius;
+        r = *(float *)h;
+        r *= r;
+        h = out;
+        D_800963BC = h;
+        t = *(s32 *)h;
+        ax += az;
+        if (!(r < ax)) {
+            if (t >= 0) {
+                D_8015E5D4 = 1;
+            } else {
+                D_8015E5D4 = 0;
+            }
+            n = D_8012C21C;
+            n = *(s32 *)n;
+            n <<= 4;
+            n += D_80103AFC;
+            n = ((Cell *)n)->block;
+            n += 0x44;
+            t = (s32)c - n;
+            if (t >= 0) {
+                t = (u32)t / sizeof(Tri);
+                t = ((s32 *)n)[-1] - t;
+                t--;
+                D_80096984 = t;
+                e = &D_80101B0C;
+                res = func_8003EDAC(x, z, c, d, e);
+                t = D_8012C4FC;
+                *(s32 *)D_8012C128 = t;
+                if (res != 1.1754942e-38f) {
+                    goto hit;
+                }
+            }
+        }
+    }
+    D_8015E5D4 = 0;
+    D_8010337C = x;
+    D_80097158 = z;
+    n = D_8012C21C;
+    n = *(s32 *)n;
+    n <<= 4;
+    func_8004904C((Cell *)(n + D_80103AFC), x, z);
+    n = D_8015E5CC;
+    p = ((Grid *)n)->block;
+    t = ((Grid *)n)->cell;
+    n = D_8012C21C;
+    *(s32 *)n = t;
+    p += 10;
+    n = *p++;
+    n += *p++;
+    n += *p++;
+    skip = *p++;
+    skip += *p++;
+    skip += *p++;
+    total = *p++;
+    x = D_8010337C;
+    z = D_80097158;
+    n--;
+loop1:
+    total--;
+    if (!(T->flags & 0x04000000)) {
+        dx = x - T->x;
+        ax = z - T->z;
+        dx *= dx;
+        ax *= ax;
+        r = *(float *)T->radius;
+        r *= r;
+        dz = ax + dx;
+        az = z;
+        ax = x;
+        if (!(r < dz)) {
+            e = &D_80101B0C;
+            res = func_8003EDAC(ax, az, T, D_80096990, e);
+            t = D_8012C4FC;
+            *(s32 *)D_8012C128 = t;
+            if (res != 1.1754942e-38f) {
+                goto found;
+            }
+        }
+    }
+    n--;
+    p += 9;
+    if (n >= 0) {
+        goto loop1;
+    }
+    off = total;
+    total -= skip;
+    count = skip;
+    skip--;
+    skip *= sizeof(Tri);
+    p = (s32 *)((u8 *)p + skip);
+    if (count < off) {
+        r = *(float *)T->radius;
+        n = total - 1;
+loop2:
+        total--;
+        if (!(T->flags & 0x04000000)) {
+            dx = x - T->x;
+            ax = z - T->z;
+            dx *= dx;
+            ax *= ax;
+            r *= r;
+            dist = ax + dx;
+            az = z;
+            ax = x;
+            if (!(r < dist)) {
+                e = &D_80101B0C;
+                res = func_8003EDAC(ax, az, T, D_80096990, e);
+                t = D_8012C4FC;
+                *(s32 *)D_8012C128 = t;
+                if (res != 1.1754942e-38f) {
+                    goto found;
+                }
+            }
+        }
+        p += 9;
+        r = *(float *)T->radius;
+        n--;
+        if (n >= 0) {
+            goto loop2;
+        }
+    }
+    t = -1;
+    h = D_8012C128;
+    *(s32 *)h = t;
+    D_80096984 = 0;
+    D_8015E5CC = saved;
+    return 1.1754942e-38f;
+found:
+    *D_80097150 = T;
+    n = D_8012C21C;
+    total <<= 8;
+    goto done;
+hit:
+    total = D_80096984;
+    n = D_8012C21C;
+    total <<= 8;
+done:
+    total |= *(s32 *)n;
+    D_8015E5CC = saved;
+    D_80096984 = total;
+    return res;
+}

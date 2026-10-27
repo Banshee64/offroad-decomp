@@ -34,7 +34,7 @@
  *   copies before bc1t are likely the same mechanism, but no source
  *   variable both lives past x/z and fits there.
  * 2026-10-26 (pass 38): 362 -> 343. loopS/F/R square and sum in place
- *   (`dx = x - tri->x; dx *= dx; dz = z - tri->z; dz *= dz; dx += dz;`),
+ *   (`dx = x - tri->x; dx *= dx; dz = tri->z; dz = z - dz; dz *= dz; dx += dz;`),
  *   then `dz = x; h = z;` before the test and the call takes (dz, h):
  *   retail's `mov.s f0,f22` delay-slot copy into f0 (h, used later, stays
  *   canonical). The x copy (f12) still moves into the call block: x is
@@ -69,7 +69,31 @@
  *   reuse); the m copy before bc1t (retail bc1t + `addu a0,s0`, ours
  *   bc1tl); retail computes the cell address and the start triangle in
  *   the destination variable's register (s4/s2), which only the
- *   variable itself can produce; loopF/loopR load the radius first. */
+ *   variable itself can produce; loopF/loopR load the radius first.
+ * 2026-10-27 (pass 44): kscore 227 -> 67 raw, 42 -> 20 masked; semtest
+ *   3,000 seeds identical to the pass-42 draft. Evidence-backed one-variable
+ *   forms (user ruling: accepted when retail's registers prove them):
+ *   - Phase 1: k (s0) is also the id-table cursor: `k = (s32)D_8006EBC8;
+ *     k += nA * 4; k = *(s32 *)k;` (retail loads the table, the address and
+ *     the ids pointer all into s0). One s32 `t` holds the triangle/object
+ *     and the count (a1); one `c` holds the cell and the id (a3).
+ *   - obj and tri are one pointer (tri; obj uses cast to Obj *), and p holds
+ *     the cell before the func_8004904C call (retail lw s1,16(s3)).
+ *   - m (a0) carries the shape pointer, the table index, its address
+ *     (`m = (s32)D_8006EBCC + m * 4`) and the ids pointer at hitB/addA.
+ *   - n (t0) holds wheel->tri in the !nB arm (`n -= sizeof(Tri)` for
+ *     D_80097150) and the D_800963BC value; key holds the clamped offset,
+ *     the quotient and the forward count (a1).
+ *   - Block-scoped `float dist;` in loopS/loopF/loopR: block-local pseudos
+ *     go through local-alloc first, so dist takes f0 and r f2 as in retail.
+ *   - D_8012C128 volatile: retail loads it twice in one block before loopR.
+ *   - `dx = obj->x; dx = x - dx;` (same-type reuse) loads into dx's f4.
+ *   Left: the phase-1 do-while counter (vc) takes v1 (retail a2, so every
+ *   phase-1 global is one register off: retail's vc must conflict with the
+ *   table temp in v1 yet rank below q and t); loopF/loopR schedule the
+ *   radius load after the dz chain (retail first); `info` in t0 (merging
+ *   it into n flips the p/tri priority: tri 6*95/270 vs p 5*63/151);
+ *   start-triangle address built in v0, not s2. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -154,7 +178,7 @@ extern Cell *D_80103AFC;
 extern s32 D_8015E5D4;
 extern s32 *D_800963BC;
 extern Tri *D_80097150;
-extern s32 D_8012C128;
+extern volatile s32 D_8012C128;
 extern s32 D_8012C4FC;
 extern u32 D_8007F954;
 extern void func_8004904C(Cell *, s32, s32);
@@ -171,21 +195,14 @@ void func_8003D0A0(Wheel *wheel)
 {
     Wheel *v;
     void **q;
-    void *t;
-    void *o;
+    s32 t;
     s32 j;
-    s32 mm;
     s32 c;
-    s32 vid;
     s32 vc;
     Probe *saved;
     TriList *list;
     s32 *p;
-    s32 *ids;
-    s32 **tbl;
     Tri *tri;
-    Tri *last;
-    Obj *obj;
     s32 *blk;
     s32 nA;
     s32 nB;
@@ -193,15 +210,12 @@ void func_8003D0A0(Wheel *wheel)
     s32 k;
     s32 n;
     s32 m;
-    s32 count;
     float x;
     float z;
     float h;
     float r;
     float dx;
     float dz;
-    float dist;
-    Shape *shp;
     s32 key;
     s32 info;
     float *nrm;
@@ -211,85 +225,90 @@ void func_8003D0A0(Wheel *wheel)
     nB = -1;
     nA = -1;
     for (j = 3, v = wheel; j >= 0; j--, v++) {
-        t = v->tri;
+        t = (s32)v->tri;
         c = v->cell;
         if (t != 0) {
             q = D_8006EBC0->tri;
             for (k = nA; k >= 0; k--, q++) {
-                if (*q == t) {
+                if ((s32)*q == t) {
                     goto foundA;
                 }
             }
-            *q = t;
-            tbl = D_8006EBC8;
+            *q = (void *)t;
+            k = (s32)D_8006EBC8;
             nA++;
-            mm = 1;
+            t = 1;
             q[8] = (void *)c;
             q += 16;
-            vid = v->id;
-            ids = tbl[nA];
+            c = v->id;
+            k += nA * 4;
+            k = *(s32 *)k;
             goto store;
         foundA:
             k = nA - k;
-            vid = v->id;
+            c = v->id;
             q += 16;
-            mm = *(s32 *)q;
-            ids = D_8006EBC8[k];
-            vc = mm - 1;
+            t = *(s32 *)q;
+            k = (s32)D_8006EBC8 + k * 4;
+            k = *(s32 *)k;
+            vc = t - 1;
             do {
-                if (*ids == vid) {
+                if (*(s32 *)k == c) {
                     goto next;
                 }
                 vc--;
-                ids++;
+                k += 4;
             } while (vc >= 0);
             goto inc;
         } else {
-            o = v->obj;
+            t = (s32)v->obj;
             q = D_8006EBC4->tri;
-            if (o == 0) {
+            if (t == 0) {
                 continue;
             }
             for (k = nB; k >= 0; k--, q++) {
-                if (*q == o) {
+                if ((s32)*q == t) {
                     goto foundB;
                 }
             }
-            *q = o;
-            tbl = D_8006EBCC;
+            *q = (void *)t;
+            k = (s32)D_8006EBCC;
             nB++;
-            mm = 1;
+            t = 1;
             q[8] = (void *)c;
             q += 16;
-            vid = v->id;
-            ids = tbl[nB];
+            c = v->id;
+            k += nB * 4;
+            k = *(s32 *)k;
             goto store;
         foundB:
             q += 16;
-            vid = v->id;
+            t = *(s32 *)q;
             k = nB - k;
-            mm = *(s32 *)q;
-            ids = D_8006EBCC[k];
-            vc = mm - 1;
+            c = v->id;
+            k = (s32)D_8006EBCC + k * 4;
+            k = *(s32 *)k;
+            vc = t - 1;
             do {
-                if (*ids == vid) {
+                if (*(s32 *)k == c) {
                     goto next;
                 }
                 vc--;
-                ids++;
+                k += 4;
             } while (vc >= 0);
         inc:
-            mm++;
+            t++;
         store:
-            *(s32 *)q = mm;
-            *ids = vid;
+            *(s32 *)q = t;
+            *(s32 *)k = c;
         }
     next:;
     }
     D_800903F0 = nA;
     D_8015E6F4 = nB;
     for (i = 3; i >= 0; wheel++, i--) {
-        func_8004904C(&D_80103AFC[wheel->cell], (s32)wheel->x, (s32)wheel->z);
+        p = (s32 *)wheel->cell;
+        func_8004904C(&D_80103AFC[(s32)p], (s32)wheel->x, (s32)wheel->z);
         x = wheel->x;
         z = wheel->z;
         p = (s32 *)D_8015E5CC;
@@ -301,26 +320,31 @@ void func_8003D0A0(Wheel *wheel)
         p = (s32 *)list->tri;
         key = D_8015E6F4;
         k = key;
-        obj = (Obj *)*p;
+        tri = (Tri *)*p;
         if (key >= 0) {
         loopB:
-            r = obj->shape->radius;
+            m = (s32)((Obj *)tri)->shape;
+            r = ((Shape *)m)->radius;
             r *= r;
             if (nA == p[8]) {
                 D_8015E5D4 = p[16];
-                dx = x - obj->x;
+                dx = ((Obj *)tri)->x;
+                dx = x - dx;
                 dx *= dx;
-                dz = z - obj->z;
+                dz = ((Obj *)tri)->z;
+                dz = z - dz;
                 dz *= dz;
                 dz += dx;
                 m = k;
                 if (!(r < dz)) {
                     m = D_8015E6F4 - m;
-                    D_800963BC = D_8006EBCC[m];
+                    m = (s32)D_8006EBCC + m * 4;
+                    n = *(s32 *)m;
+                    D_800963BC = (s32 *)n;
                     nrm = &wheel->nx;
                     pnt = &wheel->px;
-                    h = func_8003EE58(x, z, obj, nrm, pnt);
-                    ids = D_800963BC;
+                    h = func_8003EE58(x, z, (Obj *)tri, nrm, pnt);
+                    m = (s32)D_800963BC;
                     if (h != 1.1754942e-38f) {
                         goto hitB;
                     }
@@ -328,27 +352,32 @@ void func_8003D0A0(Wheel *wheel)
             }
             k--;
             p++;
-            obj = (Obj *)*p;
+            tri = (Tri *)*p;
             if (k >= 0) {
                 goto loopB;
             }
         }
-        blk = D_80103AFC[nA].block;
+        blk = (s32 *)&D_80103AFC[nA];
+        blk = ((Cell *)blk)->block;
         D_8015E5D4 = 0;
         blk += 10;
-        n = *blk;
+        tri = (Tri *)*blk;
         blk++;
         key = *blk;
-        tri = (Tri *)(blk + 6) + n;
+        tri = (Tri *)(blk + 6) + (s32)tri;
         blk++;
-        shp = tri->shape;
+        m = (s32)tri->shape;
+        k = key - 1;
         if (key != 0) {
-            k = key - 1;
-            r = shp->radius;
+            float dist;
+
+            r = ((Shape *)m)->radius;
         loopS:
-            dx = x - tri->x;
+            dx = tri->x;
+            dx = x - dx;
             dx *= dx;
-            dz = z - tri->z;
+            dz = tri->z;
+            dz = z - dz;
             dz *= dz;
             r *= r;
             dist = dz + dx;
@@ -363,38 +392,44 @@ void func_8003D0A0(Wheel *wheel)
                 }
             }
             tri++;
-            shp = tri->shape;
+            m = (s32)tri->shape;
             k--;
-            r = shp->radius;
+            r = ((Shape *)m)->radius;
             if (k >= 0) {
                 goto loopS;
             }
         }
         D_80097150 = tri;
         list = D_8006EBC0;
-        p = (s32 *)list->tri;
         key = D_800903F0;
-        k = key;
+        p = (s32 *)list->tri;
         tri = (Tri *)*p;
+        k = key;
         if (key >= 0) {
         loopA:
             if (nA == p[8]) {
-                D_8015E5D4 = p[16];
-                dx = x - tri->x;
+                key = p[16];
+                D_8015E5D4 = key;
+                dz = tri->z;
+                dz = z - dz;
+                dx = tri->x;
+                dx = x - dx;
                 dx *= dx;
-                dz = z - tri->z;
+                m = (s32)tri->shape;
+                r = ((Shape *)m)->radius;
                 dz *= dz;
-                r = tri->shape->radius;
-                r *= r;
                 dz += dx;
+                r *= r;
                 m = k;
                 if (!(r < dz)) {
                     m = D_800903F0 - m;
-                    D_800963BC = D_8006EBC8[m];
+                    m = (s32)D_8006EBC8 + m * 4;
+                    n = *(s32 *)m;
+                    D_800963BC = (s32 *)n;
                     nrm = &wheel->nx;
                     pnt = &wheel->px;
                     h = func_8003EDAC(x, z, tri, nrm, pnt);
-                    ids = D_800963BC;
+                    m = (s32)D_800963BC;
                     if (h != 1.1754942e-38f) {
                         goto addA;
                     }
@@ -410,31 +445,40 @@ void func_8003D0A0(Wheel *wheel)
         k = *blk;
         D_8015E5D4 = 0;
         if (!nB) {
-            last = wheel->tri;
+            n = (s32)wheel->tri;
             D_8012C128 = 0;
-            if (last != 0) {
-                tri = last + 1;
-                key = (s32)last;
+            if (n != 0) {
+                key = n;
+                tri = (Tri *)n + 1;
                 key -= (s32)D_80097150;
+                n -= sizeof(Tri);
+                D_80097150 = (Tri *)n;
                 key = (key < 0) ? 0 : key;
-                D_80097150 = last - 1;
-                D_8012C128 = (u32)key / sizeof(Tri);
-                count = k - D_8012C128 - 1;
+                key = (u32)key / sizeof(Tri);
+                D_8012C128 = key;
+                key = k - key;
+                key--;
                 goto forward;
             }
         } else {
             D_8012C128 = 0;
         }
         tri = D_80097150;
-        count = k;
+        key = k;
     forward:
-        k = count - 1;
+        key--;
+        k = key;
         if (k >= 0) {
+            float dist;
+
         loopF:
-            r = tri->shape->radius;
-            dx = x - tri->x;
+            m = (s32)tri->shape;
+            r = ((Shape *)m)->radius;
+            dx = tri->x;
+            dx = x - dx;
             dx *= dx;
-            dz = z - tri->z;
+            dz = tri->z;
+            dz = z - dz;
             dz *= dz;
             r *= r;
             dist = dz + dx;
@@ -454,14 +498,20 @@ void func_8003D0A0(Wheel *wheel)
                 goto loopF;
             }
         }
-        k = D_8012C128 - 1;
+        key = D_8012C128;
+        k = key - 1;
         tri = D_80097150;
         if (D_8012C128 > 0) {
+            float dist;
+
         loopR:
-            r = tri->shape->radius;
-            dx = x - tri->x;
+            m = (s32)tri->shape;
+            r = ((Shape *)m)->radius;
+            dx = tri->x;
+            dx = x - dx;
             dx *= dx;
-            dz = z - tri->z;
+            dz = tri->z;
+            dz = z - dz;
             dz *= dz;
             r *= r;
             dist = dz + dx;
@@ -488,38 +538,43 @@ void func_8003D0A0(Wheel *wheel)
             wheel->obj = 0;
         }
         h = func_80042A30(wheel->ny);
-        dx = wheel->px - x;
+        dx = wheel->px;
+        dx -= x;
         dx *= wheel->nx;
-        dz = wheel->pz - z;
+        dz = wheel->pz;
+        dz -= z;
         dz *= wheel->nz;
         dz += dx;
         dz *= h;
-        wheel->height = dz + wheel->py;
+        dz += wheel->py;
+        wheel->height = dz;
         continue;
     hitB:
-        k = p[16] - 1;
+        k = p[16];
         key = D_8012C4FC;
+        k--;
         do {
-            if (key == *ids) {
+            if (key == *(s32 *)m) {
                 goto setB;
             }
             k--;
-            ids++;
+            m += 4;
         } while (k >= 0);
-        n = p[16] + 1;
+        n = p[16];
+        n++;
         p[16] = n;
-        *ids = key;
+        *(s32 *)m = key;
     setB:
-        wheel->obj = obj;
+        wheel->obj = (Obj *)tri;
         wheel->id = key;
         wheel->height = h;
         wheel->miss = 0;
         wheel->tri = 0;
-        info = obj->info;
+        info = ((Obj *)tri)->info;
         wheel->surface = info & D_8007F954;
         info >>= 16;
         wheel->unk50 = info;
-        wheel->type = obj->flags;
+        wheel->type = ((Obj *)tri)->flags;
         goto found;
     hitA:
         p = (s32 *)D_8006EBC0->tri;
@@ -531,30 +586,35 @@ void func_8003D0A0(Wheel *wheel)
         }
         key = D_800903F0;
         key++;
+        m = key;
         D_800903F0 = key;
         *p = (s32)tri;
-        ids = D_8006EBC8[key];
         key = D_8012C4FC;
         p[8] = nA;
+        m = (s32)D_8006EBC8 + m * 4;
+        m = *(s32 *)m;
         n = 1;
         goto storeA;
     knownA:
-        ids = D_8006EBC8[D_800903F0 - m];
+        m = D_800903F0 - m;
+        m = (s32)D_8006EBC8 + m * 4;
+        m = *(s32 *)m;
     addA:
         k = p[16];
         key = D_8012C4FC;
         k--;
         do {
-            if (key == *ids) {
+            if (key == *(s32 *)m) {
                 goto setA;
             }
             k--;
-            ids++;
+            m += 4;
         } while (k >= 0);
-        n = p[16] + 1;
+        n = p[16];
+        n++;
     storeA:
         p[16] = n;
-        *ids = key;
+        *(s32 *)m = key;
     setA:
         wheel->tri = tri;
         wheel->id = key;

@@ -3,7 +3,7 @@
 #include <string.h>
 #include "offroad_object_lifecycle.h"
 
-void func_8004C468(OffroadListObject *);
+OffroadListObject *func_8004C468(OffroadListObject *);
 void func_8004C4AC(OffroadListObject *);
 void func_8004C658(OffroadListObject *);
 void func_8004C7BC(OffroadListObject *);

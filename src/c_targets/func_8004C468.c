@@ -1,26 +1,27 @@
+/* kmc-flags: -g */
 #include "offroad_object_lifecycle.h"
-void func_8004C468(OffroadListObject *object) {
-#ifdef OFFROAD_HOST_TEST
-    OffroadListObject *node;
-    OffroadListObject *destination, *oldNext;
-#else
-    /* Preserve the original leaf's operand allocation without encoding its body. */
-    register OffroadListObject *node __asm__("$5");
-    register OffroadListObject *destination __asm__("$6");
-    register OffroadListObject *oldNext __asm__("$3");
-#endif
-    OffroadListObject *oldDestination;
-    OffroadListObject *previous;
+
+/* Move `object` from the D_8007F86C secondary list to the head of the
+   D_8007F868 list and return that list's previous head. The miss path
+   falls off the end, as retail does (beqz straight to jr ra, v0 unset).
+   The return value is the evidence: local-alloc gives the old head v0 only
+   through the return-register suggestion; as a void function the two tail
+   loads tie and node->nextSecondary takes v0 instead. Callers ignore it. */
+OffroadListObject *func_8004C468(OffroadListObject *object) {
+    OffroadListObject *node, *destination, *previous, *oldNext, *oldDest;
+
     node = D_8007F86C;
     destination = D_8007F868;
-    do {
-        previous = node;
-        node = node->nextSecondary;
-        if (!node) return;
-    } while (object != node);
-    oldNext = node->nextSecondary;
-    oldDestination = destination->nextSecondary;
-    previous->nextSecondary = oldNext;
-    node->nextSecondary = oldDestination;
-    destination->nextSecondary = node;
+loop:
+    previous = node;
+    node = node->nextSecondary;
+    if (node) {
+        if (object != node) goto loop;
+        oldNext = node->nextSecondary;
+        oldDest = destination->nextSecondary;
+        previous->nextSecondary = oldNext;
+        node->nextSecondary = oldDest;
+        destination->nextSecondary = node;
+        return oldDest;
+    }
 }

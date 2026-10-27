@@ -50,7 +50,27 @@
    would also merge `idx * 7` with the pointer scale into `idx * 28`, and
    a `const s32` local is folded back to 7 by decl_constant_value. Retail's
    hoisted `li t5,7` + `mult t5,s0` and the separate `sll 2` therefore come
-   from a non-const variable holding 7 in the original source. */
+   from a non-const variable holding 7 in the original source (accepted
+   as evidence-backed, 2026-10-27).
+   2026-10-27 (pass 44): kscore 84 -> 39 (masked 9 -> 4). Semtested (same
+   3,000 digests as the pass-41 draft; the harness rejects a slot offset
+   +1 word and an off-by-one out entry).
+   - The vertex pointer `v` also carries the wheel-slot address in the
+     draw tail (`v = (float *)ctx + k; v += 0x20;`). func_80013908's third
+     parameter is a void * whose first two words are the wheel's x/y
+     floats (see its source), so a float * is its natural type; this makes
+     v a global pseudo, so local-alloc no longer hands it a0 and the walk's
+     registers line up (n a0, v a2, sp t0, eye t1, count t2, depth t3, out
+     t4, stride t5 as retail).
+   - The leaf written to the out list goes through `node` (retail computes
+     it in a3, node's register, before the store).
+   - `y = *eye; y -= *v;` mirrors the x term; -16 is set between the two
+     products and depth++ after the second, as retail's schedule shows.
+   Left: `other` in v0 (retail v1: node's a1 preference reaches it through
+   the else-arm children load, and it has no v1 preference), the d/y
+   f2/f4 swap (local-alloc's {eye[2], diff} quantity outranks d's), the
+   flag table base (retail keeps it in its own register, a3) and the tbl
+   argument (retail a0 copied to a3). */
 #include "offroad_types.h"
 
 typedef signed char s8;
@@ -78,7 +98,7 @@ typedef struct {
     Slot slots[4];
 } Ctx;
 
-extern void func_80013908(float, s32, Slot *, s32 *, Ctx *);
+extern void func_80013908(float, s32, void *, s32 *, Ctx *);
 extern void func_80013E7C(Ctx *, Node *, s32 *, Node *);
 extern float *D_8007F7C8;
 extern s8 *D_8007F7D4;
@@ -117,7 +137,6 @@ void func_8001364C(Ctx *ctx, s32 *nodes)
 
     s32 cnt;
     s32 *tbl;
-    Slot *slot;
 
     out = D_80096420;
     count = 0;
@@ -135,15 +154,16 @@ visit:
     n = D_8007F7D4;
     v += node->vertex;
     n += node->normal * 4;
-    depth++;
     x = *eye++;
     x -= *v++;
-    y = *eye - *v;
+    y = *eye;
+    y -= *v;
     d = y * (n[2] * 0.0078125f);
-    y = (eye[1] - v[1]) * (n[1] * 0.0078125f);
-    d += y;
-    eye--;
     cnt = -16;
+    y = (eye[1] - v[1]) * (n[1] * 0.0078125f);
+    eye--;
+    depth++;
+    d += y;
     if (!(x * (n[3] * 0.0078125f) + d >= 0.0f)) {
         *sp++ = cnt;
         idx = node->children;
@@ -166,7 +186,8 @@ pop:
         idx = sp[1];
         depth--;
         if (other >= 0) {
-            *out++ = (Node *)(nodes + other);
+            node = (Node *)(nodes + other);
+            *out++ = node;
             count++;
         }
         goto pop;
@@ -188,20 +209,20 @@ draw:
                 *flag = 1;
                 if (k < 2) {
                     k *= 5;
-                    slot = (Slot *)((u8 *)ctx + k * 4);
-                    slot = (Slot *)((u8 *)slot + 0x80);
+                    v = (float *)ctx + k;
+                    v += 0x20;
                     cnt = D_8007F814;
                     y = ctx->scale0;
                     tbl = D_80105F70;
                 } else {
                     k *= 5;
-                    slot = (Slot *)((u8 *)ctx + k * 4);
-                    slot = (Slot *)((u8 *)slot + 0x80);
+                    v = (float *)ctx + k;
+                    v += 0x20;
                     cnt = D_8007F818;
                     y = ctx->scale1;
                     tbl = D_801021C8;
                 }
-                func_80013908(y, cnt, slot, tbl, ctx);
+                func_80013908(y, cnt, v, tbl, ctx);
             }
         }
         idx--;

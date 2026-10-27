@@ -14,7 +14,18 @@
  * top, decremented for the tens digit and reset after the call. Left: only
  * the first block's schedule (retail computes scaled and loads saved before
  * the compare; here sched1 moves the compare up and the add into the
- * branch delay slot). */
+ * branch delay slot).
+ * 2026-10-27 (pass 44): 21 -> 20 with the three constants in one float
+ * `k` (retail loads each into f0 right before its use; accepted as an
+ * evidence-backed constant variable). 3,000-seed semtest identical (the
+ * harness rejects 0.01 -> 0.02). Left: sched2's first-block order. The
+ * DAG and every register now equal retail's, and turning sched1 off
+ * (-fno-schedule-insns) gives the same first block, so the difference is
+ * sched2's tie-breaking: retail fills the li.s 10.0 -> c.lt.s latency
+ * with the x/y parameter copies and their saves and keeps lw s3 (saved)
+ * right after its save; here lw s3 fills it. All 120 dependency-valid
+ * orders of the first block's statements, px variants and a 30-minute
+ * permuter run give no gain. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -27,6 +38,7 @@ extern void func_80030544(s32, s32, s32);
 void func_8004D200(float value, s32 x, s32 y)
 {
     float scaled;
+    float k;
     u32 saved;
     s32 tens;
     s32 ones;
@@ -34,8 +46,8 @@ void func_8004D200(float value, s32 x, s32 y)
     s32 px;
 
     px = x;
-    scaled = value * 0.1f; saved = D_80100130; scaled += 0.01f;
-    if (value < 10.0f) {
+    k = 0.1f; scaled = value * k; saved = D_80100130; k = 0.01f; scaled += k; k = 10.0f;
+    if (value < k) {
         D_80100130 = 5;
         n = value;
     } else {

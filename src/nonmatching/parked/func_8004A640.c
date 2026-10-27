@@ -17,7 +17,21 @@
  * Entry: sched2 picks the block load (priority 3) over the param copy
  * (priority 1) for the last slot, so jump2 cross-jumps the prev path.
  * Sin copy: CSE only keeps a copy whose target outlives the CSE block, so
- * retail's f10 copy implies a float variable live outside this block. */
+ * retail's f10 copy implies a float variable live outside this block.
+ * 2026-10-27 (pass 44): kscore 35/12 -> 29/6. The prev path repeats the
+ * block header (n = n0 + n1 + n2; q = items) and jumps to the n-- after it.
+ * At sched2 the entry block then runs straight into the header, so the o
+ * param copy fills the gap after the block load (retail's move s1,a1);
+ * jump2 later cross-jumps the prev path's duplicate header into the entry
+ * one and creates the label at retail's 8004a670, leaving prev its own
+ * block load. The duplicated `vz = ...` line is gone (same score).
+ * Semtest 3,000 seeds identical; mutants in the prev header and in vx are
+ * caught. Left (masked 6): the sine copy. local-alloc only refuses to tie
+ * `t = s` when t is global or s stays live, and CSE only keeps the copy
+ * when t outlives the CSE block, so retail's mov.s f10,f0 needs a float
+ * referenced in another basic block (tested: t used in the stop path gives
+ * the mov.s but turns the zero stores into mtc1/swc1; reusing s for k makes
+ * s global and loses f0). The ctx->vx/vz store order follows from it. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -85,17 +99,16 @@ void func_8004A640(Item *it, Obj *o, Ctx *ctx)
     float k;
     float vz;
     float a;
-    float dt;
     float vx;
 
     cell = &D_80103AFC[ctx->cell];
     q = (Item *)cell->block;
-top:
     n = ((Block *)q)->n0;
     n += ((Block *)q)->n1;
     n += ((Block *)q)->n2;
-    n--;
     q = ((Block *)q)->items;
+top:
+    n--;
     off = (s32)it - (s32)q;
     if (0 > off) {
         goto prev;
@@ -169,6 +182,10 @@ prev:
     }
     cell--;
     q = (Item *)cell->block;
+    n = ((Block *)q)->n0;
+    n += ((Block *)q)->n1;
+    n += ((Block *)q)->n2;
+    q = ((Block *)q)->items;
     goto top;
 stop:
     ctx->vx = 0.0f;
@@ -181,7 +198,6 @@ found2:
     k = s * ctx->vx + c * ctx->vz;
     vz = k * c - a * s;
     vx = a * c + k * s;
-    vz = k * c - a * s;
     ctx->vz = vz;
     c = vx;
     c *= D_800969AC;
