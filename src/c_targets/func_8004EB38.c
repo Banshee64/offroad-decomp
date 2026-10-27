@@ -1,4 +1,5 @@
 /* kmc-flags: -g */
+/* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_dma_matching.h"
 
 /* Link count requests, stride bytes apart, into a doubly linked queue with

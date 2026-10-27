@@ -1,5 +1,4 @@
 ram_start	name	reason
-0x800469D8	func_800469D8	Eight alignment bytes after complete sample wrapper at 80046964..800469D8; keep assembly.
 0x8002EAC0	func_8002EAC0	Independent object transition initializer after return at 8002EAB8..8002EABC.
 0x8002EB28	func_8002EB28	Independent alternate initializer after return at 8002EB20..8002EB24.
 0x8002EB90	func_8002EB90	Callback installed by both initializers; independent wrapper after return at 8002EB88..8002EB8C.
@@ -16,7 +15,6 @@ ram_start	name	reason
 0x8003260C	func_8003260C	Independent leaf after func_80032560 return at 80032604..80032608; compares argument with indexed descriptor word +0x34.
 0x8003B138	func_8003B138	Independent HUD callback prologue after allocator return at 8003B130..8003B134; address passed by 8003B0AC.
 0x8003C2A8	func_8003C2A8	Independent active-list update prologue after constructor return at 8003C2A0..8003C2A4.
-0x80041F44	func_80041F44	Three alignment words after pause-overlay return at 80041F3C..80041F40.
 0x80041F50	func_80041F50	Independent transform constructor prologue after alignment at 80041F44..80041F4C.
 0x80041148	func_80041148	Independent frame callback after dispatch-loop epilogue at 80041138..80041144.
 0x80041248	func_80041248	Independent frame callback following return at 80041240..80041244; self-pointer comparison at 800412B0.
@@ -25,17 +23,13 @@ ram_start	name	reason
 0x80041918	func_80041918	Independent tick callback prologue after frame-step return at 80041910..80041914.
 0x8004F6F4	func_8004F6F4	Scheduler thread prologue after framebuffer wait return; entry passed by 8004F148.
 0x8004F7A4	func_8004F7A4	Callback thread prologue after scheduler worker epilogue; entry passed by 8004F148.
-0x80050198	func_80050198	Two alignment words after audio activation return at 80050190..80050194.
 0x8004EFCC	func_8004EFCC	Boot thread entry following complete initializer return; passed to osCreateThread at 8004EF98.
 0x8004F0CC	func_8004F0CC	DMA/game initializer prologue after boot-thread epilogue; passed to osCreateThread by boot thread.
 0x8004EAE0	func_8004EAE0	Independent tail-pop prologue after head-pop return at 8004EAD8..8004EADC.
 0x8004EB38	func_8004EB38	Independent strided-list constructor after tail-pop return at 8004EB30..8004EB34.
-0x8004EBE4	func_8004EBE4	Three alignment words after strided-list constructor return at 8004EBDC..8004EBE0.
 0x8004EDD0	func_8004EDD0	Independent completion-worker prologue after queue submission returns at 8004EDC8..8004EDCC.
-0x8004EF6C	func_8004EF6C	Alignment word after cache/PI dispatch return at 8004EF64..8004EF68.
 0x8004EF70	func_8004EF70	Independent thread initializer following dispatch alignment word.
 0x8004E060	func_8004E060	Independent bounded-transfer prologue following complete whole-entry transfer return at 8004E058..8004E05C.
-0x8004E0EC	func_8004E0EC	Standalone alignment NOP between bounded-transfer return and controller-pak query prologue.
 0x8004E0F0	func_8004E0F0	Independent controller-pak query prologue after the alignment word at 8004E0EC.
 0x8004E208	func_8004E208	Independent wrapper prologue after controller-pak query returns at 8004E200..8004E204.
 0x8004DDC4	func_8004DDC4	Independent rumble worker prologue after request routine return at 8004DDBC..8004DDC0; task entry passed by 8004DC50.
@@ -49,7 +43,6 @@ ram_start	name	reason
 0x80043784	func_80043784	Independent 0x70-byte stack prologue after packed-corner helper return and delay slot at 8004377C..80043780.
 0x80043BF8	func_80043BF8	Independent 16-byte stack wrapper after the four-corner projection caller return at 80043BF0..80043BF4.
 0x80043C08	func_80043C08	Independent global projection-state setter after the wrapper return at 80043C00..80043C04; trailing 8 bytes are alignment padding.
-0x80043C48	func_80043C48	Two standalone alignment NOPs after the projection-state setter return; retained separately from executable setter code.
 0x800422B4	func_800422B4	Independent wrapper after the trigonometric lookup routine returns at 0x800422AC; applies the fixed phase offset before calling func_800422D8.
 0x80042540	func_80042540	Independent clamp/table-conversion routine following the completed paired-lookup return and delay slot at 80042538..8004253C.
 0x80011A3C	func_80011A3C	Independent counter-control prologue after completed mask predicate return at 80011A34; owns shared epilogue at 80011BB0.
@@ -86,10 +79,6 @@ ram_start	name	reason
 0x800573B0	func_800573B0	Independent leaf stub after the completed state-transition flag-clear return at 0x800573AC.
 0x80057178	func_80057178	Independent audio callback setter after func_8005714C returns and its delay slot at 0x80057174; stores the optional callback through the fixed audio state global.
 0x8005B5A8	func_8005B5A8	Independent callback-registration setter after func_8005B570 returns and its delay slot at 0x8005B5A4; stores callback and opaque context through the fixed state globals.
-0x8005D198	func_8005D198	Two standalone alignment NOPs after the sqrtf leaf return at 0x8005D194.
-0x80061B6C	func_80061B6C	Standalone alignment NOP after the osGetCount return at 0x80061B68.
-0x80068FFC	func_80068FFC	Standalone alignment NOP after the __osSetCompare return at 0x80068FF8.
-0x80068F2C	func_80068F2C	Standalone alignment NOP after the __osGetSR return at 0x80068F28.
 0x80065754	func_80065754	Confirmed start after standalone 0x14-byte function at 0x80065740.
 0x80061830	func_80061830	Exact OS 2.0J bzero object ends here; confirmed __ull_rshift entry has an independent return.
 0x80061868	func_80061868	Confirmed wrapper entry after __ull_rshift return; identified as n_alSeqpDelete by the SDK symbol scan.
@@ -124,7 +113,6 @@ ram_start	name	reason
 0x80051310	func_80051310	Independent two-field state setter after the zero-fill leaf returns at 0x80051308 and its delay slot at 0x8005130C.
 0x800534D4	func_800534D4	Independent status-byte getter after func_800532F8 returns at 0x800534CC and its delay slot at 0x800534D0.
 0x800534E4	func_800534E4	Independent status-byte setter after func_800534D4 returns at 0x800534DC and its delay slot at 0x800534E0.
-0x800534F4	func_800534F4	Three standalone alignment NOPs after func_800534E4 returns at 0x800534EC and its delay slot at 0x800534F0.
 0x80051534	func_80051534	Independent state-word getter after func_800514B8 returns at 0x8005152C and its delay slot at 0x80051530.
 0x80051544	func_80051544	Independent state-word getter after func_80051534 returns at 0x8005153C and its delay slot at 0x80051540.
 0x800513F0	func_800513F0	Independent one-time state initializer after func_8005137C returns at 0x800513E8 and its delay slot at 0x800513EC.
@@ -144,10 +132,8 @@ ram_start	name	reason
 0x80028F14	func_80028F14	Independent termination callback; table pointer at 8006D2BC.
 0x8004CF20	func_8004CF20	Independent context callback after 8004CE80 epilogue at 8004CF1C.
 0x8004CF78	func_8004CF78	Independent context wrapper after 8004CF20 epilogue at 8004CF74.
-0x80007874	func_80007874	Three alignment NOPs after event-progress routine epilogue; not counted as semantic C.
 0x80007880	func_80007880	Independent flag setter after alignment padding at 80007874.
 0x8004D030	func_8004D030	Independent mode-2 context callback after 8004CFA4 epilogue at 8004D02C.
-0x80037E9C	func_80037E9C	Alignment NOP after four-group flag lookup; excluded from semantic C.
 0x8002F508	func_8002F508	Independent companion detach callback after 8002F4A4 return.
 0x8002F558	func_8002F558	Independent empty return after 8002F508; retained as assembly.
 0x8002F560	func_8002F560	Independent callback with new frame; table pointer at 8006D340.

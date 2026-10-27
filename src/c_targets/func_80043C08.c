@@ -1,4 +1,5 @@
 /* kmc-flags: -g */
+/* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 
 extern s32 D_801038AC;

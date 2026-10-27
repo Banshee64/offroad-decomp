@@ -18,7 +18,20 @@
      conditional-expression args and a for loop (loop.c then hoists
      &D_80103AC8 and 1, frame 48) are all worse.
    Left: that tie, the schedule of the dot-product loads, and -16 being
-   loaded before the compare in retail.  */
+   loaded before the compare in retail.
+   2026-10-27 (pass 40): kscore 93 -> 82 (masked 27 -> 12). Retail reuses
+   walk variables in the draw tail: the second dot-product term is a
+   variable y (f4: `y = *eye - *v; d = y * (n[2] * K); y = (eye[1] - v[1])
+   * (n[1] * K); d += y;`) and y then carries the group scale into the
+   call, so it cannot tie to f12 (live across the walk's *v load in f12)
+   and retail's `mov.s $f12,$f4` copy appears; -16 is held in cnt before
+   the test (`cnt = -16; ... *sp++ = cnt;`, retail a1); each arm scales k
+   in place (`k *= 5; slot = ctx + k * 4; slot += 0x80`, retail v1/a2).
+   Left: y/d in f2/f4 swapped, the table pseudo ties to a3 (retail a0 then
+   `addu a3,a0`), &D_80103AC8 in v0 (retail a3), the -16/depth++ order
+   around the compare and the vertex/normal base load order.
+   The pass-40 variable reuse was checked by reading only; semtest it
+   (content-hashing stubs) before promoting. */
 #include "offroad_types.h"
 
 typedef signed char s8;
@@ -82,7 +95,7 @@ void func_8001364C(Ctx *ctx, s32 *nodes)
     float d;
     float x;
     float y;
-    float scale;
+
     s32 cnt;
     s32 *tbl;
     Slot *slot;
@@ -106,10 +119,14 @@ visit:
     depth++;
     x = *eye++;
     x -= *v++;
-    d = (*eye - *v) * (n[2] * 0.0078125f) + (eye[1] - v[1]) * (n[1] * 0.0078125f);
+    y = *eye - *v;
+    d = y * (n[2] * 0.0078125f);
+    y = (eye[1] - v[1]) * (n[1] * 0.0078125f);
+    d += y;
     eye--;
+    cnt = -16;
     if (!(x * (n[3] * 0.0078125f) + d >= 0.0f)) {
-        *sp++ = -16;
+        *sp++ = cnt;
         idx = node->children;
         other = (u32)idx >> 16;
         idx &= 0xFFFF;
@@ -149,17 +166,21 @@ draw:
             if (*flag == 0) {
                 *flag = 1;
                 if (k < 2) {
-                    slot = (Slot *)((u8 *)ctx + k * 20 + 0x80);
+                    k *= 5;
+                    slot = (Slot *)((u8 *)ctx + k * 4);
+                    slot = (Slot *)((u8 *)slot + 0x80);
                     cnt = D_8007F814;
-                    scale = ctx->scale0;
+                    y = ctx->scale0;
                     tbl = D_80105F70;
                 } else {
-                    slot = (Slot *)((u8 *)ctx + k * 20 + 0x80);
+                    k *= 5;
+                    slot = (Slot *)((u8 *)ctx + k * 4);
+                    slot = (Slot *)((u8 *)slot + 0x80);
                     cnt = D_8007F818;
-                    scale = ctx->scale1;
+                    y = ctx->scale1;
                     tbl = D_801021C8;
                 }
-                func_80013908(scale, cnt, slot, tbl, ctx);
+                func_80013908(y, cnt, slot, tbl, ctx);
             }
         }
         idx--;

@@ -1,4 +1,5 @@
 /* kmc-flags: -g */
+/* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_dma_matching.h"
 extern s32 D_8006EC20;
 extern s32 D_8006D0A0, D_80102278, D_801033E0;

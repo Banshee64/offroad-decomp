@@ -25,16 +25,29 @@ def uses_asm(source):
     return "__asm__" in code or bool(ASM_MACRO_RE.search(code))
 
 
+def handwritten_names(path):
+    """Names listed in the hand-written assembly config (retail asm, not compiler output)."""
+    if not path.exists():
+        return set()
+    return {line.split("\t", 1)[0] for line in path.read_text().splitlines()
+            if line.startswith("func_")}
+
+
 def main():
     repo = Path(__file__).resolve().parent.parent
     counts = {kind: {"ranges": 0, "bytes": 0} for kind in ("semantic", "mnemonic", "raw")}
     assisted = {"ranges": 0, "bytes": 0}
+    handwritten = handwritten_names(repo / "configs/offroad.us.handwritten_asm.tsv")
+    retail_asm = {"ranges": 0, "bytes": 0}
     with (repo / "configs/offroad.c_replacements.tsv").open() as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
             source = (repo / "src/c_targets" / (row["name"] + ".c")).read_text()
             kind = source_kind(source)
             counts[kind]["ranges"] += 1
             counts[kind]["bytes"] += int(row["byte_count"], 0)
+            if row["name"] in handwritten:
+                retail_asm["ranges"] += 1
+                retail_asm["bytes"] += int(row["byte_count"], 0)
             if kind == "semantic" and uses_asm(source):
                 assisted["ranges"] += 1
                 assisted["bytes"] += int(row["byte_count"], 0)
@@ -43,7 +56,8 @@ def main():
         for field in totals:
             item[field + "_percent"] = round(100 * item[field] / totals[field], 3)
     clean = {field: counts["semantic"][field] - assisted[field] for field in totals}
-    for item in (assisted, clean):
+    compiled = {field: totals[field] - retail_asm[field] for field in totals}
+    for item in (assisted, clean, retail_asm):
         for field in totals:
             item[field + "_percent"] = round(100 * item[field] / totals[field], 3)
     base = (repo / "baseroms/offroad.us.z64").read_bytes()
@@ -57,6 +71,14 @@ def main():
             "clean": clean,
             "asm_assisted": assisted,
             "definition": "asm_assisted sources still contain inline asm (register pins, barriers, padding nops) or the DMA_*/SCHEDULER_* asm macros.",
+        },
+        "handwritten_asm": dict(retail_asm, definition="Ranges listed in configs/offroad.us.handwritten_asm.tsv: hand-written assembly in the retail build (libultra .s files, the KMC long-long runtime, the game's context switch). They stay assembly and are not compiler output."),
+        "compiled_code": {
+            "ranges": compiled["ranges"],
+            "bytes": compiled["bytes"],
+            "clean_c_bytes": clean["bytes"],
+            "clean_c_bytes_percent": round(100 * clean["bytes"] / compiled["bytes"], 3),
+            "definition": "Indexed ranges minus hand-written assembly; clean C as a share of compiler-generated code.",
         },
         "existing_rom_matches": built == base,
         "base_sha256": hashlib.sha256(base).hexdigest(),

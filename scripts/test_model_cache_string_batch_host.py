@@ -200,10 +200,10 @@ int main(void) {
 VIDEO = r'''
 #include "src/c_targets/func_8004F8E0.c"
 s32 D_8012C220,D_801067CC;
-volatile s32 D_80084A00,D_80100138,D_80000300,D_800963D8;
-volatile u32 D_8006D0C4,D_800971A0,D_8009698C,D_80097134,D_800928D0;
+s32 D_80084A00,D_80100138,D_80000300,D_800963D8;
+u32 D_8006D0C4,D_800971A0,D_8009698C,D_80097134,D_800928D0;
 u32 D_80084D60,D_80085620,D_800851C0;
-volatile u32 D_80084D5C,D_8008561C,D_800851BC,D_800851CC,D_800851D0;
+u32 D_80084D5C,D_8008561C,D_800851BC,D_800851CC,D_800851D0;
 void *D_800971A8[16];
 static u32 expected[9],saved[4],mode;static int calls,change,region,frame;
 void func_8005DF50(u32 arg) {
@@ -285,7 +285,7 @@ def main():
                                       "*(s32 *)(D_80103C24 + D_800D5310 * 756) > threshold"), QUERIES_UNITS)
         run("cache_stride", CACHE, ("80031054", "    u32 cache;\n} LoadEntry;", "    u32 cache;\n    u32 extra;\n} LoadEntry;"),
             CACHE_UNITS)
-        run("region_select", VIDEO, ("8004F8E0", "region == 2", "region == 3"))
+        run("region_select", VIDEO, ("8004F8E0", "D_80000300 == 2", "D_80000300 == 3"))
         print("61441 cases passed; all 3 deliberate mutations rejected")
 
 

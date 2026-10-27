@@ -36,7 +36,19 @@
      `total <<= 8; goto done;` tail. Left: total/skip in s2/s3 swapped
      (global-alloc priority: total 17 refs/109 insns beats skip 10/58),
      entry v0/v1/a0 for cache/out (retail copies out into v0 in the cached
-     block), and the base load order around func_8004904C. */
+     block), and the base load order around func_8004904C.
+   2026-10-27 (pass 40): kscore 72 -> 60 (masked 26 -> 11). One pointer
+   variable h holds the radius pointer, then the out copy for D_800963BC
+   (`h = (s32 *)c->radius; r = *(float *)h; ... h = out; D_800963BC = h;
+   t = *h;`), and the D_8012C128 pointer for the final -1 store (loaded
+   before the FLT_MIN constant, as retail). Since h is global its out copy
+   survives (retail's addu v0,a0). The cell index is shifted in place,
+   `n <<= 4; n += (s32)D_80103AFC;` (retail sll s1,s1,4). Left: v0/v1
+   swapped for the cache parameter and h at entry, the loop call's
+   `addu a2,s0` placed before the &D_80101B0C load, the loop-prologue
+   load order (s2/s3 swap) and the second loop's branch delay slot.
+   The pass-40 variable reuse was checked by reading only; semtest it
+   (content-hashing stubs) before promoting. */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 
@@ -111,10 +123,12 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
         ax *= ax;
         az -= c->z;
         az *= az;
-        r = *c->radius;
+        h = (s32 *)c->radius;
+        r = *(float *)h;
         r *= r;
-        D_800963BC = out;
-        t = *D_800963BC;
+        h = out;
+        D_800963BC = h;
+        t = *h;
         ax += az;
         if (!(r < ax)) {
             if (t >= 0) {
@@ -124,7 +138,8 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
             }
             n = (s32)D_8012C21C;
             n = *(s32 *)n;
-            n = (s32)&D_80103AFC[n];
+            n <<= 4;
+            n += (s32)D_80103AFC;
             n = ((Cell *)n)->block;
             n += 0x44;
             off = (s32)c - n;
@@ -144,7 +159,8 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
     D_80097158 = z;
     n = (s32)D_8012C21C;
     n = *(s32 *)n;
-    func_8004904C(&D_80103AFC[n], x, z);
+    n <<= 4;
+    func_8004904C((Cell *)(n + (s32)D_80103AFC), x, z);
     n = (s32)D_8015E5CC;
     p = ((Grid *)n)->block;
     t = ((Grid *)n)->cell;
@@ -222,8 +238,8 @@ loop2:
             goto loop2;
         }
     }
-    t = -1;
-    *D_8012C128 = t;
+    h = D_8012C128;
+    *h = -1;
     D_80096984 = 0;
     D_8015E5CC = saved;
     return 1.1754942e-38f;

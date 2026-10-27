@@ -24,7 +24,7 @@ s32 D_80102058, D_800903E4, D_8012C250, D_8010205C, D_80094A68;
 u32 D_800D52D4, D_80103BB0, D_8012C348, D_80096A8C;
 u32 D_801001AC[4], D_801001BC[4], D_800CF60C[4], D_8010389C[4];
 u32 D_8012C368[4], D_80103AD8[4], D_8009713C[4], D_80096A48[4];
-u32 D_80102320, D_80102324, D_801021C4, D_80102284;
+u32 D_80102320[2], D_801021C4, D_80102284;
 s32 D_800969B0;
 u32 *D_80102060;
 u32 D_80101F90[16], D_800D5520[16];
@@ -150,7 +150,7 @@ int main(void) {
         assert(D_80094A68 == half_floor(-sizes[si]));
         assert(D_800D52D4 == description[9] && D_80103BB0 == description[10]);
         assert(D_8012C348 == description[11] && D_80096A8C == description[12]);
-        assert(D_80102320 == description[13] && D_80102324 == description[14]);
+        assert(D_80102320[0] == description[13] && D_80102320[1] == description[14]);
         assert(D_801021C4 == description[15] && D_80102284 == description[16]);
         assert(D_800969B0 == limits[n]);
         check_pairs(description[11], description[3]);

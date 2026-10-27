@@ -186,14 +186,15 @@ DRAW = r'''
 #include "src/c_targets/func_80030C50.c"
 #include "src/c_targets/func_8004CE2C.c"
 #include "src/c_targets/func_80046B78.c"
-u32 D_800903BC,D_800903C0,D_80102334,D_8012C1F0,D_800D5920;
+volatile u32 D_800903BC[2];
+u32 D_80102334,D_8012C1F0,D_800D5920;
 u8 D_80094960;
 u32 D_800D67F8[12],D_8015E5B0,D_8015E5B4,D_80082750;
 u32 D_800D52E0,D_800CF630[16*15],*D_80106000,D_8010227C[8],D_801067C4[8];
 static int mode,calls,alternate,limit,change;
 static u32 mask_a,mask_b,selected,context[8],snapshot[16*15];
 static s32 handle,id;
-void func_80040DC0(void) { assert(calls++==0 && D_800903BC==mask_a && D_800903C0==mask_b); D_80094960=255; }
+void func_80040DC0(void) { assert(calls++==0 && D_800903BC[0]==mask_a && D_800903BC[1]==mask_b); D_80094960=255; }
 void func_80006C50(void) { assert(calls++==1 && !D_80094960); }
 void func_80004160(void) { assert(calls++==2); }
 void func_800078D4(void) { assert(calls++==3); D_80102334=selected; }
@@ -222,7 +223,7 @@ void func_8004DC50(s32 a,s32 b,s32 c,s32 d,s32 e,s32 f,s32 g,s32 h,s32 i) {
 }
 int main(void) {
     for(int trial=0;trial<4096;trial++) {
-        D_800903BC=random32();D_800903C0=random32(); mask_a=D_800903BC&0xC083;mask_b=D_800903C0&0xC083;
+        D_800903BC[0]=random32();D_800903BC[1]=random32(); mask_a=D_800903BC[0]&0xC083;mask_b=D_800903BC[1]&0xC083;
         selected=random32(); calls=0; func_80030FD0();
         assert(calls==4 && !D_8012C1F0 && D_800D5920==(selected&2));
         mode=1;calls=alternate=0;D_80082750=trial&1;D_8015E5B0=D_8015E5B4=0;

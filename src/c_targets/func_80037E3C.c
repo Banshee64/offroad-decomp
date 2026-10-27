@@ -1,4 +1,5 @@
 /* kmc-flags: -g */
+/* OFFROAD_TRAILING_ZERO_PADDING */
 /* Accumulate four group bits from three eight-byte lookup entries per group. */
 #include "offroad_dma_matching.h"
 extern u32 D_8006E2A0[];

@@ -80,7 +80,9 @@ def main():
         source.write_text(HARNESS)
         subprocess.run([
             "cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
-            "-ffp-contract=off", "-fsanitize=undefined", "-fno-sanitize-recover=all",
+            # Retail subtracts edge coordinates with subu, which wraps; the
+            # source uses plain s32 subtraction, so give C the same semantics.
+            "-ffp-contract=off", "-fwrapv", "-fsanitize=undefined", "-fno-sanitize-recover=all",
             "-I", str(ROOT), "-I", str(ROOT / "include"), str(source), "-o", str(output),
         ], check=True)
         subprocess.run([str(output)], check=True)

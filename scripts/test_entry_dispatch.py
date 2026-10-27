@@ -27,6 +27,7 @@ def main():
             f'-DINIT_SOURCE="{initializer.resolve()}"',
             f'-DDISPATCH_SOURCE="{dispatcher.resolve()}"',
             "-I", str(root / "include"), str(root / "tests/entry_dispatch.c"),
+            str(root / "tests/entry_dispatch_init.c"),
             "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
 
