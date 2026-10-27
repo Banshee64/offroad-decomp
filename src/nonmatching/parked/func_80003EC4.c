@@ -19,7 +19,27 @@
    "- 0.02f" arm retail gives the table load f0 and the constant f2, so
    target ties to f0; here sched1 puts the constant after the load, its
    shorter life wins f0 in local-alloc and target goes to f2 (bias f4).
-   Integer: r copy a3 (retail a2), BFC4*8/lead t0/t1 swapped. */
+   Integer: r copy a3 (retail a2), BFC4*8/lead t0/t1 swapped.
+   2026-10-27 (pass 42): kscore 70 -> 46 raw (masked 0 -> 6). Every FP
+   register now matches retail. One float (bias) is reused: as the margin
+   the three far arms subtract once (`bias = 0.02f/0.04f; ... target -=
+   bias;`, retail's single sub.s that reorg copies into the arms' j slots),
+   then for lead->progress and r->progress at the join (`bias =
+   lead->progress; target *= bias; bias = r->progress;`). Reuse makes the
+   pseudo die more than once, so local-alloc leaves it to global-alloc,
+   which gives target f0 first and the reused value f2. The margin store
+   must come after the add that reads bias (an anti-dependence), so
+   sched1 keeps retail's order. With plain constants in the arms, the
+   const pseudo is block-local and shorter-lived than the load, takes f0,
+   and pushes target to f2.
+   Left: jump2 now cross-jumps the identical slot<count / slot<count+2
+   D[0] arms (retail keeps all four; 16 first-arm shapes/polarities tried,
+   masked >= 6), and the integer allocation (r a3/a2, t0/t1, a2/a3) is
+   unchanged. Semtest: 3,000 seeds identical to the pass-32 draft (the
+   harness catches 0.02 -> 0.021 and < -> <=).
+   The pass-41 draft (raw 70, masked 0: control flow exact, float
+   registers wrong) is in the public repo history (commit 95694a2); combine the two if a later pass
+   finds the first-arm shape. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -87,16 +107,23 @@ s32 func_80003EC4(Racer *r)
         } else {
             target = D_8006BFE8[slot][1] + bias;
         }
-    } else if (r->u48.flags & 0x20000000) {
-        target = D_8006BFE8[slot][1] - 0.02f;
-    } else if (slot + 1 < r->unk64) {
-        target = D_8006BFE8[slot][0] - 0.02f;
     } else {
-        target = D_8006BFE8[slot][0] + bias;
-        target -= 0.04f;
+        if (r->u48.flags & 0x20000000) {
+            target = D_8006BFE8[slot][1];
+            bias = 0.02f;
+        } else if (slot + 1 < r->unk64) {
+            target = D_8006BFE8[slot][0];
+            bias = 0.02f;
+        } else {
+            target = D_8006BFE8[slot][0] + bias;
+            bias = 0.04f;
+        }
+        target -= bias;
     }
+    bias = lead->progress; target *= bias;
+    bias = r->progress;
     result = 2;
-    if (r->progress < target * lead->progress) {
+    if (bias < target) {
         result = 1;
     }
     r->u48.flags &= 0xCFFFFFFF;

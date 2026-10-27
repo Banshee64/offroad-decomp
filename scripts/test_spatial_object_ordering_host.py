@@ -182,6 +182,17 @@ PASS = r'''
 #include <stdio.h>
 #include <string.h>
 #define OFFROAD_HOST_TEST
+#include "offroad_types.h"
+/* func_80045344 walks the nodes as u32 words (link at word 1, flags at word
+   5, keys at word 10); this build is 32-bit (-m32) so pointers fit a word. */
+typedef struct SortNode {
+    u32 first;
+    struct SortNode *next;
+    u32 words2_4[3];
+    u32 flags;
+    u32 words6_9[4];
+    s32 keys[3];
+} SortNode;
 #include "src/c_targets/func_80045344.c"
 u32 D_8007F95C = 0x40000000;
 static SortNode head, nodes[6];
@@ -204,7 +215,7 @@ int main(void) {
             }
         }
         head.next = count ? nodes : 0;
-        func_80045344(0xdead, 0xbeef, &head, axis);
+        func_80045344((u32 *)0xdead, (u32 *)0xbeef, (u32 *)(void *)&head, axis);
         cursor = head.next;
         for (i = 0; i < count; i++) {
             assert(cursor == &nodes[order[i]]); cursor = cursor->next;
@@ -290,7 +301,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="offroad-spatial-ordering-") as temp:
         for name, content, defines in [
             ("spatial", SPATIAL, []), ("sort", SORT, []),
-            ("sort-caller", SORT, ["-DCALLER", "-m32"]), ("pass", PASS, []),
+            ("sort-caller", SORT, ["-DCALLER", "-m32"]), ("pass", PASS, ["-m32"]),
             ("registration", REGISTRATION, []),
         ]:
             source = Path(temp) / (name + ".c")

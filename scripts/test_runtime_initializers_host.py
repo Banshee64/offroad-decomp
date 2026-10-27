@@ -11,10 +11,17 @@ STARTUP = r'''
 #include <string.h>
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_8004F148.c"
-u32 D_80105EB0[2][5], D_800971A8[2][2];
-s32 D_801001E8, D_80096998, D_800963A8, D_8012C220;
-s32 D_800970A8, D_801067CC, D_8012C518, D_80000300;
-u8 D_801039A0[32], D_800D42B0[128], D_8008A018[512], D_8008B1D0[512];
+volatile u32 D_80105EB0[2][5];
+u32 D_800971A8[2][2];
+volatile s32 D_801001E8, D_80096998, D_800963A8, D_8012C220;
+s32 D_800970A8, D_80000300;
+volatile s32 D_801067CC, D_8012C518;
+u8 D_801039A0[32], D_800D42B0[128], D_8008A018[512];
+/* Thread 4's stack (D_8008A1D0, 0x1000 bytes) is followed by thread 8's
+   storage (D_8008B1D0), as in retail. */
+static u8 thread_area[0x1000 + 512] __attribute__((used, aligned(16)));
+__asm__(".globl D_8008A1D0\n.set D_8008A1D0, thread_area\n"
+        ".globl D_8008B1D0\n.set D_8008B1D0, thread_area + 0x1000");
 u8 D_800CF5F0[32], D_800971E0[8], D_80103A88[32], D_8008B500[8];
 u8 D_803B5000[0x4B000];
 TickCount D_80085AB0;
@@ -77,7 +84,7 @@ int main(void) {
     unsigned c;
     assert((uintptr_t)D_803B5000 <= UINT32_MAX);
     for (region = -1; region <= 1; region++) for (c = 0; c < 5; c++) {
-        memset(D_80105EB0, 0xA5, sizeof(D_80105EB0));
+        memset((void *)D_80105EB0, 0xA5, sizeof(D_80105EB0));
         memset(D_800971A8, 0xA5, sizeof(D_800971A8));
         D_801001E8 = D_80096998 = D_800963A8 = D_8012C220 = 77;
         D_800970A8 = D_801067CC = D_8012C518 = 77;

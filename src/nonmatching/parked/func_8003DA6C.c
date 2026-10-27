@@ -44,7 +44,26 @@
  *   value is loaded before the pointer as in retail. Entry stores reordered
  *   (D_8012C128 = hit first). Left: cell/hit in v0/v1 swapped at entry, the
  *   &D_80101B0C argument pseudo in v0 (retail v1), the quotient's register,
- *   and dz in f2 (retail f12, apparently sharing x). */
+ *   and dz in f2 (retail f12, apparently sharing x).
+   2026-10-27 (pass 42): kscore 25 -> 23 (masked 8 -> 6). The cell-id
+   store comes before the first header word read (`k = D_8015E5CC->id;
+   *D_8012C21C = k; i = *p;`): retail stores before the load, and sched
+   cannot move a load across a possibly aliasing store, so the source
+   had the store first. Semtest (pass-42 h_da6c.c, content hashing,
+   arena at 0xA0000000, 3,000 seeds): identical to the pass-39 draft.
+   Cross-type note: retail keeps the area chain (*D_8012C21C ->
+   &D_80103AFC[...] -> grid -> cells) in s1, the register of the cell
+   count i, although the chain lives in one call-free region. A separate
+   pointer variable is allocated a caller-saved register (tried: 58 raw,
+   chain in v0), and local or global alloc only put a call-free value in
+   s1 when it is the same pseudo as a call-crossing variable. So retail
+   used one integer variable for the count and the addresses; promoting
+   this needs that evidence accepted (as for 8001364C's stride = 7).
+   Left: cell/hit params v0/v1 swapped at entry (cell is local-allocated
+   first and takes v0; retail must have had cell global or hit first),
+   [-1]/&D_80101B0C v0/v1 roles before both calls (sched1 order decides
+   local-alloc priority; 18 expression shapes no better), and the loop
+   dx/dz float registers (48 spellings no better). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -153,9 +172,9 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
     func_8004904C(&D_80103AFC[*D_8012C21C], ax, az);
     p = (s32 *)D_8015E5CC->grid;
     p += 10;
-    i = *p;
     k = D_8015E5CC->id;
     *D_8012C21C = k;
+    i = *p;
     p++;
     i += *p;
     p++;

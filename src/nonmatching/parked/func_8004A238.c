@@ -9,7 +9,18 @@
  *   so x/y/z land in f10-f14; giving row 2 its own temporaries is needed.
  * Left: the corner fill uses two interleaved pointer chains (stride 8) and
  *   the loop continues from that pointer (p -= 22 words + 8 in a register);
- *   no source shape tried reproduces the chains. */
+ *   no source shape tried reproduces the chains.
+ * 2026-10-27 (pass 42): kscore 132 -> 145 raw but 113 -> 92 with registers
+ * masked. The corner fill is three `*p++` stores and then ten pairs through a
+ * second pointer (`q = p + 1; *p = a; p += 2; *q = b; q += 2;`), which gives
+ * retail's two interleaved stride-8 chains; the last value is `*p = z1` and
+ * the loop starts from `p = q - 24` (CSE folds the final q += 2, giving
+ * retail's `addiu v0,v0,-88`). Semtest: 3,000 seeds identical to the
+ * pass-20 draft (buffers, outputs and returned pointer). Left: the float
+ * registers of x0..z1 (retail f8/f6/f4/f12/f14/f10), retail's
+ * `addu v0,v1,zero; addiu v0,v0,4` for q, and the loop, where retail keeps
+ * 8 in a3 for `p += 2` and the second `m += 2` (the first uses an
+ * immediate) and walks m from its own lui/addiu without constant folding. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -34,6 +45,7 @@ float *func_8004A238(Obj *obj)
     float *m;
     float *o;
     float *best;
+    float *q;
     float lo;
     float x, y, z;
     float x0, y0, z0, x1, y1, z1;
@@ -52,30 +64,51 @@ float *func_8004A238(Obj *obj)
     y1 = b[5];
     *p++ = z0;
     z1 = b[6];
-    *p++ = x1;
-    *p++ = y0;
-    *p++ = z0;
-    *p++ = x1;
-    *p++ = y0;
-    *p++ = z1;
-    *p++ = x0;
-    *p++ = y0;
-    *p++ = z1;
-    *p++ = x0;
-    *p++ = y1;
-    *p++ = z0;
-    *p++ = x1;
-    *p++ = y1;
-    *p++ = z0;
-    *p++ = x1;
-    *p++ = y1;
-    *p++ = z1;
-    *p++ = x0;
-    *p++ = y1;
-    *p++ = z1;
+    q = p + 1;
+    *p = x1;
+    p += 2;
+    *q = y0;
+    q += 2;
+    *p = z0;
+    p += 2;
+    *q = x1;
+    q += 2;
+    *p = y0;
+    p += 2;
+    *q = z1;
+    q += 2;
+    *p = x0;
+    p += 2;
+    *q = y0;
+    q += 2;
+    *p = z1;
+    p += 2;
+    *q = x0;
+    q += 2;
+    *p = y1;
+    p += 2;
+    *q = z0;
+    q += 2;
+    *p = x1;
+    p += 2;
+    *q = y1;
+    q += 2;
+    *p = z0;
+    p += 2;
+    *q = x1;
+    q += 2;
+    *p = y1;
+    p += 2;
+    *q = z1;
+    q += 2;
+    *p = x0;
+    p += 2;
+    *q = y1;
+    q += 2;
+    *p = z1;
+    p = q - 24;
     best = o = D_801039B8;
     lo = D_8006EDC0;
-    p -= 24;
     for (i = 7; i >= 0; i--) {
         m = D_800969C0;
         x = p[0];

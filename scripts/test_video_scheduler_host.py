@@ -31,8 +31,10 @@ void *volatile D_800971A8, *volatile D_800971B0;
 volatile s32 D_8012C518, D_801067CC, D_800849F0, D_80000300;
 volatile s32 D_800963A8, D_8012C220, D_80096998;
 volatile u16 D_80094A64, D_800904B8;
-u32 D_800971AC[4], D_80084A0C;
-u8 D_80084A08[64], D_801039A0[64];
+u32 D_800971AC[4];
+OffroadOSTask D_80084A08;
+#define D_80084A0C D_80084A08.flags
+u8 D_801039A0[64];
 void (*volatile D_80088390)(void);
 s32 D_800963D8, D_8006EC20, D_8012C208;
 u32 D_800971A0, D_8009698C, D_80097134, D_800928D0;
@@ -119,11 +121,11 @@ static void test_selector(void) {
             assert(D_800904B8==(slot>=0?0:1));
             assert(D_80094A64==(slot>=0?1:yielded));
         } else if(yielded) {
-            assert(count==1 && events[0]==7 && launched==D_80084A08);
+            assert(count==1 && events[0]==7 && launched==&D_80084A08);
             assert(!D_80094A64);
         } else if(display<0 && slot<0 && ready>=0 && chosen>=0) {
             assert(count==2 && events[0]==8 && events[1]==7);
-            assert(selected==ready && launched==D_80084A08);
+            assert(selected==ready && launched==&D_80084A08);
             assert(D_800963A8==ready && D_8012C220==chosen);
             assert(D_80096998==(m?27:-1) && !D_800971AC[chosen*2]);
         } else assert(!count);
