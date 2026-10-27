@@ -91,15 +91,25 @@ SORT = r'''
 #include <string.h>
 #define OFFROAD_HOST_TEST
 #ifdef CALLER
+/* func_800451D0 walks the nodes as u32 words (next at word 0, backup at word
+   3, keys at word 10); this build is 32-bit (-m32) so pointers fit a word. */
+#include "offroad_types.h"
+typedef struct SortNode {
+    struct SortNode *next;
+    u32 words1_2[2];
+    struct SortNode *backup;
+    u32 words4_9[6];
+    s32 keys[3];
+} SortNode;
 #include "src/c_targets/func_800451D0.c"
-SortNode **D_8007F848;
+u32 *D_8007F848;
 u32 D_8007F830, D_8009599C, D_8015E5B4;
-SortNode D_80095988, D_801067B8, D_800970B0;
+u32 D_80095988[13], D_801067B8[13], D_800970B0[13];
 static int events, expected_axis;
-void func_80045344(SortNode *unused0, SortNode *unused1, SortNode *list, s32 axis) {
+void func_80045344(u32 *unused0, u32 *unused1, u32 *list, s32 axis) {
     (void)unused0; (void)unused1;
     assert(axis == expected_axis && events < 2);
-    assert(list == (events ? &D_800970B0 : (D_8009599C ? &D_801067B8 : &D_80095988)));
+    assert(list == (events ? D_800970B0 : (D_8009599C ? D_801067B8 : D_80095988)));
     events++;
 }
 #define CALLBACK(name, event) void name(s32 axis) { \
@@ -113,7 +123,13 @@ CALLBACK(func_80045480, 7)
 #else
 #include "src/c_targets/func_80045124.c"
 #endif
+#ifdef CALLER
+u32 *D_8012C270;
+#define LIST_HEAD (*(SortNode **)(void *)&D_8012C270)
+#else
 SortNode *D_8012C270;
+#define LIST_HEAD D_8012C270
+#endif
 static SortNode nodes[9];
 int main(void) {
     int count, seed, axis, i, j, id, order[9], cases = 0;
@@ -137,9 +153,9 @@ int main(void) {
             }
             order[j] = id;
         }
-        D_8012C270 = nodes;
+        LIST_HEAD = nodes;
 #ifdef CALLER
-        D_8007F848 = &D_8012C270;
+        D_8007F848 = (u32 *)(void *)&D_8012C270;
         D_8007F830 = 0; D_8009599C = seed & 1; D_8015E5B4 = seed & 2;
         events = 0; expected_axis = axis;
         func_800451D0(axis);
@@ -147,7 +163,7 @@ int main(void) {
 #else
         func_80045124(axis);
 #endif
-        cursor = D_8012C270;
+        cursor = LIST_HEAD;
         for (i = 0; i < count; i++) {
             assert(cursor == &nodes[order[i]]);
             assert(cursor->backup == cursor->next);
@@ -274,7 +290,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="offroad-spatial-ordering-") as temp:
         for name, content, defines in [
             ("spatial", SPATIAL, []), ("sort", SORT, []),
-            ("sort-caller", SORT, ["-DCALLER"]), ("pass", PASS, []),
+            ("sort-caller", SORT, ["-DCALLER", "-m32"]), ("pass", PASS, []),
             ("registration", REGISTRATION, []),
         ]:
             source = Path(temp) / (name + ".c")

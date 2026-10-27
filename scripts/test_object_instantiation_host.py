@@ -141,9 +141,9 @@ TASK = r'''
 #include <string.h>
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_8004F600.c"
-u32 *volatile D_80103894;
+DisplayCommand *D_80103894;
 volatile s32 D_801001E8;
-volatile u32 D_80103AE0;
+u32 D_80103AE0;
 u32 D_80105EB0[2][5];
 volatile s32 D_80096998;
 static u32 commands[64], before[64], tables[2][5];
@@ -151,7 +151,7 @@ static unsigned calls, offset;
 static s32 slot;
 void func_8004FE60(void) {
     assert(D_801001E8 == -1 && D_80096998 == slot);
-    assert(D_80103894 == commands + offset + 4);
+    assert(D_80103894 == (DisplayCommand *)(commands + offset + 4));
     assert(D_80105EB0[slot][2] == (offset + 4) * 4);
     calls++;
 }
@@ -165,7 +165,7 @@ int main(void) {
         for (i = 0; i < 2; i++) for (j = 0; j < 5; j++) D_80105EB0[i][j] = 0x100 + 8 * i + j;
         D_80105EB0[slot][0] = (u32)(uintptr_t)commands;
         memcpy(tables, D_80105EB0, sizeof tables);
-        D_80103894 = commands + offset; D_801001E8 = slot; D_80103AE0 = counts[k]; calls = 0;
+        D_80103894 = (DisplayCommand *)(commands + offset); D_801001E8 = slot; D_80103AE0 = counts[k]; calls = 0;
         func_8004F600();
         assert(calls == 1 && D_80103AE0 == counts[k] + 1U);
         before[offset] = 0xe9000000; before[offset + 1] = 0;

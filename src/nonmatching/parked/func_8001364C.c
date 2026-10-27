@@ -30,8 +30,20 @@
    Left: y/d in f2/f4 swapped, the table pseudo ties to a3 (retail a0 then
    `addu a3,a0`), &D_80103AC8 in v0 (retail a3), the -16/depth++ order
    around the compare and the vertex/normal base load order.
-   The pass-40 variable reuse was checked by reading only; semtest it
-   (content-hashing stubs) before promoting. */
+   The pass-40 variable reuse is semtested: 3,000 seeds with
+   content-hashing stubs (BSP trees, stack, out list, ctx and slot bytes)
+   give the same digests as the pass-39 draft.
+   2026-10-27 (pass 41): masked 12 -> 9 (raw 82 -> 84, register names
+   only). Retail decrements count in place and copies it into the draw
+   counter (`count--; if (count >= 0) { idx = count;`, retail addiu t2,-1;
+   bltz t2; addu s0,t2), and loads the flag table base before scaling k
+   (`flag = D_80103AC8; flag += k;`, retail lui a3 before sll a0). Left:
+   the walk's caller-saved order (local-alloc gives v a0 and n a1, retail
+   n a0 and v a2, which pushes sp/eye/count/depth/out/stride one t-reg
+   up), the tbl pseudo tying to a3 (retail a0 then addu a3,a0), the scale
+   in f2 (retail f4), the -16/depth++ order around the compare, and the
+   eye++/node->vertex load order (180 statement orders of the visit block
+   give no masked gain). Semtested (same 3,000 digests). */
 #include "offroad_types.h"
 
 typedef signed char s8;
@@ -152,8 +164,9 @@ pop:
         }
         goto pop;
     }
-    idx = count - 1;
-    if (idx >= 0) {
+    count--;
+    if (count >= 0) {
+        idx = count;
         nodes = (s32 *)D_80096420;
 draw:
         node = (Node *)*nodes++;
@@ -161,7 +174,8 @@ draw:
             func_80013E7C(ctx, node, D_800FE110, node);
         } else {
             k = ~node->type;
-            flag = &D_80103AC8[k];
+            flag = D_80103AC8;
+            flag += k;
             ctx = D_800903F8;
             if (*flag == 0) {
                 *flag = 1;

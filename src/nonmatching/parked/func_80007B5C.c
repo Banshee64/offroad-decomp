@@ -87,7 +87,19 @@
  *   in f24 where retail keeps fo there and spills fs), the sums (retail one
  *   f8 variable; splitting them out scores worse so far), the spark pointer
  *   (retail: an evicted s5 pseudo rematerialised into a1, so y/z stay
- *   reg+offset), the second impulse's s0/s1 pointer swap. */
+ *   reg+offset), the second impulse's s0/s1 pointer swap.
+ * 2026-10-27 (pass 41): 236/94 -> 232 raw / 91 masked (sem8 3,000 seeds vs
+ *   the pass-39 draft, no differences). The spark block stores in each arm:
+ *   `model = ...; ex = w->x + D_800880C8.x * K; ey = ...; ez = ...;
+ *   w->x = ex; w->y = ey; w->z = ez;` (jump2 cross-jumps the shared tail
+ *   from the z sum on, as retail's arm 1 `j` into arm 2's add.s/stores).
+ *   Left there: ex still ties to the vel.x value (f8; retail f6), and CSE
+ *   folds w->y/w->z to absolute addresses. Retail keeps w+4/w+8 through a1
+ *   and re-materialises `la a1` for the call, i.e. reload of an unallocated
+ *   w whose constant CSE did not substitute (fold_rtx in find_best_addr only
+ *   folds non-REG addresses, so w->x stays (reg w) in both). Setting w in an
+ *   earlier extended block makes CSE drop the constant but w is then
+ *   allocated (s0) and w->x is reloaded in the arms (237-242 raw). */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
@@ -491,19 +503,22 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
             w->y = self->vel.y;
             w->z = self->vel.z;
             if (self->progress <= other->progress) {
+                model = other->model;
                 ex = w->x + D_800880C8.x * 0.2f;
                 ey = w->y + D_800880C8.y * 0.2f;
                 ez = w->z + D_800880C8.z * 0.2f;
-                model = other->model;
+                w->x = ex;
+                w->y = ey;
+                w->z = ez;
             } else {
+                model = D_8012C2D4;
                 ex = w->x + D_800880C8.x * 0.8f;
                 ey = w->y + D_800880C8.y * 0.8f;
                 ez = w->z + D_800880C8.z * 0.8f;
-                model = D_8012C2D4;
+                w->x = ex;
+                w->y = ey;
+                w->z = ez;
             }
-            w->x = ex;
-            w->y = ey;
-            w->z = ez;
             spark = func_8003C1D4(model, w);
             if (spark != NULL) {
                 spark->x = pos->x + D_80088080.x * 0.5f;

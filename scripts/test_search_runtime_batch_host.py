@@ -208,14 +208,14 @@ WRAPPERS = r'''
 #include "src/c_targets/func_8004719C.c"
 #include "src/c_targets/func_800471E8.c"
 #include "src/c_targets/func_80047210.c"
-u32 D_801021FC;s32 D_8012C2D0;static int sequence;
+volatile u32 D_801021FC[2];s32 D_8012C2D0;static int sequence;
 void func_8004714C(void){sequence=sequence*10+1;}
 void func_80047104(void){sequence=sequence*10+2;}
 void func_80047238(void){sequence=sequence*10+3;}
 int main(void){
     for(int t=0;t<2048;t++){
-        D_801021FC=random32();D_8012C2D0=t%40-10;sequence=0;
-        int want=(D_801021FC&256) && D_8012C2D0>=15;func_8004719C();assert(sequence==want);
+        D_801021FC[0]=random32();D_8012C2D0=t%40-10;sequence=0;
+        int want=(D_801021FC[0]&256) && D_8012C2D0>=15;func_8004719C();assert(sequence==want);
         sequence=0;func_800471E8();assert(sequence==13);
         sequence=0;func_80047210();assert(sequence==23);
     }
@@ -330,7 +330,7 @@ def main():
         run("failure_mask", DISPATCH, ("80028460", "object[5]&=D_8007F96C", "object[5]&=~D_8007F96C"))
         run("ramp_step", COMPANION, ("8002F42C", "current + 4", "current + 3"))
         run("pool_flag", POOL, ("800041AC", "entry[2]&0x10000000", "entry[2]&0x20000000"))
-        run("threshold", WRAPPERS, ("8004719C", ">=15", ">15"))
+        run("threshold", WRAPPERS, ("8004719C", ">= 15", "> 15"))
         run("pending", BUFFER, ("8004F538", "D_80105EBC+offset)=0", "D_80105EBC+offset)=1"))
         run("duration", TIMED, ("80019FBC", "else object[175] = 180;", "else object[175] = 181;"))
         run("float_order", FLOAT_HELPER, ("8001A0E0", "[181]*base*result", "[181]*result*base"))

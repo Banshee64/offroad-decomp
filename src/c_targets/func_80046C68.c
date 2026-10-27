@@ -1,38 +1,38 @@
-#include "offroad_dma_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
+
 extern u32 D_800D67F8[], D_8015E5B0, D_8015E5B4, D_80082750;
 extern void func_80015160(u32 *), func_80048330(void);
+
+/* Clear the full 512x400 screen rectangle (twice, around the optional
+   func_80048330 step) and raise the two done flags. The blit command is
+   words 0-1, the four corners words 2-9. */
 s32 func_80046C68(void)
 {
-    DMA_LOCAL(u32 *, coordinates, "$16") = D_800D67F8 + 2;
-    DMA_LOCAL(u32 *, command, "$19") = coordinates - 2;
-    DMA_LOCAL(u32 *, argument, "$4") = command;
-    DMA_LOCAL(u32, one, "$20") = 1;
-    DMA_LOCAL(u32, right, "$18") = 511;
-    DMA_LOCAL(u32, bottom, "$17") = 399;
-    SCHEDULER_RESULT(s32, result);
-#ifndef OFFROAD_HOST_TEST
-    __asm__("" : "=r"(coordinates) : "0"(coordinates));
-#endif
-    D_8015E5B0 = one;
-    coordinates[0]=0; coordinates[1]=0;
-    coordinates[2]=right; coordinates[3]=0;
-    coordinates[4]=right; coordinates[5]=bottom;
-    coordinates[6]=0; coordinates[7]=bottom;
-    coordinates[-2]=0; coordinates[-1]=0;
-    DMA_KEEP(argument);
-    func_80015160(argument);
+    D_8015E5B0 = 1;
+    D_800D67F8[2] = 0;
+    D_800D67F8[3] = 0;
+    D_800D67F8[4] = 511;
+    D_800D67F8[5] = 0;
+    D_800D67F8[6] = 511;
+    D_800D67F8[7] = 399;
+    D_800D67F8[8] = 0;
+    D_800D67F8[9] = 399;
+    D_800D67F8[0] = 0;
+    D_800D67F8[1] = 0;
+    func_80015160(D_800D67F8);
     if (!D_80082750) func_80048330();
-    argument = command;
-    DMA_KEEP(argument);
-    coordinates[0]=0; coordinates[1]=0;
-    coordinates[2]=right; coordinates[3]=0;
-    coordinates[4]=right; coordinates[5]=bottom;
-    coordinates[6]=0; coordinates[7]=bottom;
-    coordinates[-2]=0; coordinates[-1]=0;
-    func_80015160(argument);
-    result = 0;
-    D_8015E5B4 = one;
-    SCHEDULER_RETURN_BARRIER(result);
-    return result;
+    D_800D67F8[2] = 0;
+    D_800D67F8[3] = 0;
+    D_800D67F8[4] = 511;
+    D_800D67F8[5] = 0;
+    D_800D67F8[6] = 511;
+    D_800D67F8[7] = 399;
+    D_800D67F8[8] = 0;
+    D_800D67F8[9] = 399;
+    D_800D67F8[0] = 0;
+    D_800D67F8[1] = 0;
+    func_80015160(D_800D67F8);
+    D_8015E5B4 = 1;
+    return 0;
 }
-SCHEDULER_RETURN_TAIL();

@@ -47,8 +47,12 @@
    swapped for the cache parameter and h at entry, the loop call's
    `addu a2,s0` placed before the &D_80101B0C load, the loop-prologue
    load order (s2/s3 swap) and the second loop's branch delay slot.
-   The pass-40 variable reuse was checked by reading only; semtest it
-   (content-hashing stubs) before promoting. */
+   The pass-40 variable reuse is semtested: 3,000 seeds with
+   content-hashing stubs (grid/cell/triangle arena at negative addresses,
+   call log with triangle contents) give the same digests as the pass-39
+   draft, with every line covered. Before promoting, the integer
+   variables that hold pointers (n, h, `(s32)D_8012C21C`) need real
+   pointer types: as written they are cross-type reuse. */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 

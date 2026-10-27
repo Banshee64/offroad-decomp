@@ -219,6 +219,8 @@ def main():
             source.write_text(content)
             subprocess.run([
                 "cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+        # func_800495D0 keeps retail's unused 8-byte frame array.
+        "-Wno-unused-variable",
                 "-fno-strict-aliasing", "-fsanitize=undefined", "-fno-sanitize-recover=all",
                 "-I", str(ROOT), "-I", str(ROOT / "include"),
                 str(source), "-o", str(executable),

@@ -170,17 +170,17 @@ int main(void) {
 COUNTERS = r'''
 #include "src/c_targets/func_80033348.c"
 s32 D_80082734;
-volatile u32 D_8009615C,D_800D4264,D_8012C268,D_80101F58,D_8012C2E0;
+s32 D_8009615C,D_800D4264,D_8012C268,D_80101F58,D_8012C2E0;
 static u32 a,b,c,total;static int calls;
 void func_80048410(s32 command) {
     assert(calls++==0 && command==(D_80082734?0x6C:0x6A));
-    assert(D_8012C268==a && D_80101F58==b && D_8009615C==total);
+    assert((u32)D_8012C268==a && (u32)D_80101F58==b && (u32)D_8009615C==total);
     a^=0xAB;b^=0xDE;D_8012C268=a;D_80101F58=b;
 }
-void func_80048408(s32 command,u32 value) {
+void func_80048408(s32 command,s32 value) {
     assert(command==0xF4+calls);
-    assert(D_8009615C==(D_80082734?total:a+b));
-    assert(value==(calls==1?a:calls==2?c:b));
+    assert((u32)D_8009615C==(D_80082734?total:a+b));
+    assert((u32)value==(calls==1?a:calls==2?c:b));
     if(calls==1) {c^=0x35;D_8012C2E0=c;}
     calls++;
 }
@@ -192,7 +192,7 @@ int main(void) {
         int accepted=D_80082734 || (s32)total>=(s32)D_800D4264;
         if(accepted && !D_80082734) {a-=D_800D4264;if((s32)a<0){b+=a;a=0;}}
         assert(func_80033348()==accepted && calls==(accepted?4:0));
-        assert(D_8012C268==a && D_80101F58==b && D_8012C2E0==c);
+        assert((u32)D_8012C268==a && (u32)D_80101F58==b && (u32)D_8012C2E0==c);
     }
     puts("Counter deduction/display dispatch: 4096 cases passed");
 }
@@ -266,8 +266,10 @@ def main():
             separate = [Path(tmp) / f"{name}_unit{i}.c" for i in range(len(units))]
             for unit, text in zip(separate, units):
                 unit.write_text(text)
+            # Retail adds and subtracts the s32 counters with addu/subu, which
+            # wrap; give C the same semantics.
             subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
-                            "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
+                            "-no-pie", "-fno-strict-aliasing", "-fwrapv", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
                             str(path), *map(str, separate), "-o", str(binary)], check=True)
             result = subprocess.run([str(binary)], cwd=tmp, capture_output=bool(mutation), text=True)
@@ -286,7 +288,8 @@ def main():
         run("cache_stride", CACHE, ("80031054", "    u32 cache;\n} LoadEntry;", "    u32 cache;\n    u32 extra;\n} LoadEntry;"),
             CACHE_UNITS)
         run("region_select", VIDEO, ("8004F8E0", "D_80000300 == 2", "D_80000300 == 3"))
-        print("61441 cases passed; all 3 deliberate mutations rejected")
+        run("alternate_command", COUNTERS, ("80033348", "func_80048410(0x6C)", "func_80048410(0x6A)"))
+        print("61441 cases passed; all 4 deliberate mutations rejected")
 
 
 if __name__ == "__main__":
