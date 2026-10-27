@@ -52,13 +52,19 @@
    call log with triangle contents) give the same digests as the pass-39
    draft, with every line covered. Before promoting, the integer
    variables that hold pointers (n, h, `(s32)D_8012C21C`) need real
-   pointer types: as written they are cross-type reuse. */
+   pointer types: as written they are cross-type reuse.
+   2026-10-27 (pass 43): same-type form, kscore 60 / masked 11
+   unchanged. n and h are s32 addresses throughout: the address globals
+   (D_8012C21C, D_8012C128, D_800963BC, D_80103AFC, D_8015E5CC), the
+   cell/out parameters and the Tri radius field are declared as s32
+   addresses, so no variable changes type; loads go through casts at use.
+   Semtest (pass-41 h_de0c.c, 3,000 seeds) identical; mutants caught. */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 
 typedef struct {
     u32 flags;
-    float *radius;
+    s32 radius; /* address of the radius float */
     u8 unk8[0x14 - 0x8];
     float x;
     float y;
@@ -80,25 +86,25 @@ typedef struct {
 
 extern float func_8003EDAC(float, float, Tri *, s32, s32 *);
 extern void func_8004904C(Cell *, s32, s32);
-extern s32 *D_800963BC;
+extern s32 D_800963BC; /* address of the hit word */
 extern s32 D_80096984;
 extern s32 D_80096990;
 extern Tri **D_80097150;
 extern float D_80097158;
 extern s32 D_80101B0C;
 extern float D_8010337C;
-extern Cell *D_80103AFC;
-extern s32 *D_8012C128;
-extern s32 *D_8012C21C;
+extern u32 D_80103AFC; /* address of the cell table */
+extern s32 D_8012C128; /* address of the hit word */
+extern s32 D_8012C21C; /* address of the cell index */
 extern s32 D_8012C4FC;
-extern Grid *D_8015E5CC;
+extern u32 D_8015E5CC; /* address of the current grid */
 extern s32 D_8015E5D4;
 
 #define T ((Tri *)p)
 
-float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
+float func_8003DE0C(float ax, float az, s32 cell, s32 d, Tri **cache, s32 out)
 {
-    Grid *saved;
+    s32 saved;
     Tri *c;
     s32 *p;
     s32 n;
@@ -112,7 +118,7 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
     float r;
     float res;
     s32 t;
-    s32 *h;
+    s32 h;
 
     x = ax;
     z = az;
@@ -127,12 +133,12 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
         ax *= ax;
         az -= c->z;
         az *= az;
-        h = (s32 *)c->radius;
+        h = c->radius;
         r = *(float *)h;
         r *= r;
         h = out;
         D_800963BC = h;
-        t = *h;
+        t = *(s32 *)h;
         ax += az;
         if (!(r < ax)) {
             if (t >= 0) {
@@ -140,10 +146,10 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
             } else {
                 D_8015E5D4 = 0;
             }
-            n = (s32)D_8012C21C;
+            n = D_8012C21C;
             n = *(s32 *)n;
             n <<= 4;
-            n += (s32)D_80103AFC;
+            n += D_80103AFC;
             n = ((Cell *)n)->block;
             n += 0x44;
             off = (s32)c - n;
@@ -151,7 +157,7 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
                 D_80096984 = ((s32 *)n)[-1] - (u32)off / sizeof(Tri) - 1;
                 res = func_8003EDAC(x, z, c, d, &D_80101B0C);
                 t = D_8012C4FC;
-                *D_8012C128 = t;
+                *(s32 *)D_8012C128 = t;
                 if (res != 1.1754942e-38f) {
                     goto hit;
                 }
@@ -161,14 +167,14 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
     D_8015E5D4 = 0;
     D_8010337C = x;
     D_80097158 = z;
-    n = (s32)D_8012C21C;
+    n = D_8012C21C;
     n = *(s32 *)n;
     n <<= 4;
-    func_8004904C((Cell *)(n + (s32)D_80103AFC), x, z);
-    n = (s32)D_8015E5CC;
+    func_8004904C((Cell *)(n + D_80103AFC), x, z);
+    n = D_8015E5CC;
     p = ((Grid *)n)->block;
     t = ((Grid *)n)->cell;
-    n = (s32)D_8012C21C;
+    n = D_8012C21C;
     *(s32 *)n = t;
     p += 10;
     n = *p++;
@@ -188,7 +194,7 @@ loop1:
         ax = z - T->z;
         dx *= dx;
         ax *= ax;
-        r = *T->radius;
+        r = *(float *)T->radius;
         r *= r;
         dz = ax + dx;
         az = z;
@@ -196,7 +202,7 @@ loop1:
         if (!(r < dz)) {
             res = func_8003EDAC(ax, az, T, D_80096990, &D_80101B0C);
             t = D_8012C4FC;
-                *D_8012C128 = t;
+                *(s32 *)D_8012C128 = t;
             if (res != 1.1754942e-38f) {
                 goto found;
             }
@@ -213,7 +219,7 @@ loop1:
     skip--;
     p += skip * 9;
     if (t < off) {
-        r = *T->radius;
+        r = *(float *)T->radius;
         n = total - 1;
 loop2:
         total--;
@@ -229,32 +235,32 @@ loop2:
             if (!(r < dx)) {
                 res = func_8003EDAC(ax, az, T, D_80096990, &D_80101B0C);
                 t = D_8012C4FC;
-                *D_8012C128 = t;
+                *(s32 *)D_8012C128 = t;
                 if (res != 1.1754942e-38f) {
                     goto found;
                 }
             }
         }
         p += 9;
-        r = *T->radius;
+        r = *(float *)T->radius;
         n--;
         if (n >= 0) {
             goto loop2;
         }
     }
     h = D_8012C128;
-    *h = -1;
+    *(s32 *)h = -1;
     D_80096984 = 0;
     D_8015E5CC = saved;
     return 1.1754942e-38f;
 found:
     *D_80097150 = T;
-    n = (s32)D_8012C21C;
+    n = D_8012C21C;
     total <<= 8;
     goto done;
 hit:
     total = D_80096984;
-    n = (s32)D_8012C21C;
+    n = D_8012C21C;
     total <<= 8;
 done:
     total |= *(s32 *)n;

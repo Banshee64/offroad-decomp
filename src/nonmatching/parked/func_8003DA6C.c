@@ -63,13 +63,21 @@
    first and takes v0; retail must have had cell global or hit first),
    [-1]/&D_80101B0C v0/v1 roles before both calls (sched1 order decides
    local-alloc priority; 18 expression shapes no better), and the loop
-   dx/dz float registers (48 spellings no better). */
+   dx/dz float registers (48 spellings no better).
+ * 2026-10-27 (pass 43): same-type form, kscore 23 / masked 6 unchanged.
+ *   The chain, count and pointer variables are plain s32 addresses: the
+ *   globals that hold addresses (D_8012C21C, D_8012C128, D_80097150,
+ *   D_800963BC) and the Cell radius / Area grid fields are declared as s32
+ *   addresses (as other files already declare D_80103AFC as u32), so i, q
+ *   and k only ever hold s32 values and dereference through casts at use,
+ *   like the u32-word walk in func_80045344. Semtest (pass-42 h_da6c.c,
+ *   3,000 seeds): identical to the pass-42 draft; mutants caught. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
 typedef struct {
     u32 flags;
-    float *radius;
+    s32 radius; /* address of the radius float */
     u8 unk8[0x14 - 0x8];
     float x;
     float y;
@@ -91,16 +99,16 @@ typedef struct {
     s32 unk0;
     s32 id;
     u8 unk8[0xC - 0x8];
-    Grid *grid;
+    s32 grid; /* address of the Grid */
 } Area;
 
 extern Area *D_8015E5CC;
 extern Area *D_80103AFC;
-extern s32 *D_8012C21C;
+extern s32 D_8012C21C; /* address of the area index */
 extern s32 D_80096990;
-extern s32 *D_80097150;
-extern s32 *D_8012C128;
-extern s32 *D_800963BC;
+extern s32 D_80097150; /* address of the cell word */
+extern s32 D_8012C128; /* address of the hit word */
+extern s32 D_800963BC; /* address of the hit word */
 extern s32 D_8015E5D4;
 extern s32 D_80096984;
 extern s32 D_8012C4FC;
@@ -112,7 +120,7 @@ extern s32 func_8004904C(Area *, s32, s32);
 
 /* Ground height at (x, z): try the cached cell first, then every cell of the
    area containing the point. Returns 1.1754942e-38f (FLT_MIN) on a miss. */
-float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
+float func_8003DA6C(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
 {
     Area *saved = D_8015E5CC;
     float r;
@@ -122,7 +130,7 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
     s32 n;
     s32 *p;
     s32 k;
-    s32 *q;
+    s32 q;
     float dz;
     float dx;
     float ax;
@@ -132,18 +140,18 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
     D_8012C21C = area;
     D_80096990 = key;
     D_8012C128 = hit;
-    cur = (Cell *)*cell;
+    cur = *(Cell **)cell;
     D_80097150 = cell;
     if ((s32)cur < 0) {
         x -= cur->x;
         x *= x;
         z -= cur->z;
         z *= z;
-        q = (s32 *)cur->radius;
+        q = cur->radius;
         r = *(float *)q;
         r *= r;
         D_800963BC = hit;
-        k = *D_800963BC;
+        k = *(s32 *)D_800963BC;
         x += z;
         if (!(r < x)) {
             if (k >= 0) {
@@ -151,16 +159,16 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
             } else {
                 D_8015E5D4 = 0;
             }
-            i = (s32)D_8012C21C;
+            i = D_8012C21C;
             i = *(s32 *)i;
             i = (s32)&D_80103AFC[i];
-            i = (s32)((Area *)i)->grid;
+            i = ((Area *)i)->grid;
             i = (s32)((Grid *)i)->cells;
             k = (s32)cur - i;
             D_80096984 = ((s32 *)i)[-1] - (u32)k / sizeof(Cell) - 1;
             r = func_8003EDAC(ax, az, cur, D_80096990, &D_80101B0C);
             k = D_8012C4FC;
-            *D_8012C128 = k;
+            *(s32 *)D_8012C128 = k;
             if (r != 1.1754942e-38f) {
                 goto cached;
             }
@@ -169,11 +177,11 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
     D_8015E5D4 = 0;
     D_8010337C = ax;
     D_80097158 = az;
-    func_8004904C(&D_80103AFC[*D_8012C21C], ax, az);
+    func_8004904C(&D_80103AFC[*(s32 *)D_8012C21C], ax, az);
     p = (s32 *)D_8015E5CC->grid;
     p += 10;
     k = D_8015E5CC->id;
-    *D_8012C21C = k;
+    *(s32 *)D_8012C21C = k;
     i = *p;
     p++;
     i += *p;
@@ -183,7 +191,7 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
     n = *p;
     p++;
     i--;
-    q = (s32 *)((Cell *)p)->radius;
+    q = ((Cell *)p)->radius;
     ax = D_8010337C;
     az = D_80097158;
 next:
@@ -200,7 +208,7 @@ next:
         r = func_8003EDAC(x, z, (Cell *)p, D_80096990, &D_80101B0C);
         k = D_8012C4FC;
             q = D_8012C128;
-            *q = k;
+            *(s32 *)q = k;
         if (r != 1.1754942e-38f) {
         goto found;
         }
@@ -208,24 +216,24 @@ next:
     i--;
     p += 9;
     if (i >= 0) {
-        q = (s32 *)((Cell *)p)->radius;
+        q = ((Cell *)p)->radius;
         goto next;
     }
     k = -1;
     q = D_8012C128;
-    *q = k;
+    *(s32 *)q = k;
     D_80096984 = 0;
     D_8015E5CC = saved;
     return 1.1754942e-38f;
 found:
     q = D_80097150;
-    *q = (s32)p;
-    i = (s32)D_8012C21C;
+    *(s32 *)q = (s32)p;
+    i = D_8012C21C;
     n <<= 8;
     goto done;
 cached:
     n = D_80096984;
-    i = (s32)D_8012C21C;
+    i = D_8012C21C;
     n <<= 8;
 done:
     n |= *(s32 *)i;
