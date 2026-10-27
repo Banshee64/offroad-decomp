@@ -1,16 +1,18 @@
-/* Expand six bounds to eight corners, transform them, and select lowest Y. */
-#include "offroad_dma_matching.h"
+#include "offroad_types.h"
+typedef struct { float x, y, z; } Vec3f;
 extern float *D_8007F87C;
-extern float *D_8007F880;
+extern Vec3f *D_8007F880;
 extern float D_8006EDC0;
-float *func_8004C190(float *bounds, float *matrix)
+
+/* Expand six bounds to eight corners, transform them, and select lowest Y. */
+Vec3f *func_8004C190(float *bounds, float *matrix)
 {
-    DMA_LOCAL(float *, corners, "$2") = D_8007F87C;
+    float *corners = D_8007F87C;
     float minimum = D_8006EDC0;
-    DMA_LOCAL(float *, lowest, "$7");
-    DMA_LOCAL(float *, out, "$4");
-    DMA_LOCAL(float *, point, "$3");
-    DMA_LOCAL(s32, i, "$6");
+    Vec3f *lowest;
+    Vec3f *out;
+    Vec3f *point;
+    s32 i;
     corners[0] = bounds[1];
     corners[1] = bounds[2];
     corners[2] = bounds[3];
@@ -33,24 +35,19 @@ float *func_8004C190(float *bounds, float *matrix)
     corners[19] = bounds[5];
     corners[20] = bounds[6];
     corners[21] = bounds[1];
-    i = 0;
     corners[22] = bounds[5];
-    point = corners;
-    point[23] = bounds[6];
+    corners[23] = bounds[6];
+    point = (Vec3f *)corners;
     lowest = D_8007F880;
     out = lowest;
-    for (; i < 8; i++) {
-        out[0] = (point[0] * matrix[0] + point[1] * matrix[1]) + point[2] * matrix[2];
-        out[1] = (point[0] * matrix[4] + point[1] * matrix[5]) + point[2] * matrix[6];
-        out[2] = (point[0] * matrix[8] + point[1] * matrix[9]) + point[2] * matrix[10];
-        if (out[1] < minimum) {
-            minimum = out[1];
-            lowest = out;
+    for (i = 0; i < 8; i++) {
+        out[i].x = (point[i].x * matrix[0] + point[i].y * matrix[1]) + point[i].z * matrix[2];
+        out[i].y = (point[i].x * matrix[4] + point[i].y * matrix[5]) + point[i].z * matrix[6];
+        out[i].z = (point[i].x * matrix[8] + point[i].y * matrix[9]) + point[i].z * matrix[10];
+        if (out[i].y < minimum) {
+            minimum = out[i].y;
+            lowest = &out[i];
         }
-        DMA_KEEP(out);
-        out += 3;
-        DMA_KEEP(point);
-        point += 3;
     }
     return lowest;
 }

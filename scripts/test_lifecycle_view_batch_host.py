@@ -99,9 +99,14 @@ int main(void){
 }
 '''
 START = r'''
+/* func_8002EBBC views D_80106000 as a Context pointer (32-bit layout, so this
+   harness is built with -m32); alias that view. */
+#define D_80106000 D_80106000_view
 #include "src/c_targets/func_8002EBBC.c"
+#undef D_80106000
 #include "src/c_targets/func_8002EB90.c"
 u32 D_80102210,D_8007F96C;u32 *D_80106000;
+__asm__(".globl D_80106000_view\n.set D_80106000_view,D_80106000");
 static u32 context[32],object[32],records[36],callback;static s32 delay;static int calls;
 void func_8002ECEC(void){}
 void func_80043EBC(u32 a,s32 b){assert(calls++==0 && a==callback && b==delay);}
@@ -267,7 +272,7 @@ def main():
                 harness = harness.replace(f'"{relative}"', f'"{altered}"')
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             source.write_text(PRELUDE + harness)
-            subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+            subprocess.run(["cc", *(["-m32"] if name == "start" else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
                             str(source), "-o", str(binary)], check=True)
@@ -279,7 +284,7 @@ def main():
         for name, harness in (("initializer", INITIALIZER), ("view", VIEW), ("start", START),
                               ("followup", FOLLOWUP), ("slot", SLOT), ("selector", SELECTOR)):
             run(name, harness)
-        run("optional", INITIALIZER, ("80037EA0", "if(D_80105D84)", "if(!D_80105D84)"))
+        run("optional", INITIALIZER, ("80037EA0", "if (D_80105D84)", "if (!D_80105D84)"))
         run("copy_source", VIEW, ("80007088", "D_80094A08=D_8006C398", "D_80094A08=D_8006C20C"))
         run("detach_bit", FOLLOWUP, ("8002F2FC", "records[index*9+1]&4", "records[index*9+1]&2"))
         run("list_precedence", SELECTOR, ("8003E38C", "if(second)node=D_8007F860", "if(second)node=D_8007F85C"))

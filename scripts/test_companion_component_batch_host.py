@@ -230,7 +230,7 @@ int main(void){
 '''
 EVENT = r'''
 #include "src/c_targets/func_80007760.c"
-u32 D_8012C594,D_80101B04,D_8012C120,D_800963B8,D_8006D9DC;
+s32 D_8012C594,D_80101B04,D_8012C120,D_800963B8;u32 D_8006D9DC;
 u32 *D_8006CECC[4],*D_8006CEA8[4];s32 D_8006CEF0[4],D_8006CF14[4];
 static u32 sequences[4][8],awards[4][8],bonus,newtotal,newcategory,newtier;static int calls,change;
 u32 func_80048388(u32 a){
@@ -260,9 +260,9 @@ int main(void){
             flags|=2;
         }
         func_80007760(object,event);
-        assert(calls==eligible && object[0]==before && D_80101B04==progress);
-        assert(D_8012C120==tier && D_800963B8==total && D_8006D9DC==flags);
-        assert(D_8012C594==(eligible&&change?newcategory:category));
+        assert(calls==eligible && object[0]==before && (u32)D_80101B04==progress);
+        assert((u32)D_8012C120==tier && (u32)D_800963B8==total && D_8006D9DC==flags);
+        assert((u32)D_8012C594==(eligible&&change?newcategory:category));
     }
     puts("Event sequence/award and live callback state: 4096 cases");
 }
@@ -287,7 +287,10 @@ def main():
                 harness = harness.replace(f'"{relative}"', f'"{altered}"')
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             source.write_text(PRELUDE + harness)
+            # -no-pie keeps the static harness objects below 4 GiB, so the
+            # sources' 32-bit pointer words round-trip exactly.
             subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+                            "-Wno-int-to-pointer-cast", "-Wno-pointer-to-int-cast",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
                             str(source), "-o", str(binary)], check=True)

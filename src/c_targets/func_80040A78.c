@@ -1,22 +1,35 @@
-#include "offroad_dma_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
+/* Detach the object's companion: clear the enable flag, release it, and reset any slot that still refers to it. */
+typedef struct {
+    u32 value;
+    u32 pad04[2];
+    u32 companion;
+    u32 zero;
+    u32 pad14;
+    s32 sentinel;
+    u8 pad1C[0x68 - 0x1C];
+} CompanionSlot;
+typedef struct {
+    u32 flags;
+    u8 pad04[0x4C - 0x04];
+    u32 companion;
+    u8 pad50[0x160 - 0x50];
+    CompanionSlot slots[4];
+} CompanionOwner;
 extern void func_8004C4AC(u32);
-void func_80040A78(u32 *model)
+void func_80040A78(CompanionOwner *object)
 {
-    DMA_LOCAL(u32 *, record, "$16") = model;
-    DMA_LOCAL(u32, detached, "$17") = record[19];
+    u32 detached = object->companion;
     s32 i;
-    record[0] &= 0xFDFFFFFF;
+
+    object->flags &= ~0x02000000u;
     func_8004C4AC(detached);
-    i = 0;
-    record[19] = 0;
-    do {
-        if (record[0x16C / 4] == detached) {
-            record[0x16C / 4] = 0;
-            record[0x178 / 4] = (u32)-1;
+    object->companion = 0;
+    for (i = 0; i < 4; i++) {
+        if (object->slots[i].companion == detached) {
+            object->slots[i].companion = 0;
+            object->slots[i].sentinel = -1;
         }
-        i++;
-        record += 26;
-    } while (i < 4);
-    SCHEDULER_VOID_RETURN_BARRIER();
+    }
 }
-SCHEDULER_RETURN_TAIL();

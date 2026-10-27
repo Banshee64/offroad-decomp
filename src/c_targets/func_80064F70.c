@@ -1,3 +1,4 @@
+/* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticAcmd {
     unsigned int w0;
     unsigned int w1;
@@ -42,4 +43,3 @@ SemanticAcmd *func_80064F70(
     }
     return ptr;
 }
-__asm__("nop; nop; nop; nop");

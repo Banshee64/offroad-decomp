@@ -179,7 +179,7 @@ def write_blob_wrapper(asm_out: Path, bin_out: Path, symbol: str) -> None:
 def trailing_zero_padding(source: Path, available: int, byte_count: int) -> bytes:
     """Return explicitly requested zero-only alignment padding, if applicable."""
     missing = byte_count - available
-    if (missing <= 0 or missing > 12 or
+    if (missing <= 0 or missing > 16 or
             "OFFROAD_TRAILING_ZERO_PADDING" not in source.read_text()):
         return b""
     return b"\0" * missing

@@ -123,7 +123,8 @@ class MatchingPipelineTests(unittest.TestCase):
             source = Path(tmp) / "target.c"
             source.write_text("/* OFFROAD_TRAILING_ZERO_PADDING */\nvoid f(void) {}\n")
             self.assertEqual(trailing_zero_padding(source, 0xB8, 0xC4), b"\0" * 12)
-            self.assertEqual(trailing_zero_padding(source, 0xB8, 0xC8), b"")
+            self.assertEqual(trailing_zero_padding(source, 0xB8, 0xC8), b"\0" * 16)
+            self.assertEqual(trailing_zero_padding(source, 0xB8, 0xCC), b"")
             source.write_text("void f(void) {}\n")
             self.assertEqual(trailing_zero_padding(source, 0xB8, 0xBC), b"")
 

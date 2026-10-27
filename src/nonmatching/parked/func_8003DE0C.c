@@ -25,7 +25,18 @@
      (`ax += az; if (!(r < ax))`). The sum must avoid ax's register: loop 1
      sums into dz (`dz = ax + dx`), loop 2 into dx (`dx += ax`); using dz in
      both ties it to ax (f12). Left: GPR choices at entry and in the tails,
-     the s1/s2 roles, and the loop-2 index computation. */
+     the s1/s2 roles, and the loop-2 index computation.
+   2026-10-26 (pass 39): 88 -> 72 (kscore). As in 8003DA6C: values stored
+     through the reloaded globals go through t first (`t = D_8012C4FC;
+     *D_8012C128 = t;`, `t = -1;`), so the value is loaded before the
+     pointer; the area chain lives in n (s1) as retail
+     (`n = (s32)D_8012C21C; n = *(s32 *)n; n = (s32)&D_80103AFC[n]; ...`),
+     and the cell write after func_8004904C is `t = ...->cell; n =
+     (s32)D_8012C21C; *(s32 *)n = t;`. Both exits share the
+     `total <<= 8; goto done;` tail. Left: total/skip in s2/s3 swapped
+     (global-alloc priority: total 17 refs/109 insns beats skip 10/58),
+     entry v0/v1/a0 for cache/out (retail copies out into v0 in the cached
+     block), and the base load order around func_8004904C. */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 
@@ -111,13 +122,17 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
             } else {
                 D_8015E5D4 = 0;
             }
-            n = D_80103AFC[*D_8012C21C].block;
+            n = (s32)D_8012C21C;
+            n = *(s32 *)n;
+            n = (s32)&D_80103AFC[n];
+            n = ((Cell *)n)->block;
             n += 0x44;
             off = (s32)c - n;
             if (off >= 0) {
                 D_80096984 = ((s32 *)n)[-1] - (u32)off / sizeof(Tri) - 1;
                 res = func_8003EDAC(x, z, c, d, &D_80101B0C);
-                *D_8012C128 = D_8012C4FC;
+                t = D_8012C4FC;
+                *D_8012C128 = t;
                 if (res != 1.1754942e-38f) {
                     goto hit;
                 }
@@ -127,12 +142,14 @@ float func_8003DE0C(float ax, float az, s32 *cell, s32 d, Tri **cache, s32 *out)
     D_8015E5D4 = 0;
     D_8010337C = x;
     D_80097158 = z;
-    n = *D_8012C21C;
+    n = (s32)D_8012C21C;
+    n = *(s32 *)n;
     func_8004904C(&D_80103AFC[n], x, z);
     n = (s32)D_8015E5CC;
     p = ((Grid *)n)->block;
-    n = ((Grid *)n)->cell;
-    *D_8012C21C = n;
+    t = ((Grid *)n)->cell;
+    n = (s32)D_8012C21C;
+    *(s32 *)n = t;
     p += 10;
     n = *p++;
     n += *p++;
@@ -158,7 +175,8 @@ loop1:
         ax = x;
         if (!(r < dz)) {
             res = func_8003EDAC(ax, az, T, D_80096990, &D_80101B0C);
-            *D_8012C128 = D_8012C4FC;
+            t = D_8012C4FC;
+                *D_8012C128 = t;
             if (res != 1.1754942e-38f) {
                 goto found;
             }
@@ -171,8 +189,10 @@ loop1:
     }
     off = total;
     total -= skip;
-    p += (skip - 1) * 9;
-    if (skip < off) {
+    t = skip;
+    skip--;
+    p += skip * 9;
+    if (t < off) {
         r = *T->radius;
         n = total - 1;
 loop2:
@@ -188,7 +208,8 @@ loop2:
             ax = x;
             if (!(r < dx)) {
                 res = func_8003EDAC(ax, az, T, D_80096990, &D_80101B0C);
-                *D_8012C128 = D_8012C4FC;
+                t = D_8012C4FC;
+                *D_8012C128 = t;
                 if (res != 1.1754942e-38f) {
                     goto found;
                 }
@@ -201,20 +222,23 @@ loop2:
             goto loop2;
         }
     }
-    *D_8012C128 = -1;
+    t = -1;
+    *D_8012C128 = t;
     D_80096984 = 0;
     D_8015E5CC = saved;
     return 1.1754942e-38f;
 found:
     *D_80097150 = T;
     n = (s32)D_8012C21C;
-    D_8015E5CC = saved;
-    D_80096984 = (total << 8) | *(s32 *)n;
-    return res;
+    total <<= 8;
+    goto done;
 hit:
     total = D_80096984;
     n = (s32)D_8012C21C;
+    total <<= 8;
+done:
+    total |= *(s32 *)n;
     D_8015E5CC = saved;
-    D_80096984 = (total << 8) | *(s32 *)n;
+    D_80096984 = total;
     return res;
 }

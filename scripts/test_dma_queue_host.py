@@ -208,7 +208,12 @@ OffroadDmaRequest *submit_probe(OffroadDmaRequest *r) {
     return 0;
 }
 #define func_8004ECF8 submit_probe
+/* func_8004EBF0 views D_80088368 as a four-word transfer struct; give that
+   view its own name and alias it to the harness's word array. */
+#define D_80088368 D_80088368_transfer_view
 #include "@DIRECTORY@/func_8004EBF0.c"
+#undef D_80088368
+__asm__(".globl D_80088368_transfer_view\n.set D_80088368_transfer_view, D_80088368");
 #undef func_8004ECF8
 static void test_chunks(void) {
     static const u32 sizes[] = {0, 1, 0x5fff, 0x6000, 0x6001, 0xbfff, 0xc000,
@@ -246,7 +251,7 @@ def main():
         source, binary = Path(tmp) / 'test.c', Path(tmp) / 'test'
         source.write_text(HARNESS.replace('@SOURCES@', includes).replace('@DIRECTORY@', directory))
         subprocess.run(['cc', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',
-                        '-no-pie', '-fno-strict-aliasing', '-fsanitize=undefined',
+                        '-no-pie', '-Wno-int-to-pointer-cast', '-fno-strict-aliasing', '-fsanitize=undefined',
                         '-fno-sanitize-recover=all', '-I', str(ROOT), '-I', str(ROOT / 'include'),
                         str(source), '-o', str(binary)], check=True)
         subprocess.run([str(binary)], check=True)

@@ -1,53 +1,77 @@
-#include "offroad_dma_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
+
+typedef struct Context Context;
+
+typedef struct {
+    u8 unk0[0x14];
+    u32 flags;
+    u8 unk18[0x20 - 0x18];
+    u32 unk20;
+    u8 unk24[0x58 - 0x24];
+    Context *owner;
+} Object;
+
+typedef struct {
+    u32 unk0;
+    u32 flags;
+    u8 unk8[0x24 - 0x8];
+} Record;
+
+struct Context {
+    u32 unk0;
+    u32 callback;
+    u8 unk8[0x14 - 0x8];
+    Object *object;
+    u32 unk18;
+    Record *records;
+    u32 index;
+    u32 unk24;
+    u32 unk28;
+    u32 unk2C;
+    u32 unk30;
+    u32 unk34;
+};
+
 extern u32 D_80102210, D_8007F96C;
-extern u32 *D_80106000;
-extern void func_8002ECEC(void),func_80043EBC(u32,s32);
+extern Context *D_80106000;
+extern void func_8002ECEC(void);
+extern void func_80043EBC(u32, s32);
+
+/* Finish the current context step: release the context's object (clearing
+   its active flag) and schedule the next callback. */
 void func_8002EBBC(void)
 {
-    DMA_LOCAL(u32 *,context,"$5")=D_80106000;
-    DMA_LOCAL(u32 *,object,"$3");
-    DMA_LOCAL(u32 *,attached,"$2");
-    u32 *records;
-    u32 index;
-    DMA_LOCAL(u32,callback,"$4");
-    DMA_LOCAL(s32,delay,"$5");
-    if(D_80102210!=3){
-        object=(u32 *)(unsigned long)context[5];
-        if(object[22]==(u32)(unsigned long)context){
-            object[22]=0;
-            attached=(u32 *)(unsigned long)context[5];
-            attached[5]&=~D_8007F96C;
+    Context *context = D_80106000;
+    Object *object;
+
+    if (D_80102210 != 3) {
+        object = context->object;
+        if (object->owner == context) {
+            object->owner = 0;
+            context->object->flags &= ~D_8007F96C;
         }
-        callback=D_80106000[1];delay=-1;goto dispatch;
+        func_80043EBC(D_80106000->callback, -1);
+        return;
     }
-    context[8]=0;
-    index=((volatile u32 *)context)[8];records=(u32 *)(unsigned long)context[7];
-    context[10]=0;context[11]=0;context[12]=0;
-    if(records[index*9+1]&4){
-        attached=(u32 *)(unsigned long)context[5];
-        context[6]=0;context[13]=attached[8];
+    context->index = 0;
+    context->unk28 = 0;
+    context->unk2C = 0;
+    context->unk30 = 0;
+    if (context->records[context->index].flags & 4) {
+        context->unk18 = 0;
+        context->unk34 = context->object->unk20;
     }
-    index=context[8];records=(u32 *)(unsigned long)context[7];
-    if(records[index*9+1]&6){
-        DMA_LOCAL(u32 *,live,"$2")=D_80106000;
-        DMA_LOCAL(u32 *,linked,"$4");
-        object=(u32 *)(unsigned long)live[5];
-        linked=(u32 *)(unsigned long)object[22];
-        if(linked==live){
-            object[22]=0;
-            attached=(u32 *)(unsigned long)linked[5];
-            attached[5]&=~D_8007F96C;
+    if (context->records[context->index].flags & 6) {
+        Context *current = D_80106000;
+        Context *owner;
+
+        object = current->object;
+        owner = object->owner;
+        if (owner == current) {
+            object->owner = 0;
+            owner->object->flags &= ~D_8007F96C;
         }
     }
-    callback=(u32)(unsigned long)func_8002ECEC;delay=0;
-dispatch:
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile(".set nomove");
-#endif
-    func_80043EBC(callback,delay);
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile(".set move");
-#endif
-    SCHEDULER_VOID_RETURN_BARRIER();
+    func_80043EBC((u32)func_8002ECEC, 0);
 }
-SCHEDULER_RETURN_TAIL();

@@ -20,12 +20,12 @@ HARNESS = r'''
    sources; built as a separate translation unit (as in the game). */
 s32 func_8004197C(s32 mode);
 void func_80041D4C(s32 mode);
-volatile s32 D_8006EC20,D_80102210;
+s32 D_8006EC20,D_80102210;
 s32 D_80102278,D_8006D0A0,D_801033E0;
 u32 D_80100130;
 volatile u32 D_800903B8[3];
 void (*D_8006EC14)(void);
-void (*volatile D_8012C350)(void);
+void (*D_8012C350)(void);
 char D_80087970[1],D_80087978[1],D_80087984[1],D_8008798C[1],D_80087994[1],D_80087998[1];
 static int events[64],want[64],count,nwant,cases,replace,overlay,draws;
 static int text_group,text_selected;

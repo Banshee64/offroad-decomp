@@ -17,7 +17,12 @@ VIDEO = r'''
 #include "src/c_targets/func_8004FBD0.c"
 #undef func_8004FE8C
 #undef func_8004FE60
+/* func_8004FAA8 reads osTvType (D_80000300) as volatile, func_8004FD3C as a
+   plain s32; give the plain view its own name aliased to the same word. */
+#define D_80000300 D_80000300_plain_view
 #include "src/c_targets/func_8004FD3C.c"
+#undef D_80000300
+__asm__(".globl D_80000300_plain_view\n.set D_80000300_plain_view, D_80000300");
 #include "src/c_targets/func_8004FE60.c"
 #include "src/c_targets/func_8004FE8C.c"
 
@@ -29,11 +34,11 @@ volatile u16 D_80094A64, D_800904B8;
 u32 D_800971AC[4], D_80084A0C;
 u8 D_80084A08[64], D_801039A0[64];
 void (*volatile D_80088390)(void);
-volatile s32 D_800963D8, D_8006EC20, D_8012C208;
-volatile u32 D_800971A0, D_8009698C, D_80097134, D_800928D0;
-volatile u32 D_80084D60, D_80084D5C, D_80085620, D_8008561C;
-volatile u32 D_800851C0, D_800851BC, D_800851CC, D_800851D0;
-volatile u32 D_800839CC, D_800839D0;
+s32 D_800963D8, D_8006EC20, D_8012C208;
+u32 D_800971A0, D_8009698C, D_80097134, D_800928D0;
+u32 D_80084D60, D_80084D5C, D_80085620, D_8008561C;
+u32 D_800851C0, D_800851BC, D_800851CC, D_800851D0;
+u32 D_800839CC, D_800839D0;
 static int events[32], count, cases, mutation;
 static int task, frame0, frame1, other;
 static void *current_frame, *launched;

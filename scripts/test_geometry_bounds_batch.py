@@ -82,7 +82,7 @@ def main():
     hashes, mutations = {}, 0
     with tempfile.TemporaryDirectory(prefix='offroad-bounds-') as temp:
         shim = '\n'.join('#include "src/c_targets/func_%08X.c"' % entry for entry in TARGETS)
-        shim += '\nfloat *D_8007F87C, *D_8007F880; float D_8006EDC0;\n'
+        shim += '\nfloat *D_8007F87C; Vec3f *D_8007F880; float D_8006EDC0;\n'
         library = Path(temp) / 'bounds.so'
         subprocess.run(['gcc', '-shared', '-fPIC', '-O2', '-Wall', '-Wextra', '-Werror',
                         '-fno-strict-aliasing', '-ffp-contract=off', '-DOFFROAD_HOST_TEST',

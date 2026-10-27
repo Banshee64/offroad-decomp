@@ -50,6 +50,7 @@ def main():
         library = Path(temp) / 'companion.so'
         subprocess.run(['gcc', '-shared', '-fPIC', '-O2', '-Wall', '-Wextra', '-Werror',
                         '-fno-strict-aliasing', '-ffp-contract=off', '-DOFFROAD_HOST_TEST',
+                        '-Wno-int-to-pointer-cast', '-Wno-pointer-to-int-cast',
                         '-I', str(ROOT / 'include'), '-I', str(ROOT), '-x', 'c', '-',
                         '-o', str(library)], input=shim, text=True, check=True)
         lib = c.CDLL(str(library))

@@ -61,7 +61,33 @@
  *   [0].y/z) - matches here now. kr/rv from a semtest-gated web climb.
  * Left: pos/hit get s5/s4 (retail s4/s1), D_80087168 unallocated (retail
  *   s6), s7/s8 swap; first impulse's &D_8008808C.y base (retail -4($2)) and
- *   the spark block's a1 base for v->y/z (retail never folds them). */
+ *   the spark block's a1 base for v->y/z (retail never folds them).
+ * 2026-10-26 (pass 39): 360/90 -> 236 raw / 94 masked (sem8 3,000 seeds vs
+ *   the pass-37 draft, no differences).
+ * - Real bug fixed: pass 38's rename climb wrote the spark z sum of the
+ *   first arm into dy (`dy = v->z + ...`), so `v->z = ez` stored a stale
+ *   value. sem7 missed it (its func_8003C1D4 stub logged only the pointer);
+ *   sem8 logs the Vec3f contents and catches it. The climb's deadness test
+ *   also treated a sibling arm's def as killing the value (fixed in
+ *   p39/g/wclimb2.py).
+ * - Variables regrouped by retail register: post-loop `a` (f20) holds the
+ *   sqrt, its func_80042A30 inverse, both spins and the first impulse's x;
+ *   the spin dot product goes through r (f6); mass inverse mi (f24) and
+ *   mass difference md (f22) are post-loop only; clamp temps cl; the
+ *   normalise factor is dist (f12); the post vel-y difference is sm; the
+ *   progress delta, the 0x100/0x80 return and the trunc index are three
+ *   variables (retail v0/v1/a0); the spark pointer w is separate from the
+ *   Bump pointer v.
+ * - Radius lookups ordered m, fs, fo, ro, k, rs: priorities then put pos in
+ *   s4, make s5 the GR spill register (retail's in-loop `la s5`) and
+ *   f26/f28 the FP spill registers, as retail.
+ * - Spark block written `if (self->progress <= other->progress)` (retail
+ *   loads self first).
+ * Left: loop FP temps (k f10/retail f6, dy f12/f10, nx f4/f8, ex f8/f2; fs
+ *   in f24 where retail keeps fo there and spills fs), the sums (retail one
+ *   f8 variable; splitting them out scores worse so far), the spark pointer
+ *   (retail: an evicted s5 pseudo rematerialised into a1, so y/z stay
+ *   reg+offset), the second impulse's s0/s1 pointer swap. */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
@@ -190,10 +216,17 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
     float kr;
     Racer *other;
     Vec3f *v;
+    Vec3f *w;
+    float md;
+    float cl;
+    float sm;
+    float mi;
     float (*m)[4];
     s32 i;
     u32 hit;
     s32 d;
+    s32 n;
+    s32 j;
     u32 f;
     u32 g;
     float dx;
@@ -208,6 +241,7 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
     float ro;
     float mid;
     float a;
+    float nx;
     float ex;
     float ey;
     float ez;
@@ -249,19 +283,20 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         if (dist + dy * dy > r * r) {
             continue;
         }
-        D_80088130[0].x = a = other->noseX - self->noseX;
+        D_80088130[0].x = nx = other->noseX - self->noseX;
         D_80088130[0].z = k = other->noseZ - self->noseZ;
         D_800880C8.x = ex = other->vel.x - self->vel.x;
         D_800880C8.z = ez = other->vel.z - self->vel.z;
-        if (a * ex + k * ez > 0.0f) {
+        a = nx * ex + k * ez;
+        if (a > 0.0f) {
             continue;
         }
-        k = D_800871F8[self->kind];
         m = D_8007F8C8[other->frame];
         D_800880F0 = fs = D_80087138[self->kind];
-        D_800880F4 = rs = D_80087168[self->kind];
         D_800880F8 = fo = D_80087138[other->kind];
         D_800880FC = ro = D_80087168[other->kind];
+        k = D_800871F8[self->kind];
+        D_800880F4 = rs = D_80087168[self->kind];
         D_80088130[0].x = k * D_80103AF0[0][2];
         D_80088130[0].y = k * D_80103AF0[1][2];
         D_80088130[0].z = k * D_80103AF0[2][2];
@@ -279,7 +314,7 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         }
         k = D_800871F8[other->kind];
         D_80088130[2].x = dx + k * m[0][2];
-        D_80088130[2].y = dy + k * m[1][2];
+        D_80088130[2].y = a = dy + k * m[1][2];
         D_80088130[2].z = dz + k * m[2][2];
         ex = D_80088130[2].x - D_80088130[0].x;
         ey = D_80088130[2].y - D_80088130[0].y;
@@ -430,46 +465,46 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
             return 0x100;
         }
         if (g & 0x06000000) {
-            d = 0x100;
+            j = 0x100;
             if (g & 0x02000000) {
-                d = 0x80;
+                j = 0x80;
             }
-            return d;
+            return j;
         }
-        D_800880C8.y = dy = other->vel.y - self->vel.y;
-        fo = sqrtf(D_800880C8.x * D_800880C8.x + dy * dy + D_800880C8.z * D_800880C8.z);
-        D_800880E0 = fo * 0.0036525426f;
+        D_800880C8.y = sm = other->vel.y - self->vel.y;
+        a = sqrtf(D_800880C8.x * D_800880C8.x + sm * sm + D_800880C8.z * D_800880C8.z);
+        D_800880E0 = a * 0.0036525426f;
         if (D_800880E0 > 1.0f) {
             D_800880E0 = 1.0f;
         }
-        d = D_800880E0 * 9.0f;
+        n = D_800880E0 * 9.0f;
         if (other->flags & 2) {
-            func_80017F10(D_80086A08[d], other, 0xFF);
+            func_80017F10(D_80086A08[n], other, 0xFF);
         } else {
-            func_80017F10(D_80086A08[d], self, 0xFF);
+            func_80017F10(D_80086A08[n], self, 0xFF);
         }
         func_80046BCC(self, D_800880E0);
         func_80046BCC(other, D_800880E0);
         if ((self->flags | other->flags) & 2) {
-            v = &D_80088130[0];
-            v->x = self->vel.x;
-            v->y = self->vel.y;
-            v->z = self->vel.z;
-            if (other->progress >= self->progress) {
-                ex = v->x + D_800880C8.x * 0.2f;
-                ey = v->y + D_800880C8.y * 0.2f;
-                dy = v->z + D_800880C8.z * 0.2f;
+            w = &D_80088130[0];
+            w->x = self->vel.x;
+            w->y = self->vel.y;
+            w->z = self->vel.z;
+            if (self->progress <= other->progress) {
+                ex = w->x + D_800880C8.x * 0.2f;
+                ey = w->y + D_800880C8.y * 0.2f;
+                ez = w->z + D_800880C8.z * 0.2f;
                 model = other->model;
             } else {
-                ex = v->x + D_800880C8.x * 0.8f;
-                ey = v->y + D_800880C8.y * 0.8f;
-                ez = v->z + D_800880C8.z * 0.8f;
+                ex = w->x + D_800880C8.x * 0.8f;
+                ey = w->y + D_800880C8.y * 0.8f;
+                ez = w->z + D_800880C8.z * 0.8f;
                 model = D_8012C2D4;
             }
-            v->x = ex;
-            v->y = ey;
-            v->z = ez;
-            spark = func_8003C1D4(model, v);
+            w->x = ex;
+            w->y = ey;
+            w->z = ez;
+            spark = func_8003C1D4(model, w);
             if (spark != NULL) {
                 spark->x = pos->x + D_80088080.x * 0.5f;
                 spark->y = pos->y + D_80088080.y * 0.5f;
@@ -484,23 +519,23 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         D_80088080.x = other->pos.x - self->pos.x;
         D_80088080.y = other->pos.y - self->pos.y;
         D_80088080.z = other->pos.z - self->pos.z;
-        dz = func_80042A30(sqrtf(D_80088080.x * D_80088080.x + D_80088080.y * D_80088080.y + D_80088080.z * D_80088080.z));
-        D_80088080.x *= dz;
-        D_80088080.y *= dz;
-        D_80088080.z *= dz;
-        inv = func_80042A30(fo);
-        D_800880C8.x *= inv;
-        D_800880C8.y *= inv;
-        D_800880C8.z *= inv;
+        dist = func_80042A30(sqrtf(D_80088080.x * D_80088080.x + D_80088080.y * D_80088080.y + D_80088080.z * D_80088080.z));
+        D_80088080.x *= dist;
+        D_80088080.y *= dist;
+        D_80088080.z *= dist;
+        a = func_80042A30(a);
+        D_800880C8.x *= a;
+        D_800880C8.y *= a;
+        D_800880C8.z *= a;
         D_800880F0 = self->speed + other->speed;
         if (!(other->flags & 0x20)) {
             D_80088130[0].x = func_800421A8(self->heading, &D_80088130[0].z);
             D_80088130[2].x = func_800421A8(func_8002837C(&other->yaw), &D_80088130[2].z);
-            a = D_80088130[0].x * D_80088130[2].x + D_80088130[0].z * D_80088130[2].z;
-            if (a < 0.0f) {
-                a = (a + 1.0f) * 0.3926991f;
+            r = D_80088130[0].x * D_80088130[2].x + D_80088130[0].z * D_80088130[2].z;
+            if (r < 0.0f) {
+                a = (r + 1.0f) * 0.3926991f;
             } else {
-                a = (1.0f - a) * 0.3926991f;
+                a = (1.0f - r) * 0.3926991f;
             }
             if (D_80088130[2].z * D_80088130[0].x - D_80088130[2].x * D_80088130[0].z < 0.0f) {
                 a = -a;
@@ -534,11 +569,11 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         if (!(self->flags & 0x20)) {
             D_80088130[0].x = func_800421A8(other->heading, &D_80088130[0].z);
             D_80088130[2].x = func_800421A8(func_8002837C(&self->yaw), &D_80088130[2].z);
-            a = D_80088130[0].x * D_80088130[2].x + D_80088130[0].z * D_80088130[2].z;
-            if (a < 0.0f) {
-                a = (a + 1.0f) * 0.3926991f;
+            r = D_80088130[0].x * D_80088130[2].x + D_80088130[0].z * D_80088130[2].z;
+            if (r < 0.0f) {
+                a = (r + 1.0f) * 0.3926991f;
             } else {
-                a = (1.0f - a) * 0.3926991f;
+                a = (1.0f - r) * 0.3926991f;
             }
             if (D_80088130[2].z * D_80088130[0].x - D_80088130[2].x * D_80088130[0].z < 0.0f) {
                 a = -a;
@@ -572,34 +607,34 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         D_80088130[1].x = self->vel.x;
         D_80088130[1].y = self->vel.y;
         D_80088130[1].z = self->vel.z;
-        inv = func_80042A30(self->tyre->mass + other->tyre->mass);
-        ez = self->tyre->mass - other->tyre->mass;
+        mi = func_80042A30(self->tyre->mass + other->tyre->mass);
+        md = self->tyre->mass - other->tyre->mass;
         D_8008808C.x = D_80088080.x * 0.6f * D_800880C8.x;
         D_8008808C.y = 0.2f;
         D_8008808C.z = D_80088080.z * 0.6f * D_800880C8.z;
         D_80088130[0].x = (D_80103948 * D_8008808C.x - D_8010010C * D_8008808C.z) * 1.75f;
         D_80088130[0].z = D_8010010C * D_8008808C.x + D_80103948 * D_8008808C.z;
-        D_8008808C.x = D_80103948 * D_80088130[0].x + D_8010010C * D_80088130[0].z;
+        D_8008808C.x = a = D_80103948 * D_80088130[0].x + D_8010010C * D_80088130[0].z;
         D_8008808C.z = D_80103948 * D_80088130[0].z - D_8010010C * D_80088130[0].x;
-        if (D_8008808C.x < 0.0f) {
-            D_8008808C.x = dx = -D_8008808C.x + 0.1f;
+        if (a < 0.0f) {
+            D_8008808C.x = cl = -a + 0.1f;
         } else {
-            D_8008808C.x = dx = D_8008808C.x + 0.1f;
+            D_8008808C.x = cl = a + 0.1f;
         }
-        if (dx > 1.0f) {
+        if (cl > 1.0f) {
             D_8008808C.x = 1.0f;
         }
         if (D_8008808C.z < 0.0f) {
-            D_8008808C.z = dx = -D_8008808C.z + 0.1f;
+            D_8008808C.z = cl = -D_8008808C.z + 0.1f;
         } else {
-            D_8008808C.z = dx = D_8008808C.z + 0.1f;
+            D_8008808C.z = cl = D_8008808C.z + 0.1f;
         }
-        if (dx > 1.0f) {
+        if (cl > 1.0f) {
             D_8008808C.z = 1.0f;
         }
-        D_800880BC.x = (self->vel.x * ez + 2.0f * other->tyre->mass * other->vel.x) * inv * D_8008808C.x;
-        D_800880BC.y = (self->vel.y * ez + 2.0f * other->tyre->mass * other->vel.y) * inv * D_8008808C.y;
-        D_800880BC.z = (self->vel.z * ez + 2.0f * other->tyre->mass * other->vel.z) * inv * D_8008808C.z;
+        D_800880BC.x = (self->vel.x * md + 2.0f * other->tyre->mass * other->vel.x) * mi * D_8008808C.x;
+        D_800880BC.y = (self->vel.y * md + 2.0f * other->tyre->mass * other->vel.y) * mi * D_8008808C.y;
+        D_800880BC.z = (self->vel.z * md + 2.0f * other->tyre->mass * other->vel.z) * mi * D_8008808C.z;
         D_800880BC.x += self->vel.x * (1.0f - D_8008808C.x);
         D_800880BC.y += self->vel.y * (1.0f - D_8008808C.y);
         D_800880BC.z += self->vel.z * (1.0f - D_8008808C.z);
@@ -614,7 +649,7 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         self->bump.x = D_800880BC.x;
         self->bump.y = D_800880BC.y;
         self->bump.z = D_800880BC.z;
-        ez = -ez;
+        md = -md;
         c = func_800421A8(func_8002837C(&other->yaw), &s);
         D_8008808C.x = D_80088080.x * 0.6f * D_800880C8.x;
         D_8008808C.z = D_80088080.z * 0.6f * D_800880C8.z;
@@ -623,25 +658,25 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         D_8008808C.x = s * D_80088130[0].x + c * D_80088130[0].z;
         D_8008808C.z = s * D_80088130[0].z - c * D_80088130[0].x;
         if (D_8008808C.x < 0.0f) {
-            dx = -D_8008808C.x + 0.1f;
+            cl = -D_8008808C.x + 0.1f;
         } else {
-            dx = D_8008808C.x + 0.1f;
+            cl = D_8008808C.x + 0.1f;
         }
-        D_8008808C.x = dx;
-        if (dx > 1.0f) {
+        D_8008808C.x = cl;
+        if (cl > 1.0f) {
             D_8008808C.x = 1.0f;
         }
         if (D_8008808C.z < 0.0f) {
-            D_8008808C.z = dx = -D_8008808C.z + 0.1f;
+            D_8008808C.z = cl = -D_8008808C.z + 0.1f;
         } else {
-            D_8008808C.z = dx = D_8008808C.z + 0.1f;
+            D_8008808C.z = cl = D_8008808C.z + 0.1f;
         }
-        if (dx > 1.0f) {
+        if (cl > 1.0f) {
             D_8008808C.z = 1.0f;
         }
-        D_800880BC.x = (other->vel.x * ez + 2.0f * self->tyre->mass * D_80088130[1].x) * inv * D_8008808C.x;
-        D_800880BC.y = (other->vel.y * ez + 2.0f * self->tyre->mass * D_80088130[1].y) * inv * D_8008808C.y;
-        D_800880BC.z = (other->vel.z * ez + 2.0f * self->tyre->mass * D_80088130[1].z) * inv * D_8008808C.z;
+        D_800880BC.x = (other->vel.x * md + 2.0f * self->tyre->mass * D_80088130[1].x) * mi * D_8008808C.x;
+        D_800880BC.y = (other->vel.y * md + 2.0f * self->tyre->mass * D_80088130[1].y) * mi * D_8008808C.y;
+        D_800880BC.z = (other->vel.z * md + 2.0f * self->tyre->mass * D_80088130[1].z) * mi * D_8008808C.z;
         D_800880BC.x += other->vel.x * (1.0f - D_8008808C.x);
         D_800880BC.y += other->vel.y * (1.0f - D_8008808C.y);
         D_800880BC.z += other->vel.z * (1.0f - D_8008808C.z);

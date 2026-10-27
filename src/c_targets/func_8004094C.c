@@ -1,22 +1,32 @@
+/* kmc-flags: -g */
+#include "offroad_types.h"
 /* Initialize four 0x68-byte slots and enable the companion flag. */
-#include "offroad_dma_matching.h"
-void func_8004094C(u32 *object, u32 value)
+typedef struct {
+    u32 value;
+    u32 pad04[2];
+    u32 companion;
+    u32 zero;
+    u32 pad14;
+    s32 sentinel;
+    u8 pad1C[0x68 - 0x1C];
+} CompanionSlot;
+typedef struct {
+    u32 flags;
+    u8 pad04[0x4C - 0x04];
+    u32 companion;
+    u8 pad50[0x160 - 0x50];
+    CompanionSlot slots[4];
+} CompanionOwner;
+void func_8004094C(CompanionOwner *object, u32 value)
 {
-    DMA_LOCAL(s32, i, "$6");
-    DMA_LOCAL(u32 *, slot, "$3");
-    DMA_LOCAL(u32, sentinel, "$7");
-    i = 0;
-    sentinel = 0xFFFFFFFFu;
-    slot = object + 0x160 / 4;
-    do {
-        u32 companion = object[0x4C / 4];
-        i++;
-        slot[4] = 0;
-        slot[6] = sentinel;
-        slot[0] = value;
-        slot[3] = companion;
-        DMA_KEEP(slot);
-        slot += 0x68 / 4;
-    } while (i < 4);
-    object[0] |= 0x02000000u;
+    s32 i;
+    CompanionSlot *slot = object->slots;
+    for (i = 0; i < 4; i++) {
+        u32 companion = object->companion;
+        slot[i].zero = 0;
+        slot[i].sentinel = -1;
+        slot[i].value = value;
+        slot[i].companion = companion;
+    }
+    object->flags |= 0x02000000u;
 }

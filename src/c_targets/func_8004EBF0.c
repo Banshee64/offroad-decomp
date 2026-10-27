@@ -1,58 +1,47 @@
-#include "offroad_dma_matching.h"
+/* kmc-flags: -g */
+#include "offroad_types.h"
+/* Split a ROM-to-RAM transfer into 0x6000-byte requests, submitting each one;
+   unless flag 0x20 is set, wait until the last request reports completion.
+   Returns the nonzero 0x20 flag or the completion bit. */
+typedef struct {
+    u32 romAddr;
+    u32 dramAddr;
+    s32 size;
+    u32 flags;
+} DmaTransfer;
 extern OffroadDmaRequest D_80106020[];
-extern u32 D_80088368[4];
-#ifdef OFFROAD_HOST_TEST
-/* The retail symbol aliases the third word of the shared transfer state. */
-#define D_80088370 D_80088368[2]
-#else
-extern u32 D_80088370;
-#endif
-s32 func_8004EBF0(u32 source, u32 destination, u32 size, u32 flags)
+extern DmaTransfer D_80088368;
+extern OffroadDmaRequest *func_8004ECF8(OffroadDmaRequest *);
+
+s32 func_8004EBF0(u32 romAddr, u32 dramAddr, s32 size, u32 flags)
 {
     OffroadDmaRequest *request = D_80106020;
-    DMA_LOCAL(u32 *, state, "$2") = D_80088368;
-    DMA_LOCAL(u32 *, remaining, "$17");
-    DMA_LOCAL(u32, chunk, "$16");
-    DMA_LOCAL(OffroadDmaRequest *, argument, "$4");
-    DMA_LOCAL(volatile u32 *, record_flags, "$18");
-    SCHEDULER_RESULT(s32, result);
-    remaining = state + 2;
-    record_flags = &request->flags;
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile("" : : "r"(record_flags));
-#else
-    (void)record_flags;
-#endif
-    DMA_KEEP(state);
-    state[0] = source;
-    D_80088368[1] = destination;
-    D_80088370 = size;
-    D_80088368[3] = flags & ~0x20U;
+    s32 chunk;
+    s32 result;
+
+    D_80088368.romAddr = romAddr;
+    D_80088368.dramAddr = dramAddr;
+    D_80088368.size = size;
+    D_80088368.flags = flags & ~0x20;
     for (;;) {
-        /* Signed clamping and the unconditional first submission are retail behavior. */
-        chunk = *remaining;
-        if ((s32)chunk > 0x6000) chunk = 0x6000;
-        request->romAddr = remaining[-2];
-        request->dramAddr = (void *)(unsigned long)remaining[-1];
+        chunk = D_80088368.size;
+        if (chunk > 0x6000) chunk = 0x6000;
+        request->romAddr = D_80088368.romAddr;
+        request->dramAddr = (void *)D_80088368.dramAddr;
         request->size = chunk;
-        result = remaining[1];
-        argument = request;
-        DMA_KEEP(argument);
-        request->flags = result;
-        DMA_NOP();
-        func_8004ECF8(argument);
-        *remaining -= chunk;
-        if (!*remaining) break;
+        request->flags = D_80088368.flags;
+        func_8004ECF8(request);
+        D_80088368.size -= chunk;
+        if (D_80088368.size == 0) break;
         request++;
-        remaining[-2] += chunk;
-        remaining[-1] += chunk;
+        D_80088368.romAddr += chunk;
+        D_80088368.dramAddr += chunk;
     }
     result = flags & 0x20;
     if (!result) {
-        /* Completion is published externally; the wrapper waits on the final request. */
-        do { result = *(volatile u32 *)&request->flags & 0x8000; } while (!result);
+        do {
+            result = request->flags & 0x8000;
+        } while (!result);
     }
-    SCHEDULER_RETURN_BARRIER(result);
     return result;
 }
-SCHEDULER_RETURN_TAIL();

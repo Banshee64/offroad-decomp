@@ -93,7 +93,7 @@ int main(void) {
         for(int i=0;i<4;i++) if(model_expected[0x16C/4+26*i]==detached) {
             model_expected[0x16C/4+26*i]=0; model_expected[0x178/4+26*i]=UINT_MAX;
         }
-        calls=0; func_80040A78(model); assert(calls==1);
+        calls=0; func_80040A78((CompanionOwner *)model); assert(calls==1);
         assert(!memcmp(model,model_expected,sizeof model));
         memcpy(expected[0],objects[0],sizeof objects[0]);
         D_8007F970=(trial&1)?UINT_MAX:0; replacement=random32(); phase=0;
@@ -312,7 +312,7 @@ def main():
             subprocess.run([str(binary)], cwd=tmp, check=True)
 
         mutations = (
-            ("slot_stride", STATE, "80040A78", "record += 26;", "record += 25;"),
+            ("slot_stride", STATE, "80040A78", "u8 pad1C[0x68 - 0x1C];", "u8 pad1C[0x64 - 0x1C];"),
             ("pool_link", POOL, "80038040", "+ 0xF78;", "+ 0xF50;"),
             ("queue_reread", DRAW, "80030C50", "while (--D_800D52E0 != (u32)-1) {",
              "u32 cached = D_800D52E0;\n    while ((D_800D52E0 = --cached) != (u32)-1) {"),

@@ -35,7 +35,16 @@
  *   ax/az reloads, the result reuses r (f4), and both exits load
  *   D_8012C21C before a shared `n |= *i; D_8015E5CC = saved;
  *   D_80096984 = n;` tail. Left: GPR choices (v0/v1/a0 for cell, hit,
- *   the D_8012C128/D_80097150 pointers) and dz in f2 instead of f12. */
+ *   the D_8012C128/D_80097150 pointers) and dz in f2 instead of f12.
+ * 2026-10-26 (pass 39): 49 -> 25 (kscore). Values retail keeps in one
+ *   register are one variable: q (a0) holds the radius pointer and the
+ *   D_8012C128 / D_80097150 pointers the stores go through; k (v1) holds
+ *   the value stored (`k = D_8012C4FC; q = D_8012C128; *q = k;`, `k = -1`,
+ *   `k = D_8015E5CC->id;`) and the cell offset `k = (s32)cur - i`, so the
+ *   value is loaded before the pointer as in retail. Entry stores reordered
+ *   (D_8012C128 = hit first). Left: cell/hit in v0/v1 swapped at entry, the
+ *   &D_80101B0C argument pseudo in v0 (retail v1), the quotient's register,
+ *   and dz in f2 (retail f12, apparently sharing x). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -94,7 +103,7 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
     s32 n;
     s32 *p;
     s32 k;
-    float *rp;
+    s32 *q;
     float dz;
     float dx;
     float ax;
@@ -103,15 +112,16 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
     az = z;
     D_8012C21C = area;
     D_80096990 = key;
-    D_80097150 = cell;
-    cur = (Cell *)*cell;
     D_8012C128 = hit;
+    cur = (Cell *)*cell;
+    D_80097150 = cell;
     if ((s32)cur < 0) {
         x -= cur->x;
         x *= x;
         z -= cur->z;
         z *= z;
-        r = *cur->radius;
+        q = (s32 *)cur->radius;
+        r = *(float *)q;
         r *= r;
         D_800963BC = hit;
         k = *D_800963BC;
@@ -127,9 +137,11 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
             i = (s32)&D_80103AFC[i];
             i = (s32)((Area *)i)->grid;
             i = (s32)((Grid *)i)->cells;
-            D_80096984 = ((s32 *)i)[-1] - (u32)((s32)cur - i) / sizeof(Cell) - 1;
+            k = (s32)cur - i;
+            D_80096984 = ((s32 *)i)[-1] - (u32)k / sizeof(Cell) - 1;
             r = func_8003EDAC(ax, az, cur, D_80096990, &D_80101B0C);
-            *D_8012C128 = D_8012C4FC;
+            k = D_8012C4FC;
+            *D_8012C128 = k;
             if (r != 1.1754942e-38f) {
                 goto cached;
             }
@@ -142,7 +154,8 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
     p = (s32 *)D_8015E5CC->grid;
     p += 10;
     i = *p;
-    *D_8012C21C = D_8015E5CC->id;
+    k = D_8015E5CC->id;
+    *D_8012C21C = k;
     p++;
     i += *p;
     p++;
@@ -151,11 +164,11 @@ float func_8003DA6C(float x, float z, s32 *area, s32 key, s32 *cell, s32 *hit)
     n = *p;
     p++;
     i--;
-    rp = ((Cell *)p)->radius;
+    q = (s32 *)((Cell *)p)->radius;
     ax = D_8010337C;
     az = D_80097158;
 next:
-    r = *rp;
+    r = *(float *)q;
     dz = az - ((Cell *)p)->z;
     dx = ax - ((Cell *)p)->x;
     dx *= dx;
@@ -166,7 +179,9 @@ next:
     x = ax;
     if (!(r * r < dx)) {
         r = func_8003EDAC(x, z, (Cell *)p, D_80096990, &D_80101B0C);
-        *D_8012C128 = D_8012C4FC;
+        k = D_8012C4FC;
+            q = D_8012C128;
+            *q = k;
         if (r != 1.1754942e-38f) {
         goto found;
         }
@@ -174,15 +189,18 @@ next:
     i--;
     p += 9;
     if (i >= 0) {
-        rp = ((Cell *)p)->radius;
+        q = (s32 *)((Cell *)p)->radius;
         goto next;
     }
-    *D_8012C128 = -1;
+    k = -1;
+    q = D_8012C128;
+    *q = k;
     D_80096984 = 0;
     D_8015E5CC = saved;
     return 1.1754942e-38f;
 found:
-    *D_80097150 = (s32)p;
+    q = D_80097150;
+    *q = (s32)p;
     i = (s32)D_8012C21C;
     n <<= 8;
     goto done;

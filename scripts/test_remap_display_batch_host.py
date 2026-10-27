@@ -285,9 +285,9 @@ def main():
                               ("counter", COUNTER), ("init", INIT), ("constructor", CONSTRUCTOR),
                               ("transitions", TRANSITIONS), ("trigger", TRIGGER)):
             run(name, harness)
-        run("strict_timer", DISPLAY, ("80033438", "[5]>0", "[5]>=0"))
+        run("strict_timer", DISPLAY, ("80033438", "[5] > 0", "[5] >= 0"))
         run("signed_glyph", GLYPH, ("80030DC0", "character >> 22", "((character >> 22) & 0x1FC)"))
-        run("selected_flag", REMAP, ("8003149C", "*selected==1", "*selected!=0"))
+        run("selected_flag", REMAP, ("8003149C", "D_80105D98[i] == 1", "D_80105D98[i] != 0"))
         run("serial_increment", CONSTRUCTOR, ("8003BDAC", "next_serial=serial+1", "next_serial=serial+2"))
         print("20480 cases passed; all 4 deliberate mutations rejected")
 
