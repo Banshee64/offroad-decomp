@@ -28,7 +28,23 @@
  * (q in v0 whenever both terms are `*q * *p++`) is a local-alloc tie:
  * after CSE, reusing p/q in later blocks leaves them block-local.
  * Semtest: sem/ac_dot.c (dot block, 5,000 seeds, bit-identical; the
- * (f + w) + d mutant differs in 716). */
+ * (f + w) + d mutant differs in 716).
+ * 2026-10-27 (pass 45): 5 -> 2. Term 3 goes into k2 (`k2 = *p++ * *q;
+ * dt = f + d + k2;`) and the settle block's z conversion reuses k2
+ * (`k2 = func_8002837C(&z); z -= k2;`, same-type reuse); term 1 is plain
+ * `f = *q * *p++` (retail ties the product to the q value), and the settle
+ * compares use the literal -0.5f instead of d. Mechanism (global.c): k2 dies
+ * into dt at the sum without conflicting with it, so expand_preferences
+ * gives k2 dt's preferences (f2 from the fall block's dt * a product, whose
+ * local is f2); z - k2 then inherits f2, so z2 takes f2 and x2 f8 as in
+ * retail, with no f2 copy of the matrix value needed. With d holding -0.5,
+ * d is live across the settle block and loses f6 to k2/z2's f6 preference.
+ * Left (2 words): term 3's loads. Retail loads the matrix value first (q f4,
+ * p f0, q-load before p-load). Written `*q * *p++`, sched1 puts the q-load
+ * first and local-alloc then ranks q above p (equal refs, q's life shorter),
+ * swapping the pointers to v0/v1. Retail's p must outrank q (more refs, or q
+ * not a local qty); no natural source found. Semtest: sem/ac.c (dot block +
+ * settle wrap, 5,000 seeds identical; z <= -0.5 mutant differs in 584). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -223,14 +239,12 @@ next:
     self->vz = f;
     p = &D_8015E5DC.x;
     q = D_800969C4;
-    w = *q;
-    f = w * *p++;
+    f = *q * *p++;
     q += 4;
     d = *q * *p++;
     q += 4;
-    k2 = *p++;
-    w = k2 * *q;
-    dt = f + d + w;
+    k2 = *p++ * *q;
+    dt = f + d + k2;
     f = dt;
     d = dt;
     if (d < 0.0f) {
@@ -275,24 +289,23 @@ settle:
         x *= 4.656613e-10f;
         z *= 4.656613e-10f;
         n = func_8002837C(&x);
-        w = func_8002837C(&z);
+        k2 = func_8002837C(&z);
         f = n;
         x -= f;
         f = 0.0f;
         if (x > 0.5f) {
             f = 1.0f;
         }
-        d = -0.5f;
-        if (x < d) {
+        if (x < -0.5f) {
             f = -1.0f;
         }
         x -= f;
-        z -= w;
+        z -= k2;
         f = 0.0f;
         if (z > 0.5f) {
             f = 1.0f;
         }
-        if (z < d) {
+        if (z < -0.5f) {
             f = -1.0f;
         }
         z -= f;

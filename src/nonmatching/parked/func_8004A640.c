@@ -31,7 +31,15 @@
  * when t outlives the CSE block, so retail's mov.s f10,f0 needs a float
  * referenced in another basic block (tested: t used in the stop path gives
  * the mov.s but turns the zero stores into mtc1/swc1; reusing s for k makes
- * s global and loses f0). The ctx->vx/vz store order follows from it. */
+ * s global and loses f0). The ctx->vx/vz store order follows from it.
+ * 2026-10-27 (pass 45): kscore 29/6 -> 26/6. found2 loads q->x into k
+ * (`k = q->x; ... func_800426E8(k - it->x, ...)`, same-type reuse): retail
+ * loads q->x into f14, the register that later holds k = c * vx, which only
+ * a shared variable explains. Semtest (p43/i6 h_a640.c, setarch -R): 3,000
+ * seeds identical; a k - it->z mutant differs in 1,028. The sine copy and
+ * q->z's f6 are still open (the copy needs a float that is global, i.e.
+ * referenced in another block; none found naturally). 
+ */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -192,7 +200,8 @@ stop:
     ctx->vz = 0.0f;
     return;
 found2:
-    s = func_800421A8(func_800426E8(q->x - it->x, q->z - it->z), &c);
+    k = q->x;
+    s = func_800421A8(func_800426E8(k - it->x, q->z - it->z), &c);
     k = c * ctx->vx;
     a = (-s * ctx->vz + k) * -0.95f;
     k = s * ctx->vx + c * ctx->vz;

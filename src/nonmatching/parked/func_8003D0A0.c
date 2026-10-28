@@ -93,7 +93,30 @@
  *   table temp in v1 yet rank below q and t); loopF/loopR schedule the
  *   radius load after the dz chain (retail first); `info` in t0 (merging
  *   it into n flips the p/tri priority: tri 6*95/270 vs p 5*63/151);
- *   start-triangle address built in v0, not s2. */
+ *   start-triangle address built in v0, not s2.
+ * 2026-10-28 (pass 45): kscore 67/20 -> 20/15 (best file; semtest 3,000
+ *   seeds identical to the pass-44 draft). Evidence-backed forms:
+ *   - Phase 1 is exact: q and t are the same variables as phase 2's m (a0)
+ *     and key (a1). The merged pseudos outrank the search counter vc, which
+ *     then takes a2 after conflicting with the table temp in v1 (foundB:
+ *     `vc = key - 1` before the table address).
+ *   - hitA append: `*(s32 *)((s32)p + 32) = nA` (a non-in-struct store, so
+ *     it stays after the scalar global loads as in retail); the table index
+ *     shift happens before key is reloaded.
+ *   - `tri = (Tri *)n + 1` before `if (n != 0)` (retail's addiu s2,t0,36
+ *     sits in the beq delay slot, filled from before the branch);
+ *   - This alt keeps info separate and the one-statement start triangle:
+ *     merging info into n (t0) or the two-step start triangle (both retail
+ *     shapes) flips p/tri unless p gets a 64th reference (see best_).
+ *   In best_ (not here) (permuter, kept for the score): `n = p[16]` inside the
+ *   hitB search loop. Its extra weighted reference lifts p to 64 refs
+ *   (floor_log2 5 -> 6), so p outranks tri (25600 vs 21214); without it
+ *   tri takes s1 and everything flips (186). alt_func_8003D0A0.c (24/12)
+ *   has no such form.
+ *   Left: phase-1 `key = 1` placement (4 lines, needed with this flip fix),
+ *   start-triangle temp in v0, retail's key copy before the loopS test,
+ *   loopF/loopR radius loads (retail first), hitB p[16] reload position,
+ *   setB surface in a1. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -194,8 +217,6 @@ extern float func_80042A30(float);
 void func_8003D0A0(Wheel *wheel)
 {
     Wheel *v;
-    void **q;
-    s32 t;
     s32 j;
     s32 c;
     s32 vc;
@@ -225,21 +246,21 @@ void func_8003D0A0(Wheel *wheel)
     nB = -1;
     nA = -1;
     for (j = 3, v = wheel; j >= 0; j--, v++) {
-        t = (s32)v->tri;
+        key = (s32)v->tri;
         c = v->cell;
-        if (t != 0) {
-            q = D_8006EBC0->tri;
-            for (k = nA; k >= 0; k--, q++) {
-                if ((s32)*q == t) {
+        if (key != 0) {
+            m = (s32)D_8006EBC0->tri;
+            for (k = nA; k >= 0; k--, m += 4) {
+                if (*(s32 *)m == key) {
                     goto foundA;
                 }
             }
-            *q = (void *)t;
+            *(s32 *)m = key;
             k = (s32)D_8006EBC8;
             nA++;
-            t = 1;
-            q[8] = (void *)c;
-            q += 16;
+            key = 1;
+            ((s32 *)m)[8] = c;
+            m += 64;
             c = v->id;
             k += nA * 4;
             k = *(s32 *)k;
@@ -247,11 +268,11 @@ void func_8003D0A0(Wheel *wheel)
         foundA:
             k = nA - k;
             c = v->id;
-            q += 16;
-            t = *(s32 *)q;
+            m += 64;
+            key = *(s32 *)m;
             k = (s32)D_8006EBC8 + k * 4;
             k = *(s32 *)k;
-            vc = t - 1;
+            vc = key - 1;
             do {
                 if (*(s32 *)k == c) {
                     goto next;
@@ -261,34 +282,34 @@ void func_8003D0A0(Wheel *wheel)
             } while (vc >= 0);
             goto inc;
         } else {
-            t = (s32)v->obj;
-            q = D_8006EBC4->tri;
-            if (t == 0) {
+            key = (s32)v->obj;
+            m = (s32)D_8006EBC4->tri;
+            if (key == 0) {
                 continue;
             }
-            for (k = nB; k >= 0; k--, q++) {
-                if ((s32)*q == t) {
+            for (k = nB; k >= 0; k--, m += 4) {
+                if (*(s32 *)m == key) {
                     goto foundB;
                 }
             }
-            *q = (void *)t;
+            *(s32 *)m = key;
             k = (s32)D_8006EBCC;
             nB++;
-            t = 1;
-            q[8] = (void *)c;
-            q += 16;
+            key = 1;
+            ((s32 *)m)[8] = c;
+            m += 64;
             c = v->id;
             k += nB * 4;
             k = *(s32 *)k;
             goto store;
         foundB:
-            q += 16;
-            t = *(s32 *)q;
-            k = nB - k;
             c = v->id;
+            m += 64;
+            key = *(s32 *)m;
+            k = nB - k;
+            vc = key - 1;
             k = (s32)D_8006EBCC + k * 4;
             k = *(s32 *)k;
-            vc = t - 1;
             do {
                 if (*(s32 *)k == c) {
                     goto next;
@@ -297,9 +318,9 @@ void func_8003D0A0(Wheel *wheel)
                 k += 4;
             } while (vc >= 0);
         inc:
-            t++;
+            key++;
         store:
-            *(s32 *)q = t;
+            *(s32 *)m = key;
             *(s32 *)k = c;
         }
     next:;
@@ -447,13 +468,13 @@ void func_8003D0A0(Wheel *wheel)
         if (!nB) {
             n = (s32)wheel->tri;
             D_8012C128 = 0;
+            tri = (Tri *)n + 1;
             if (n != 0) {
                 key = n;
-                tri = (Tri *)n + 1;
                 key -= (s32)D_80097150;
+                key = (key < 0) ? 0 : key;
                 n -= sizeof(Tri);
                 D_80097150 = (Tri *)n;
-                key = (key < 0) ? 0 : key;
                 key = (u32)key / sizeof(Tri);
                 D_8012C128 = key;
                 key = k - key;
@@ -586,12 +607,11 @@ void func_8003D0A0(Wheel *wheel)
         }
         key = D_800903F0;
         key++;
-        m = key;
         D_800903F0 = key;
         *p = (s32)tri;
+        m = (s32)D_8006EBC8 + key * 4;
         key = D_8012C4FC;
-        p[8] = nA;
-        m = (s32)D_8006EBC8 + m * 4;
+        *(s32 *)((s32)p + 32) = nA;
         m = *(s32 *)m;
         n = 1;
         goto storeA;
