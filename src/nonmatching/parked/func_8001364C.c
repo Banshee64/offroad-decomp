@@ -70,7 +70,36 @@
    the else-arm children load, and it has no v1 preference), the d/y
    f2/f4 swap (local-alloc's {eye[2], diff} quantity outranks d's), the
    flag table base (retail keeps it in its own register, a3) and the tbl
-   argument (retail a0 copied to a3). */
+   argument (retail a0 copied to a3).
+   2026-10-28 (pass 46): kscore 39/4 -> 9/3 (bs 41 -> 10). Semtested:
+   same 3,000 digests as the pass-44 draft; the harness rejects `~other`
+   -> `-other`, `*= 7` -> `*= 6`, `>= 4` -> `>= 3`, n[1] -> n[2] in the
+   second term, v[1] -> v[0], and a shifted flag table.
+   - `other` is retail's v1 everywhere, and the draw tail's type/k value
+     is v1 too, loaded straight into it: one s32 `other` carries the
+     child half, the popped index, `stride * idx`, and the draw tail's
+     type, ~type and *5 group offset (same-type reuse). The type load
+     precedes the branch, so `other` is live into the func_80013E7C arm
+     and conflicts with node; global.c then no longer merges node's a1
+     preference into it (expand_preferences skips conflicting pairs) and
+     it falls to v1. The pop block loads into other and scales in place
+     (`other = sp[0]; other *= 7;`, retail lw v1 / sll / subu v1).
+   - Second dot-product term: `e = eye[1] - v[1];` then `d += e * (n[1] *
+     K);`. Retail has a -g hazard nop between that sub.s and mul.s (two
+     source lines) and keeps the difference and product in f4 while d
+     stays in f2; with the product in y, local-alloc's {eye[1], diff}
+     quantity (pri 0.8) beat d's {cvt, n2k, d} (0.706) for f2 and the
+     whole FP block swapped. The FP block now matches.
+   - node is an s32 * word pointer into `nodes` (it is computed as
+     nodes + 7 * idx words, retail mult by 7 then sll 2), fields read
+     through the Node layout. After its last use in the draw tail it
+     holds the flag table base, retail's a3 (`node = D_80103AC8; if
+     (node[other] == 0) node[other] = 1;`, flag address a1, k*4 a0).
+   Left (9/3): the table argument is loaded into a0 and copied to a3 in
+   the jal slot in retail (here tbl ties to a3; per-arm calls with the
+   table as a constant or variable load it straight into a3), and n's
+   shift temp (retail v0, here v1 in place). 1,440 statement orders of
+   the dot product do not move the FP allocation. */
 #include "offroad_types.h"
 
 typedef signed char s8;
@@ -120,7 +149,7 @@ void func_8001364C(Ctx *ctx, s32 *nodes)
 {
     s32 *sp;
     Node **out;
-    Node *node;
+    s32 *node;
     float *eye;
     float *v;
     s8 *n;
@@ -129,11 +158,10 @@ void func_8001364C(Ctx *ctx, s32 *nodes)
     s32 idx;
     s32 other;
     s32 stride;
-    s32 k;
-    s32 *flag;
     float d;
     float x;
     float y;
+    float e;
 
     s32 cnt;
     s32 *tbl;
@@ -144,34 +172,35 @@ void func_8001364C(Ctx *ctx, s32 *nodes)
     depth = 0;
     sp = D_800959E0;
     eye = D_80101F20;
-    node = (Node *)nodes;
+    node = nodes;
     stride = 7;
     goto visit;
 next:
-    node = (Node *)(nodes + stride * idx);
+    other = stride * idx;
+    node = nodes + other;
 visit:
     v = D_8007F7C8;
     n = D_8007F7D4;
-    v += node->vertex;
-    n += node->normal * 4;
+    v += ((Node *)node)->vertex;
+    n += ((Node *)node)->normal * 4;
     x = *eye++;
     x -= *v++;
     y = *eye;
     y -= *v;
     d = y * (n[2] * 0.0078125f);
     cnt = -16;
-    y = (eye[1] - v[1]) * (n[1] * 0.0078125f);
+    e = eye[1] - v[1];
+    d += e * (n[1] * 0.0078125f);
     eye--;
     depth++;
-    d += y;
     if (!(x * (n[3] * 0.0078125f) + d >= 0.0f)) {
         *sp++ = cnt;
-        idx = node->children;
+        idx = ((Node *)node)->children;
         other = (u32)idx >> 16;
         idx &= 0xFFFF;
     } else {
         *sp++ = idx;
-        other = node->children;
+        other = ((Node *)node)->children;
         idx = (u32)other >> 16;
         other &= 0xFFFF;
     }
@@ -182,12 +211,13 @@ pop:
     }
     sp -= 2;
     if (depth != 0) {
-        other = sp[0] * 7;
+        other = sp[0];
+        other *= 7;
         idx = sp[1];
         depth--;
         if (other >= 0) {
-            node = (Node *)(nodes + other);
-            *out++ = node;
+            node = nodes + other;
+            *out++ = (Node *)node;
             count++;
         }
         goto pop;
@@ -197,26 +227,26 @@ pop:
         idx = count;
         nodes = (s32 *)D_80096420;
 draw:
-        node = (Node *)*nodes++;
-        if ((u32)(node->type + 4) >= 4) {
-            func_80013E7C(ctx, node, D_800FE110, node);
+        node = (s32 *)*nodes++;
+        other = ((Node *)node)->type;
+        if ((u32)(other + 4) >= 4) {
+            func_80013E7C(ctx, (Node *)node, D_800FE110, (Node *)node);
         } else {
-            k = ~node->type;
-            flag = D_80103AC8;
-            flag += k;
+            other = ~other;
             ctx = D_800903F8;
-            if (*flag == 0) {
-                *flag = 1;
-                if (k < 2) {
-                    k *= 5;
-                    v = (float *)ctx + k;
+            node = D_80103AC8;
+            if (node[other] == 0) {
+                node[other] = 1;
+                if (other < 2) {
+                    other *= 5;
+                    v = (float *)ctx + other;
                     v += 0x20;
                     cnt = D_8007F814;
                     y = ctx->scale0;
                     tbl = D_80105F70;
                 } else {
-                    k *= 5;
-                    v = (float *)ctx + k;
+                    other *= 5;
+                    v = (float *)ctx + other;
                     v += 0x20;
                     cnt = D_8007F818;
                     y = ctx->scale1;

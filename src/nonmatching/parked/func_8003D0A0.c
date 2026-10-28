@@ -105,18 +105,34 @@
  *     shift happens before key is reloaded.
  *   - `tri = (Tri *)n + 1` before `if (n != 0)` (retail's addiu s2,t0,36
  *     sits in the beq delay slot, filled from before the branch);
- *   - This alt keeps info separate and the one-statement start triangle:
- *     merging info into n (t0) or the two-step start triangle (both retail
- *     shapes) flips p/tri unless p gets a 64th reference (see best_).
- *   In best_ (not here) (permuter, kept for the score): `n = p[16]` inside the
- *   hitB search loop. Its extra weighted reference lifts p to 64 refs
- *   (floor_log2 5 -> 6), so p outranks tri (25600 vs 21214); without it
- *   tri takes s1 and everything flips (186). alt_func_8003D0A0.c (24/12)
- *   has no such form.
- *   Left: phase-1 `key = 1` placement (4 lines, needed with this flip fix),
- *   start-triangle temp in v0, retail's key copy before the loopS test,
- *   loopF/loopR radius loads (retail first), hitB p[16] reload position,
- *   setB surface in a1. */
+ *   (The pass-45 permuter form that moved `n = p[16]` into the hitB loop
+ *   is not used; see pass 46.)
+ * 2026-10-28 (pass 46): kscore 24/12 -> 15/12 (semtest 3,000 seeds
+ *   identical to the pass-45 draft; mutants caught: *35 start triangle
+ *   crashes, `n | D_8007F954` 68/1000). p/tri and key/n allocation fixed
+ *   with retail-backed forms only (global.c priority =
+ *   floor_log2(refs) * refs / live_length):
+ *   - Start triangle: `tri = tri * sizeof(Tri); tri = tri + blk + 24;`.
+ *     Retail multiplies into s2 (`sll s2,v0,2`), i.e. the product is
+ *     assigned to tri itself. Combine then folds one tri set, so tri has
+ *     97 refs (6*97/281 = 20711) and p (5*63/150 = 21000) keeps s1 with no
+ *     extra p reference.
+ *   - info merged into n (retail t0) and setB's `key = n & D_8007F954;
+ *     wheel->surface = key;` (retail `and a1,t0,v0`: the surface goes into
+ *     key's register in setB only; setA uses a temp, `and v0`). The extra
+ *     key refs keep key (7*142/158) above n (5*60/48), so key gets a1 and
+ *     n t0 as in retail.
+ *   - Forward block `n -= sizeof(Tri)` after the division, B-arm `key = 1`
+ *     right after `nB++` (retail order), A-arm `key = 1` after `c = v->id`.
+ *   Left (15): the A-arm `key = 1` (retail: right after nA++; that order
+ *   lengthens key to 162 insns and n wins a1 -- retail's key must have ~3
+ *   more weighted refs or n a longer life); retail's exact start triangle
+ *   (`tri = tri + blk; tri += 24;`, which gives tri 103 refs and needs p at
+ *   64 refs -- e.g. a duplicated hitA store tail, which jump2 merges, does
+ *   lift p to 65 but also n to 62/45); retail's key copy before the loopS
+ *   test (`addu v0,a1,zero; beq v0`); loopF/loopR radius loads first
+ *   (sched1 FP-multiplier blocking, all orders identical). Structured
+ *   (do/for) loops for loopB/S/A/F/R make loop.c create givs retail lacks. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -238,7 +254,6 @@ void func_8003D0A0(Wheel *wheel)
     float dx;
     float dz;
     s32 key;
-    s32 info;
     float *nrm;
     float *pnt;
 
@@ -258,10 +273,10 @@ void func_8003D0A0(Wheel *wheel)
             *(s32 *)m = key;
             k = (s32)D_8006EBC8;
             nA++;
-            key = 1;
             ((s32 *)m)[8] = c;
             m += 64;
             c = v->id;
+            key = 1;
             k += nA * 4;
             k = *(s32 *)k;
             goto store;
@@ -295,8 +310,8 @@ void func_8003D0A0(Wheel *wheel)
             *(s32 *)m = key;
             k = (s32)D_8006EBCC;
             nB++;
-            key = 1;
             ((s32 *)m)[8] = c;
+            key = 1;
             m += 64;
             c = v->id;
             k += nB * 4;
@@ -385,7 +400,8 @@ void func_8003D0A0(Wheel *wheel)
         tri = (Tri *)*blk;
         blk++;
         key = *blk;
-        tri = (Tri *)(blk + 6) + (s32)tri;
+        tri = (Tri *)((s32)tri * sizeof(Tri));
+        tri = (Tri *)((s32)tri + (s32)blk + 24);
         blk++;
         m = (s32)tri->shape;
         k = key - 1;
@@ -471,9 +487,9 @@ void func_8003D0A0(Wheel *wheel)
             tri = (Tri *)n + 1;
             if (n != 0) {
                 key = n;
+                n -= sizeof(Tri);
                 key -= (s32)D_80097150;
                 key = (key < 0) ? 0 : key;
-                n -= sizeof(Tri);
                 D_80097150 = (Tri *)n;
                 key = (u32)key / sizeof(Tri);
                 D_8012C128 = key;
@@ -591,10 +607,11 @@ void func_8003D0A0(Wheel *wheel)
         wheel->height = h;
         wheel->miss = 0;
         wheel->tri = 0;
-        info = ((Obj *)tri)->info;
-        wheel->surface = info & D_8007F954;
-        info >>= 16;
-        wheel->unk50 = info;
+        n = ((Obj *)tri)->info;
+        key = n & D_8007F954;
+        wheel->surface = key;
+        n >>= 16;
+        wheel->unk50 = n;
         wheel->type = ((Obj *)tri)->flags;
         goto found;
     hitA:
@@ -641,10 +658,10 @@ void func_8003D0A0(Wheel *wheel)
         wheel->height = h;
         wheel->miss = 0;
         wheel->obj = 0;
-        info = tri->info;
-        wheel->surface = info & D_8007F954;
-        info >>= 16;
-        wheel->unk50 = info;
+        n = tri->info;
+        wheel->surface = n & D_8007F954;
+        n >>= 16;
+        wheel->unk50 = n;
         wheel->type = tri->flags;
     found:
         wheel->flags &= ~1;

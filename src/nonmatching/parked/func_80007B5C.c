@@ -130,7 +130,22 @@
  *   impulse's &D_8008808C (retail s0, carried into the .x clamp join; ours
  *   a fresh v0) vs &D_80088080 (retail s1) - a per-arm .x store gets the
  *   shared pointer (masked 13) but shifts self/other/hit to s2/s1/s3
- *   (raw 847); spark w->y/z through a1. */
+ *   (raw 847); spark w->y/z through a1.
+ * 2026-10-28 (pass 46): same score (kscore 71/20, bytes 77). The spark arms
+ *   now add in place (`w->x += D_800880C8.x * 0.2f;`), dropping the six
+ *   per-arm locals ax..bz; 5,000-seed sem8 identical, spark-constant and
+ *   component mutants caught. Evidence found but not adopted (raw cost):
+ *   - Spark stores written straight to D_80088130[0] (no w) reproduce
+ *     retail's a1-relative stores (CSE related-value addressing; a pointer
+ *     variable folds .y/.z to absolute) and the lui/addiu a1 before the
+ *     call, but the address pseudo outranks `model` (10 refs/76 insns vs
+ *     3/12) and takes a0, so model lands in v0 (75/17).
+ *   - The sixth test's squared radius is retail f8 like the other five,
+ *     i.e. `dist`, not md (83/20: mi then moves f24 -> f22).
+ *   - A fresh loop-top distance variable gets f8; retail f12 needs f8 and
+ *     f10 blocked over its range (f10 is dy; f8 only if the variable also
+ *     lives where dist does). Sharing it with the [1].y value gives the
+ *     right pairing but swaps f10/f12 with dy (101). */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
@@ -256,7 +271,6 @@ static __inline__ void Bump(Racer *r, Vec3f *d)
 s32 func_80007B5C(Racer *self, Vec3f *pos)
 {
     float rv;
-    float ax, ay, az, bx, by, bz;
     float kr;
     Racer *other;
     Vec3f *v;
@@ -547,20 +561,14 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
             w->z = self->vel.z;
             if (self->progress <= other->progress) {
                 model = other->model;
-                ax = w->x + D_800880C8.x * 0.2f;
-                ay = w->y + D_800880C8.y * 0.2f;
-                az = w->z + D_800880C8.z * 0.2f;
-                w->x = ax;
-                w->y = ay;
-                w->z = az;
+                w->x += D_800880C8.x * 0.2f;
+                w->y += D_800880C8.y * 0.2f;
+                w->z += D_800880C8.z * 0.2f;
             } else {
                 model = D_8012C2D4;
-                bx = w->x + D_800880C8.x * 0.8f;
-                by = w->y + D_800880C8.y * 0.8f;
-                bz = w->z + D_800880C8.z * 0.8f;
-                w->x = bx;
-                w->y = by;
-                w->z = bz;
+                w->x += D_800880C8.x * 0.8f;
+                w->y += D_800880C8.y * 0.8f;
+                w->z += D_800880C8.z * 0.8f;
             }
             spark = func_8003C1D4(model, w);
             if (spark != NULL) {
