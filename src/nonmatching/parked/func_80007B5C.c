@@ -145,7 +145,31 @@
  *   - A fresh loop-top distance variable gets f8; retail f12 needs f8 and
  *     f10 blocked over its range (f10 is dy; f8 only if the variable also
  *     lives where dist does). Sharing it with the [1].y value gives the
- *     right pairing but swaps f10/f12 with dy (101). */
+ *     right pairing but swaps f10/f12 with dy (101).
+ * 2026-10-29 (pass 47): 71/20 -> 24 raw / 4 masked (byte score 77 -> 27;
+ *   sem8 3,000 seeds vs the pass-46 draft identical; clamp-sign, test-6
+ *   component, loop-top distance and 0.2f mutants caught).
+ * - The four |x| + 0.1 clamps are `D_8008808C.x = cl = v < 0.0f ? -v + 0.1f
+ *   : v + 0.1f;`. expand_assignment forces the destination address into a
+ *   pseudo before the branch; CSE rewrites it from the live base register
+ *   and, as the store sits past the join label, keeps it as a register:
+ *   retail's `addiu v0,v0,-4` in the first impulse's bc1f delay slot and
+ *   the second impulse's s0 carried into the join (that also fixes the
+ *   s0/s1 order of &D_8008808C/&D_80088080).
+ * - First impulse stores `.y = 0.2f` before `.x`/`.z`: the .y address is
+ *   the first one forced, so CSE bases .x (-4) on it as retail (v0 =
+ *   &D_8008808C.y).
+ * - The six overlap tests are now uniform (`ex/ey/dv`, `dist` squared
+ *   radius, `r` sum; retail f8/f6 in all six); the [1] multiplier is `r`
+ *   like the other three; the post-loop normalise uses its own `inv`
+ *   (sum in f12 as retail, factor f12); kr is gone.
+ * - The loop-top squared distance is `dist` (retail f12, ours elsewhere);
+ *   reusing the dot product's `a` there scores 24/4 but has no retail
+ *   evidence, so it is not used (scratch p47/m4 best_func_80007B5C.c).
+ * Left: loop-top distance f12; loop table pointers s6/s7/s8 order and the
+ *   first kind load's slot (2,880 nose/radius orders enumerated, none
+ *   better); spark w->y/z via a1 (direct D_80088130[0] stores give 28/1,
+ *   bytes 29: the address pseudo outranks `model` for a0). */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
@@ -271,7 +295,6 @@ static __inline__ void Bump(Racer *r, Vec3f *d)
 s32 func_80007B5C(Racer *self, Vec3f *pos)
 {
     float rv;
-    float kr;
     Racer *other;
     Vec3f *v;
     Vec3f *w;
@@ -330,14 +353,14 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         }
         D_80088080.x = dx = other->pos.x - pos->x;
         D_80088080.z = dz = other->pos.z - pos->z;
-        mi = dx * dx + dz * dz;
-        if (mi > 331776.0f) {
+        dist = dx * dx + dz * dz;
+        if (dist > 331776.0f) {
             continue;
         }
         D_80088080.y = dy = other->pos.y - pos->y;
         r = D_80095F9C + *other->model->radius;
-        mi = mi + dy * dy;
-        if (mi > r * r) {
+        dist = dist + dy * dy;
+        if (dist > r * r) {
             continue;
         }
         D_80088130[0].x = nx = other->noseX - self->noseX;
@@ -361,12 +384,12 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         D_80088130[3].x = dx + r * m[0][2];
         D_80088130[3].y = dy + r * m[1][2];
         D_80088130[3].z = dz + r * m[2][2];
-        inv = D_80088130[3].x - D_80088130[0].x;
-        kr = D_80088130[3].y - D_80088130[0].y;
+        ex = D_80088130[3].x - D_80088130[0].x;
+        ey = D_80088130[3].y - D_80088130[0].y;
         dv = D_80088130[3].z - D_80088130[0].z;
         dist = fs + ro;
         dist = dist * dist;
-        r = inv * inv + kr * kr + dv * dv;
+        r = ex * ex + ey * ey + dv * dv;
         if (r < dist) {
             hit = 2;
             break;
@@ -380,15 +403,15 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         dv = D_80088130[2].z - D_80088130[0].z;
         dist = fs + fo;
         dist = dist * dist;
-        cl = ex * ex + ey * ey + dv * dv;
-        if (cl < dist) {
+        r = ex * ex + ey * ey + dv * dv;
+        if (r < dist) {
             hit = 1;
             break;
         }
-        kr = D_80087228[self->kind];
-        D_80088130[1].x = kr * D_80103AF0[0][2];
-        D_80088130[1].y = kr * D_80103AF0[1][2];
-        D_80088130[1].z = dx = kr * D_80103AF0[2][2];
+        r = D_80087228[self->kind];
+        D_80088130[1].x = r * D_80103AF0[0][2];
+        D_80088130[1].y = r * D_80103AF0[1][2];
+        D_80088130[1].z = dx = r * D_80103AF0[2][2];
         ex = D_80088130[2].x - D_80088130[1].x;
         ey = D_80088130[2].y - D_80088130[1].y;
         dv = D_80088130[2].z - D_80088130[1].z;
@@ -426,10 +449,10 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         ex = D_80088130[2].x - D_80088130[0].x;
         ey = D_80088130[2].y - D_80088130[0].y;
         dv = D_80088130[2].z - D_80088130[0].z;
-        md = mid + ro;
-        md = md * md;
+        dist = mid + ro;
+        dist = dist * dist;
         r = ex * ex + ey * ey + dv * dv;
-        if (r < md) {
+        if (r < dist) {
             hit = 2;
             break;
         }
@@ -585,10 +608,11 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         D_80088080.x = other->pos.x - self->pos.x;
         D_80088080.y = other->pos.y - self->pos.y;
         D_80088080.z = other->pos.z - self->pos.z;
-        kr = func_80042A30(sqrtf(D_80088080.x * D_80088080.x + D_80088080.y * D_80088080.y + D_80088080.z * D_80088080.z));
-        D_80088080.x *= kr;
-        D_80088080.y *= kr;
-        D_80088080.z *= kr;
+        inv = D_80088080.x * D_80088080.x + D_80088080.y * D_80088080.y + D_80088080.z * D_80088080.z;
+        inv = func_80042A30(sqrtf(inv));
+        D_80088080.x *= inv;
+        D_80088080.y *= inv;
+        D_80088080.z *= inv;
         a = func_80042A30(a);
         D_800880C8.x *= a;
         D_800880C8.y *= a;
@@ -675,26 +699,18 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         D_80088130[1].z = self->vel.z;
         mi = func_80042A30(self->tyre->mass + other->tyre->mass);
         md = self->tyre->mass - other->tyre->mass;
-        D_8008808C.x = D_80088080.x * 0.6f * D_800880C8.x;
         D_8008808C.y = 0.2f;
+        D_8008808C.x = D_80088080.x * 0.6f * D_800880C8.x;
         D_8008808C.z = D_80088080.z * 0.6f * D_800880C8.z;
         D_80088130[0].x = (D_80103948 * D_8008808C.x - D_8010010C * D_8008808C.z) * 1.75f;
         D_80088130[0].z = D_8010010C * D_8008808C.x + D_80103948 * D_8008808C.z;
         D_8008808C.x = a = D_80103948 * D_80088130[0].x + D_8010010C * D_80088130[0].z;
         D_8008808C.z = D_80103948 * D_80088130[0].z - D_8010010C * D_80088130[0].x;
-        if (a < 0.0f) {
-            D_8008808C.x = cl = -a + 0.1f;
-        } else {
-            D_8008808C.x = cl = a + 0.1f;
-        }
+        D_8008808C.x = cl = a < 0.0f ? -a + 0.1f : a + 0.1f;
         if (cl > 1.0f) {
             D_8008808C.x = 1.0f;
         }
-        if (D_8008808C.z < 0.0f) {
-            D_8008808C.z = cl = -D_8008808C.z + 0.1f;
-        } else {
-            D_8008808C.z = cl = D_8008808C.z + 0.1f;
-        }
+        D_8008808C.z = cl = D_8008808C.z < 0.0f ? -D_8008808C.z + 0.1f : D_8008808C.z + 0.1f;
         if (cl > 1.0f) {
             D_8008808C.z = 1.0f;
         }
@@ -723,20 +739,11 @@ s32 func_80007B5C(Racer *self, Vec3f *pos)
         D_80088130[0].z = c * D_8008808C.x + s * D_8008808C.z;
         D_8008808C.x = s * D_80088130[0].x + c * D_80088130[0].z;
         D_8008808C.z = s * D_80088130[0].z - c * D_80088130[0].x;
-        if (D_8008808C.x < 0.0f) {
-            cl = -D_8008808C.x + 0.1f;
-        } else {
-            cl = D_8008808C.x + 0.1f;
-        }
-        D_8008808C.x = cl;
+        D_8008808C.x = cl = D_8008808C.x < 0.0f ? -D_8008808C.x + 0.1f : D_8008808C.x + 0.1f;
         if (cl > 1.0f) {
             D_8008808C.x = 1.0f;
         }
-        if (D_8008808C.z < 0.0f) {
-            D_8008808C.z = cl = -D_8008808C.z + 0.1f;
-        } else {
-            D_8008808C.z = cl = D_8008808C.z + 0.1f;
-        }
+        D_8008808C.z = cl = D_8008808C.z < 0.0f ? -D_8008808C.z + 0.1f : D_8008808C.z + 0.1f;
         if (cl > 1.0f) {
             D_8008808C.z = 1.0f;
         }
