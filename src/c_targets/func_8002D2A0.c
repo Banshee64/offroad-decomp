@@ -1,12 +1,14 @@
-/* Parked non-matching draft (2026-10-18, pass 23): 19 differing lines, 0
- * with registers masked. The earlier draft stored the time-scaled value into
- * v[6]; retail stores the unscaled `c` and adds `f * c` to the position.
- * `f = D_800969AC[0]; v[8] = ...; object[12] += f * c;` share one line
- * (the -g line label otherwise adds a nop between the cvt and the multiply).
- * Left: object and v come out s1/s0 for retail's s0/s1. After sched1, v has
- * 8 uses over 26 insns and object 9 over 32, so v is allocated first.
- * Statement order, null-check shapes, struct types and a pointer alias do not
- * change that. */
+/* Matched 2026-12-03 (pass 48; parked draft history: git d3629fb,
+ * src/nonmatching/parked/func_8002D2A0.c). Evidence-backed form, per the
+ * user's ruling: the launch step (scale v[6], set v[8], step the position by
+ * f) is a do { } while (0) macro, OBJ_LAUNCH. Retail's registers require it:
+ * flow.c counts references inside a loop note twice, so object reaches
+ * 15 refs over 36 insns (global.c priority 1.25) against v's 12 over 30
+ * (1.20) and takes s0, as retail does; without the wrapper v wins 0.80 to
+ * 0.75 and the two pointers swap s0/s1 (16 words). Only this region works
+ * (1 of 56 statement runs), and the wrapper fixes no other parked draft.
+ * Earlier notes on the rest of the function (one-line statements for the
+ * -g hazard nops, the shared `f = D_800969AC[0]` line) still apply. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *D_80106000; /* current scheduler context */
@@ -35,6 +37,15 @@ extern void func_80043EBC(u32 callback, s32 delay);
    sound 84 louder when nearer (within 25600), and while shedding spawns
    D_801EC270 pieces thrown back along its heading. Stops when
    func_8002A788 says so. */
+/* Scale the x velocity, set z, and step the position by f. */
+#define OBJ_LAUNCH(pos, vel, s, up, f, c) do { \
+    c = (vel)[6] * -11.7333336f; \
+    (vel)[6] = c; \
+    f = D_800969AC[0]; (vel)[8] = (s) * 11.7333336f; (pos)[12] += f * c; \
+    (pos)[13] += f * (up); \
+    (pos)[14] += f * (vel)[8]; \
+} while (0)
+
 void func_8002D2A0(void)
 {
     float d;
@@ -82,11 +93,7 @@ void func_8002D2A0(void)
 
             v[7] = up;
             s = func_8004239C(OBJ[16], &v[6]);
-            c = v[6] * -11.7333336f;
-            v[6] = c;
-            f = D_800969AC[0]; v[8] = s * 11.7333336f; ((float *)object)[12] += f * c;
-            ((float *)object)[13] += f * up;
-            ((float *)object)[14] += f * v[8];
+            OBJ_LAUNCH((float *)object, v, s, up, f, c);
         }
     }
     func_80043EBC(CTX[1], 1);
