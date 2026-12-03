@@ -16,8 +16,8 @@ match shows the code compiles identically, not that a name is the original.
 - Indexed code: 432,144 bytes in 1,083 function ranges.
 - Semantic C: **409,716 bytes (94.8%)** in 1,039 ranges, each matching its
   retail bytes exactly; the rest is still assembly.
-- Of that, **407,796 bytes (94.4%)** is clean C with no inline asm at all;
-  11 ranges (1,920 bytes) still use asm helpers such as register pins or
+- Of that, **407,904 bytes (94.4%)** is clean C with no inline asm at all;
+  10 ranges (1,812 bytes) still use asm helpers such as register pins or
   barriers (`scripts/report_semantic_progress.py` reports both figures).
 - 42 ranges (6,124 bytes) were hand-written assembly in the retail build
   (libultra `.s` routines, the compiler's 64-bit integer runtime and the
