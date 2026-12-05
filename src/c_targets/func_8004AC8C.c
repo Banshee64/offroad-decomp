@@ -1,51 +1,18 @@
-/* Parked non-matching draft (2026-10-18): kscore 7 lines (asm_diff 95 before); the settle block now matches (w = *q in the first dot term).
- * Left: the dot product register/load order. The
- * object-thread template plus a tilt test and a settle loop. The dot
- * product walks both pointers with post-increments (`*p++`, `q += 4`) so the
- * pointer ends past N.z and CSE cannot reuse it for the later D_8015E5DC
- * reads; the third N element goes through k2, the second product is `d`,
- * and `d` also holds the -0.5 constant (that gives d its f6). Left: the
- * third term's matrix load and k2 swap f4/f0, and in the settle block the
- * second x result and the z result swap f8/f2 (x2 inherits x1's f2
- * preference, so z2 avoids f2), with the 0.5 constant in f8 for f10.
- * 2026-10-19: `f = *q * *p++;` (no w) fixes the first dot term: local-alloc
- * ties the product to a dying block-local operand, and w is a global pseudo
- * (set in several blocks), so with `w = *q` the tie goes to the *p value.
- * Without w assigned there the settle block's allocation shifts (14 lines);
- * w in the other terms or a separate settle variable did not recover it.
- * 2026-10-27 (pass 43): 7 -> 5. The third product goes through w
- * (`k2 = *p++; w = k2 * *q; dt = f + d + w;`): w is global, so the
- * product is not tied to a dying local and takes w's f4, with k2 in f4 and
- * the matrix value in f0, which matches retail's registers for that term.
- * Only the load order is left (retail loads the matrix value first).
- * Term 1: w must stay `w = *q; f = w * *p++;`. That multiply is what gives
- * w a preference for f2 (set_preference, op0 to a local in f2), and
- * expand_preferences passes it to the settle block's `z - w` result
- * (z dies there). Without it, prune_preferences leaves f2 in that
- * pseudo's regs_someone_prefers and it takes f10 (14 lines). Retail's
- * `*q * *p++` term 1 therefore needs some other f2 preference on w; none
- * of the w/a/dt/k2 operand placements tried provides one. Pointer order
- * (q in v0 whenever both terms are `*q * *p++`) is a local-alloc tie:
- * after CSE, reusing p/q in later blocks leaves them block-local.
- * Semtest: sem/ac_dot.c (dot block, 5,000 seeds, bit-identical; the
- * (f + w) + d mutant differs in 716).
- * 2026-10-27 (pass 45): 5 -> 2. Term 3 goes into k2 (`k2 = *p++ * *q;
- * dt = f + d + k2;`) and the settle block's z conversion reuses k2
- * (`k2 = func_8002837C(&z); z -= k2;`, same-type reuse); term 1 is plain
- * `f = *q * *p++` (retail ties the product to the q value), and the settle
- * compares use the literal -0.5f instead of d. Mechanism (global.c): k2 dies
- * into dt at the sum without conflicting with it, so expand_preferences
- * gives k2 dt's preferences (f2 from the fall block's dt * a product, whose
- * local is f2); z - k2 then inherits f2, so z2 takes f2 and x2 f8 as in
- * retail, with no f2 copy of the matrix value needed. With d holding -0.5,
- * d is live across the settle block and loses f6 to k2/z2's f6 preference.
- * Left (2 words): term 3's loads. Retail loads the matrix value first (q f4,
- * p f0, q-load before p-load). Written `*q * *p++`, sched1 puts the q-load
- * first and local-alloc then ranks q above p (equal refs, q's life shorter),
- * swapping the pointers to v0/v1. Retail's p must outrank q (more refs, or q
- * not a local qty); no natural source found. Semtest: sem/ac.c (dot block +
- * settle wrap, 5,000 seeds identical; z <= -0.5 mutant differs in 584). */
 /* kmc-flags: -g */
+/* Object-thread template plus a tilt test (a three-term dot product of
+ * D_8015E5DC with D_800969C4) and a settle loop.
+ * Forms with retail evidence:
+ * - Term 1 is `*q * *p++` (retail ties the product to the q value); term 3
+ *   goes into k2, and the settle block reuses k2 for the z conversion, so k2
+ *   inherits dt's f2 preference and z2/x2 take f2/f8 as in retail.
+ * - Term 3 is written `*q` / `* *p++` over two lines: under -g the line
+ *   note keeps sched1 from moving the p load ahead, giving retail's
+ *   matrix-value-first load order.
+ * - `q` is reused for `&x` in the settle block (same-type reuse, like k2).
+ *   Without the extra references q stays block-local and local-alloc ranks
+ *   it above p, swapping the two pointers (v0/v1); retail's p in v0 needs q
+ *   to be a global pseudo. Found by a clean-weight permuter run (pass 52).
+ * Semtested in passes 43-45 (dot block + settle, 5,000 seeds identical). */
 #include "offroad_types.h"
 
 typedef struct {
@@ -243,7 +210,8 @@ next:
     q += 4;
     d = *q * *p++;
     q += 4;
-    k2 = *p++ * *q;
+    k2 = *q
+        * *p++;
     dt = f + d + k2;
     f = dt;
     d = dt;
@@ -288,7 +256,8 @@ settle:
         func_8004A4A8(o, self, &x, &z);
         x *= 4.656613e-10f;
         z *= 4.656613e-10f;
-        n = func_8002837C(&x);
+        q = &x;
+        n = func_8002837C(q);
         k2 = func_8002837C(&z);
         f = n;
         x -= f;

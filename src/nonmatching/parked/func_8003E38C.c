@@ -19,7 +19,16 @@
  * folds it into node = a3, node prefers a3 and flags drops to t0. With a
  * separate `saved` copy (this file), saved is short-lived and gets v0, and
  * reorg emits bne/j instead of beql. global.c set_preference only records
- * hard-register copies, so flags never prefers a3 on its own. */
+ * hard-register copies, so flags never prefers a3 on its own.
+ * Pass 51: retail's delay slots show a shared tail `found: result = node;
+ * done: return result;` (beql/beqz steal `move t5,t4` from it), so the
+ * early path is `if (flags == result) goto found;` with `node = flags` at
+ * entry (node is live from entry anyway: flow cannot correlate the
+ * first/second tests). With that tail every branch and delay slot matches
+ * (masked 2, same length); only registers differ: make_regs_eqv makes node
+ * canonical (its last use, at found, is after flags' last use), so the lh
+ * reads node, node takes a3 and flags t0. Copy placements tried (before
+ * the if, inside both arms, after the lh, in the condition) all keep it. */
 #include "offroad_types.h"
 extern s32 D_8006DA10;
 extern u32 D_80102058,D_8010389C[],D_801001AC[],D_801001BC[];
