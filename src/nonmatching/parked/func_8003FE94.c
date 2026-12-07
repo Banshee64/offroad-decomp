@@ -29,7 +29,14 @@
  * floor_log2(refs)*refs/live, n 17/100 = 0.68 vs p 30/181 = 0.66; with
  * `D_800949FC = n * 12` n has 15 refs and loses). Left: retail keeps the
  * product in v0 instead of n's s1. Splitting n, moving the bounds load,
- * a separate output-normal pointer and sign-bit test forms all lose. */
+ * a separate output-normal pointer and sign-bit test forms all lose.
+ * 2026-12-07 (pass 54): with the twins' `D_800949FC = (n * 3) << 2` (same
+ * RTL as `n * 12`) and the second bounds test written
+ * `if ((n = outside) == 0)` (or `n = !outside; if (n)`), the function is
+ * EXACT: that adds the one ref n needs. The stored value is dead (n is
+ * reassigned from p[7] before any read) and leaves no trace in retail, so
+ * it is the banned dead-embedded-assignment steering; kept parked by user
+ * ruling. A natural source of the extra n reference is still unknown. */
 #include "offroad_types.h"
 
 typedef signed char s8;
