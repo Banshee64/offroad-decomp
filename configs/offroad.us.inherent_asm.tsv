@@ -1,0 +1,7 @@
+# Compiled C ranges whose inline asm the original source must also have had:
+# the operation cannot be written in C at all (not a register pin or other
+# matching aid). report_semantic_progress.py counts them as their own
+# semantic bucket, separate from clean C and from asm_assisted.
+# Columns: name, kind, note.
+func_8004E3F4	stack_switch	Controller Pak open/create/read; moves $sp to the pak stack below D_80094960 around each pak call (PAK_STACK_ENTER/LEAVE)
+func_8004E680	stack_switch	Controller Pak init/repair; same $sp switch around func_8004D85C/func_8004D88C

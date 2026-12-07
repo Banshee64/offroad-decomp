@@ -17,8 +17,11 @@ match shows the code compiles identically, not that a name is the original.
 - Semantic C: **411,828 bytes (95.3%)** in 1,040 ranges, each matching its
   retail bytes exactly; the rest is still assembly.
 - Of that, **410,440 bytes (95.0%)** is clean C with no inline asm at all;
-  9 ranges (1,388 bytes) still use asm helpers such as register pins or
-  barriers (`scripts/report_semantic_progress.py` reports both figures).
+  7 ranges (396 bytes) still use asm helpers such as register pins or
+  barriers, and 2 ranges (992 bytes, the Controller Pak open/init code) keep
+  inline asm the original also needed to move `$sp` onto a separate stack,
+  which C cannot express (`configs/offroad.us.inherent_asm.tsv`;
+  `scripts/report_semantic_progress.py` reports all three figures).
 - 42 ranges (6,124 bytes) were hand-written assembly in the retail build
   (libultra `.s` routines, the compiler's 64-bit integer runtime and the
   game's context switch), listed in `configs/offroad.us.handwritten_asm.tsv`.

@@ -37,7 +37,9 @@ def main():
     repo = Path(__file__).resolve().parent.parent
     counts = {kind: {"ranges": 0, "bytes": 0} for kind in ("semantic", "mnemonic", "raw")}
     assisted = {"ranges": 0, "bytes": 0}
+    inherent = {"ranges": 0, "bytes": 0}
     handwritten = handwritten_names(repo / "configs/offroad.us.handwritten_asm.tsv")
+    inherent_names = handwritten_names(repo / "configs/offroad.us.inherent_asm.tsv")
     retail_asm = {"ranges": 0, "bytes": 0}
     with (repo / "configs/offroad.c_replacements.tsv").open() as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
@@ -49,15 +51,16 @@ def main():
                 retail_asm["ranges"] += 1
                 retail_asm["bytes"] += int(row["byte_count"], 0)
             if kind == "semantic" and uses_asm(source):
-                assisted["ranges"] += 1
-                assisted["bytes"] += int(row["byte_count"], 0)
+                bucket = inherent if row["name"] in inherent_names else assisted
+                bucket["ranges"] += 1
+                bucket["bytes"] += int(row["byte_count"], 0)
     totals = {field: sum(item[field] for item in counts.values()) for field in ("ranges", "bytes")}
     for item in counts.values():
         for field in totals:
             item[field + "_percent"] = round(100 * item[field] / totals[field], 3)
-    clean = {field: counts["semantic"][field] - assisted[field] for field in totals}
+    clean = {field: counts["semantic"][field] - assisted[field] - inherent[field] for field in totals}
     compiled = {field: totals[field] - retail_asm[field] for field in totals}
-    for item in (assisted, clean, retail_asm):
+    for item in (assisted, inherent, clean, retail_asm):
         for field in totals:
             item[field + "_percent"] = round(100 * item[field] / totals[field], 3)
     base = (repo / "baseroms/offroad.us.z64").read_bytes()
@@ -70,7 +73,8 @@ def main():
         "semantic_breakdown": {
             "clean": clean,
             "asm_assisted": assisted,
-            "definition": "asm_assisted sources still contain inline asm (register pins, barriers, padding nops) or the DMA_*/SCHEDULER_* asm macros.",
+            "inherent_asm": inherent,
+            "definition": "asm_assisted sources still contain inline asm (register pins, barriers, padding nops) or the DMA_*/SCHEDULER_* asm macros. inherent_asm sources (configs/offroad.us.inherent_asm.tsv) contain inline asm the original must also have had, for operations C cannot express (switching $sp to another stack); they are not counted as clean C.",
         },
         "handwritten_asm": dict(retail_asm, definition="Ranges listed in configs/offroad.us.handwritten_asm.tsv: hand-written assembly in the retail build (libultra .s files, the KMC long-long runtime, the game's context switch). They stay assembly and are not compiler output."),
         "compiled_code": {
