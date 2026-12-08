@@ -1,49 +1,39 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
-typedef struct {
-    s32 base;
-    s32 pos;
-} Stream;
+#include "offroad_sequencer.h"
 
-extern s32 D_8008DF10[8];
-extern s32 D_8008DF28;
-extern s32 D_8008DF30;
+extern SeqFileHeader D_8008DF10;
+extern SeqPlayer *D_8008DF30;
 extern s32 D_8008DF34;
-extern Stream *D_8008DF48;
-extern s32 func_800573D0(void *, s32, Stream *);
-extern s32 func_80057424(Stream *, s32, s32);
-extern void func_8005B570(s32);
-extern s32 func_8005B5F8(void);
-extern void func_8005B668(void);
+extern RomFile *D_8008DF48;
 
-s32 func_8005BAD0(s32 arg0, s32 arg1)
+#define sFileHeader D_8008DF10
+#define sPlayer D_8008DF30
+#define sFileRom D_8008DF34
+#define sFile D_8008DF48
+
+/* Select an SSEQ file and return the size of its sequence table. */
+s32 SeqGetTableSize(SeqPlayer *player, s32 rom)
 {
     s32 result = 0;
 
-    D_8008DF34 = arg1;
-    D_8008DF30 = arg0;
-    if (D_8008DF30 != 0) {
-        if (func_8005B5F8() == 0) {
-            func_8005B570(1);
+    sFileRom = rom;
+    sPlayer = player;
+    if (sPlayer != 0) {
+        if (SeqFileOpen() == 0) {
+            SeqLoadReportError(SEQ_ERROR_OPEN);
             return 0;
         }
-        if (func_80057424(D_8008DF48, 0, 0) != 0) {
-            func_8005B570(3);
+        if (RomFileSeek(sFile, 0, ROM_SEEK_SET) != 0) {
+            SeqLoadReportError(SEQ_ERROR_SEEK);
             return 0;
         }
-        if (func_800573D0(D_8008DF10, 0x20, D_8008DF48) != 0x20) {
-            func_8005B570(2);
+        if (RomFileRead(&sFileHeader, sizeof(SeqFileHeader), sFile) != sizeof(SeqFileHeader)) {
+            SeqLoadReportError(SEQ_ERROR_READ);
             return 0;
         }
-        result = D_8008DF28;
-        func_8005B668();
+        result = sFileHeader.size;
+        SeqFileClose();
     }
     return result;
 }

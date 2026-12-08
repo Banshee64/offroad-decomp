@@ -1,42 +1,25 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
-typedef struct {
-    u8 unk0[0xC];
-    s32 active;
-} Slot;
+#include "offroad_sequencer.h"
 
-typedef struct {
-    u8 unk0[0x20];
-    Slot *slots;
-} Bank;
-
-typedef struct {
-    u8 unk0[0xC];
-    Bank *bank;
-} Player;
-
-extern Player *D_8008DF30;
+extern SeqPlayer *D_8008DF30;
 extern s32 D_8008DF50;
-extern s32 func_8005B5CC(void);
-extern s32 func_8005B6BC(s32, s32);
+extern s32 SeqReadSequence(s32, u8 *);
 
-s32 func_8005BE34(s32 index, s32 arg1)
+#define sPlayer D_8008DF30
+#define sTableLoaded D_8008DF50
+
+/* Load a sequence unless it is already loaded. Returns the bytes used. */
+s32 SeqLoad(s32 seqId, u8 *dst)
 {
     s32 result = 0;
 
-    if (D_8008DF50 != 0) {
-        if (func_8005B5CC() == 0) {
+    if (sTableLoaded != 0) {
+        if (SeqIsValidId(seqId) == 0) {
             return 0;
         }
-        if (D_8008DF30->bank->slots[index].active == 0) {
-            result = func_8005B6BC(index, arg1);
+        if (sPlayer->bank->sequences[seqId].tracks == 0) {
+            result = SeqReadSequence(seqId, dst);
         }
     }
     return result;

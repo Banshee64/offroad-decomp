@@ -1,10 +1,11 @@
-/* kmc-flags: -g */
-#include "offroad_scheduler_matching.h"
+/* ido: 5.3 */
+#include "offroad_sequencer.h"
 
-extern int D_8008DF38;
+extern s32 D_8008DF38;
 
-int func_8005B5BC(void) {
-    int result;
-    result = D_8008DF38;
-    return result;
+#define sNumSequences D_8008DF38
+
+s32 SeqGetNumSequences(void)
+{
+    return sNumSequences;
 }

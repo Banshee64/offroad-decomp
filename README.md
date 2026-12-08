@@ -35,9 +35,9 @@ match shows the code compiles identically, not that a name is the original.
 - IDO -O2 uses what it knows about functions defined earlier in the same
   file, so two IDO objects are kept whole as single ranges
   (`80057DB0` sequence player, `80059758` synth voices).
-- Readability work has started with the sequencer: `include/offroad_sequencer.h`
-  holds its shared types and readable names, defined as aliases of the
-  address-based symbols that the build scripts use.
+- Readability work: the audio code now has shared types and readable names in
+  `include/offroad_sequencer.h`, `offroad_synth.h` and `offroad_audio.h`. The
+  names are aliases of the address-based symbols that the build scripts use.
 
 ## Layout
 

@@ -4,7 +4,7 @@
 
 extern void SeqDoResumeAll(s32);
 
-void SeqRequestResumeAll(s32 arg0)
+void SeqRequestResumeAll(s32 restore)
 {
     s32 count;
     SeqInstance *inst;
@@ -27,15 +27,15 @@ void SeqRequestResumeAll(s32 arg0)
             }
         }
         SeqQueueCommand(SEQ_CMD_RESUME_ALL);
-        SeqQueueArgs(&arg0, 4);
+        SeqQueueArgs(&restore, 4);
         SeqUnlock();
     }
 }
 
 void SeqRunResumeAll(void)
 {
-    s32 a;
+    s32 restore;
 
-    SeqReadArgs(&a, 4);
-    SeqDoResumeAll(a);
+    SeqReadArgs(&restore, 4);
+    SeqDoResumeAll(restore);
 }

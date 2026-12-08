@@ -1,9 +1,7 @@
 /* ido: 5.3 */
-#include "offroad_types.h"
+#include "offroad_synth.h"
 
-extern u8 D_80084CE4;
-
-s32 func_800534D4(void)
+s32 SynthGetStereo(void)
 {
-    return D_80084CE4;
+    return gSynthStereo;
 }

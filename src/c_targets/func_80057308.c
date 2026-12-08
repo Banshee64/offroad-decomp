@@ -1,26 +1,27 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned int u32;
-typedef int s32;
+#include "offroad_sequencer.h"
 
 extern s32 D_80084B28;
-extern volatile s32 D_80084B2C;
-extern s32 D_80084B30;
 extern u32 D_80084B34;
-extern void func_80057CE8(void);
-extern void func_8005925C(void);
+extern void SeqRunCommands(void);
+extern void SeqUpdateTracks(void);
 
-/* Audio frame tick: advance the frame count and the 16.16 tick clock
- * (D_80084B2C is volatile: its address is handed to the player). */
-s32 func_80057308(void)
+#define sTickCount D_80084B28
+#define sClockFrac D_80084B34
+
+/* Called 120 times a second: advance the millisecond clock by 8 1/3 (16.16
+ * fixed point), then run the queued commands and the tracks. gSeqClock is
+ * volatile: its address is handed to the player. */
+s32 SeqTick(void)
 {
-    D_80084B28++;
-    D_80084B34 += 0x85555;
-    D_80084B2C += D_80084B34 >> 16;
-    D_80084B34 &= 0xFFFF;
-    if (D_80084B30 != 0) {
-        func_80057CE8();
-        func_8005925C();
+    sTickCount++;
+    sClockFrac += 0x85555;
+    gSeqClock += sClockFrac >> 16;
+    sClockFrac &= 0xFFFF;
+    if (gSeqUpdatesEnabled != 0) {
+        SeqRunCommands();
+        SeqUpdateTracks();
     }
     return 0;
 }

@@ -1,27 +1,25 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
+#include "offroad_sequencer.h"
+
 extern s32 D_8008DF34;
 extern s32 D_8008DF3C;
-extern s32 D_8008DF48;
-extern s32 func_800573BC(s32);
-extern void func_8005B570(s32);
+extern RomFile *D_8008DF48;
 
-s32 func_8005B5F8(void)
+#define sFileRom D_8008DF34
+#define sFileRefs D_8008DF3C
+#define sFile D_8008DF48
+
+/* Open the SSEQ file, or add a reference if it is already open. */
+s32 SeqFileOpen(void)
 {
-    if (D_8008DF3C == 0) {
-        D_8008DF48 = func_800573BC(D_8008DF34);
-        if (D_8008DF48 == 0) {
-            func_8005B570(1);
+    if (sFileRefs == 0) {
+        sFile = RomFileOpen(sFileRom);
+        if (sFile == 0) {
+            SeqLoadReportError(SEQ_ERROR_OPEN);
             return 0;
         }
     }
-    D_8008DF3C++;
+    sFileRefs++;
     return 1;
 }

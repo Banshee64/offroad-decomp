@@ -1,11 +1,8 @@
 /* ido: 5.3 */
-typedef int s32;
+#include "offroad_sequencer.h"
 
-extern s32 D_80084B24;
-extern s32 D_80084B30;
-
-void func_8005738C(void)
+void SeqTimerStart(void)
 {
-    D_80084B30 = 0;
-    D_80084B24 = 1;
+    gSeqUpdatesEnabled = 0;
+    gSeqTimerStarted = 1;
 }

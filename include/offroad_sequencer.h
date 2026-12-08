@@ -2,18 +2,23 @@
 #define OFFROAD_SEQUENCER_H
 
 /*
- * Music and sound-effect sequencer (0x80051000-0x80059600).
+ * Music and sound-effect sequencer (0x80051030-0x80059600) and sequence
+ * loader (0x8005B570-0x8005C290).
  *
- * A sequence file ("SN64", version 2) holds a table of sequences, each made
- * of one or more tracks. Starting a sequence claims a SeqInstance and one
- * SeqTrack per track. SeqUpdateTracks runs every active track once per audio
- * frame and passes its commands to the track's driver.
+ * The sound data is three files in ROM:
+ *   "SN64"  instruments: programs, regions and sample headers (SynthBankInfo)
+ *   "SSEQ"  sequences, each made of one or more tracks
+ *   samples (no header); see SynthSetWaveBase
+ *
+ * Starting a sequence claims a SeqInstance and one SeqTrack per track.
+ * SeqUpdateTracks runs every active track 120 times a second and passes its
+ * commands to the track's driver. Driver 1 is the synth (offroad_synth.h).
  *
  * Requests from the game are queued (SeqQueueCommand/SeqQueueArgs) and run at
- * the start of the next audio frame by SeqRunCommands.
+ * the start of the next update by SeqRunCommands.
  *
  * Ways to refer to a playing sequence:
- *   seqId   index in the sequence file
+ *   seqId   index in the SSEQ file
  *   tag     number chosen by the game when it starts the sequence
  *   handle  instance index + 1, returned by SeqStart; most Handle functions
  *           need one from SeqOpenHandle, whose instance is held
@@ -24,6 +29,10 @@
 #include "offroad_types.h"
 
 typedef signed char s8;
+typedef float f32;
+
+struct SynthBankInfo; /* offroad_synth.h */
+struct SynthVoice;
 
 /* Track commands. Operands are little-endian. */
 enum {
@@ -147,7 +156,7 @@ typedef struct {
 
 /* Sequence table entry; `tracks` is null until the sequence is loaded. */
 typedef struct {
-    /* 0x00 */ s16 numTracks;
+    /* 0x00 */ u16 numTracks;
     /* 0x02 */ u8 compression;
     /* 0x03 */ u8 unk3;
     /* 0x04 */ s32 size;
@@ -155,17 +164,72 @@ typedef struct {
     /* 0x0C */ SeqTrackData *tracks;
 } SeqEntry; /* 0x10 */
 
-/* Sequence file header (0x20 bytes) and the loaded sequence table. */
+/* Header of both SN64 and SSEQ files. */
 typedef struct {
-    /* 0x00 */ s32 magic; /* "SN64" */
-    /* 0x04 */ s32 version;
-    /* 0x08 */ u8 unk8[8];
-    /* 0x10 */ u8 compression;
-    /* 0x11 */ u8 unk11[7];
-    /* 0x18 */ s32 size;
+    /* 0x00 */ s32 magic;
+    /* 0x04 */ s32 version; /* 2 */
+    /* 0x08 */ u8 unk8[6];
+    /* 0x0E */ u16 numSequences; /* SSEQ only */
+    /* 0x10 */ u8 compression;   /* 0: none, else passed to SeqDecompress */
+    /* 0x11 */ u8 unk11[3];
+    /* 0x14 */ s32 compressedSize;
+    /* 0x18 */ s32 size; /* SN64: instrument data; SSEQ: sequence table */
     /* 0x1C */ u8 unk1C[4];
+} SeqFileHeader; /* 0x20 */
+
+/* The SN64 header, followed by the table loaded from the SSEQ file. */
+typedef struct {
+    /* 0x00 */ SeqFileHeader header;
     /* 0x20 */ SeqEntry *sequences;
 } SeqBank;
+
+/* Read position in a ROM file. */
+typedef struct {
+    /* 0x00 */ s32 base;
+    /* 0x04 */ s32 pos;
+} RomFile;
+
+enum { ROM_SEEK_SET = 0, ROM_SEEK_CUR = 1 };
+
+/* Codes passed to the error callbacks. */
+enum { SEQ_ERROR_OPEN = 1, SEQ_ERROR_READ = 2, SEQ_ERROR_SEEK = 3 };
+
+/* SeqConfig.flags: which members SeqSetConfig uses. */
+enum {
+    SEQ_CONFIG_DMA_BUFFERS = 0x0001,
+    SEQ_CONFIG_MAX_DMAS = 0x0002,
+    SEQ_CONFIG_DMA_BUFFER_SIZE = 0x0004,
+    SEQ_CONFIG_EXTRA_SAMPLES = 0x0008,
+    SEQ_CONFIG_DMA_LAG = 0x0010,
+    SEQ_CONFIG_VOICES = 0x0020,
+    SEQ_CONFIG_UPDATES = 0x0040,
+    SEQ_CONFIG_INSTANCES = 0x0080,
+    SEQ_CONFIG_TRACKS = 0x0100,
+    SEQ_CONFIG_GATES = 0x0200,
+    SEQ_CONFIG_COUNTERS = 0x0400,
+    SEQ_CONFIG_CALLBACKS = 0x0800,
+    SEQ_CONFIG_TRACKS_PER_INSTANCE = 0x1000,
+    SEQ_CONFIG_STACK_DEPTH = 0x2000
+};
+
+/* Limits for the audio manager, synth and sequencer. */
+typedef struct {
+    /* 0x00 */ s32 flags;
+    /* 0x04 */ s32 numDmaBuffers;
+    /* 0x08 */ s32 maxDmas;
+    /* 0x0C */ s32 dmaBufferSize;
+    /* 0x10 */ s32 extraSamples;
+    /* 0x14 */ s32 dmaLag;
+    /* 0x18 */ s32 maxVoices;
+    /* 0x1C */ s32 maxUpdates;
+    /* 0x20 */ s32 maxInstances;
+    /* 0x24 */ s32 maxTracks;
+    /* 0x28 */ s32 maxGates;
+    /* 0x2C */ s32 maxCounters;
+    /* 0x30 */ s32 maxCallbacks;
+    /* 0x34 */ s32 tracksPerInstance;
+    /* 0x38 */ s32 stackDepth;
+} SeqConfig; /* 0x3C */
 
 /* A playing track. */
 typedef struct SeqTrack {
@@ -194,7 +258,7 @@ typedef struct SeqTrack {
     /* 0x16 */ s16 tempo;
     /* 0x18 */ s16 numLabels;
     /* 0x1A */ s16 maxLabels;
-    /* 0x1C */ s32 tickRate; /* ticks per audio frame, 16.16 */
+    /* 0x1C */ s32 tickRate; /* ticks per update, 16.16 */
     /* 0x20 */ u32 tickFrac;
     /* 0x24 */ s32 ticks;    /* ticks since the last command */
     /* 0x28 */ u32 time;     /* ticks since the start */
@@ -238,7 +302,7 @@ typedef struct {
 } SeqCallback; /* 0x08 */
 
 typedef struct {
-    /* 0x00 */ void *clock;
+    /* 0x00 */ u32 *clock; /* gSeqClock */
     /* 0x04 */ u8 numActive; /* active instances */
     /* 0x05 */ u8 numActiveTracks;
     /* 0x06 */ u8 numActiveVoices;
@@ -249,10 +313,10 @@ typedef struct {
     /* 0x0B */ u8 stackDepth;
     /* 0x0C */ SeqBank *bank;
     /* 0x10 */ SeqCallback *callbacks;
-    /* 0x14 */ void *info;
+    /* 0x14 */ struct SynthBankInfo *info;
     /* 0x18 */ SeqInstance *instances;
     /* 0x1C */ SeqTrack *tracks;
-    /* 0x20 */ void *voices;
+    /* 0x20 */ struct SynthVoice *voices;
 } SeqPlayer;
 
 typedef void (*SeqTrackFunc)(SeqTrack *);
@@ -262,8 +326,25 @@ extern s32 D_80084AA0;
 extern s32 D_80084AA4;
 extern s32 D_80084AA8;
 extern s32 D_80084AAC;
+extern s32 D_80084A74;
+extern s32 D_80084A78;
+extern s32 D_80084AE8;
+extern s32 D_80084AEC;
+extern s32 D_80084AF0;
+extern s32 D_80084AF4;
+extern u32 D_80084AF8;
+extern u32 D_80084AFC;
+extern s32 D_80084B00;
 extern u32 D_80084B04;
 extern u32 D_80084B08;
+extern s32 D_80084B0C;
+extern s32 D_80084B10;
+extern s32 D_80084B14;
+extern u32 D_80084B18;
+extern s32 D_80084B1C;
+extern s32 D_80084B24;
+extern volatile s32 D_80084B2C;
+extern s32 D_80084B30;
 extern u8 D_80084B90[];
 extern SeqTrackFunc D_80084C2C[];
 extern SeqPlayer *D_8008B67C;
@@ -271,8 +352,28 @@ extern u8 D_80084CDC;
 extern u8 D_80084CE0;
 
 #define gSeqDrivers D_80084AC0          /* [SeqTrack.driver][opcode] */
+#define gSeqInitialized D_80084A74
+#define gSeqOpened D_80084A78
+
+/* Limits; see SeqConfig */
+#define gAudioNumDmaBuffers D_80084AE8
+#define gAudioMaxDmas D_80084AEC
+#define gAudioDmaBufferSize D_80084AF0
+#define gAudioExtraSamples D_80084AF4
+#define gAudioDmaLag D_80084AF8
+#define gSynthMaxVoices D_80084AFC
+#define gSynthMaxUpdates D_80084B00
 #define gSeqMaxInstances D_80084B04
 #define gSeqMaxTracks D_80084B08
+#define gSeqMaxGates D_80084B0C         /* per instance */
+#define gSeqMaxCounters D_80084B10      /* per instance */
+#define gSeqMaxCallbacks D_80084B14
+#define gSeqTracksPerInstance D_80084B18
+#define gSeqStackDepth D_80084B1C
+
+#define gSeqTimerStarted D_80084B24
+#define gSeqClock D_80084B2C            /* milliseconds */
+#define gSeqUpdatesEnabled D_80084B30
 #define gSeqOpLengths D_80084B90        /* command size by opcode */
 #define gSeqControlOps D_80084C2C       /* [opcode - SEQ_OP_CALLBACK] */
 #define gSeqPlayer D_8008B67C
@@ -280,9 +381,49 @@ extern u8 D_80084CE0;
 #define gSeqMusicVolume D_80084CE0
 #define gSeqPatchCmd D_8008B690         /* command buffer for SeqSendControl */
 
-/* State checks */
+/* Configuration and state */
+#define SeqSetConfig func_80051030
+#define SeqGetConfig func_800511F8
+#define SeqReportError func_800512B0
+#define SeqClearMemory func_800512E8
+#define SeqSetErrorCallback func_80051310
+#define SeqGetPlayer func_80051324
+#define SeqIsInitialized func_80051334
 #define SeqIsOpen func_80051358
 #define SeqIsLoaded func_8005137C
+
+/* Opening and closing the instrument file */
+#define SeqStartTimer func_80051414
+#define SeqStopTimer func_80051434
+#define SeqInit func_80051454
+#define SeqExit func_800514B8
+#define SeqGetMemory func_80051534
+#define SeqGetMemoryEnd func_80051544
+#define SeqFreeMemory func_80051554
+#define SeqClose func_800515A4
+#define SeqGetMemorySize func_80051620
+#define SeqOpen func_800518EC
+
+/* Loading sequences from the SSEQ file */
+#define SeqLoadReportError func_8005B570
+#define SeqLoadSetErrorCallback func_8005B5A8
+#define SeqGetNumSequences func_8005B5BC
+#define SeqIsValidId func_8005B5CC
+#define SeqFileOpen func_8005B5F8
+#define SeqFileClose func_8005B668
+#define SeqReadSequence func_8005B6BC
+#define SeqGetTableSize func_8005BAD0
+#define SeqLoadTable func_8005BB94
+#define SeqCloseTable func_8005BD54
+#define SeqGetLoadSize func_8005BD78
+#define SeqLoad func_8005BE34
+#define SeqUnload func_8005BEC0
+#define SeqGetListLoadSize func_8005BF40
+#define SeqLoadList func_8005BFB8
+#define SeqUnloadList func_8005C064
+#define SeqGetRangeLoadSize func_8005C0E0
+#define SeqLoadRange func_8005C15C
+#define SeqUnloadRange func_8005C20C
 
 /* Starting a sequence */
 #define SeqInitTrack func_80051EDC
@@ -407,13 +548,45 @@ extern u8 D_80084CE0;
 #define SeqRunTrackControl func_80056AF8
 #define SeqDoTrackControl func_80056B58
 
+/* System layer: memory, errors and decompression hooks */
+#define AudioSetErrorCallback func_80057140
+#define AudioReportError func_8005714C
+#define SeqSetDecompressor func_80057178
+#define SeqDecompress func_80057184
+#define SeqSystemInit func_800571CC     /* empty */
+#define SeqSystemExit func_800571D4     /* empty */
+#define SeqAlloc func_800571DC          /* always fails */
+#define SeqFree func_800571E8           /* empty */
+#define SeqDisableInterrupts func_8005C290
+#define SeqRestoreInterrupts func_8005C2B0
+
+/* ROM files */
+#define RomFileOpen func_800573BC
+#define RomFileRead func_800573D0
+#define RomFileSeek func_80057424
+#define RomFileTell func_80057460
+#define RomFileClose func_8005746C      /* empty */
+
+/* Debug strings: one '0' or '1' per slot */
+#define SeqDebugInstances func_800574B0
+#define SeqDebugTracks func_80057650
+#define SeqDebugTrackVolume func_800577EC
+#define SeqDebugVoices func_80057838
+#define SeqDebugReleasing func_800579D4
+
 /* Timing and locking */
+#define SeqDisableUpdates func_800571F0
+#define SeqEnableUpdates func_800571FC
+#define SeqTick func_80057308
+#define SeqTimerStart func_8005738C
+#define SeqTimerStop func_800573A4
 #define SeqLock func_8005720C
 #define SeqUnlock func_8005724C
 #define SeqGetFrameRate func_8005728C
 #define SeqCalcTickRate func_80057294
 
 /* Command queue */
+#define SeqCopyBytes func_80057B70
 #define SeqQueueCommand func_80057BA0
 #define SeqQueueArgs func_80057BF8
 #define SeqReadArgs func_80057CA4
@@ -463,10 +636,17 @@ extern u8 D_80084CE0;
 #define SeqOpTrackEnd func_8005913C
 #define SeqOpNop func_80059254
 
-/* Synth driver: release time used when voices are stopped */
+/* Synth driver (offroad_synth.h): release time, in milliseconds, used when
+   voices are stopped, and the voices SeqDoPauseAll saves for SeqDoResumeAll */
+#define SynthBeginSave func_80059644
+#define SynthEndSave func_80059674
+#define SynthRestoreVoices func_80059680
 #define SynthSetRelease func_80059894
 #define SynthGetRelease func_800598A0
 
+extern void SeqReportError(s32 error);
+extern SeqPlayer *SeqGetPlayer(void);
+extern s32 SeqIsInitialized(void);
 extern s32 SeqIsOpen(void);
 extern s32 SeqIsLoaded(s32 seqId);
 extern void SeqLock(void);
@@ -476,6 +656,23 @@ extern s32 SeqCalcTickRate(s16 frameRate, s16 ticksPerBeat, s16 tempo);
 extern void SeqQueueCommand(s32 cmd);
 extern void SeqQueueArgs(void *data, s32 len);
 extern void SeqReadArgs(void *dst, s32 len);
+extern s32 SeqDecompress(u8 compression, s32 file, s32 offset, void *dst, s32 size);
+extern void SeqDisableUpdates(void);
+extern void SeqEnableUpdates(void);
+extern RomFile *RomFileOpen(s32 rom);
+extern s32 RomFileRead(void *dst, s32 len, RomFile *file);
+extern s32 RomFileSeek(RomFile *file, s32 offset, s32 whence);
+extern void RomFileClose(RomFile *file);
+extern s32 SeqGetNumSequences(void);
+extern void SeqLoadReportError(s32 error);
+extern s32 SeqIsValidId(s32 seqId);
+extern s32 SeqFileOpen(void);
+extern void SeqFileClose(void);
+extern s32 SeqGetLoadSize(s32 seqId);
+extern s32 SeqLoad(s32 seqId, u8 *dst);
+extern void SynthBeginSave(s32 flags);
+extern void SynthEndSave(void);
+extern void SynthRestoreVoices(s16 seqId, u8 trackId, SeqTrack *track);
 extern void SynthSetRelease(s32 release);
 extern s32 SynthGetRelease(void);
 

@@ -1,12 +1,10 @@
-/* kmc-flags: -g */
-#include "offroad_scheduler_matching.h"
+/* ido: 5.3 */
+#include "offroad_sequencer.h"
 
 extern s32 D_80084A84;
 
-s32 func_80051534(void)
+/* Memory passed to or allocated by SeqOpen. */
+s32 SeqGetMemory(void)
 {
-    s32 value;
-
-    value = D_80084A84;
-    return value;
+    return D_80084A84;
 }

@@ -1,8 +1,14 @@
-#include "offroad_types.h"
-extern u32 D_80084A90, D_80084A94;
+/* ido: 5.3 */
+#include "offroad_sequencer.h"
 
-void func_80051310(u32 callback, u32 argument)
+extern s32 (*D_80084A90)(s32, s32);
+extern s32 D_80084A94;
+
+#define sErrorCallback D_80084A90
+#define sErrorCallbackArg D_80084A94
+
+void SeqSetErrorCallback(s32 (*callback)(s32, s32), s32 arg)
 {
-    D_80084A90 = callback;
-    D_80084A94 = argument;
+    sErrorCallback = callback;
+    sErrorCallbackArg = arg;
 }

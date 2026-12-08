@@ -3,10 +3,10 @@
 #include "offroad_sequencer.h"
 
 extern void SeqTrackPause(SeqTrack *, SeqInstance *);
-extern void func_80059644(s32);
-extern void func_80059674(void);
 
-void SeqDoPauseAll(s32 mode, s32 arg1)
+/* With `silence` set to 1 the playing voices are stopped too, and the kinds in
+ * `saveFlags` (SYNTH_SAVE_*) are kept for SeqDoResumeAll. */
+void SeqDoPauseAll(s32 silence, s32 saveFlags)
 {
     u32 n;
     s32 count;
@@ -18,8 +18,8 @@ void SeqDoPauseAll(s32 mode, s32 arg1)
 
     if (SeqIsOpen() != 0) {
         SeqLock();
-        if (mode == 1) {
-            func_80059644(arg1);
+        if (silence == 1) {
+            SynthBeginSave(saveFlags);
         }
         n = gSeqMaxInstances;
         count = gSeqPlayer->numActive;
@@ -34,7 +34,7 @@ void SeqDoPauseAll(s32 mode, s32 arg1)
                     while (m--) {
                         if (*id != SEQ_NO_TRACK) {
                             track = &gSeqPlayer->tracks[*id];
-                            if (mode == 1) {
+                            if (silence == 1) {
                                 gSeqDrivers[track->driver][SEQ_OP_SILENCE](track);
                             }
                             SeqTrackPause(track, inst);
@@ -51,8 +51,8 @@ void SeqDoPauseAll(s32 mode, s32 arg1)
                 inst++;
             }
         }
-        if (mode == 1) {
-            func_80059674();
+        if (silence == 1) {
+            SynthEndSave();
         }
         SeqUnlock();
     }

@@ -1,28 +1,18 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
-typedef struct {
-    s32 base;
-    s32 pos;
-} Stream;
+#include "offroad_sequencer.h"
 
-s32 func_80057424(Stream *s, s32 offset, s32 whence)
+s32 RomFileSeek(RomFile *file, s32 offset, s32 whence)
 {
-    if (whence == 0) {
-        s->pos = s->base + offset;
-    } else if (whence == 1) {
-        s->pos += offset;
+    if (whence == ROM_SEEK_SET) {
+        file->pos = file->base + offset;
+    } else if (whence == ROM_SEEK_CUR) {
+        file->pos += offset;
     }
     return 0;
 }
 
-s32 func_80057460(Stream *s)
+s32 RomFileTell(RomFile *file)
 {
-    return s->pos;
+    return file->pos;
 }

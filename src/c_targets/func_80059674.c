@@ -1,5 +1,7 @@
-extern int D_80084CEC;
+/* ido: 5.3 */
+#include "offroad_synth.h"
 
-void func_80059674(void) {
-    D_80084CEC = 0;
+void SynthEndSave(void)
+{
+    gSynthSaving = 0;
 }

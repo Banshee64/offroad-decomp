@@ -4,7 +4,7 @@
 
 extern void SeqDoPauseAll(s32, s32);
 
-void SeqRequestPauseAll(s32 arg0, s32 arg1)
+void SeqRequestPauseAll(s32 silence, s32 saveFlags)
 {
     s32 count;
     SeqInstance *inst;
@@ -27,18 +27,18 @@ void SeqRequestPauseAll(s32 arg0, s32 arg1)
             }
         }
         SeqQueueCommand(SEQ_CMD_PAUSE_ALL);
-        SeqQueueArgs(&arg0, 4);
-        SeqQueueArgs(&arg1, 4);
+        SeqQueueArgs(&silence, 4);
+        SeqQueueArgs(&saveFlags, 4);
         SeqUnlock();
     }
 }
 
 void SeqRunPauseAll(void)
 {
-    s32 a;
-    s32 b;
+    s32 silence;
+    s32 saveFlags;
 
-    SeqReadArgs(&a, 4);
-    SeqReadArgs(&b, 4);
-    SeqDoPauseAll(a, b);
+    SeqReadArgs(&silence, 4);
+    SeqReadArgs(&saveFlags, 4);
+    SeqDoPauseAll(silence, saveFlags);
 }

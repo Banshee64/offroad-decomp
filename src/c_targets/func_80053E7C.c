@@ -3,9 +3,9 @@
 #include "offroad_sequencer.h"
 
 extern void SeqTrackResume(SeqTrack *, SeqInstance *);
-extern void func_80059680(s16, u8, SeqTrack *);
 
-void SeqDoResumeAll(s32 arg0)
+/* `restore` restarts the voices saved by SeqDoPauseAll. */
+void SeqDoResumeAll(s32 restore)
 {
     u32 n;
     s32 count;
@@ -31,8 +31,8 @@ void SeqDoResumeAll(s32 arg0)
                         if (*id != SEQ_NO_TRACK) {
                             track = &gSeqPlayer->tracks[*id];
                             SeqTrackResume(track, inst);
-                            if (arg0 != 0) {
-                                func_80059680(inst->seqId, *id, track);
+                            if (restore != 0) {
+                                SynthRestoreVoices(inst->seqId, *id, track);
                             }
                             if (--left == 0) {
                                 break;

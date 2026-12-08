@@ -1,2 +1,6 @@
-void func_800571D4(void) {
+/* ido: 5.3 */
+#include "offroad_sequencer.h"
+
+void SeqSystemExit(void)
+{
 }

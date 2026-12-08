@@ -1,18 +1,14 @@
 /* ido: 5.3 */
-typedef int s32;
-typedef struct {
-    s32 base;
-    s32 pos;
-} Stream;
+#include "offroad_sequencer.h"
 
-extern Stream D_8008B6B0;
+extern RomFile D_8008B6B0;
 
-/* Open the global read stream at base; callers keep the returned stream. */
-Stream *func_800573BC(s32 base)
+/* There is one RomFile, so only one file can be open at a time. */
+RomFile *RomFileOpen(s32 rom)
 {
-    Stream *s = &D_8008B6B0;
+    RomFile *file = &D_8008B6B0;
 
-    s->base = base;
-    s->pos = base;
-    return s;
+    file->base = rom;
+    file->pos = rom;
+    return file;
 }

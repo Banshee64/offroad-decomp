@@ -1,12 +1,10 @@
-/* kmc-flags: -g */
-#include "offroad_scheduler_matching.h"
+/* ido: 5.3 */
+#include "offroad_sequencer.h"
 
 extern s32 D_80084A88;
 
-s32 func_80051544(void)
+/* End of the memory SeqOpen used. */
+s32 SeqGetMemoryEnd(void)
 {
-    s32 value;
-
-    value = D_80084A88;
-    return value;
+    return D_80084A88;
 }

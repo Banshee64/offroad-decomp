@@ -1,5 +1,7 @@
-extern int D_80084B30;
+/* ido: 5.3 */
+#include "offroad_sequencer.h"
 
-void func_800571F0(void) {
-    D_80084B30 = 0;
+void SeqDisableUpdates(void)
+{
+    gSeqUpdatesEnabled = 0;
 }

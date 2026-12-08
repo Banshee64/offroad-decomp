@@ -1,73 +1,45 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
-typedef struct ALLink {
-    struct ALLink *next;
-    struct ALLink *prev;
-} ALLink;
+#include "offroad_audio.h"
 
-typedef struct {
-    ALLink node;
-    s32 startAddr;
-    u32 lastFrame;
-    char *ptr;
-} AMDMABuffer;
-
-typedef struct {
-    u8 initialized;
-    AMDMABuffer *firstUsed;
-    AMDMABuffer *firstFree;
-} AMDMAState;
-
-typedef void *OSMesg;
-
-extern u32 D_80084A50;
-extern u32 D_80084A54;
-extern u32 D_80084AF8;
 extern char D_80087BCC[];
-extern AMDMAState D_8008B570;
-extern s32 D_8008B598[];
-extern s32 func_800623F0(void *, OSMesg *, s32);
-extern void func_8005714C(char *, s32, s32);
-extern void func_8005C32C(ALLink *, ALLink *);
-extern void func_8005C34C(ALLink *);
+extern s32 osRecvMesg(void *, void **, s32);
+extern void AudioReportError(char *, s32, s32);
+extern void alLink(ALLink *, ALLink *);
+extern void alUnlink(ALLink *);
+
+#define sDmaNotDone D_80087BCC /* "DMANOTDONE" */
 
 /* __clearAudioDMA: retire DMA buffers unused for more than the frame lag. */
-void func_80050E30(void)
+void AudioClearDma(void)
 {
     u32 i;
-    OSMesg iomsg;
-    AMDMABuffer *dmaPtr, *nextPtr;
+    void *iomsg;
+    AudioDmaBuffer *dmaPtr, *nextPtr;
 
-    for (i = 0; i < D_80084A54; i++) {
-        if (func_800623F0(D_8008B598, &iomsg, 0) == -1) {
-            func_8005714C(D_80087BCC, 0, 0);
+    for (i = 0; i < gAudioNumDmas; i++) {
+        if (osRecvMesg(gAudioDmaQueue, &iomsg, 0) == -1) {
+            AudioReportError(sDmaNotDone, 0, 0);
         }
     }
-    dmaPtr = D_8008B570.firstUsed;
+    dmaPtr = gAudioDmaState.firstUsed;
     while (dmaPtr) {
-        nextPtr = (AMDMABuffer *)dmaPtr->node.next;
-        if (dmaPtr->lastFrame + D_80084AF8 < D_80084A50) {
-            if (D_8008B570.firstUsed == dmaPtr) {
-                D_8008B570.firstUsed = (AMDMABuffer *)dmaPtr->node.next;
+        nextPtr = (AudioDmaBuffer *)dmaPtr->node.next;
+        if (dmaPtr->lastFrame + gAudioDmaLag < gAudioFrame) {
+            if (gAudioDmaState.firstUsed == dmaPtr) {
+                gAudioDmaState.firstUsed = (AudioDmaBuffer *)dmaPtr->node.next;
             }
-            func_8005C34C((ALLink *)dmaPtr);
-            if (D_8008B570.firstFree) {
-                func_8005C32C((ALLink *)dmaPtr, (ALLink *)D_8008B570.firstFree);
+            alUnlink((ALLink *)dmaPtr);
+            if (gAudioDmaState.firstFree) {
+                alLink((ALLink *)dmaPtr, (ALLink *)gAudioDmaState.firstFree);
             } else {
-                D_8008B570.firstFree = dmaPtr;
+                gAudioDmaState.firstFree = dmaPtr;
                 dmaPtr->node.next = 0;
                 dmaPtr->node.prev = 0;
             }
         }
         dmaPtr = nextPtr;
     }
-    D_80084A54 = 0;
-    D_80084A50++;
+    gAudioNumDmas = 0;
+    gAudioFrame++;
 }

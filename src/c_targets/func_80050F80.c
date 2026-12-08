@@ -1,18 +1,12 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
-extern s32 D_8008B524;
-extern void func_800514B8(s32);
-extern void func_8005C2FC(void *);
+#include "offroad_audio.h"
 
-void func_80050F80(void)
+extern void SeqExit(s32);
+extern void alClose(void *);
+
+void AudioClose(void)
 {
-    func_800514B8(1);
-    func_8005C2FC(&D_8008B524);
+    SeqExit(1);
+    alClose(gAudioManager.globals);
 }

@@ -3,8 +3,6 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern u8 D_80084B17;
-
 void SeqDoStopAll(s32 useRelease, s32 release)
 {
     u8 n;
@@ -66,7 +64,7 @@ void SeqAddCallback(u8 id, void (*func)(u8, s16))
     if (SeqIsOpen() != 0) {
         SeqLock();
         used = gSeqPlayer->numCallbacks;
-        i = D_80084B17;
+        i = (u8)gSeqMaxCallbacks;
         if (used != i) {
             e = gSeqPlayer->callbacks;
             while (i--) {
@@ -94,7 +92,7 @@ void SeqRemoveCallback(u8 id)
         SeqLock();
         left = gSeqPlayer->numCallbacks;
         if (left != 0) {
-            i = D_80084B17;
+            i = (u8)gSeqMaxCallbacks;
             e = gSeqPlayer->callbacks;
             while (i--) {
                 if (e->active != 0) {

@@ -1,6 +1,7 @@
-extern int D_80084B24;
+/* ido: 5.3 */
+#include "offroad_sequencer.h"
 
-void func_800573A4(void)
+void SeqTimerStop(void)
 {
-    D_80084B24 = 0;
+    gSeqTimerStarted = 0;
 }

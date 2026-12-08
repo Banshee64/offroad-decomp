@@ -8,16 +8,18 @@
  * command stubs, the variable-length quantity helpers, the per-opcode track
  * handlers and the per-frame track update. It must stay one translation
  * unit: IDO -O2 knows SeqReadVarLen does not touch the update loop's
- * function-local statics, so 8005925C keeps them in registers across calls.
+ * function-local statics, so SeqUpdateTracks keeps them in registers across calls.
  */
 
-extern u8 D_80084B0F;
-extern u8 D_80084B13;
-extern u8 D_80084B17;
 extern u8 D_80084C74;
 extern SeqTrack *D_80084C78;
 extern SeqInstance *D_80084C7C;
 extern SeqPlayer *D_80084C80;
+
+#define sNumTracks D_80084C74
+#define sTracks D_80084C78
+#define sInstances D_80084C7C
+#define sPlayer D_80084C80
 
 /* Sequence command bytes. */
 typedef struct {
@@ -121,10 +123,10 @@ u8 SeqVarLenSize(u32 value)
 
 void SeqNullInit(SeqPlayer *player)
 {
-    D_80084C80 = player;
-    D_80084C78 = D_80084C80->tracks;
-    D_80084C7C = D_80084C80->instances;
-    D_80084C74 = gSeqMaxTracks;
+    sPlayer = player;
+    sTracks = sPlayer->tracks;
+    sInstances = sPlayer->instances;
+    sNumTracks = gSeqMaxTracks;
 }
 
 void SeqNullExit(s32 arg0)
@@ -143,37 +145,37 @@ void func_80057FC4(s32 arg0)
 {
 }
 
-void SeqNullStop(SeqTrack *note)
+void SeqNullStop(SeqTrack *track)
 {
     static SeqInstance *inst;
     static u8 *id;
     static s32 i;
 
-    inst = &D_80084C80->instances[note->instance];
-    if (!note->stopped) {
-        note->stopped = 1;
+    inst = &sPlayer->instances[track->instance];
+    if (!track->stopped) {
+        track->stopped = 1;
         if (--inst->numPlaying == 0) {
             inst->state = SEQ_STATE_STOPPED;
         }
     }
-    if (!note->held) {
-        i = D_80084C80->tracksPerInstance;
+    if (!track->held) {
+        i = sPlayer->tracksPerInstance;
         id = inst->tracks;
         while (i--) {
-            if (*id == note->id) {
+            if (*id == track->id) {
                 *id++ = SEQ_NO_TRACK;
                 break;
             }
             id++;
         }
-        note->active = 0;
-        D_80084C80->numActiveTracks--;
+        track->active = 0;
+        sPlayer->numActiveTracks--;
         if (--inst->numTracks == 0) {
             inst->active = 0;
-            D_80084C80->numActive--;
+            sPlayer->numActive--;
         }
     }
-    note->timed = 0;
+    track->timed = 0;
 }
 
 void SeqNullSilence(SeqTrack *track)
@@ -246,10 +248,10 @@ void SeqOpCallback(SeqTrack *track)
     static u8 n;
     static SeqCallback *hook;
 
-    n = D_80084C80->numCallbacks;
+    n = sPlayer->numCallbacks;
     if (n != 0) {
-        hook = D_80084C80->callbacks;
-        i = D_80084B17;
+        hook = sPlayer->callbacks;
+        i = (u8)gSeqMaxCallbacks;
         while (i--) {
             if (hook->active) {
                 if (hook->id == CMD(track)->arg1) {
@@ -272,7 +274,7 @@ void SeqOpGateJump(SeqTrack *track)
     static u8 *dst;
     static u8 *counter;
 
-    counter = &(track->instance + D_80084C7C)->gates[CMD(track)->arg1];
+    counter = &(track->instance + sInstances)->gates[CMD(track)->arg1];
     if (*counter != 0) {
         if (*counter == 0xFF) {
             *counter = CMD(track)->arg2;
@@ -294,7 +296,7 @@ void SeqOpCounterJump(SeqTrack *track)
     static u8 *dst;
     static u8 *counter;
 
-    counter = &(track->instance + D_80084C7C)->counters[CMD(track)->arg1];
+    counter = &(track->instance + sInstances)->counters[CMD(track)->arg1];
     if (*counter != 0) {
         if (*counter == 0xFF) {
             *counter = CMD(track)->arg2;
@@ -320,13 +322,13 @@ void SeqOpResetGates(SeqTrack *track)
 
     which = track->cmd[1];
     if (which == 0xFF) {
-        counter = (track->instance + D_80084C7C)->gates;
-        i = D_80084B0F;
+        counter = (track->instance + sInstances)->gates;
+        i = (u8)gSeqMaxGates;
         while (i--) {
             *counter++ = 0xFF;
         }
     } else {
-        counter = &(track->instance + D_80084C7C)->gates[which];
+        counter = &(track->instance + sInstances)->gates[which];
         *counter = 0xFF;
     }
 }
@@ -339,13 +341,13 @@ void SeqOpResetCounters(SeqTrack *track)
 
     which = track->cmd[1];
     if (which == 0xFF) {
-        counter = (track->instance + D_80084C7C)->counters;
-        i = D_80084B13;
+        counter = (track->instance + sInstances)->counters;
+        i = (u8)gSeqMaxCounters;
         while (i--) {
             *counter++ = 0xFF;
         }
     } else {
-        counter = &(track->instance + D_80084C7C)->counters[which];
+        counter = &(track->instance + sInstances)->counters[which];
         *counter = 0xFF;
     }
 }
@@ -354,7 +356,7 @@ void SeqOpSetCounter(SeqTrack *track)
 {
     static u8 *counter;
 
-    counter = &(track->instance + D_80084C7C)->counters[CMD(track)->arg1];
+    counter = &(track->instance + sInstances)->counters[CMD(track)->arg1];
     *counter = CMD(track)->arg2;
 }
 
@@ -366,13 +368,13 @@ void SeqOpSeqTempo(SeqTrack *track)
     static SeqTrack *other;
     static SeqInstance *inst;
 
-    inst = track->instance + D_80084C7C;
-    i = D_80084C80->bank->sequences[inst->seqId].numTracks;
+    inst = track->instance + sInstances;
+    i = sPlayer->bank->sequences[inst->seqId].numTracks;
     n = inst->numTracks;
     id = inst->tracks;
     while (i--) {
         if (*id != SEQ_NO_TRACK) {
-            other = &D_80084C78[*id];
+            other = &sTracks[*id];
             other->tempo = CMD16(track->cmd, 1);
             other->tickRate = SeqCalcTickRate(SeqGetFrameRate(), other->ticksPerBeat, other->tempo);
             if (--n == 0) {
@@ -395,13 +397,13 @@ void SeqOpSeqCall(SeqTrack *track)
 
     pattern = CMD16(track->cmd, 1);
     if (pattern >= 0 && pattern < track->numLabels) {
-        inst = track->instance + D_80084C7C;
-        i = D_80084C80->bank->sequences[inst->seqId].numTracks;
+        inst = track->instance + sInstances;
+        i = sPlayer->bank->sequences[inst->seqId].numTracks;
         n = inst->numTracks;
         id = inst->tracks;
         while (i--) {
             if (*id != SEQ_NO_TRACK) {
-                other = &D_80084C78[*id];
+                other = &sTracks[*id];
                 *other->stack = other->cmd + gSeqOpLengths[SEQ_OP_SEQ_CALL];
                 other->stack++;
                 dst = (u8 *)other->labels[pattern];
@@ -430,13 +432,13 @@ void SeqOpSeqJump(SeqTrack *track)
 
     pattern = CMD16(track->cmd, 1);
     if (pattern >= 0 && pattern < track->numLabels) {
-        inst = track->instance + D_80084C7C;
-        i = D_80084C80->bank->sequences[inst->seqId].numTracks;
+        inst = track->instance + sInstances;
+        i = sPlayer->bank->sequences[inst->seqId].numTracks;
         n = inst->numTracks;
         id = inst->tracks;
         while (i--) {
             if (*id != SEQ_NO_TRACK) {
-                other = &D_80084C78[*id];
+                other = &sTracks[*id];
                 dst = (u8 *)other->labels[pattern];
                 dst += (u32)other->data;
                 other->cmd = dst;
@@ -459,13 +461,13 @@ void SeqOpSeqReturn(SeqTrack *track)
     static SeqTrack *other;
     static SeqInstance *inst;
 
-    inst = track->instance + D_80084C7C;
-    i = D_80084C80->bank->sequences[inst->seqId].numTracks;
+    inst = track->instance + sInstances;
+    i = sPlayer->bank->sequences[inst->seqId].numTracks;
     n = inst->numTracks;
     id = inst->tracks;
     while (i--) {
         if (*id != SEQ_NO_TRACK) {
-            other = &D_80084C78[*id];
+            other = &sTracks[*id];
             other->stack--;
             other->cmd = *other->stack;
             other->delta = 0;
@@ -487,13 +489,13 @@ void SeqOpSeqEnd(SeqTrack *track)
     static s32 i;
 
     if (!track->held) {
-        inst = &D_80084C80->instances[track->instance];
+        inst = &sPlayer->instances[track->instance];
         n = inst->numTracks;
-        i = D_80084C80->tracksPerInstance;
+        i = sPlayer->tracksPerInstance;
         id = inst->tracks;
         while (i--) {
             if (*id != SEQ_NO_TRACK) {
-                other = &D_80084C78[*id];
+                other = &sTracks[*id];
                 gSeqDrivers[other->driver][SEQ_OP_STOP](other);
                 if (--n == 0) {
                     return;
@@ -502,13 +504,13 @@ void SeqOpSeqEnd(SeqTrack *track)
             id++;
         }
     } else {
-        inst = &D_80084C80->instances[track->instance];
+        inst = &sPlayer->instances[track->instance];
         n = inst->numTracks;
-        i = D_80084C80->tracksPerInstance;
+        i = sPlayer->tracksPerInstance;
         id = inst->tracks;
         while (i--) {
             if (*id != SEQ_NO_TRACK) {
-                other = &D_80084C78[*id];
+                other = &sTracks[*id];
                 gSeqDrivers[other->driver][SEQ_OP_STOP](other);
                 if (--n == 0) {
                     break;
@@ -599,8 +601,8 @@ void SeqUpdateTracks(void)
     static s32 c;
     u32 frac;
 
-    if ((left = D_80084C80->numActiveTracks) != 0) {
-        for (i = D_80084C74, track = D_80084C78; i--; track++) {
+    if ((left = sPlayer->numActiveTracks) != 0) {
+        for (i = sNumTracks, track = sTracks; i--; track++) {
             if (!track->active) {
                 continue;
             }
@@ -637,5 +639,5 @@ void SeqUpdateTracks(void)
             }
         }
     }
-    gSeqDrivers[D_80084C78->driver][SEQ_DRV_UPDATE](D_80084C78);
+    gSeqDrivers[sTracks->driver][SEQ_DRV_UPDATE](sTracks);
 }

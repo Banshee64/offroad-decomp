@@ -1,51 +1,14 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
-typedef struct {
-    u32 active : 1;
-    u32 rest : 31;
-    u8 unk4[0x14];
-} Entry;
+#include "offroad_synth.h"
 
-typedef struct {
-    u32 active : 1;
-    u32 rest : 31;
-    u8 unk4[9];
-    u8 unkD;
-    u8 unkE[0x42];
-} Channel;
-
-typedef struct {
-    u32 active : 1;
-    u32 playing : 1;
-    u32 rest : 30;
-    u8 unk4[0x10];
-} Voice;
-
-typedef struct {
-    u8 unk0[0x18];
-    Entry *entries;
-    Channel *channels;
-    Voice *voices;
-} Player;
-
-extern u32 D_80084AFC;
-extern u32 D_80084B04;
-extern u32 D_80084B08;
 extern s32 D_8008B6B8;
 extern char D_8008B6D0[128];
 extern char D_8008B750[128];
 extern char D_8008B7D0[128];
 extern char D_8008B850[128];
-extern Player *func_80051324(void);
 
-void func_8005746C(s32 arg0)
+void RomFileClose(RomFile *file)
 {
 }
 
@@ -68,50 +31,50 @@ void func_800574A8(s32 arg0)
 {
 }
 
-char *func_800574B0(void)
+char *SeqDebugInstances(void)
 {
-    Player *player = func_80051324();
-    s32 n = D_80084B04 > 0x7F ? 0x7F : D_80084B04;
+    SeqPlayer *player = SeqGetPlayer();
+    s32 n = gSeqMaxInstances > 0x7F ? 0x7F : gSeqMaxInstances;
     s32 i;
 
     if (player != 0) {
         for (i = 0; i < n; i++) {
-            D_8008B6D0[i] = player->entries[i].active ? '1' : '0';
+            D_8008B6D0[i] = player->instances[i].active ? '1' : '0';
         }
         D_8008B6D0[n] = 0;
     }
     return D_8008B6D0;
 }
 
-char *func_80057650(void)
+char *SeqDebugTracks(void)
 {
-    Player *player = func_80051324();
-    s32 n = D_80084B08 > 0x7F ? 0x7F : D_80084B08;
+    SeqPlayer *player = SeqGetPlayer();
+    s32 n = gSeqMaxTracks > 0x7F ? 0x7F : gSeqMaxTracks;
     s32 i;
 
     if (player != 0) {
         for (i = 0; i < n; i++) {
-            D_8008B750[i] = player->channels[i].active ? '1' : '0';
+            D_8008B750[i] = player->tracks[i].active ? '1' : '0';
         }
         D_8008B750[n] = 0;
     }
     return D_8008B750;
 }
 
-s32 func_800577EC(s32 index)
+s32 SeqDebugTrackVolume(s32 index)
 {
-    Player *player = func_80051324();
+    SeqPlayer *player = SeqGetPlayer();
 
     if (player != 0) {
-        return player->channels[index].unkD;
+        return player->tracks[index].volume;
     }
     return -1;
 }
 
-char *func_80057838(void)
+char *SeqDebugVoices(void)
 {
-    Player *player = func_80051324();
-    s32 n = D_80084AFC > 0x7F ? 0x7F : D_80084AFC;
+    SeqPlayer *player = SeqGetPlayer();
+    s32 n = gSynthMaxVoices > 0x7F ? 0x7F : gSynthMaxVoices;
     s32 i;
 
     if (player != 0) {
@@ -123,15 +86,15 @@ char *func_80057838(void)
     return D_8008B7D0;
 }
 
-char *func_800579D4(void)
+char *SeqDebugReleasing(void)
 {
-    Player *player = func_80051324();
-    s32 n = D_80084AFC > 0x7F ? 0x7F : D_80084AFC;
+    SeqPlayer *player = SeqGetPlayer();
+    s32 n = gSynthMaxVoices > 0x7F ? 0x7F : gSynthMaxVoices;
     s32 i;
 
     if (player != 0) {
         for (i = 0; i < n; i++) {
-            D_8008B850[i] = player->voices[i].playing ? '1' : '0';
+            D_8008B850[i] = player->voices[i].releasing ? '1' : '0';
         }
         D_8008B850[n] = 0;
     }

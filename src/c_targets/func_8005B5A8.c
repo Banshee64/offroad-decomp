@@ -1,13 +1,14 @@
-#include "offroad_types.h"
+/* ido: 5.3 */
+#include "offroad_sequencer.h"
 
-typedef void (*OffroadStateCallback)(void *context, s32 value);
+extern s32 (*D_8008DF40)(s32, s32);
+extern s32 D_8008DF44;
 
-extern OffroadStateCallback D_8008DF40;
-extern void *D_8008DF44;
+#define sErrorCallback D_8008DF40
+#define sErrorCallbackArg D_8008DF44
 
-/* Register the optional state-transition callback and its opaque context. */
-void func_8005B5A8(OffroadStateCallback callback, void *context)
+void SeqLoadSetErrorCallback(s32 (*callback)(s32, s32), s32 arg)
 {
-    D_8008DF40 = callback;
-    D_8008DF44 = context;
+    sErrorCallback = callback;
+    sErrorCallbackArg = arg;
 }
