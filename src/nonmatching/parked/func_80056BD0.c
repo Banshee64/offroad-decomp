@@ -6,7 +6,12 @@
  *   leaves `size` in its argument slot (t0 reloads) as in retail.
  * - stack before unk48 and id before looping fix the temp numbering.
  * Probes (wrong semantics): one D_80084AA0 read more, or one j use less,
- * gives retail's order. About 21,000 hand variants stay at 14. */
+ * gives retail's order. About 22,000 hand variants stay at 14.
+ * Permuter runs before 2026-12-08 10:30 permuted the wrong function of this
+ * range (base score 32800) and say nothing. A correct 1 h run (base 80,
+ * 1.3M iterations) found no match: writing the flag block through a second
+ * Track pointer fixes the swap but grows the frame and moves a v0 temp to v1
+ * (42/34); its 1-word result stores ids[idx] = idx, which is wrong. */
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef unsigned char u8;
