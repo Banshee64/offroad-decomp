@@ -1,45 +1,16 @@
 /* kmc-flags: -g */
-/* Parked non-matching draft (2026-10-21): kscore 10 of 347 lines. Twin of
- * func_8003F5CC (matched) with a front part that rotates the probe into the
- * body frame (flags bit 0 clear) and a different bounds/cell test. Notes:
- * - The surface pointer is the matrix walker plus the cell offset; on the
- *   flags-bit-0 path it is never initialised in retail (original bug).
- * - The D_800963BC flag shares `outside`; `if (flags & 0x10) A; else if
- *   (flag) B; else A;` gives the retail branches (a plain && is folded to
- *   a branch-free AND because both operands are simple).
- * - The rotation's first product shares one temporary with the first
- *   branch's middle normal component (`pz` here) so it lands in f8.
- * Left: (1) retail allocates n before p (s1/s2); that needs one more
- * reference to n, which `n = n * 12` gives but then the product is held in
- * s1 instead of v0; (2) with the shared temporary the bounds-test pz must be
- * its own variable (f4), but splitting it raises the temporary's priority
- * above `a` (refs*log2/live length: 12/33 vs 30/113) and swaps f6/f8
- * everywhere; (3) the load order of D_8007F8A8/D_8010337C at the rotation.
- * 2026-10-23 (pass 30): 10 -> 4. Each arm of the call chain loads
- * m = D_8007F8A8; base = D_8010337C; dz = D_80097158; itself. jump2
- * cross-jumps the three copies into one before the join label. sched1 then
- * sees separate blocks and keeps retail's order: it no longer slots the
- * D_80097158 load between the body->x load and its sub.s. Left: the n
- * vs p priority (global.c floor_log2(refs)*refs/live: n 15/94 with the
- * twin's `D_800949FC = n * 12;`, p 30/181; n needs one more ref or a
- * shorter life; live lengths come from sched1, so source moves do not
- * change them) and pz in f8 vs retail f4.
- * 2026-10-22 (pass 32): 4 -> 2 (masked 0) with `n = n * 12; D_800949FC = n;`
- * (n gets the 17 references it needs to outrank p: global.c priority
- * floor_log2(refs)*refs/live, n 17/100 = 0.68 vs p 30/181 = 0.66; with
- * `D_800949FC = n * 12` n has 15 refs and loses). Left: retail keeps the
- * product in v0 instead of n's s1. Splitting n, moving the bounds load,
- * a separate output-normal pointer and sign-bit test forms all lose.
- * 2026-12-07 (pass 54): with the twins' `D_800949FC = (n * 3) << 2` (same
- * RTL as `n * 12`) and the second bounds test written
- * `if ((n = outside) == 0)` (or `n = !outside; if (n)`), the function is
- * EXACT: that adds the one ref n needs. The stored value is dead (n is
- * reassigned from p[7] before any read) and leaves no trace in retail, so
- * it is the banned dead-embedded-assignment steering; kept parked by user
- * ruling. A natural source of the extra n reference is still unknown.
- * 2026-12-08 (pass 55): `n = D_800963BC; outside = n;` at entry and
- * `n = outside | body->unk44; outside = n;` are exact too, but are the same
- * kind of traceless copy. `n = body->unk44; outside |= n;` gives 6 words. */
+/* Twin of func_8003F5CC with a front part that rotates the probe into the
+ * body frame. Matched in pass 57 (2026-12-08).
+ * Forms with retail evidence:
+ * - `n = D_80096364->index; n >>= 16;`: the field is a word whose top half
+ *   is the index, as in matched 8003FA8C and 8003E9DC, where retail keeps the
+ *   shift. Here combine folds both into retail's lh. The shift's references
+ *   give n priority over p (s1/s2).
+ * - Each arm of the call chain loads m, base and dz itself; jump2 merges the
+ *   copies and keeps retail's load order.
+ * - D_800963BC shares `outside`; pz also holds the first rotation product.
+ * - The surface pointer is the matrix walker plus the cell offset. On the
+ *   flags-bit-0 path it is never initialised in retail (original bug). */
 #include "offroad_types.h"
 
 typedef signed char s8;
@@ -60,7 +31,7 @@ typedef struct {
 
 typedef struct {
     u8 unk0[0xC];
-    s16 index;
+    s32 index;
 } Surface;
 
 extern float D_8012C1F4[3];
@@ -169,10 +140,10 @@ float func_8003FE94(float x, float z, Body *body, s32 key, s32 arg4, s32 flags)
                 D_8012C1F4[2] = z;
                 n = ((s32 *)p)[7];
                 n++;
-                n = n * 12;
-                D_800949FC = n;
+                D_800949FC = n * 12;
                 func_80040404(p);
                 n = D_80096364->index;
+                n >>= 16;
                 level = D_80096A80;
                 n = D_800949FC + n * 4;
                 if (D_8012C334 != 0) {
