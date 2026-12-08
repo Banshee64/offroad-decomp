@@ -1,139 +1,22 @@
-/* Parked non-matching draft (2026-10-16): asm_diff 15651, size 2,336 of 2,324.
- * Structure follows retail: two list-registration copies in phase 1 (found
- * blocks after the append, do-while id searches), goto inner loops with the
- * next element loaded at the bottom, out-of-line hit blocks. Left: loop.c
- * strength-reduces &wheel->nx / &wheel->px (call args) into s8 and a stack
- * slot (frame 0x70 vs 0x60); retail recomputes them from s5 at each call.
- * 2026-10-22 (pass 34): 492/175 -> 370/102 masked.
- * - The call arguments go through `nrm = &wheel->nx; pnt = &wheel->px;`
- *   set before each of the five calls. Pointers set more than once are
- *   not givs (loop.c record_giv needs a single set), so they are not
- *   strength-reduced into s8 and a stack slot; retail recomputes both
- *   from the wheel pointer at each call and has the 0x60 frame.
- * - Phase 1: each arm's not-found block is `*q = t; q[8] = c; q += 16;
- *   nA++; mm = 1; vid = v->id; ids = D_8006EBC8[nA]; goto store;`, the
- *   found blocks fall into shared `inc: mm++; store: *q = mm; *ids =
- *   vid;` labels (retail's cross-jumped tails); foundB starts with q += 16.
- * - setA stores wheel->tri first; setB computes surface before unk50.
- * Left: p/tri s1/s2 swap (tri's alloc priority 6*81/200 beats p's
- *   5*55/138); retail copies x/z into $f12/$f0 before the bc1t in the
- *   three block loops (as in 8003DE0C); base-load order in phase 1.
- * 2026-10-23 (pass 35): 370/102 -> 364/98 masked. nB is set to -1 before
- *   nA (retail initialises s7 first), and the A-arm append stores the
- *   cell (q[8]) before the triangle. Left as before; also seen: retail's
- *   phase-1 search counter and id pointer share s0, and in loopB the
- *   `D_8015E6F4 - k` index starts from a copy of k made in the bc1t delay
- *   slot.
- * 2026-10-25 (pass 37): 364/98 -> 362/94 masked. In loopB and loopA the
- *   table index goes through a copy `n = k;` taken before the radius test
- *   (`D_8006EBCC[D_8015E6F4 - n]`): n is used later in the function, so CSE
- *   keeps n canonical and the copy survives, giving retail's `addu a0,s0`
- *   in the bc1t delay slot and a plain (non-likely) bc1t. Retail does the
- *   same with the hitA search counter (a copy of the D_800903F0 load) and
- *   with nA/k loaded into a temp then copied; the loopS/F/R x/z argument
- *   copies before bc1t are likely the same mechanism, but no source
- *   variable both lives past x/z and fits there.
- * 2026-10-26 (pass 38): 362 -> 343. loopS/F/R square and sum in place
- *   (`dx = x - tri->x; dx *= dx; dz = tri->z; dz = z - dz; dz *= dz; dx += dz;`),
- *   then `dz = x; h = z;` before the test and the call takes (dz, h):
- *   retail's `mov.s f0,f22` delay-slot copy into f0 (h, used later, stays
- *   canonical). The x copy (f12) still moves into the call block: x is
- *   used after the loops (the miss-path height), so it outlives dz and CSE
- *   folds the copy. In 8003DA6C/8003DE0C the copy targets are the
- *   parameters, which are set again in the loops.
- * 2026-10-27 (pass 42): kscore 343 -> 227 raw, 84 -> 42 masked. Semtested
- *   identical to the pass-38 draft (5,000 seeds, content-hashing stubs; the
- *   harness detects mutations in every section).
- *   - CSE keeps a register copy only if the copy's destination is used
- *     textually later than its source (cse.c make_regs_eqv). The miss path
- *     computes `dx = px - x; dx *= nx; dz = pz - z; dz *= nz; dz += dx;
- *     dz *= h;` so dz is used after x/z: retail's `dz = x` (mov.s f12,f20)
- *     before bc1t survives. A separate `dist = dz + dx` before `dz = x; h =
- *     z;` gives the compare/call block exactly (r *= r, sum in f0).
- *   - loopA/loopB: `r = radius; r *= r; ... dz += dx; if (!(r < dz))`.
- *   - One s32 `key` holds every loaded count/value that retail copies into
- *     a saved register (cell, D_8015E6F4, D_800903F0, D_800903F0 + 1,
- *     the clamped offset, D_8012C4FC): key is used last (setA/setB), so it
- *     stays canonical and the a1 -> s6/s0 copies appear. `count` from the
- *     cell block is key too; the block total is loaded into k.
- *   - p is an s32 cursor over the lists; it first holds D_8015E5CC
- *     (`p = (s32 *)D_8015E5CC; key = p[1];`, retail lw s1 / lw a1,4(s1)).
- *   - Phase 1 appends: `tbl = D_8006EBC8/CC; ... ids = tbl[n];` so the two
- *     arms end identically and jump2 cross-jumps the tails (retail j into
- *     the B arm). Hit blocks: `m` is the hitA search counter and the index
- *     copy in loopA/loopB; k counts the id searches; `n` holds the new
- *     count; `info >>= 16` in place; `last = wheel->tri` in the !nB arm.
- *   Left (registers): p/tri swap (tri priority 6*71/195 vs p 5*59/144;
- *   with obj and tri as one variable the priorities are 20538 vs 20486,
- *   i.e. retail looks like one pointer for both, which would be cross-type
- *   reuse); the m copy before bc1t (retail bc1t + `addu a0,s0`, ours
- *   bc1tl); retail computes the cell address and the start triangle in
- *   the destination variable's register (s4/s2), which only the
- *   variable itself can produce; loopF/loopR load the radius first.
- * 2026-10-27 (pass 44): kscore 227 -> 67 raw, 42 -> 20 masked; semtest
- *   3,000 seeds identical to the pass-42 draft. Evidence-backed one-variable
- *   forms (user ruling: accepted when retail's registers prove them):
- *   - Phase 1: k (s0) is also the id-table cursor: `k = (s32)D_8006EBC8;
- *     k += nA * 4; k = *(s32 *)k;` (retail loads the table, the address and
- *     the ids pointer all into s0). One s32 `t` holds the triangle/object
- *     and the count (a1); one `c` holds the cell and the id (a3).
- *   - obj and tri are one pointer (tri; obj uses cast to Obj *), and p holds
- *     the cell before the func_8004904C call (retail lw s1,16(s3)).
- *   - m (a0) carries the shape pointer, the table index, its address
- *     (`m = (s32)D_8006EBCC + m * 4`) and the ids pointer at hitB/addA.
- *   - n (t0) holds wheel->tri in the !nB arm (`n -= sizeof(Tri)` for
- *     D_80097150) and the D_800963BC value; key holds the clamped offset,
- *     the quotient and the forward count (a1).
- *   - Block-scoped `float dist;` in loopS/loopF/loopR: block-local pseudos
- *     go through local-alloc first, so dist takes f0 and r f2 as in retail.
- *   - D_8012C128 volatile: retail loads it twice in one block before loopR.
- *   - `dx = obj->x; dx = x - dx;` (same-type reuse) loads into dx's f4.
- *   Left: the phase-1 do-while counter (vc) takes v1 (retail a2, so every
- *   phase-1 global is one register off: retail's vc must conflict with the
- *   table temp in v1 yet rank below q and t); loopF/loopR schedule the
- *   radius load after the dz chain (retail first); `info` in t0 (merging
- *   it into n flips the p/tri priority: tri 6*95/270 vs p 5*63/151);
- *   start-triangle address built in v0, not s2.
- * 2026-10-28 (pass 45): kscore 67/20 -> 20/15 (best file; semtest 3,000
- *   seeds identical to the pass-44 draft). Evidence-backed forms:
- *   - Phase 1 is exact: q and t are the same variables as phase 2's m (a0)
- *     and key (a1). The merged pseudos outrank the search counter vc, which
- *     then takes a2 after conflicting with the table temp in v1 (foundB:
- *     `vc = key - 1` before the table address).
- *   - hitA append: `*(s32 *)((s32)p + 32) = nA` (a non-in-struct store, so
- *     it stays after the scalar global loads as in retail); the table index
- *     shift happens before key is reloaded.
- *   - `tri = (Tri *)n + 1` before `if (n != 0)` (retail's addiu s2,t0,36
- *     sits in the beq delay slot, filled from before the branch);
- *   (The pass-45 permuter form that moved `n = p[16]` into the hitB loop
- *   is not used; see pass 46.)
- * 2026-10-28 (pass 46): kscore 24/12 -> 15/12 (semtest 3,000 seeds
- *   identical to the pass-45 draft; mutants caught: *35 start triangle
- *   crashes, `n | D_8007F954` 68/1000). p/tri and key/n allocation fixed
- *   with retail-backed forms only (global.c priority =
- *   floor_log2(refs) * refs / live_length):
- *   - Start triangle: `tri = tri * sizeof(Tri); tri = tri + blk + 24;`.
- *     Retail multiplies into s2 (`sll s2,v0,2`), i.e. the product is
- *     assigned to tri itself. Combine then folds one tri set, so tri has
- *     97 refs (6*97/281 = 20711) and p (5*63/150 = 21000) keeps s1 with no
- *     extra p reference.
- *   - info merged into n (retail t0) and setB's `key = n & D_8007F954;
- *     wheel->surface = key;` (retail `and a1,t0,v0`: the surface goes into
- *     key's register in setB only; setA uses a temp, `and v0`). The extra
- *     key refs keep key (7*142/158) above n (5*60/48), so key gets a1 and
- *     n t0 as in retail.
- *   - Forward block `n -= sizeof(Tri)` after the division, B-arm `key = 1`
- *     right after `nB++` (retail order), A-arm `key = 1` after `c = v->id`.
- *   Left (15): the A-arm `key = 1` (retail: right after nA++; that order
- *   lengthens key to 162 insns and n wins a1 -- retail's key must have ~3
- *   more weighted refs or n a longer life); retail's exact start triangle
- *   (`tri = tri + blk; tri += 24;`, which gives tri 103 refs and needs p at
- *   64 refs -- e.g. a duplicated hitA store tail, which jump2 merges, does
- *   lift p to 65 but also n to 62/45); retail's key copy before the loopS
- *   test (`addu v0,a1,zero; beq v0`); loopF/loopR radius loads first
- *   (sched1 FP-multiplier blocking, all orders identical). Structured
- *   (do/for) loops for loopB/S/A/F/R make loop.c create givs retail lacks. */
 /* kmc-flags: -g */
+/* Wheel ground search. Matched in pass 56 (2026-12-08) after passes 34-55
+ * (history in notes/cmatch/m2c-g-sweep-20261012.md).
+ * Forms with retail evidence:
+ * - loopF/loopR load the radius before the label and again at the bottom
+ *   (`if (k >= 0) { load; goto loop; }`, as in matched 8003DA6C). jump2
+ *   merges the two copies after scheduling, which keeps the loads first.
+ * - loopA loads its list cell the same way. Retail's instructions do not
+ *   show this one directly (the copies merge); it is the same loop habit,
+ *   and the counted references give p retail's s1 and tri s2.
+ * - `count = key--; k = key;` before loopS: retail copies the count
+ *   (`move v0,a1`), tests the copy and sets k from key - 1.
+ * - Start triangle in three steps, each into tri (retail s2).
+ * - One variable for several values where retail uses one register: key
+ *   (a1), m (a0), n (t0), k (s0), c (a3), p (s1), tri (s2, also the object).
+ * - `dz = x; h = z;` before the radius tests are retail's f12/f0 argument
+ *   copies; nrm/pnt are set at each call, so loop.c does not reduce them.
+ * - Block-scoped `dist` goes through local-alloc first and takes f0.
+ * - D_8012C128 is volatile: retail loads it twice before loopR. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -247,6 +130,8 @@ void func_8003D0A0(Wheel *wheel)
     s32 k;
     s32 n;
     s32 m;
+    s32 cell;
+    s32 count;
     float x;
     float z;
     float h;
@@ -273,10 +158,10 @@ void func_8003D0A0(Wheel *wheel)
             *(s32 *)m = key;
             k = (s32)D_8006EBC8;
             nA++;
+            key = 1;
             ((s32 *)m)[8] = c;
             m += 64;
             c = v->id;
-            key = 1;
             k += nA * 4;
             k = *(s32 *)k;
             goto store;
@@ -401,11 +286,13 @@ void func_8003D0A0(Wheel *wheel)
         blk++;
         key = *blk;
         tri = (Tri *)((s32)tri * sizeof(Tri));
-        tri = (Tri *)((s32)tri + (s32)blk + 24);
+        tri = (Tri *)((s32)tri + (s32)blk);
+        tri = (Tri *)((s32)tri + 24);
         blk++;
         m = (s32)tri->shape;
-        k = key - 1;
-        if (key != 0) {
+        count = key--;
+        k = key;
+        if (count != 0) {
             float dist;
 
             r = ((Shape *)m)->radius;
@@ -443,8 +330,9 @@ void func_8003D0A0(Wheel *wheel)
         tri = (Tri *)*p;
         k = key;
         if (key >= 0) {
+            cell = p[8];
         loopA:
-            if (nA == p[8]) {
+            if (nA == cell) {
                 key = p[16];
                 D_8015E5D4 = key;
                 dz = tri->z;
@@ -476,6 +364,7 @@ void func_8003D0A0(Wheel *wheel)
             tri = (Tri *)*p;
             k--;
             if (k >= 0) {
+                cell = p[8];
                 goto loopA;
             }
         }
@@ -508,9 +397,9 @@ void func_8003D0A0(Wheel *wheel)
         if (k >= 0) {
             float dist;
 
-        loopF:
             m = (s32)tri->shape;
             r = ((Shape *)m)->radius;
+        loopF:
             dx = tri->x;
             dx = x - dx;
             dx *= dx;
@@ -532,6 +421,8 @@ void func_8003D0A0(Wheel *wheel)
             k--;
             tri++;
             if (k >= 0) {
+                m = (s32)tri->shape;
+                r = ((Shape *)m)->radius;
                 goto loopF;
             }
         }
@@ -541,9 +432,9 @@ void func_8003D0A0(Wheel *wheel)
         if (D_8012C128 > 0) {
             float dist;
 
-        loopR:
             m = (s32)tri->shape;
             r = ((Shape *)m)->radius;
+        loopR:
             dx = tri->x;
             dx = x - dx;
             dx *= dx;
@@ -565,6 +456,8 @@ void func_8003D0A0(Wheel *wheel)
             k--;
             tri--;
             if (k >= 0) {
+                m = (s32)tri->shape;
+                r = ((Shape *)m)->radius;
                 goto loopR;
             }
         }
