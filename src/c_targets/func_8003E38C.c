@@ -1,61 +1,75 @@
-#include "offroad_dma_matching.h"
+/* kmc-flags: -g */
+/* Matched as plain C in pass 57 (2026-12-08); replaces the register-pinned
+ * version. Forms with retail evidence:
+ * - The fourth parameter doubles as the working variable `flags` (retail a3:
+ *   lh a3,24(a3), the time delta, object[0], node[1], node[5]); `id` becomes
+ *   the tag (a1).
+ * - The search loop has its advance step above the label and again at the
+ *   bottom (goto-loop habit of 8003DA6C/8003D0A0). jump2 merges the copies,
+ *   so retail shows one. The label between the copy and node[6] makes the
+ *   compare read node (t4), and the bottom copy makes flags' last use no
+ *   earlier than node's, so CSE keeps the entry `node = flags` copy
+ *   (retail move t4,a3) and reads flags for the first test and load.
+ * - Separate first/second tests (retail does not merge 0x100/0x200). */
+#include "offroad_types.h"
 extern s32 D_8006DA10;
-extern u32 D_80102058,D_8010389C[],D_801001AC[],D_801001BC[];
-extern u32 D_8007F85C,D_8007F860,D_8007F868;
+extern u32 D_80102058, D_8010389C[], D_801001AC[], D_801001BC[];
+extern u32 D_8007F85C, D_8007F860, D_8007F868;
+
 /* Returns the input ID when unresolved, otherwise a cached or linked address. */
-u32 func_8003E38C(u32 *object,s32 id,u32 position,u32 hint)
+u32 func_8003E38C(u32 *object, s32 id, u32 position, u32 flags)
 {
-    DMA_LOCAL(u32,node,"$12")=hint;
-    DMA_LOCAL(u32,result,"$13")=(u32)id;
+    u32 node = flags;
+    u32 result = (u32)id;
     s32 i;
-    u32 delta;
-    DMA_LOCAL(u32,tag,"$5");
-    DMA_LOCAL(u32,flags,"$7");
-    DMA_LOCAL(u32,first,"$3");
-    DMA_LOCAL(u32,second,"$2");
-    SCHEDULER_RESULT(u32,output);
-    if((s32)hint<0){
-        flags=(s32)((s16 *)(unsigned long)hint)[12];
-        if(flags==result){result=hint;goto done;}
+    u32 first;
+    u32 second;
+
+    if ((s32)flags < 0) {
+        flags = (s32)((s16 *)(unsigned long)flags)[12];
+        if (flags == result) {
+            result = node;
+            goto done;
+        }
     }
-    for(i=0;i<D_8006DA10;i++){
-        delta=position-D_8010389C[i];
-        if((s32)delta<0)delta+=D_80102058;
-        delta-=D_801001AC[i];
-        if((s32)D_801001BC[i]>=(s32)delta)break;
+    for (i = 0; i < D_8006DA10; i++) {
+        flags = position - D_8010389C[i];
+        if ((s32)flags < 0) flags += D_80102058;
+        flags -= D_801001AC[i];
+        if ((s32)D_801001BC[i] >= (s32)flags) break;
     }
-    if(i==D_8006DA10)goto done;
-    second=(u32)id<<16;
-    flags=object[0];
-    first=flags&0x100;
-    DMA_KEEP(first);
-    tag=second|0x8000;
-    if(first)node=D_8007F85C;
-#ifndef OFFROAD_HOST_TEST
-    __asm__ volatile("" : : : "$2");
-#endif
-    second=flags&0x200;
-    DMA_KEEP(second);
-    if(second)node=D_8007F860;
-    if(first)goto search;
-    if(second)goto search;
-    node=D_8007F868;
+    if (i == D_8006DA10) goto done;
+    second = (u32)id << 16;
+    flags = object[0];
+    first = flags & 0x100;
+    id = second | 0x8000;
+    if (first) node = D_8007F85C;
+    second = flags & 0x200;
+    if (second) node = D_8007F860;
+    if (first) goto search;
+    if (second) goto search;
+    node = D_8007F868;
 search:
-    do {
-        flags=((u32 *)(unsigned long)node)[1];node=flags;
-        if(!flags)goto done;
-    }while(((u32 *)(unsigned long)node)[6]!=tag);
-    flags=((u32 *)(unsigned long)node)[5];
-    result=node;
-    second=flags&0x800;
-    if(second){
-        result=((u32 *)(unsigned long)node)[2];
-        if((s32)result<0)goto done;
-        result=node;
+    flags = ((u32 *)(unsigned long)node)[1];
+    if (!flags) goto done;
+    node = flags;
+loop:
+    if (((u32 *)(unsigned long)node)[6] == (u32)id) {
+        flags = ((u32 *)(unsigned long)node)[5];
+        second = flags & 0x800;
+        if (!second) {
+            result = node;
+            goto done;
+        }
+        result = ((u32 *)(unsigned long)node)[2];
+        if ((s32)result < 0) goto done;
+        result = node;
+        goto done;
     }
+    flags = ((u32 *)(unsigned long)node)[1];
+    if (!flags) goto done;
+    node = flags;
+    goto loop;
 done:
-    output=result;
-    SCHEDULER_RETURN_BARRIER(output);
-    return output;
+    return result;
 }
-SCHEDULER_RETURN_TAIL();
