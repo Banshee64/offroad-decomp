@@ -36,7 +36,10 @@
  * EXACT: that adds the one ref n needs. The stored value is dead (n is
  * reassigned from p[7] before any read) and leaves no trace in retail, so
  * it is the banned dead-embedded-assignment steering; kept parked by user
- * ruling. A natural source of the extra n reference is still unknown. */
+ * ruling. A natural source of the extra n reference is still unknown.
+ * 2026-12-08 (pass 55): `n = D_800963BC; outside = n;` at entry and
+ * `n = outside | body->unk44; outside = n;` are exact too, but are the same
+ * kind of traceless copy. `n = body->unk44; outside |= n;` gives 6 words. */
 #include "offroad_types.h"
 
 typedef signed char s8;
