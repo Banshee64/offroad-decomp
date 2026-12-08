@@ -1,18 +1,12 @@
 /* NONMATCHING draft (IDO 5.3 -O2), func_80056BD0 range (stream start).
- * 2026-10-27 (pass 41): masked 47 -> 38 lines (sbs.py, registers masked),
- * frame layout now identical to retail. The nested call result is a named
- * local (`tempo = func_8005728C();`, declared between started and n): the
- * nested call otherwise costs a compiler spill temp, so retail's n at 68 and
- * i at 64 come out only with the extra local. p is computed before the
- * nslots store (retail loads D_80084AB4 before `sh nslots`).
- * Left: `size` is register-allocated here (a3, saved/reloaded around calls)
- * where retail keeps it in its arg slot (t0 reloads after calls only).
- * Probes: removing any one loop use of size, or adding one call in the loop,
- * flips it to retail's memory pattern; moving one use from an arm to the
- * common path also flips it. So retail's uopt saw slightly less register
- * benefit; declaration order, size types (s32/u32/int), arm nesting,
- * continue vs wrap, IDO 7.1 and -Olimit do not change it. Also left: j and
- * the &D_80084AA0 base swap s3/s4, and the nc arm loads len before AA0. */
+ * 2026-12-08 (pass 57): aligned 193/24 -> 14/0. Left: one register swap in
+ * func_80056C64; retail keeps &D_80084AA0 in s3 and j in s4.
+ * - `u8 n` (as matched 8005221C) gives retail's lbu/blez/sw of the count.
+ * - `base` is computed once, stored as slots and walked through p. That
+ *   leaves `size` in its argument slot (t0 reloads) as in retail.
+ * - stack before unk48 and id before looping fix the temp numbering.
+ * Probes (wrong semantics): one D_80084AA0 read more, or one j use less,
+ * gives retail's order. About 21,000 hand variants stay at 14. */
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef unsigned char u8;
@@ -145,6 +139,7 @@ s32 func_80056C64(s32 heap, s32 size, s32 len)
     u8 na;
     u8 nb;
     u8 nc;
+    u8 n;
     s32 k;
     Channel *ch;
     Track *t;
@@ -152,8 +147,6 @@ s32 func_80056C64(s32 heap, s32 size, s32 len)
     u8 *ids;
     u8 *base;
     s32 started;
-    s16 tempo;
-    s32 n;
 
     if (func_80051358() == 0) {
         return 0;
@@ -224,16 +217,16 @@ s32 func_80056C64(s32 heap, s32 size, s32 len)
         t->unk11 = 0;
         t->unk14 = 0x78;
         t->unk16 = 0x78;
-        tempo = func_8005728C();
-        t->unk1C = func_80057294(tempo, t->unk14, t->unk16);
+        t->unk1C = func_80057294(func_8005728C(), t->unk14, t->unk16);
         t->unk20 = 0;
         t->unk28 = 0;
         t->npatterns = 0;
-        t->unk48 = 2;
         t->stack = t->stackbase;
-        p = (s32 *)(idx * size + D_80084AB4);
+        t->unk48 = 2;
+        base = (u8 *)(idx * size + D_80084AB4);
         t->nslots = D_80084AA0;
-        t->slots = p;
+        t->slots = (s32 *)base;
+        p = (s32 *)base;
         for (k = 0; k < t->nslots; k++) {
             *p++ = 0;
         }
@@ -254,8 +247,8 @@ s32 func_80056C64(s32 heap, s32 size, s32 len)
         D_8008B67C->ntracks++;
     }
     if (started) {
-        ch->looping = 1;
         ch->id = -1;
+        ch->looping = 1;
         ch->handle = 0;
         ch->mode = 0;
         ch->volume = 0x80;
