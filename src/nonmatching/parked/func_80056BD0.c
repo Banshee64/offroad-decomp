@@ -11,7 +11,10 @@
  * range (base score 32800) and say nothing. A correct 1 h run (base 80,
  * 1.3M iterations) found no match: writing the flag block through a second
  * Track pointer fixes the swap but grows the frame and moves a v0 temp to v1
- * (42/34); its 1-word result stores ids[idx] = idx, which is wrong. */
+ * (42/34); its 1-word result stores ids[idx] = idx, which is wrong.
+ * Pass 58: a wider 2 h run counting stack differences (2.9M iterations)
+ * found only that same wrong form; about 180,000 more hand variants (types,
+ * shared locals, wrapped loop, global definitions) stay at 14 or worse. */
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef unsigned char u8;
