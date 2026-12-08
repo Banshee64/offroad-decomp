@@ -1,122 +1,23 @@
 /* ido: 5.3 */
 /* section: .bss 0x8008DAE0 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
+#include "offroad_sequencer.h"
+
 /*
  * Sequence player object (0x80057DB0-0x80059600, one IDO 5.3 source file):
  * command stubs, the variable-length quantity helpers, the per-opcode track
  * handlers and the per-frame track update. It must stay one translation
- * unit: IDO -O2 knows func_80057E30 does not touch the update loop's
+ * unit: IDO -O2 knows SeqReadVarLen does not touch the update loop's
  * function-local statics, so 8005925C keeps them in registers across calls.
  */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
 
-/* Sequence track (0x50 bytes; array at D_80084C78). */
-typedef struct Track {
-    u32 active : 1;
-    u32 b30 : 1;
-    u32 b29 : 1;
-    u32 b28 : 1;
-    u32 looping : 1;
-    u32 b26 : 1;
-    u32 next : 1;
-    u32 b24 : 1;
-    u8 id;
-    u8 channel;
-    u8 unk3;
-    s16 unk4;
-    s16 unk6;
-    s32 delta;
-    u8 unkC;
-    u8 unkD;
-    u8 unkE;
-    u8 unkF;
-    u8 type;
-    u8 unk11[3];
-    s16 unk14;
-    s16 unk16;
-    s16 npatterns;
-    u8 unk1A[2];
-    s32 unk1C;
-    s32 unk20;
-    s32 unk24;
-    u32 unk28;
-    s32 unk2C;
-    u8 *base;
-    u8 *cmd;
-    s32 *patterns;
-    u8 unk3C[4];
-    u8 **stack;
-    u8 unk44[0xC];
-} Track;
-
-/* Per-channel state (0x18 bytes; array at D_80084C7C). */
-typedef struct {
-    u32 active : 1;
-    u32 rest : 7;
-    u8 playing;
-    s16 slot;
-    u8 notes;
-    u8 refs;
-    u8 unk6[6];
-    u8 *ids;
-    u8 *loops;
-    u8 *repeats;
-} Channel;
-
-typedef struct {
-    s16 count;
-    u8 unk2[0xE];
-} Slot;
-
-typedef struct {
-    u8 unk0[0x20];
-    Slot *slots;
-} Bank;
-
-typedef struct {
-    u8 active;
-    u8 id;
-    s16 value;
-    void (*fn)(u8, s16);
-} Hook;
-
-typedef struct {
-    u8 unk0[4];
-    u8 channels_on;
-    u8 notes;
-    u8 unk6[3];
-    u8 nhooks;
-    u8 nids;
-    u8 unkB;
-    Bank *bank;
-    Hook *hooks;
-    u8 unk14[4];
-    Channel *channels;
-    Track *tracks;
-} Player;
-
-/* Per-type track handler tables; entry n handles sequence opcode n. */
-typedef void (*TrackHandler)(Track *);
-extern TrackHandler *D_80084AC0[];
 extern u8 D_80084B0F;
 extern u8 D_80084B13;
 extern u8 D_80084B17;
-extern u8 D_80084B90[];
 extern u8 D_80084C74;
-extern Track *D_80084C78;
-extern s32 D_80084B08;
-extern TrackHandler D_80084C2C[];
-extern s32 func_80051358(void);
-extern s32 func_8005137C(s32);
-extern Channel *D_80084C7C;
-extern Player *D_80084C80;
-extern s16 func_8005728C(void);
-extern s32 func_80057294(s16, s16, s16);
+extern SeqTrack *D_80084C78;
+extern SeqInstance *D_80084C7C;
+extern SeqPlayer *D_80084C80;
 
 /* Sequence command bytes. */
 typedef struct {
@@ -132,23 +33,23 @@ typedef struct {
 
 void func_80057DB0(s32 handle, s32 arg1, s32 arg2)
 {
-    func_8005137C(handle);
+    SeqIsLoaded(handle);
 }
 
 void func_80057DD4(s32 arg0, s32 arg1)
 {
-    func_80051358();
+    SeqIsOpen();
 }
 
 void func_80057DF8(s32 handle, s32 arg1, s32 arg2)
 {
-    if (func_8005137C(handle) != 0) {
-        func_8005137C(arg1);
+    if (SeqIsLoaded(handle) != 0) {
+        SeqIsLoaded(arg1);
     }
 }
 
 /* Read a MIDI-style variable-length quantity. */
-u8 *func_80057E30(u8 *p, s32 *out)
+u8 *SeqReadVarLen(u8 *p, s32 *out)
 {
     static s32 value;
     static u8 c;
@@ -167,7 +68,7 @@ u8 *func_80057E30(u8 *p, s32 *out)
 }
 
 /* Write a variable-length quantity. */
-u8 *func_80057E84(u8 *p, u32 value)
+u8 *SeqWriteVarLen(u8 *p, u32 value)
 {
     u8 *q;
     u8 buf[8];
@@ -191,7 +92,7 @@ u8 *func_80057E84(u8 *p, u32 value)
 }
 
 /* Length of a value written as a variable-length quantity. */
-u8 func_80057EF4(u32 value)
+u8 SeqVarLenSize(u32 value)
 {
     u8 *p;
     u8 *q;
@@ -218,19 +119,19 @@ u8 func_80057EF4(u32 value)
     return p - out;
 }
 
-void func_80057F74(Player *player)
+void SeqNullInit(SeqPlayer *player)
 {
     D_80084C80 = player;
     D_80084C78 = D_80084C80->tracks;
-    D_80084C7C = D_80084C80->channels;
-    D_80084C74 = D_80084B08;
+    D_80084C7C = D_80084C80->instances;
+    D_80084C74 = gSeqMaxTracks;
 }
 
-void func_80057FAC(s32 arg0)
+void SeqNullExit(s32 arg0)
 {
 }
 
-void func_80057FB4(s32 arg0)
+void SeqNullUpdate(s32 arg0)
 {
 }
 
@@ -242,119 +143,118 @@ void func_80057FC4(s32 arg0)
 {
 }
 
-
-void func_80057FCC(Track *note)
+void SeqNullStop(SeqTrack *note)
 {
-    static Channel *chan;
+    static SeqInstance *inst;
     static u8 *id;
     static s32 i;
 
-    chan = &D_80084C80->channels[note->channel];
-    if (!note->b28) {
-        note->b28 = 1;
-        if (--chan->refs == 0) {
-            chan->playing = 0;
+    inst = &D_80084C80->instances[note->instance];
+    if (!note->stopped) {
+        note->stopped = 1;
+        if (--inst->numPlaying == 0) {
+            inst->state = SEQ_STATE_STOPPED;
         }
     }
-    if (!note->b29) {
-        i = D_80084C80->nids;
-        id = chan->ids;
+    if (!note->held) {
+        i = D_80084C80->tracksPerInstance;
+        id = inst->tracks;
         while (i--) {
             if (*id == note->id) {
-                *id++ = 0xFF;
+                *id++ = SEQ_NO_TRACK;
                 break;
             }
             id++;
         }
         note->active = 0;
-        D_80084C80->notes--;
-        if (--chan->notes == 0) {
-            chan->active = 0;
-            D_80084C80->channels_on--;
+        D_80084C80->numActiveTracks--;
+        if (--inst->numTracks == 0) {
+            inst->active = 0;
+            D_80084C80->numActive--;
         }
     }
-    note->looping = 0;
+    note->timed = 0;
 }
 
-void func_80058148(Track *track)
+void SeqNullSilence(SeqTrack *track)
 {
 }
 
-void func_80058150(Track *track)
+void SeqNullProgram(SeqTrack *track)
 {
     static u8 value;
 
-    track->unk4 = value = CMD16(track->cmd, 1);
+    track->program = value = CMD16(track->cmd, 1);
 }
 
-void func_80058178(Track *track)
+void SeqNullOp08(SeqTrack *track)
 {
 }
 
-void func_80058180(Track *track)
+void SeqNullPitchBend(SeqTrack *track)
 {
     static s16 value;
 
-    track->unk6 = value = CMD16(track->cmd, 1);
+    track->pitchBend = value = CMD16(track->cmd, 1);
 }
 
-void func_800581A4(Track *track)
+void SeqNullOp0A(SeqTrack *track)
 {
 }
 
-void func_800581AC(Track *track)
+void SeqNullOp0B(SeqTrack *track)
 {
 }
 
-void func_800581B4(Track *track)
-{
-    static u8 value;
-
-    track->unkD = value = track->cmd[1];
-}
-
-void func_800581D0(Track *track)
+void SeqNullVolume(SeqTrack *track)
 {
     static u8 value;
 
-    track->unkE = value = track->cmd[1];
+    track->volume = value = track->cmd[1];
 }
 
-void func_800581EC(Track *track)
+void SeqNullPan(SeqTrack *track)
+{
+    static u8 value;
+
+    track->pan = value = track->cmd[1];
+}
+
+void SeqNullSustain(SeqTrack *track)
 {
 }
 
-void func_800581F4(Track *track)
+void SeqNullReverb(SeqTrack *track)
 {
 }
 
-void func_800581FC(Track *track)
+void SeqNullOp10(SeqTrack *track)
 {
 }
 
-void func_80058204(Track *track)
+void SeqNullNoteOn(SeqTrack *track)
 {
 }
 
-void func_8005820C(Track *track)
+void SeqNullNoteOff(SeqTrack *track)
 {
 }
 
-void func_80058214(Track *track)
+void SeqOpCallback(SeqTrack *track)
 {
     static u8 i;
     static u8 n;
-    static Hook *hook;
+    static SeqCallback *hook;
 
-    n = D_80084C80->nhooks;
+    n = D_80084C80->numCallbacks;
     if (n != 0) {
-        hook = D_80084C80->hooks;
+        hook = D_80084C80->callbacks;
         i = D_80084B17;
         while (i--) {
             if (hook->active) {
                 if (hook->id == CMD(track)->arg1) {
                     hook->value = CMD16(track->cmd, 2);
-                    hook->fn(hook->id, hook->value);
+                    hook->func(hook->id, hook->value);
                     return;
                 }
                 if (--n == 0) {
@@ -366,35 +266,35 @@ void func_80058214(Track *track)
     }
 }
 
-void func_80058338(Track *track)
+void SeqOpGateJump(SeqTrack *track)
 {
     static s16 pattern;
     static u8 *dst;
     static u8 *counter;
 
-    counter = &(track->channel + D_80084C7C)->loops[CMD(track)->arg1];
+    counter = &(track->instance + D_80084C7C)->gates[CMD(track)->arg1];
     if (*counter != 0) {
         if (*counter == 0xFF) {
             *counter = CMD(track)->arg2;
         }
         pattern = CMD16(track->cmd, 3);
-        if (pattern >= 0 && pattern < track->npatterns) {
-            dst = (u8 *)track->patterns[pattern];
-            dst += (u32)track->base;
+        if (pattern >= 0 && pattern < track->numLabels) {
+            dst = (u8 *)track->labels[pattern];
+            dst += (u32)track->data;
             track->cmd = dst;
             track->delta = 0;
-            track->next = 1;
+            track->jumped = 1;
         }
     }
 }
 
-void func_80058418(Track *track)
+void SeqOpCounterJump(SeqTrack *track)
 {
     static s16 pattern;
     static u8 *dst;
     static u8 *counter;
 
-    counter = &(track->channel + D_80084C7C)->repeats[CMD(track)->arg1];
+    counter = &(track->instance + D_80084C7C)->counters[CMD(track)->arg1];
     if (*counter != 0) {
         if (*counter == 0xFF) {
             *counter = CMD(track)->arg2;
@@ -402,17 +302,17 @@ void func_80058418(Track *track)
             (*counter)--;
         }
         pattern = CMD16(track->cmd, 3);
-        if (pattern >= 0 && pattern < track->npatterns) {
-            dst = (u8 *)track->patterns[pattern];
-            dst += (u32)track->base;
+        if (pattern >= 0 && pattern < track->numLabels) {
+            dst = (u8 *)track->labels[pattern];
+            dst += (u32)track->data;
             track->cmd = dst;
             track->delta = 0;
-            track->next = 1;
+            track->jumped = 1;
         }
     }
 }
 
-void func_80058504(Track *track)
+void SeqOpResetGates(SeqTrack *track)
 {
     static u8 i;
     static u8 *counter;
@@ -420,18 +320,18 @@ void func_80058504(Track *track)
 
     which = track->cmd[1];
     if (which == 0xFF) {
-        counter = (track->channel + D_80084C7C)->loops;
+        counter = (track->instance + D_80084C7C)->gates;
         i = D_80084B0F;
         while (i--) {
             *counter++ = 0xFF;
         }
     } else {
-        counter = &(track->channel + D_80084C7C)->loops[which];
+        counter = &(track->instance + D_80084C7C)->gates[which];
         *counter = 0xFF;
     }
 }
 
-void func_800585D0(Track *track)
+void SeqOpResetCounters(SeqTrack *track)
 {
     static u8 i;
     static u8 *counter;
@@ -439,42 +339,42 @@ void func_800585D0(Track *track)
 
     which = track->cmd[1];
     if (which == 0xFF) {
-        counter = (track->channel + D_80084C7C)->repeats;
+        counter = (track->instance + D_80084C7C)->counters;
         i = D_80084B13;
         while (i--) {
             *counter++ = 0xFF;
         }
     } else {
-        counter = &(track->channel + D_80084C7C)->repeats[which];
+        counter = &(track->instance + D_80084C7C)->counters[which];
         *counter = 0xFF;
     }
 }
 
-void func_8005869C(Track *track)
+void SeqOpSetCounter(SeqTrack *track)
 {
     static u8 *counter;
 
-    counter = &(track->channel + D_80084C7C)->repeats[CMD(track)->arg1];
+    counter = &(track->instance + D_80084C7C)->counters[CMD(track)->arg1];
     *counter = CMD(track)->arg2;
 }
 
-void func_800586DC(Track *track)
+void SeqOpSeqTempo(SeqTrack *track)
 {
     static s16 i;
     static u8 n;
     static u8 *id;
-    static Track *other;
-    static Channel *chan;
+    static SeqTrack *other;
+    static SeqInstance *inst;
 
-    chan = track->channel + D_80084C7C;
-    i = D_80084C80->bank->slots[chan->slot].count;
-    n = chan->notes;
-    id = chan->ids;
+    inst = track->instance + D_80084C7C;
+    i = D_80084C80->bank->sequences[inst->seqId].numTracks;
+    n = inst->numTracks;
+    id = inst->tracks;
     while (i--) {
-        if (*id != 0xFF) {
+        if (*id != SEQ_NO_TRACK) {
             other = &D_80084C78[*id];
-            other->unk16 = CMD16(track->cmd, 1);
-            other->unk1C = func_80057294(func_8005728C(), other->unk14, other->unk16);
+            other->tempo = CMD16(track->cmd, 1);
+            other->tickRate = SeqCalcTickRate(SeqGetFrameRate(), other->ticksPerBeat, other->tempo);
             if (--n == 0) {
                 break;
             }
@@ -483,32 +383,32 @@ void func_800586DC(Track *track)
     }
 }
 
-void func_80058878(Track *track)
+void SeqOpSeqCall(SeqTrack *track)
 {
     static s16 pattern;
     static s16 i;
     static u8 *dst;
     static u8 n;
     static u8 *id;
-    static Track *other;
-    static Channel *chan;
+    static SeqTrack *other;
+    static SeqInstance *inst;
 
     pattern = CMD16(track->cmd, 1);
-    if (pattern >= 0 && pattern < track->npatterns) {
-        chan = track->channel + D_80084C7C;
-        i = D_80084C80->bank->slots[chan->slot].count;
-        n = chan->notes;
-        id = chan->ids;
+    if (pattern >= 0 && pattern < track->numLabels) {
+        inst = track->instance + D_80084C7C;
+        i = D_80084C80->bank->sequences[inst->seqId].numTracks;
+        n = inst->numTracks;
+        id = inst->tracks;
         while (i--) {
-            if (*id != 0xFF) {
+            if (*id != SEQ_NO_TRACK) {
                 other = &D_80084C78[*id];
-                *other->stack = other->cmd + D_80084B90[0x1A];
+                *other->stack = other->cmd + gSeqOpLengths[SEQ_OP_SEQ_CALL];
                 other->stack++;
-                dst = (u8 *)other->patterns[pattern];
-                dst += (u32)other->base;
+                dst = (u8 *)other->labels[pattern];
+                dst += (u32)other->data;
                 other->cmd = dst;
                 other->delta = 0;
-                other->next = 1;
+                other->jumped = 1;
                 if (--n == 0) {
                     return;
                 }
@@ -518,30 +418,30 @@ void func_80058878(Track *track)
     }
 }
 
-void func_80058A30(Track *track)
+void SeqOpSeqJump(SeqTrack *track)
 {
     static s16 pattern;
     static s16 i;
     static u8 *dst;
     static u8 n;
     static u8 *id;
-    static Track *other;
-    static Channel *chan;
+    static SeqTrack *other;
+    static SeqInstance *inst;
 
     pattern = CMD16(track->cmd, 1);
-    if (pattern >= 0 && pattern < track->npatterns) {
-        chan = track->channel + D_80084C7C;
-        i = D_80084C80->bank->slots[chan->slot].count;
-        n = chan->notes;
-        id = chan->ids;
+    if (pattern >= 0 && pattern < track->numLabels) {
+        inst = track->instance + D_80084C7C;
+        i = D_80084C80->bank->sequences[inst->seqId].numTracks;
+        n = inst->numTracks;
+        id = inst->tracks;
         while (i--) {
-            if (*id != 0xFF) {
+            if (*id != SEQ_NO_TRACK) {
                 other = &D_80084C78[*id];
-                dst = (u8 *)other->patterns[pattern];
-                dst += (u32)other->base;
+                dst = (u8 *)other->labels[pattern];
+                dst += (u32)other->data;
                 other->cmd = dst;
                 other->delta = 0;
-                other->next = 1;
+                other->jumped = 1;
                 if (--n == 0) {
                     return;
                 }
@@ -551,25 +451,25 @@ void func_80058A30(Track *track)
     }
 }
 
-void func_80058BC0(Track *track)
+void SeqOpSeqReturn(SeqTrack *track)
 {
     static s16 i;
     static u8 n;
     static u8 *id;
-    static Track *other;
-    static Channel *chan;
+    static SeqTrack *other;
+    static SeqInstance *inst;
 
-    chan = track->channel + D_80084C7C;
-    i = D_80084C80->bank->slots[chan->slot].count;
-    n = chan->notes;
-    id = chan->ids;
+    inst = track->instance + D_80084C7C;
+    i = D_80084C80->bank->sequences[inst->seqId].numTracks;
+    n = inst->numTracks;
+    id = inst->tracks;
     while (i--) {
-        if (*id != 0xFF) {
+        if (*id != SEQ_NO_TRACK) {
             other = &D_80084C78[*id];
             other->stack--;
             other->cmd = *other->stack;
             other->delta = 0;
-            other->next = 1;
+            other->jumped = 1;
             if (--n == 0) {
                 return;
             }
@@ -578,23 +478,23 @@ void func_80058BC0(Track *track)
     }
 }
 
-void func_80058CF8(Track *track)
+void SeqOpSeqEnd(SeqTrack *track)
 {
-    static Channel *chan;
-    static Track *other;
+    static SeqInstance *inst;
+    static SeqTrack *other;
     static u8 *id;
     static s32 n;
     static s32 i;
 
-    if (!track->b29) {
-        chan = &D_80084C80->channels[track->channel];
-        n = chan->notes;
-        i = D_80084C80->nids;
-        id = chan->ids;
+    if (!track->held) {
+        inst = &D_80084C80->instances[track->instance];
+        n = inst->numTracks;
+        i = D_80084C80->tracksPerInstance;
+        id = inst->tracks;
         while (i--) {
-            if (*id != 0xFF) {
+            if (*id != SEQ_NO_TRACK) {
                 other = &D_80084C78[*id];
-                D_80084AC0[other->type][5](other);
+                gSeqDrivers[other->driver][SEQ_OP_STOP](other);
                 if (--n == 0) {
                     return;
                 }
@@ -602,132 +502,132 @@ void func_80058CF8(Track *track)
             id++;
         }
     } else {
-        chan = &D_80084C80->channels[track->channel];
-        n = chan->notes;
-        i = D_80084C80->nids;
-        id = chan->ids;
+        inst = &D_80084C80->instances[track->instance];
+        n = inst->numTracks;
+        i = D_80084C80->tracksPerInstance;
+        id = inst->tracks;
         while (i--) {
-            if (*id != 0xFF) {
+            if (*id != SEQ_NO_TRACK) {
                 other = &D_80084C78[*id];
-                D_80084AC0[other->type][5](other);
+                gSeqDrivers[other->driver][SEQ_OP_STOP](other);
                 if (--n == 0) {
                     break;
                 }
             }
             id++;
         }
-        track->next = 1;
+        track->jumped = 1;
     }
 }
 
-void func_80058F88(Track *track)
+void SeqOpTrackTempo(SeqTrack *track)
 {
-    track->unk16 = CMD16(track->cmd, 1);
-    track->unk1C = func_80057294(func_8005728C(), track->unk14, track->unk16);
+    track->tempo = CMD16(track->cmd, 1);
+    track->tickRate = SeqCalcTickRate(SeqGetFrameRate(), track->ticksPerBeat, track->tempo);
 }
 
-void func_80058FEC(Track *track)
+void SeqOpTrackCall(SeqTrack *track)
 {
     s16 pattern = CMD16(track->cmd, 1);
     u8 *cmd;
 
-    if (pattern >= 0 && pattern < track->npatterns) {
-        *track->stack = track->cmd + D_80084B90[0x1A];
+    if (pattern >= 0 && pattern < track->numLabels) {
+        *track->stack = track->cmd + gSeqOpLengths[SEQ_OP_SEQ_CALL];
         track->stack++;
-        cmd = (u8 *)track->patterns[pattern];
-        cmd += (u32)track->base;
+        cmd = (u8 *)track->labels[pattern];
+        cmd += (u32)track->data;
         track->cmd = cmd;
         track->delta = 0;
-        track->next = 1;
+        track->jumped = 1;
     }
 }
 
-void func_80059074(Track *track)
+void SeqOpTrackJump(SeqTrack *track)
 {
     s16 pattern = CMD16(track->cmd, 1);
     u8 *cmd;
 
-    if (pattern >= 0 && pattern < track->npatterns) {
-        cmd = (u8 *)track->patterns[pattern];
-        cmd += (u32)track->base;
+    if (pattern >= 0 && pattern < track->numLabels) {
+        cmd = (u8 *)track->labels[pattern];
+        cmd += (u32)track->data;
         track->cmd = cmd;
         track->delta = 0;
-        track->next = 1;
+        track->jumped = 1;
     }
 }
 
-void func_800590E0(Track *track)
+void SeqOpTrackReturn(SeqTrack *track)
 {
     track->stack--;
     track->cmd = *track->stack;
-    track->cmd = func_80057E30(track->cmd, &track->delta);
+    track->cmd = SeqReadVarLen(track->cmd, &track->delta);
     track->delta = 0;
-    track->next = 1;
+    track->jumped = 1;
 }
 
-void func_8005913C(Track *track)
+void SeqOpTrackEnd(SeqTrack *track)
 {
-    if (!track->b29) {
-        if (track->b26 && track->unk28 >= 0x10) {
-            track->next = 1;
-            track->cmd = track->base;
-            track->cmd = func_80057E30(track->cmd, &track->delta);
+    if (!track->held) {
+        if (track->looped && track->time >= 0x10) {
+            track->jumped = 1;
+            track->cmd = track->data;
+            track->cmd = SeqReadVarLen(track->cmd, &track->delta);
             return;
         }
-        D_80084AC0[track->type][5](track);
+        gSeqDrivers[track->driver][SEQ_OP_STOP](track);
     } else {
-        if (track->b26 && track->unk28 >= 0x10) {
-            track->next = 1;
-            track->cmd = track->base;
-            track->cmd = func_80057E30(track->cmd, &track->delta);
+        if (track->looped && track->time >= 0x10) {
+            track->jumped = 1;
+            track->cmd = track->data;
+            track->cmd = SeqReadVarLen(track->cmd, &track->delta);
             return;
         }
-        D_80084AC0[track->type][5](track);
-        track->next = 1;
+        gSeqDrivers[track->driver][SEQ_OP_STOP](track);
+        track->jumped = 1;
     }
 }
 
-void func_80059254(Track *track)
+void SeqOpNop(SeqTrack *track)
 {
 }
 
-void func_8005925C(void)
+void SeqUpdateTracks(void)
 {
-    static Track *track;
+    static SeqTrack *track;
     static u8 left;
     static s32 i;
     static s32 c;
     u32 frac;
 
-    if ((left = D_80084C80->notes) != 0) {
+    if ((left = D_80084C80->numActiveTracks) != 0) {
         for (i = D_80084C74, track = D_80084C78; i--; track++) {
             if (!track->active) {
                 continue;
             }
-            if (!track->b28) {
-                track->unk20 += track->unk1C;
-                frac = (u32)track->unk20 >> 16;
-                track->unk28 += frac;
-                track->unk24 += frac;
-                track->unk20 &= 0xFFFF;
-                if (track->looping && (u32)track->unk28 >= (u32)track->unk2C) {
-                    D_80084AC0[track->type][5](track);
+            if (!track->stopped) {
+                track->tickFrac += track->tickRate;
+                frac = (u32)track->tickFrac >> 16;
+                track->time += frac;
+                track->ticks += frac;
+                track->tickFrac &= 0xFFFF;
+                if (track->timed && (u32)track->time >= (u32)track->endTime) {
+                    gSeqDrivers[track->driver][SEQ_OP_STOP](track);
                 } else {
-                    while ((u32)track->unk24 >= (u32)track->delta && track->active && !track->b28) {
-                        track->unk24 -= track->delta;
+                    while ((u32)track->ticks >= (u32)track->delta && track->active && !track->stopped) {
+                        track->ticks -= track->delta;
                         c = *track->cmd;
-                        if (c >= 7 && c < 0x13) {
-                            D_80084AC0[track->type][c](track);
-                            track->cmd = func_80057E30(track->cmd += D_80084B90[c], &track->delta);
-                        } else if (c >= 0x13 && c < 0x24) {
-                            D_80084C2C[c - 0x13](track);
-                            if (track->active && !track->next) {
-                                track->cmd = func_80057E30(track->cmd += D_80084B90[c], &track->delta);
+                        if (c >= SEQ_OP_PROGRAM && c < SEQ_OP_CALLBACK) {
+                            gSeqDrivers[track->driver][c](track);
+                            track->cmd = SeqReadVarLen(track->cmd += gSeqOpLengths[c], &track->delta);
+                        } else if (c >= SEQ_OP_CALLBACK && c < SEQ_OP_END) {
+                            gSeqControlOps[c - SEQ_OP_CALLBACK](track);
+                            if (track->active && !track->jumped) {
+                                track->cmd = SeqReadVarLen(track->cmd += gSeqOpLengths[c], &track->delta);
                             } else {
-                                track->next = 0;
+                                track->jumped = 0;
                             }
                         } else {
-                            D_80084C2C[10](track);
+                            gSeqControlOps[SEQ_OP_SEQ_END - SEQ_OP_CALLBACK](track);
                         }
                     }
                 }
@@ -737,5 +637,5 @@ void func_8005925C(void)
             }
         }
     }
-    D_80084AC0[D_80084C78->type][2](D_80084C78);
+    gSeqDrivers[D_80084C78->driver][SEQ_DRV_UPDATE](D_80084C78);
 }

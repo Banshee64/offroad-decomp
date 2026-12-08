@@ -1,131 +1,67 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
+#include "offroad_sequencer.h"
 
-/* Sequence channel (0x18 bytes). */
-typedef struct {
-    u32 active : 1;
-    u32 looping : 1;
-    u32 rest : 6;
-    u8 mode;
-    s16 id;
-    u8 ntracks;
-    u8 nstopped;
-    u8 volume;
-    u8 pan;
-    s32 handle;
-    u8 *tracks;
-    u8 unk10[8];
-} Channel;
+extern void SeqInitTrack(SeqTrack *, SeqTrackData *, SeqTrackParams *);
+extern void SeqAttachTrackData(SeqTrack *, SeqTrackData *);
+extern void SeqPlayTagged(s32, s32);
 
-/* Sequence track (0x50 bytes). */
-typedef struct {
-    u32 active : 1;
-    u32 muted : 1;
-    u32 b29 : 1;
-    u32 b28 : 1;
-    u32 rest : 4;
-    u8 id;
-    u8 channel;
-    u8 unk3[0x4D];
-} Track;
-
-typedef struct {
-    u8 unk0[0xC];
-} SongData;
-
-typedef struct {
-    s16 ntracks;
-    u8 unk2[0xA];
-    SongData *tracks;
-} Song;
-
-typedef struct {
-    u8 unk0[0x20];
-    Song *songs;
-} SeqHeader;
-
-typedef struct {
-    u8 unk0[4];
-    u8 nchannels;
-    u8 ntracks;
-    u8 unk6[6];
-    SeqHeader *header;
-    u8 unk10[8];
-    Channel *channels;
-    Track *tracks;
-} Player;
-
-extern u8 D_80084B07;
-extern u8 D_80084B0B;
-extern Player *D_8008B67C;
-extern s32 func_8005137C(s32);
-extern void func_80051EDC(Track *, SongData *, s32);
-extern void func_800521A8(Track *, SongData *);
-extern void func_80054010(s32, s32);
-extern void func_8005720C(void);
-extern void func_8005724C(void);
-
-/* Start a song on the first free channel; returns the channel number + 1.
+/* Start a sequence on the first free instance and return its handle, or 0.
+ * With `hold` the tracks are set up stopped, for use through the handle.
  * Matching notes (IDO 5.3): the free-track test is written on
- * `D_8008B67C->tracks + j` before `t` is assigned (retail computes the
+ * `gSeqPlayer->tracks + j` before `t` is assigned (retail computes the
  * address into v0 and copies it to s0); `if (count)` keeps count in one
  * register; declaration order sets the stack homes. */
-s32 func_8005221C(Song *song, s32 key, s32 handle, s32 loop, s32 arg4)
+s32 SeqStart(SeqEntry *entry, s32 seqId, s32 tag, s32 hold, SeqTrackParams *params)
 {
-    Track *t;
+    SeqTrack *t;
     u8 n;
     s16 left;
-    SongData *data;
+    SeqTrackData *data;
     u8 *ids;
-    Channel *ch;
+    SeqInstance *inst;
     u8 j;
     u8 count;
     u8 i;
 
-    if (func_8005137C(key) == 0) {
+    if (SeqIsLoaded(seqId) == 0) {
         return 0;
     }
-    func_8005720C();
-    n = D_80084B07;
+    SeqLock();
+    n = (u8)gSeqMaxInstances;
     for (i = 0; i < n; i++) {
-        if (!D_8008B67C->channels[i].active) {
+        if (!gSeqPlayer->instances[i].active) {
             break;
         }
     }
     if (i == n) {
-        func_8005724C();
+        SeqUnlock();
         return 0;
     }
-    ch = &D_8008B67C->channels[i];
-    n = D_80084B0B;
-    left = song->ntracks;
+    inst = &gSeqPlayer->instances[i];
+    n = (u8)gSeqMaxTracks;
+    left = entry->numTracks;
     count = 0;
-    ids = ch->tracks;
+    ids = inst->tracks;
     for (j = 0; j < n; j++) {
-        if ((D_8008B67C->tracks + j)->active) {
+        if ((gSeqPlayer->tracks + j)->active) {
             continue;
         }
-        t = D_8008B67C->tracks + j;
-        data = &song->tracks[count];
-        t->channel = i;
-        func_80051EDC(t, data, arg4);
-        func_800521A8(t, data);
-        if (loop) {
-            t->b29 = 1;
-            t->b28 = 1;
+        t = gSeqPlayer->tracks + j;
+        data = &entry->tracks[count];
+        t->instance = i;
+        SeqInitTrack(t, data, params);
+        SeqAttachTrackData(t, data);
+        if (hold) {
+            t->held = 1;
+            t->stopped = 1;
         } else {
-            t->b29 = 0;
-            t->b28 = 0;
-            ch->nstopped++;
+            t->held = 0;
+            t->stopped = 0;
+            inst->numPlaying++;
         }
-        ch->ntracks++;
-        D_8008B67C->ntracks++;
+        inst->numTracks++;
+        gSeqPlayer->numActiveTracks++;
         *ids++ = j;
         count++;
         left--;
@@ -134,59 +70,60 @@ s32 func_8005221C(Song *song, s32 key, s32 handle, s32 loop, s32 arg4)
         }
     }
     if (count) {
-        ch->id = key;
-        ch->handle = handle;
-        if (loop) {
-            ch->looping = 1;
-            ch->mode = 0;
+        inst->seqId = seqId;
+        inst->tag = tag;
+        if (hold) {
+            inst->held = 1;
+            inst->state = SEQ_STATE_STOPPED;
         } else {
-            ch->looping = 0;
-            ch->mode = 1;
+            inst->held = 0;
+            inst->state = SEQ_STATE_PLAYING;
         }
-        ch->volume = 0x80;
-        ch->pan = 0x40;
-        ch->active = 1;
-        D_8008B67C->nchannels++;
+        inst->volume = 0x80;
+        inst->pan = 0x40;
+        inst->active = 1;
+        gSeqPlayer->numActive++;
     }
-    func_8005724C();
+    SeqUnlock();
     if (count) {
         return i + 1;
     }
     return 0;
 }
 
-void func_80052500(s32 arg0)
+void SeqPlay(s32 seqId)
 {
-    func_80054010(arg0, 0);
+    SeqPlayTagged(seqId, 0);
 }
 
-void func_80052520(s32 song, s32 arg1)
+void SeqPlayWithParams(s32 seqId, SeqTrackParams *params)
 {
-    func_8005221C(&D_8008B67C->header->songs[song], song, 0, 0, arg1);
+    SeqStart(&gSeqPlayer->bank->sequences[seqId], seqId, 0, 0, params);
 }
 
-s32 func_80052570(s32 key)
+/* 0: not loaded, 1: not playing, 2: stopped, 3: playing. */
+s32 SeqGetState(s32 seqId)
 {
     u8 count;
-    Channel *ch;
+    SeqInstance *inst;
     s32 state;
     u8 i;
 
-    if (func_8005137C(key) == 0) {
+    if (SeqIsLoaded(seqId) == 0) {
         return 0;
     }
     state = 1;
-    func_8005720C();
-    count = D_8008B67C->nchannels;
-    ch = D_8008B67C->channels;
-    i = D_80084B07;
+    SeqLock();
+    count = gSeqPlayer->numActive;
+    inst = gSeqPlayer->instances;
+    i = (u8)gSeqMaxInstances;
     if (count != 0) {
         while (i--) {
-            if (ch->active) {
-                if (key == ch->id) {
-                    if (ch->mode == 0) {
+            if (inst->active) {
+                if (seqId == inst->seqId) {
+                    if (inst->state == SEQ_STATE_STOPPED) {
                         state = 2;
-                    } else if (ch->mode == 1) {
+                    } else if (inst->state == SEQ_STATE_PLAYING) {
                         state = 3;
                     }
                 }
@@ -194,9 +131,9 @@ s32 func_80052570(s32 key)
                     break;
                 }
             }
-            ch++;
+            inst++;
         }
     }
-    func_8005724C();
+    SeqUnlock();
     return state;
 }

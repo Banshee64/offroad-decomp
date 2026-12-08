@@ -1,38 +1,33 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
-extern s32 func_80056B58(s32, s32, s32, s32);
-extern s32 func_8005720C();
-extern s32 func_8005724C();
-extern s32 func_80057BA0(s32);
-extern s32 func_80057BF8(s32 *, s32);
-extern s32 func_80057CA4(s32 *, s32);
+#include "offroad_sequencer.h"
 
-void func_80056A8C(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
-    func_8005720C();
-    func_80057BA0(4);
-    func_80057BF8(&arg0, 4);
-    func_80057BF8(&arg1, 4);
-    func_80057BF8(&arg2, 4);
-    func_80057BF8(&arg3, 4);
-    func_8005724C();
+typedef void (*SeqControlFunc)(SeqTrack *, s32);
+
+extern void SeqDoTrackControl(s32, s32, s32, SeqControlFunc);
+
+/* Queue a control function for track `index` of a handle. */
+void SeqRequestTrackControl(s32 handle, s32 index, s32 value, SeqControlFunc control)
+{
+    SeqLock();
+    SeqQueueCommand(SEQ_CMD_TRACK_CONTROL);
+    SeqQueueArgs(&handle, 4);
+    SeqQueueArgs(&index, 4);
+    SeqQueueArgs(&value, 4);
+    SeqQueueArgs(&control, 4);
+    SeqUnlock();
 }
 
-void func_80056AF8(void) {
-    s32 sp24;
-    s32 sp20;
-    s32 sp1C;
-    s32 sp18;
+void SeqRunTrackControl(void)
+{
+    s32 handle;
+    s32 index;
+    s32 value;
+    SeqControlFunc control;
 
-    func_80057CA4(&sp24, 4);
-    func_80057CA4(&sp20, 4);
-    func_80057CA4(&sp1C, 4);
-    func_80057CA4(&sp18, 4);
-    func_80056B58(sp24, sp20, sp1C, sp18);
+    SeqReadArgs(&handle, 4);
+    SeqReadArgs(&index, 4);
+    SeqReadArgs(&value, 4);
+    SeqReadArgs(&control, 4);
+    SeqDoTrackControl(handle, index, value, control);
 }

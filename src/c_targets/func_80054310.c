@@ -1,38 +1,25 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
-typedef struct {
-    s32 words[5];
-} Params;
+#include "offroad_sequencer.h"
 
-extern void func_80054398(s32, Params *);
-extern void func_8005720C(void);
-extern void func_8005724C(void);
-extern void func_80057BA0(s32);
-extern void func_80057BF8(void *, s32);
-extern void func_80057CA4(void *, s32);
+extern void SeqDoUpdateTag(s32, SeqTrackParams *);
 
-void func_80054310(s32 arg0, Params *arg1)
+/* Change the settings of every track started with `tag`. */
+void SeqUpdateTag(s32 tag, SeqTrackParams *params)
 {
-    func_8005720C();
-    func_80057BA0(11);
-    func_80057BF8(&arg0, 4);
-    func_80057BF8(arg1, sizeof(Params));
-    func_8005724C();
+    SeqLock();
+    SeqQueueCommand(SEQ_CMD_UPDATE_TAG);
+    SeqQueueArgs(&tag, 4);
+    SeqQueueArgs(params, sizeof(SeqTrackParams));
+    SeqUnlock();
 }
 
-void func_8005435C(void)
+void SeqRunUpdateTag(void)
 {
-    s32 a;
-    Params p;
+    s32 tag;
+    SeqTrackParams params;
 
-    func_80057CA4(&a, 4);
-    func_80057CA4(&p, sizeof(Params));
-    func_80054398(a, &p);
+    SeqReadArgs(&tag, 4);
+    SeqReadArgs(&params, sizeof(SeqTrackParams));
+    SeqDoUpdateTag(tag, &params);
 }

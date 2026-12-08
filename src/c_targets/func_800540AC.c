@@ -1,128 +1,8 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef unsigned long long u64;
-typedef float f32;
-/* Sequence track (0x50 bytes; array at D_80084C78). */
-typedef struct Track {
-    u32 active : 1;
-    u32 muted : 1;
-    u32 b29 : 1;
-    u32 b28 : 1;
-    u32 looping : 1;
-    u32 b26 : 1;
-    u32 next : 1;
-    u32 b24 : 1;
-    u8 id;
-    u8 channel;
-    u8 unk3;
-    s16 unk4;
-    s16 unk6;
-    s32 delta;
-    u8 unkC;
-    u8 unkD;
-    u8 unkE;
-    u8 mask;
-    u8 type;
-    u8 unk11;
-    u8 unk12[2];
-    s16 unk14;
-    u16 unk16;
-    s16 npatterns;
-    u8 unk1A[2];
-    s32 unk1C;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2C;
-    u8 *base;
-    u8 *cmd;
-    s32 *patterns;
-    u8 **stackbase;
-    u8 **stack;
-    u8 unk44[4];
-    s32 unk48;
-    u8 unk4C[4];
-} Track;
+#include "offroad_sequencer.h"
 
-typedef struct {
-    u8 unk0;
-    u8 unk1;
-    s16 unk2;
-    s16 unk4;
-    u8 unk6;
-    u8 unk7;
-    u8 unk8;
-    u8 unk9;
-    s16 unkA;
-    s16 unkC;
-    s16 unkE;
-    s32 unk10;
-} Song;
-
-typedef struct {
-    s32 flags;
-    u8 unk4;
-    u8 unk5;
-    s16 unk6;
-    s16 unk8;
-    u8 unkA;
-    u8 unkB;
-    u16 unkC;
-    u8 unkE[2];
-    s32 unk10;
-} TrackParams;
-
-typedef struct {
-    s32 magic;
-    s32 version;
-    u8 unk8[0x10];
-    s32 size;
-    u8 unk1C[4];
-} SeqHeader;
-
-typedef struct {
-    void *unk0;
-    u8 channels_on;
-    u8 notes;
-    u8 unk6;
-    u8 nvoices;
-    u8 unk8;
-    u8 nhooks;
-    u8 nids;
-    u8 nloops;
-    SeqHeader *header;
-    void *hooks;
-    s32 *unk14;
-    void *channels;
-    void *tracks;
-    void *voices;
-} Player;
-
-#define ALIGN4_BITS(x) ((x) += (x) & 1, (x) += (x) & 2)
-
-typedef struct {
-    u8 unk0[0x14];
-    void (*fn14)(Track *);
-    void (*fn18)(Track *);
-    u8 unk1C[8];
-    void (*fn24)(Track *);
-    u8 unk28[8];
-    void (*fn30)(Track *);
-    void (*fn34)(Track *);
-} TrackType;
-
-extern TrackType *D_80084AC0[];
-extern s16 func_8005728C(void);
-extern s32 func_80057294(s16, s16, s16);
-
-
-void func_800540AC(Track *t, TrackParams *params)
+void SeqApplyParams(SeqTrack *t, SeqTrackParams *params)
 {
     u8 *saved;
     s32 flags;
@@ -131,51 +11,51 @@ void func_800540AC(Track *t, TrackParams *params)
 
     if (params != 0 && params->flags != 0) {
         flags = params->flags;
-        if (flags & 1) {
+        if (flags & SEQ_PARAM_VOLUME) {
             saved = t->cmd;
             t->cmd = buf;
-            buf[0] = 0xC;
-            t->cmd[1] = params->unk4;
-            D_80084AC0[t->type]->fn30(t);
+            buf[0] = SEQ_OP_VOLUME;
+            t->cmd[1] = params->volume;
+            gSeqDrivers[t->driver][SEQ_OP_VOLUME](t);
             t->cmd = saved;
         }
-        if (flags & 2) {
+        if (flags & SEQ_PARAM_PAN) {
             saved = t->cmd;
             t->cmd = buf;
-            buf[0] = 0xD;
-            t->cmd[1] = params->unk5;
-            D_80084AC0[t->type]->fn34(t);
+            buf[0] = SEQ_OP_PAN;
+            t->cmd[1] = params->pan;
+            gSeqDrivers[t->driver][SEQ_OP_PAN](t);
             t->cmd = saved;
         }
-        if (flags & 4) {
-            t->unk4 = params->unk6;
+        if (flags & SEQ_PARAM_PROGRAM) {
+            t->program = params->program;
         }
-        if (flags & 8) {
+        if (flags & SEQ_PARAM_PITCH_BEND) {
             saved = t->cmd;
             t->cmd = buf;
-            buf[0] = 9;
-            t->cmd[1] = params->unk8 & 0xFF;
-            t->cmd[2] = (params->unk8 >> 8) & 0xFF;
-            D_80084AC0[t->type]->fn24(t);
+            buf[0] = SEQ_OP_PITCH_BEND;
+            t->cmd[1] = params->pitchBend & 0xFF;
+            t->cmd[2] = (params->pitchBend >> 8) & 0xFF;
+            gSeqDrivers[t->driver][SEQ_OP_PITCH_BEND](t);
             t->cmd = saved;
         }
-        if (flags & 0x10) {
-            if (t->mask & (1 << params->unkA)) {
+        if (flags & SEQ_PARAM_MUTE_GROUP) {
+            if (t->muteGroups & (1 << params->muteGroup)) {
                 t->muted = 1;
             } else {
                 t->muted = 0;
             }
         }
-        if (flags & 0x20) {
-            t->unk16 = params->unkC;
-            t->unk1C = func_80057294(func_8005728C(), t->unk14, t->unk16);
+        if (flags & SEQ_PARAM_TEMPO) {
+            t->tempo = params->tempo;
+            t->tickRate = SeqCalcTickRate(SeqGetFrameRate(), t->ticksPerBeat, t->tempo);
         }
-        if (flags & 0x40) {
-            t->unk2C = t->unk28 + params->unk10;
-            t->looping = 1;
+        if (flags & SEQ_PARAM_DURATION) {
+            t->endTime = t->time + params->duration;
+            t->timed = 1;
         }
-        if (flags & 0x80) {
-            t->b26 = 1;
+        if (flags & SEQ_PARAM_LOOP) {
+            t->looped = 1;
         }
     }
 }

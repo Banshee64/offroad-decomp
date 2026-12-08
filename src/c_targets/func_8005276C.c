@@ -1,40 +1,35 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
-extern void func_8005265C(s32, s32, s32);
-extern void func_80052828(s32, s32, s32);
-extern void func_80057CA4(void *, s32);
+#include "offroad_sequencer.h"
 
-void func_8005276C(s32 arg0)
+extern void SeqRequestStop(s32, s32, s32);
+extern void SeqDoStop(s32, s32, s32);
+
+void SeqStop(s32 seqId)
 {
-    func_8005265C(arg0, 0, 0);
+    SeqRequestStop(seqId, 0, 0);
 }
 
-void func_80052790(s32 arg0, s32 arg1)
+/* Stop with a given voice release time. */
+void SeqStopWithRelease(s32 seqId, s32 release)
 {
-    func_8005265C(arg0, 1, arg1);
+    SeqRequestStop(seqId, 1, release);
 }
 
-void func_800527B4(void)
+void SeqRunStop(void)
 {
-    s32 a;
+    s32 seqId;
 
-    func_80057CA4(&a, 4);
-    func_80052828(a, 0, 0);
+    SeqReadArgs(&seqId, 4);
+    SeqDoStop(seqId, 0, 0);
 }
 
-void func_800527E8(void)
+void SeqRunStopWithRelease(void)
 {
-    s32 a;
-    s32 b;
+    s32 seqId;
+    s32 release;
 
-    func_80057CA4(&b, 4);
-    func_80057CA4(&a, 4);
-    func_80052828(a, 1, b);
+    SeqReadArgs(&release, 4);
+    SeqReadArgs(&seqId, 4);
+    SeqDoStop(seqId, 1, release);
 }

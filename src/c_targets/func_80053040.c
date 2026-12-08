@@ -1,29 +1,22 @@
 /* ido: 5.3 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef float f32;
-extern s32 func_800530AC(u8);
-extern s32 func_8005720C();
-extern s32 func_8005724C();
-extern s32 func_80057BA0(s32);
-extern s32 func_80057BF8(s8 *, s32);
-extern s32 func_80057CA4(u8 *, s32);
+#include "offroad_sequencer.h"
 
-void func_80053040(s8 arg0) {
-    func_8005720C();
-    func_80057BA0(2);
-    func_80057BF8(&arg0, 1);
-    func_8005724C();
+extern void SeqDoSetEffectVolume(u8);
+
+/* Set the master volume of every sound effect. */
+void SeqSetEffectVolume(s8 volume)
+{
+    SeqLock();
+    SeqQueueCommand(SEQ_CMD_EFFECT_VOLUME);
+    SeqQueueArgs(&volume, 1);
+    SeqUnlock();
 }
 
-void func_8005307C(void) {
-    u8 sp1F;
+void SeqRunSetEffectVolume(void)
+{
+    u8 volume;
 
-    func_80057CA4(&sp1F, 1);
-    func_800530AC(sp1F);
+    SeqReadArgs(&volume, 1);
+    SeqDoSetEffectVolume(volume);
 }
