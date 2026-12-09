@@ -321,7 +321,7 @@ extern void MtxEulerTransAndInv(s32 *, float *, Mtx34 *, Mtx34 *);
 extern void MtxEuler(s32 *, Mtx34 *);
 extern s32 RandUpToA(s32);
 extern float RandSigned(void);
-extern void func_80046AD4(Racer *, s32);
+extern void RacerRumblePulse(Racer *, s32);
 extern float sqrtf(float);
 
 extern float gIdleRpm;
@@ -2199,7 +2199,7 @@ void RacerPhysicsDrive(Racer *r)
                 }
                 k2 = 0x3CF;
                 if (n < 2) {
-                    func_80046AD4(r, n);
+                    RacerRumblePulse(r, n);
                     k2 = gCrashImpactSounds[k];
                 }
                 SoundPlayAtRacer(k2, r, 0xFF);

@@ -47,7 +47,7 @@ extern s32 gFinishTime, D_80092948, D_8009294C;
 extern s32 gWinnerTime, D_80101F74, D_80101F78;
 extern TaskList gTrackRawTaskLists[], gTrackTaskLists[];
 extern volatile u32 gRaceInputActive; /* volatile: retail keeps the -1 argument ahead of the store */
-extern void func_80048340(void), func_80030FD0(void), func_80048380(void);
+extern void func_80048340(void), RaceResetState(void), func_80048380(void);
 extern void ArcadeStubCount(s32);
 extern void AssetLoad(s32, s32);
 extern void RaceChooseAiTrucks(void);
@@ -84,7 +84,7 @@ void RaceStartTask(void)
     if (gLinkDisabled == 0) {
         func_80048340();
     }
-    func_80030FD0();
+    RaceResetState();
     f = gTrackDifficulty[gTrack];
     gMinRetraces = 2;
     gDifficulty = f;

@@ -13,8 +13,8 @@
  *   draft used + 32) and sums its second count in its own local b2, so b
  *   is block-local and takes v1, leaving a0 to p.
  * - The sound search is a goto-written list walk: as a for loop its refs
- *   are weighted by loop depth and snd outranks kind for s0 (retail kind
- *   s0, snd s1).
+ *   are weighted by loop depth and pobj outranks kind for s0 (retail kind
+ *   s0, pobj s1).
  * - Radius test through len (`len = radius; len += D; len *= len;`), as
  *   in loop 2.
  * - |gCollTmp2| in the corner passes: the then-arm reads E4 into t first
@@ -87,10 +87,10 @@ typedef struct {
     Debris *debris;
 } Spark;
 
-typedef struct Sound Sound;
-struct Sound {
+typedef struct PropObj PropObj;
+struct PropObj {
     u8 unk0[4];
-    Sound *next;
+    PropObj *next;
     u8 unk8[0x18 - 0x8];
     s32 tag;
     u32 kind;
@@ -168,7 +168,7 @@ extern s32 gTrackSectionCount;
 extern s32 gWindowBackEndId[];
 extern s32 gWindowBackCount[];
 extern s32 gWindowAheadCount[];
-extern Sound *gPropObjList;
+extern PropObj *gPropObjList;
 extern s32 gPropHitSounds[];
 extern Camera *gCollObj;
 extern s32 gHitEffectTemplate;
@@ -188,7 +188,7 @@ extern void MtxEuler(s32 *, float *);
 extern void MtxRotateVecs(Vec3f *, float *, Vec3f *, s32);
 extern Spark *ObjCloneFrom(s32 *, s32, void *);
 extern s32 SoundPlayAtPlayerBody(s32, Camera *, s32);
-extern void func_80007AB0(Sound *, Racer *);
+extern void func_80007AB0(PropObj *, Racer *);
 extern void RacerStartRecovery(Racer *, s32);
 extern float RandSignedA(void);
 extern void RacerStartSpinOut(Racer *, s32);
@@ -212,7 +212,7 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
     s32 *p;
     s32 kind;
     Model *model;
-    Sound *snd;
+    PropObj *pobj;
     s32 result;
     Debris *debris;
     Vec3f *c;
@@ -365,24 +365,24 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
             }
         }
         if (i != 0) {
-            snd = gPropObjList;
-            if (snd != 0) {
+            pobj = gPropObjList;
+            if (pobj != 0) {
             find:
-                if (snd->tag != tag) {
-                    snd = snd->next;
-                    if (snd != 0) {
+                if (pobj->tag != tag) {
+                    pobj = pobj->next;
+                    if (pobj != 0) {
                         goto find;
                     }
                 }
             }
-            if (snd != 0) {
-                kind = snd->kind & gLow16Mask;
+            if (pobj != 0) {
+                kind = pobj->kind & gLow16Mask;
                 if (r->flags & 2) {
                     if ((u32)kind < 13) {
                         SoundPlayAtPlayerBody(gPropHitSounds[kind], gCollObj, 0xFF);
                     }
                     if (r->flags & 2) {
-                        spark = ObjCloneFrom(&gHitEffectTemplate, gCollSection, snd);
+                        spark = ObjCloneFrom(&gHitEffectTemplate, gCollSection, pobj);
                         if (spark != 0) {
                             spark->tag = (gCollSection << 16) | 0x8000;
                             debris = spark->debris;
@@ -395,7 +395,7 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
                     }
                 }
                 if (kind == 9) {
-                    spark = ObjCloneFrom(&D_801EC8B8, gCollSection, snd);
+                    spark = ObjCloneFrom(&D_801EC8B8, gCollSection, pobj);
                     if (spark != 0) {
                         spark->y += 96.0f;
                         debris = spark->debris;
@@ -410,7 +410,7 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
                     }
                 }
                 if (!(prop->flags & gObjFlagBreakable)) {
-                    func_80007AB0(snd, r);
+                    func_80007AB0(pobj, r);
                 }
             }
         }

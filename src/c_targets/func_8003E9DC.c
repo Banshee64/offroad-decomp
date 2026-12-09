@@ -42,7 +42,7 @@ extern float FloatRecipSafe(float);
 
 /* Ground height under (x, z) for a shape: like CollShapeHeightLocal, but takes
    world coordinates and, unless `local` is set, first rotates them into the
-   shape's frame with AngleSinCosLerp (cos returned, sin to gCollShapeCos), and
+   shape's frame with AngleSinCosLerp (sin returned, cos to gCollShapeCos), and
    calls CollFindFace28 to select the surface (hit flag in gObjLastAlloc). */
 float CollShapeHeightMesh(float x, float z, Shape *shape, s32 d, s32 local)
 {

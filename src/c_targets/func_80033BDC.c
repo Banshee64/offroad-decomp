@@ -35,7 +35,7 @@ extern void TaskCreate(void (*)(void), s32);
 extern void GameModeStartTask(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Race-state task: refresh the lap/time values (gCreditsAvail, gCreditsNeeded,
+/* Race-state task: refresh the credit values (gCreditsAvail, gCreditsNeeded,
    gCoinsNeeded) and flags, and when either gPadInputPressed word has bit 2 set,
    ask CreditsSpend whether to finish: if so, stop sounds, reset state,
    switch gGameMode to 2, record the result and start GameModeStartTask,

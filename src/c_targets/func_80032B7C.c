@@ -53,7 +53,7 @@ extern s32 gRacerObjs[];
 extern s32 D_8009577C;
 extern s32 gStartTime;
 extern void func_80048340(void);
-extern void func_80030FD0(void);
+extern void RaceResetState(void);
 extern void func_80048380(void);
 extern void AssetLoad(s32, s32);
 extern void RacerSpawnTruckObjs(u8 *, s32);
@@ -71,7 +71,7 @@ extern void RacerPlaceOnGrid(s32 *);
 extern void TrackObjectsRestart(s32, s32);
 extern void RacerResetAll(void);
 extern void RacerUpdateWheels(void);
-extern void func_80031364(void);
+extern void RacerSaveCallbacks(void);
 extern u32 *TaskCreate(Task, u32);
 extern u32 *TaskCreateRaw(Task, u32);
 extern void DemoRaceMusicTask(void), CreditsPromptTask(void), CreditsStartWatchTask(void), func_80048360(void);
@@ -103,7 +103,7 @@ void DemoRaceStartTask(void)
     if (gLinkDisabled == 0) {
         func_80048340();
     }
-    func_80030FD0();
+    RaceResetState();
     gCarriedDifficulty = 0;
     gMinRetraces = 2;
     gCabinetLamps &= 0x3F;
@@ -155,7 +155,7 @@ void DemoRaceStartTask(void)
         RacerResetAll();
     }
     RacerUpdateWheels();
-    func_80031364();
+    RacerSaveCallbacks();
     gGameMode = 1;
     gRaceWinner = 0;
     gNumFinished = 0;

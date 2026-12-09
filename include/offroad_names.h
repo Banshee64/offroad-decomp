@@ -71,6 +71,7 @@
 #define ClockStopCountdown func_80007904 /* gCountdownActive = 0 */
 #define ClockStartCountdown func_80007914 /* gCountdownActive = 1, gClockRunning = 1 */
 #define ClockTick func_80007930 /* adds 1-2 hundredths per frame (60 Hz carry), rolls seconds/minutes, decrements gRaceTimeLeft per second */
+#define ContinueReadButton func_80007A20 /* (medium) maps the gContinuePlayer pad presses to choice 0-3, or -1 for none */
 #define RacerStartRecovery func_80007AB8 /* (medium) unless finished, installs control func_80019C08 (back toward road) for base+10/25/-5 frames by speed */
 #define RacerCollideRacers func_80007B5C /* movement check of a racer's next position against all other racers: push, damage, sounds */
 #define RacerHitInline func_800098E0 /* (medium) returns 1 when b->a direction is within 22.5 deg of b's heading axis; picks D_80086A00 hit effect */
@@ -261,9 +262,12 @@
 #define StrLen func_80030D98 /* strlen */
 #define TextMeasure func_80030DC0 /* sums scaled glyph widths (+1.5 each) of a string */
 #define GameStateInit func_80030E50 /* (medium) boot-time init: mode 6, text init + fonts 0 and 2, clears race/state globals, random values */
+#define RaceResetState func_80030FD0 /* (medium) called by race start: masks pad presses, clears lamps, resets cameras, anim pool, clock and frame cap, reads the shifter option */
 #define RacerSpawnTruckObjs func_80031054 /* (medium) spawns one object per truck id (D_8006E190 model table, asset loaded once) into D_80096A50 */
 #define RacerObjsResetDefault func_800311E0 /* (medium) resets the 8 truck objects to ids D_800876B4, identity D_80096378 */
 #define RacerResetAll func_80031290 /* (medium) clears each racer object and racer flags, wheel slots 0x48/0x4C/0x54 (not lap splits) */
+#define RacerSaveCallbacks func_80031364 /* saves every racer's physics (+0x14) and control (+0x18) callbacks into gSavedPhysicsFuncs/gSavedControlFns and clears them */
+#define RacerRestoreCallbacks func_800313CC /* puts back the callbacks saved by RacerSaveCallbacks */
 #define RacerPlayerIndex func_8003142C /* returns the player number whose gPlayerRacers entry is this racer (0 if none) */
 #define RaceSetupEntrants func_8003149C /* (medium) copies default grid trucks and maps each player's truck into grid; racer count 2 or 8 */
 #define RacerInitAll func_800316E8 /* race start: RacerInit for each racer plus mode-3 flags/tuning from D_800959B0 and D_8012C498 */
@@ -507,6 +511,7 @@
 #define RandUpTo func_80046964 /* (s32)fabsf((n + 0.99999) * RandSigned()), i.e. [0, n] */
 #define RacerFindPlayer func_800469E0 /* Returns player i whose gPlayerRacers entry is this racer, or -1 */
 #define RumbleRacerNitro func_80046A50 /* (medium) Rumble (8004DC50) on racer's pad for duration value, level value/3; caller passes nitro timer +0x2BC */
+#define RacerRumblePulse func_80046AD4 /* (medium) RumbleStart on the racer's pad once its field 0x104 reaches 16, stronger as it grows (cap 150) */
 #define RumbleRacerShort func_80046B78 /* (medium) Fixed rumble pulse (10, 6) on the racer's pad if it is a player */
 #define RumbleRacerCollide func_80046BCC /* (medium) Rumble level scale*6+5 on racer's pad; called for both racers of a racer-racer collision */
 #define GfxFullScreenQuad func_80046C68 /* (medium) Draws a 512x400 quad via 80015160 twice (around 80048330), sets D_8015E5B0=1 and D_8015E5B4=1 */

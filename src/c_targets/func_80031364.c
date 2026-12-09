@@ -3,8 +3,8 @@
 extern s32 gNumRacers;
 extern u32 gRacers[], gSavedPhysicsFuncs[], gSavedControlFns[];
 
-/* Saves each racer's two split counters into gSavedPhysicsFuncs/gSavedControlFns and clears them. */
-void func_80031364(void)
+/* Saves each racer's physics and control callbacks into gSavedPhysicsFuncs/gSavedControlFns and clears them. */
+void RacerSaveCallbacks(void)
 {
     s32 i;
     u32 *record;

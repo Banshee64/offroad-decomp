@@ -42,7 +42,7 @@ extern s32 gRecordTrack, gAttractTrack;
 extern void GfxPlaceListBuffers(s32);
 extern void func_80048340(void);
 extern void AssetLoad(s32, s32);
-extern void func_80030FD0(void);
+extern void RaceResetState(void);
 extern void func_80048380(void);
 extern void RacerSpawnTruckObjs(u8 *, s32);
 extern void CreditsLayoutInit(void);
@@ -74,7 +74,7 @@ void GameModeStartTask(void)
         func_80048340();
     }
     AssetLoad(5, 0);
-    func_80030FD0();
+    RaceResetState();
     gMinRetraces = 2;
     gCabinetLamps &= 0x3F;
     func_80048380();

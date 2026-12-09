@@ -60,10 +60,10 @@ extern void RacerCheckCheckpoint(Player *, s32);
 extern void func_80003CC8(Player *), RacerVelTowardPath(Player *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Per-frame player physics task. Advances the frame-time ring (gIdleRpmWobble),
+/* Per-frame player physics task. Advances the idle-rpm wobble (gIdleRpmWobble),
    handles the catch-up mode (gCatchUpActive: picks the first active player in
    gRacersByPlace as leader and computes each trailing player's boost into
-   unk2B8), then for every player saves the previous position, runs the
+   catchUpBoost), then for every player saves the previous position, runs the
    physics step with the boost temporarily applied to the tuning fields,
    and fires lap/checkpoint callbacks when unk174/unk1DC change. */
 void RacerPhysicsTask(void)

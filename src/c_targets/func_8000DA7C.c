@@ -44,8 +44,8 @@ typedef struct {
     u8 unk10[0x14 - 0x10];
     Obj *obj;
     float motion[6];
-    s32 color;
-    s32 alpha;
+    s32 landSound;
+    s32 landVolume;
 } Task;
 
 struct Obj {
@@ -443,8 +443,8 @@ s32 RacerCollideObjects(Racer *r, Vec3f *pos)
                     m[5] = 0.0f;
                     gCollTmp6 = obj->pos.y - pos->y;
                     m[4] = 2.0f * ObjKnockSpinRate(m, dx, gCollTmp6, dz, obj->model->radius);
-                    task->color = gTumbleObjLandSounds[kind];
-                    task->alpha = 0xFF;
+                    task->landSound = gTumbleObjLandSounds[kind];
+                    task->landVolume = 0xFF;
                     obj->pos.x += gFrameTicks * m[0];
                     obj->pos.y += gFrameTicks * m[1];
                     obj->pos.z += gFrameTicks * m[2];
@@ -583,11 +583,11 @@ s32 RacerCollideObjects(Racer *r, Vec3f *pos)
                 m[4] = RandSigned() * 59652324.0f;
                 m[5] = RandSigned() * 59652324.0f;
                 if (i == 1) {
-                    task->color = gBreakDebrisLandSounds[kind];
-                    task->alpha = 0xFF;
+                    task->landSound = gBreakDebrisLandSounds[kind];
+                    task->landVolume = 0xFF;
                 } else {
-                    task->color = 0;
-                    task->alpha = 0;
+                    task->landSound = 0;
+                    task->landVolume = 0;
                 }
                 o->pos.x += gFrameTicks * m[0];
                 o->pos.y += gFrameTicks * m[1];
@@ -661,8 +661,8 @@ s32 RacerCollideObjects(Racer *r, Vec3f *pos)
                 m[5] = RandSigned() * 35791396.0f;
                 gCollTmp6 = (obj->pos.y - pos->y) * 0.25f;
                 m[4] = ObjKnockSpinRate(m, dx * 0.25f, gCollTmp6, dz * 0.25f, obj->model->radius);
-                task->color = gBounceObjLandSounds[kind];
-                task->alpha = 0xFF;
+                task->landSound = gBounceObjLandSounds[kind];
+                task->landVolume = 0xFF;
                 obj->pos.x += gFrameTicks * m[0];
                 obj->pos.y += gFrameTicks * m[1];
                 obj->pos.z += gFrameTicks * m[2];

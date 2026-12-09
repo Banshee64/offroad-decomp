@@ -9,7 +9,7 @@ extern s32 gDemoRacer, D_8009616C, gPlayerTruckPick, gLinkSession;
 extern s32 D_801067D0, gDemoSegment, gNewRecordRank, D_80105FF8;
 extern s32 gTrack, gAttractTrack, D_8009577C, gContinueBonus, gPromptMsgTimer;
 extern float gArcadeValue30Frac;
-extern void func_80030FD0(void), TextInit(void);
+extern void RaceResetState(void), TextInit(void);
 extern void TextFontAdd(s32), TextSetFont(s32), RandSetIndex(s32);
 extern s32 ArcadeValueGet(s32);
 
@@ -23,7 +23,7 @@ void GameStateInit(void)
     gGameMode = mode;
     D_8006EBD4 = 0;
     D_8006EBDC = 0;
-    func_80030FD0();
+    RaceResetState();
     gMinRetraces = 1;
     TextInit();
     TextFontAdd(0);

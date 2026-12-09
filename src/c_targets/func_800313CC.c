@@ -3,7 +3,7 @@
 extern s32 gNumRacers;
 extern u32 gSavedPhysicsFuncs[], gSavedControlFns[];
 extern u32 gRacers[];
-void func_800313CC(void)
+void RacerRestoreCallbacks(void)
 {
     s32 i;
     u32 *rec;

@@ -4,7 +4,7 @@ extern s16 gContinuePlayer;
 extern volatile u32 gPadInputPressed[];
 
 /* Classify the flag word selected by gContinuePlayer: 0, 1, 2, 3 or -1. */
-s32 func_80007A20(void)
+s32 ContinueReadButton(void)
 {
     volatile u32 *flags = &gPadInputPressed[gContinuePlayer];
 

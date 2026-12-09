@@ -6,7 +6,7 @@ extern s32 gLinkDisabled;
 extern void PlayerSlotCycleTask(void);
 extern void DemoRaceWaitTimer(void);
 extern void ClockStartCountdown(void);
-extern void func_800313CC(void);
+extern void RacerRestoreCallbacks(void);
 extern void TaskCreate(void (*callback)(void), u32 mask);
 extern void TaskSetNext(u32 callback, s32 delay);
 
@@ -17,7 +17,7 @@ void DemoRaceWait(void)
             TaskCreate(PlayerSlotCycleTask, 0x8C00);
         }
         ClockStartCountdown();
-        func_800313CC();
+        RacerRestoreCallbacks();
         TaskSetNext((u32)DemoRaceWaitTimer, 1);
         return;
     }

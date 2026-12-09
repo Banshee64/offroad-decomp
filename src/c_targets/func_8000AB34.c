@@ -37,10 +37,10 @@ typedef struct {
     s32 unk20;
 } Prop; /* 0x24 bytes */
 
-typedef struct Sound Sound;
-struct Sound {
+typedef struct PropObj PropObj;
+struct PropObj {
     u8 unk0[4];
-    Sound *next;
+    PropObj *next;
     u8 unk8[0x14 - 0x8];
     u32 flags;
     s32 tag;
@@ -51,7 +51,7 @@ struct Sound {
 
 typedef struct Task {
     u8 unk0[0x14];
-    Sound *sound;
+    PropObj *sound;
     s32 owner;
 } Task;
 
@@ -96,7 +96,7 @@ extern s32 gTrackSectionCount;
 extern s32 gWindowBackEndId[];
 extern s32 gWindowBackCount[];
 extern s32 gWindowAheadCount[];
-extern Sound *gPropObjList;
+extern PropObj *gPropObjList;
 extern u32 gObjFlagHasTask;
 extern u32 gLow16Mask;
 extern s32 gPropHitSounds[];
@@ -120,7 +120,7 @@ s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
     s32 *p;
     Prop *prop;
     Model *model;
-    Sound *snd;
+    PropObj *pobj;
     Task *task;
     s32 result;
     s32 ready;
@@ -262,28 +262,28 @@ s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
             }
         }
         if (left != 0) {
-            for (snd = gPropObjList; snd != 0; snd = snd->next) {
-                if (snd->tag == tag) {
+            for (pobj = gPropObjList; pobj != 0; pobj = pobj->next) {
+                if (pobj->tag == tag) {
                     break;
                 }
             }
-            if (snd != 0) {
-                if (snd->flags & 4) {
+            if (pobj != 0) {
+                if (pobj->flags & 4) {
                     task = TaskCreateRaw(PropFallTask, 0x2800);
                 } else {
                     task = TaskCreateRaw(PropFallAngledTask, 0x2800);
                 }
                 if (task != 0) {
                     gPropKnockedBits[(u32)id >> 5] |= 1 << (id & 0x1F);
-                    task->sound = snd;
+                    task->sound = pobj;
                     task->owner = r->id;
-                    snd->task = task;
-                    snd->flags |= gObjFlagHasTask;
+                    pobj->task = task;
+                    pobj->flags |= gObjFlagHasTask;
                 } else {
                     PropMarkKnocked(prop->ident, r->id);
                 }
                 if (r->flags & 2) {
-                    id = snd->kind & gLow16Mask;
+                    id = pobj->kind & gLow16Mask;
                     if ((u32)id < 13) {
                         RumbleRacerShort(r);
                         SoundPlayAtPlayerBody(gPropHitSounds[id], gCollObj, 0xFF);
