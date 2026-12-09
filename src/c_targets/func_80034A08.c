@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_scene.h"
 
 typedef void (*Task)(void);
 
@@ -7,15 +8,6 @@ typedef struct {
     s32 count;
     Task *tasks;
 } TaskList;
-
-typedef struct {
-    u32 unk0;
-    u8 unk4[0x38 - 4];
-    float unk38;
-    u8 unk3C[4];
-    float unk40;
-    u8 unk44[72 - 0x44];
-} Racer94A74; /* 72 bytes */
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gLinkDisabled, gLinkSession, gTrack, gNumPlayers, gSkyChoice;
@@ -38,7 +30,7 @@ extern void *gSharedFxAsset, *gFxSheetData;
 extern void *gObjSheetTexels[2];
 extern s32 gObjSheetData[2];
 extern s32 gIdleRpmWobbleIndex;
-extern Racer94A74 D_80094A74[];
+extern Camera gCameras[];
 extern s32 gTrackStartCamPos[];
 extern s32 gObjDrawExtraPart, gPadEnableMask, gRaceTimeExpired, gNewRecordRank, D_801001D0;
 extern s32 gRaceWinner, gPlayerFinished, gFinishedBeforePlayer;
@@ -72,8 +64,9 @@ extern void RaceInputTask(void), RacerControlTask(void);
 
 /* Race setup task: resets link/race flags, plays the intro sound cues,
    starts the track's music (SkyLoad, chosen by gSkyChoice and the
-   track gTrack), loads the track resources, seeds each racer's start
-   position from gTrackStartCamPos, and spawns the track's object tasks
+   track gTrack), loads the track resources, seeds each player camera's
+   eye x/z from gTrackStartCamPos (turning its yaw half a circle when
+   gPathDirection is not 1), and spawns the track's object tasks
    (gTrackRawTaskLists/gTrackTaskLists lists) plus the race-loop tasks. */
 void RaceStartTask(void)
 {
@@ -180,10 +173,10 @@ void RaceStartTask(void)
     RaceRewardsReset();
     gIdleRpmWobbleIndex = 0;
     for (i = 0; i < gNumPlayers; i++) {
-        D_80094A74[i].unk38 = gTrackStartCamPos[0];
-        D_80094A74[i].unk40 = gTrackStartCamPos[1];
+        gCameras[i].eye.x = gTrackStartCamPos[0];
+        gCameras[i].eye.z = gTrackStartCamPos[1];
         if (gPathDirection != 1) {
-            D_80094A74[i].unk0 -= 0x80000000;
+            gCameras[i].angle[1] -= 0x80000000;
         }
     }
     TrackObjectsInit();

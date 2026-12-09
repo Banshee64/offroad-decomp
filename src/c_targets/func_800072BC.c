@@ -1,30 +1,16 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
-    s32 yaw;
     s32 pitch;
+    s32 yaw;
     s32 roll;
     float height;
     float dist;
     float blend[3];
     float scale[3];
 } Record80102288; /* 44 bytes */
-
-typedef struct {
-    s32 yaw;
-    s32 pitch;
-    u8 unk8[0x48 - 0x8];
-} Camera; /* 0x48 bytes */
-
-typedef struct {
-    u8 unk0[0x14];
-    u32 flags;
-    u8 unk18[0x3C - 0x18];
-    s32 yaw;
-    s32 pitch;
-} Object;
 
 extern s32 gCameraPreset1;
 extern float D_8006C244;
@@ -39,7 +25,7 @@ extern u32 gObjFlagCameraSettled;
 extern u8 gCabinetLamps;
 extern s32 gContinuing;
 extern Camera gCameras[];
-extern Object *gRacerObjs[];
+extern SceneObject *gRacerObjs[];
 extern s32 gPadViewFlag;
 extern s32 D_80097124;
 extern s32 gCameraModeChoice[];
@@ -49,7 +35,7 @@ extern s32 gCameraRacer[];
 extern s32 gCameraView;
 extern s32 gCameraMode[];
 extern Record80102288 gCameraTarget[];
-extern Object *gCameraTargets[];
+extern SceneObject *gCameraTargets[];
 extern s32 gCameraEasing[];
 extern s32 gTrack;
 extern s32 gSavedCameraModes[];
@@ -67,15 +53,10 @@ extern void TrackSettleSections(void);
    camera mode (from gSavedCameraModes, or 2 when gContinuing is clear), load that
    mode's preset and seed the camera from it, and start its task. The
    per-branch stores cross-jump into the shared tail retail has. */
-/* Race camera setup: pick the follow-camera constants for one or two
-   players, then for each player bind its camera and car object, choose the
-   camera mode (from gSavedCameraModes, or 2 when gContinuing is clear), load that
-   mode's preset and seed the camera from it, and start its task. The
-   per-branch stores cross-jump into the shared tail retail has. */
 void CameraStartRace(void)
 {
     s32 i;
-    Object *obj;
+    SceneObject *obj;
 
     gCabinetLamps &= 0xF1;
     if (gNumPlayers < 2) {
@@ -131,8 +112,8 @@ void CameraStartRace(void)
         gSavedCameraModes[gCameraView] = gCameraMode[gCameraView];
         CameraLoadParams(gCameraPresets[gCameraMode[gCameraView]], 1);
         gCameraSmoothed[gCameraView] = gCameraTarget[gCameraView];
-        gCamera->yaw = gCameraTargets[gCameraView]->yaw + gCameraSmoothed[gCameraView].yaw;
-        gCamera->pitch = gCameraTargets[gCameraView]->pitch;
+        gCamera->angle[0] = gCameraTargets[gCameraView]->angle[0] + gCameraSmoothed[gCameraView].pitch;
+        gCamera->angle[1] = gCameraTargets[gCameraView]->angle[1];
         CameraFollow(&gCameraTarget[gCameraView]);
         CameraSnapFollower();
         CameraUpdateFollower();

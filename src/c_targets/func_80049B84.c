@@ -8,7 +8,7 @@
    which keeps those loads after the stores to f; k carries the
    gCollHitCellIndex value and then the lost triangle, t the ground value and the
    landing height, and each `x = ...; x *= scale;` sits on two lines. */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     u32 flags;
@@ -21,29 +21,9 @@ typedef struct {
     u8 unk4[0xC];
 } Cell;
 
-typedef struct Obj {
-    u8 unk0[0x8];
-    s32 unk8;
-    u8 unkC[0x14 - 0xC];
-    u32 flags;
-    s32 id;
-    u8 unk1C[0x20 - 0x1C];
-    s32 node;
-    u8 unk24[0x30 - 0x24];
-    float x;
-    float y;
-    float z;
-    s32 rx;
-    s32 ry;
-    s32 rz;
-    s32 unk48;
-    u8 unk4C[0x58 - 0x4C];
-    struct Self *self;
-} Obj;
-
-typedef struct Self {
+typedef struct SceneTask {
     u8 unk0[0x14];
-    Obj *obj;
+    SceneObject *obj;
     float vx;
     float vy;
     float vz;
@@ -65,17 +45,17 @@ typedef struct Self {
     float delta;
 } Self;
 
-extern void SoundPlayAtObject(s32, Obj *, s32);
+extern void SoundPlayAtObject(s32, SceneObject *, s32);
 extern s32 MathAngleFromFloat(float *);
 extern float CollGroundHeight(float, float, s32 *, void *, Tri **, s32 *);
 extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
 extern float CollSectionItemsHeight(float, float, s32 *, void *, void *);
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
-extern float *ObjBoxLowestCorner(Obj *);
+extern float *ObjBoxLowestCorner(SceneObject *);
 extern float ObjBoxTopY(void);
-extern s32 ObjSettleSpin(Obj *, Self *);
-extern void ObjRailBounce(Tri *, Obj *, Self *);
+extern s32 ObjSettleSpin(SceneObject *, Self *);
+extern void ObjRailBounce(Tri *, SceneObject *, Self *);
 extern float gGravity;
 extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
@@ -98,7 +78,7 @@ extern Vec3 gObjGroundNormal;
 void ObjBounceRun(s32 mode)
 {
     Self *self;
-    Obj *o;
+    SceneObject *o;
     float f;
     float dt;
     float d;
@@ -122,8 +102,8 @@ void ObjBounceRun(s32 mode)
     }
     self = gCurrentTask;
     o = self->obj;
-    hi = *(u16 *)&o->id;
-    o->self = self;
+    hi = *(u16 *)&o->tag;
+    o->task = self;
     o->flags |= 0x20000;
     id = hi & 0xFF;
     self->cell = id;
@@ -138,28 +118,28 @@ void ObjBounceRun(s32 mode)
 fall:
     dt = gFrameTicks;
     f = dt * self->spinx;
-    o->rx += MathAngleFromFloat(&f);
+    o->angle[0] += MathAngleFromFloat(&f);
     f = dt * self->spiny;
-    o->ry += MathAngleFromFloat(&f);
+    o->angle[1] += MathAngleFromFloat(&f);
     f = dt * self->spinz;
-    o->rz += MathAngleFromFloat(&f);
-    o->x += dt * self->vx;
-    o->y += dt * self->vy;
+    o->angle[2] += MathAngleFromFloat(&f);
+    o->pos.x += dt * self->vx;
+    o->pos.y += dt * self->vy;
     self->vy += dt * -gGravity;
     dt *= self->vz;
-    o->z += dt;
+    o->pos.z += dt;
     self->pos = pos = ObjBoxLowestCorner(o);
     gObjLowCorner.x = pos[0];
     gObjLowCorner.y = pos[1];
     gObjLowCorner.z = pos[2];
     gSectionObjCounts[self->cell]--;
-    f = CollGroundHeight(o->x, o->z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
+    f = CollGroundHeight(o->pos.x, o->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
     k = gCollHitCellIndex[0];
-    m = o->unk8;
+    m = o->slot;
     c = self->cell;
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        o->unk8 = ObjFindTaggedInList(self->tri, k, c, m);
+        o->slot = ObjFindTaggedInList(self->tri, k, c, m);
     } else {
         k = (s32)self->tri;
         self->tri = 0;
@@ -178,18 +158,18 @@ fall:
     id |= hi;
     id <<= 16;
     id |= 0x8000;
-    o->id = id;
+    o->tag = id;
     if (self->tri != 0) {
-        o->node = self->tri->unk8;
+        o->progress = self->tri->unk8;
     }
     if (self->ground == 1.1754942e-38f) {
         self->ground = 1e-05f;
     }
     f = self->ground;
-    d = gObjLowCorner.y + o->y;
+    d = gObjLowCorner.y + o->pos.y;
     f = f - d;
     if (!(f >= 0.0f)) {
-        f = f + o->y;
+        f = f + o->pos.y;
         g = &self->ground;
         t = *g;
         f = f - t;
@@ -199,17 +179,17 @@ fall:
             self->prev = f;
             self->delta = d;
             if (!(d < 0.0f)) {
-                f = CollSectionItemsHeight(o->x, o->z, &self->cell, &D_80096304, &D_800959A8);
+                f = CollSectionItemsHeight(o->pos.x, o->pos.z, &self->cell, &D_80096304, &D_800959A8);
                 if (f != 1.1754942e-38f) {
-                    t = ObjBoxTopY() + o->y;
+                    t = ObjBoxTopY() + o->pos.y;
                     if (!(t < f)) {
                         f = D_80096308;
                         f = f * self->vy;
                         self->vy = f;
                         d = gFrameTicks;
                         f = f * d;
-                        f = f + o->y;
-                        o->y = f;
+                        f = f + o->pos.y;
+                        o->pos.y = f;
                         if (self->sound > 0) {
                             SoundPlayAtObject(self->sound, o, self->volume);
                         }
@@ -221,8 +201,8 @@ next:
         TaskWait(0, 1);
         goto fall;
     }
-    f = f + o->y;
-    o->y = f;
+    f = f + o->pos.y;
+    o->pos.y = f;
     d = self->vy;
     if (d >= 0.0f) {
         goto next;
@@ -265,20 +245,20 @@ next:
                 dt += n;
             }
             f = dt * self->spinx;
-            o->rx += MathAngleFromFloat(&f);
+            o->angle[0] += MathAngleFromFloat(&f);
             f = dt * self->spiny;
-            o->ry += MathAngleFromFloat(&f);
+            o->angle[1] += MathAngleFromFloat(&f);
             f = dt * self->spinz;
-            o->rz += MathAngleFromFloat(&f);
+            o->angle[2] += MathAngleFromFloat(&f);
             f = ObjBoxLowestCorner(o)[1];
-            f = f + o->y;
+            f = f + o->pos.y;
             g = &self->ground;
             f = *g - f;
-            f = f + o->y;
-            o->y = f;
+            f = f + o->pos.y;
+            o->pos.y = f;
         } while (n > 0);
     }
-    o->self = 0;
+    o->task = 0;
     o->flags &= ~0x20000;
     o->flags &= ~gObjFlagHasTask;
     TaskExit();

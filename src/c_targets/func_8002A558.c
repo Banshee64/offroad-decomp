@@ -1,49 +1,30 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
-typedef struct Task Task;
-
-typedef struct {
-    u8 unk0[0x8];
-    s32 unk8;
-    u8 unkC[0x14 - 0xC];
-    u32 flags;
-    s32 tag;
-    u8 unk1C[0x20 - 0x1C];
-    s32 progress;
-    u8 unk24[0x30 - 0x24];
-    float pos[3];
-    s32 angle[3];
-    s32 sheet;
-    s32 image;
-    s32 palette;
-    u8 unk54[0x58 - 0x54];
-    Task *task;
-} Obj;
-
-struct Task {
+struct SceneTask {
     u8 unk0[0x14];
-    Obj *obj;
+    SceneObject *obj;
     s32 unk18;
     s32 unk1C;
     s32 unk20;
 };
+typedef struct SceneTask Task;
 
 extern s32 gFxSheetData;
 extern s32 gSharedFxAsset;
 extern s32 gFxSheetPalette;
 extern u32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
-extern Obj *ObjAlloc(u8 *);
-extern void ObjAdd(Obj *);
+extern SceneObject *ObjAlloc(u8 *);
+extern void ObjAdd(SceneObject *);
 extern Task *TaskCreate(void (*callback)(void), u32 mask);
 extern void ObjDropTask(void);
 
 /* Like ObjCloneCurrent, but copying from an explicit source object. */
-Obj *ObjCloneFrom(u8 *model, s32 slot, Obj *source)
+SceneObject *ObjCloneFrom(u8 *model, s32 slot, SceneObject *source)
 {
-    Obj *object = ObjAlloc(model);
+    SceneObject *object = ObjAlloc(model);
     Task *task;
 
     if (object != 0) {
@@ -51,10 +32,10 @@ Obj *ObjCloneFrom(u8 *model, s32 slot, Obj *source)
         object->angle[2] = 0;
         object->angle[1] = 0;
         object->angle[0] = 0;
-        object->pos[0] = source->pos[0];
-        object->pos[1] = source->pos[1];
-        object->pos[2] = source->pos[2];
-        object->unk8 = source->unk8;
+        object->pos.x = source->pos.x;
+        object->pos.y = source->pos.y;
+        object->pos.z = source->pos.z;
+        object->slot = source->slot;
         object->progress = source->progress;
         object->sheet = gFxSheetData;
         object->image = gSharedFxAsset;

@@ -28,7 +28,7 @@ static unsigned object_index(u32 *object) {
     for (i = 0; i < allocated; i++) if (object == (u32 *)objects[i]) return i;
     assert(0); return 0;
 }
-PlacedObject *func_80049568(Placement *placement) {
+SceneObject *func_80049568(Placement *placement) {
     u32 *source = (u32 *)placement;
     unsigned j, index;
     u32 encoded, refs, low;
@@ -55,9 +55,9 @@ PlacedObject *func_80049568(Placement *placement) {
     for (j = 0; j < 3; j++) expected[allocated][12 + j] = source[5 + j];
     expected[allocated][15] = expected[allocated][17] = 0;
     expected[allocated][16] = source[8];
-    return (PlacedObject *)objects[allocated++];
+    return (SceneObject *)objects[allocated++];
 }
-void func_80044A50(PlacedObject *placed) {
+void func_80044A50(SceneObject *placed) {
     u32 *object = (u32 *)placed;
     unsigned index = object_index(object);
     assert(index == configured++);
@@ -65,7 +65,7 @@ void func_80044A50(PlacedObject *placed) {
     object[5] ^= toggle;
     expected[index][5] ^= toggle;
 }
-void func_80049620(PlacedObject *placed) {
+void func_80049620(SceneObject *placed) {
     u32 *object = (u32 *)placed;
     unsigned index = object_index(object);
     assert(!(object[5] & 0x1000) && (object[5] & D_8007F980));
@@ -74,7 +74,7 @@ void func_80049620(PlacedObject *placed) {
     object[5] ^= 0x10;
     expected[index][5] ^= 0x10;
 }
-void func_80028460(PlacedObject *placed) {
+void func_80028460(SceneObject *placed) {
     u32 *object = (u32 *)placed;
     unsigned index = object_index(object);
     assert(object[5] & D_8007F96C);
@@ -192,7 +192,7 @@ def main():
             executable = Path(temp) / name
             source.write_text(content)
             subprocess.run([
-                "cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+                "cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                 "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
                 "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
                 str(source), "-o", str(executable),

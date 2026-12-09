@@ -7,24 +7,7 @@
    variable (subu) rather than a literal. */
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    s32 angle[3];
-    float mtx[4][3];
-    Vec3f eye;
-} Camera; /* 0x48 bytes */
-
-typedef struct {
-    u8 pad0[0x14];
-    u32 flags;
-    u8 pad18[0x30 - 0x18];
-    Vec3f pos;
-    s32 angle[3];
-} SceneObject;
+#include "offroad_scene.h"
 
 typedef struct {
     u8 pad0[0x14];

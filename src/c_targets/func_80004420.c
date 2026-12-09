@@ -1,15 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    s32 angle[3];
-    float mtx[4][3];
-    Vec3f eye;
-} Camera; /* 0x48 bytes */
+#include "offroad_scene.h"
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gCameraView;

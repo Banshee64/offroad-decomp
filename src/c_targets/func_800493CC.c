@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 /* Shared with func_80049210.c / func_800493CC.c (host tests include both). */
 #ifndef TRACK_PLACEMENT_TYPES
@@ -21,22 +21,11 @@ typedef struct {
     Placement entries[0];
 } PlacementSection;
 
-typedef struct {
-    u8 pad0[0x8];
-    u32 unk8;     /* packed ID of the first linked object */
-    u8 padC[0x10 - 0xC];
-    u32 unk10;    /* packed ID of the second linked object */
-    u32 flags;
-    u32 tag;      /* (index << 24) | (section << 16) | 0x8000, or the stream's ID */
-    u32 kind;
-    u32 progress;
-    u8 pad24[0x30 - 0x24];
-    float pos[3];
-    u32 angle[3];
-} PlacedObject;
-
-extern PlacedObject *TrackObjCreate(Placement *);
-extern void ObjAddDormant(PlacedObject *), PropApplyKnocked(PlacedObject *), ObjStartBehavior(PlacedObject *);
+/* Placed objects: unk8 and unk10 hold the packed IDs of the first and second
+   linked objects; tag is (index << 24) | (section << 16) | 0x8000, or the
+   stream's ID. */
+extern SceneObject *TrackObjCreate(Placement *);
+extern void ObjAddDormant(SceneObject *), PropApplyKnocked(SceneObject *), ObjStartBehavior(SceneObject *);
 #endif
 extern u8 gSectionFlags[];
 extern u32 gObjFlagPersistent, gLow16Mask, gObjFlagKnockable, gObjFlagHasTask;
@@ -46,7 +35,7 @@ extern u32 gObjFlagPersistent, gLow16Mask, gObjFlagKnockable, gObjFlagHasTask;
 void TrackSpawnSection(PlacementSection *description, u32 id)
 {
     Placement *entry;
-    PlacedObject *object;
+    SceneObject *object;
     s32 i;
     u32 tag;
     u32 link;
@@ -73,17 +62,17 @@ void TrackSpawnSection(PlacementSection *description, u32 id)
             link |= tag;
             back >>= 16;
             link >>= 16;
-            object->unk8 = link;
+            object->slot = link;
             if (back >= 0) {
                 back <<= 24;
                 back |= tag;
                 back = (u32)back >> 16;
-                object->unk10 = back;
+                object->prevSlot = back;
             }
         }
-        object->pos[0] = entry->pos[0];
-        object->pos[1] = entry->pos[1];
-        object->pos[2] = entry->pos[2];
+        object->pos.x = entry->pos[0];
+        object->pos.y = entry->pos[1];
+        object->pos.z = entry->pos[2];
         object->angle[0] = 0;
         value = entry->yaw;
         object->angle[2] = 0;

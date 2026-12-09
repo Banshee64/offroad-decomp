@@ -1,38 +1,15 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct SceneObject {
-    u8 pad0[0x8];
-    u32 slot;
-    u8 padC[0x10 - 0xC];
-    u32 prevSlot;
-    u32 flags;
-    u32 tag;
-    u8 pad1C[0x20 - 0x1C];
-    u32 progress;
-    u8 pad24[0x30 - 0x24];
-    Vec3f pos;
-    u32 angle[3];
-    u32 unk48;
-    u32 texels;
-    u32 palette;
-    u8 pad54[0x58 - 0x54];
-    struct Task *task;
-    u32 alpha;
-} SceneObject;
-
-typedef struct Task {
+struct SceneTask {
     u8 pad0[0x14];
     SceneObject *obj;
     u32 unk18;
     u32 unk1C;
     u32 unk20;
-} Task;
+};
+typedef struct SceneTask Task;
 
 extern Task *gCurrentTask; /* current scheduler context */
 extern u8 gLaunchedPieceTemplate[];
@@ -68,8 +45,8 @@ SceneObject *ObjCloneCurrent(u8 *model, s32 slot)
         object->angle[2] = 0;
         object->angle[1] = 0;
         object->angle[0] = 0;
-        object->unk48 = D_8006E658;
-        object->texels = gParticleTexels;
+        object->sheet = D_8006E658;
+        object->image = gParticleTexels;
         object->palette = gParticlePalette;
         object->flags |= 0x01001000;
         ObjAdd(object);

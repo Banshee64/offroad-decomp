@@ -1,20 +1,12 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    u8 unk0[0x3C];
-    float x;
-    float eyeY;
-    float z;
-} Record80094A70; /* 72 bytes */
+#include "offroad_scene.h"
 
 extern s32 gNumPlayers;
 extern u32 gWindowForwardPrev[];
 extern u32 gWindowForward[];
 extern u32 gPlayerSection[];
-typedef struct { float *p; } PtrSlot;
-extern PtrSlot gCameraTargets[];
-extern Record80094A70 gCameras[];
+extern SceneObject *gCameraTargets[];
+extern Camera gCameras[];
 extern u32 gStepSection;
 extern s32 TrackSectionStep(u32, s32, s32);
 extern void TrackMarkWindow(u32, s32, u32);
@@ -41,12 +33,12 @@ void TrackStreamTask(void)
             if (gWindowForwardPrev[i] != gWindowForward[i]) {
                 changed++;
             } else {
-                if (gCameraTargets[i].p != 0) {
-                    if (TrackSectionStep(gPlayerSection[i], (s32)gCameraTargets[i].p[12], (s32)gCameraTargets[i].p[14])) {
+                if (gCameraTargets[i] != 0) {
+                    if (TrackSectionStep(gPlayerSection[i], (s32)gCameraTargets[i]->pos.x, (s32)gCameraTargets[i]->pos.z)) {
                         changed++;
                         gPlayerSection[i] = gStepSection;
                     }
-                } else if (TrackSectionStep(gPlayerSection[i], (s32)gCameras[i].x, (s32)gCameras[i].z)) {
+                } else if (TrackSectionStep(gPlayerSection[i], (s32)gCameras[i].eye.x, (s32)gCameras[i].eye.z)) {
                     changed++;
                     gPlayerSection[i] = gStepSection;
                 }

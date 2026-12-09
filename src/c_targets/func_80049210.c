@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 /* Shared with func_80049210.c / func_800493CC.c (host tests include both). */
 #ifndef TRACK_PLACEMENT_TYPES
@@ -21,29 +21,18 @@ typedef struct {
     Placement entries[0];
 } PlacementSection;
 
-typedef struct {
-    u8 pad0[0x8];
-    u32 unk8;     /* packed ID of the first linked object */
-    u8 padC[0x10 - 0xC];
-    u32 unk10;    /* packed ID of the second linked object */
-    u32 flags;
-    u32 tag;      /* (index << 24) | (section << 16) | 0x8000, or the stream's ID */
-    u32 kind;
-    u32 progress;
-    u8 pad24[0x30 - 0x24];
-    float pos[3];
-    u32 angle[3];
-} PlacedObject;
-
-extern PlacedObject *TrackObjCreate(Placement *);
-extern void ObjAddDormant(PlacedObject *), PropApplyKnocked(PlacedObject *), ObjStartBehavior(PlacedObject *);
+/* Placed objects: unk8 and unk10 hold the packed IDs of the first and second
+   linked objects; tag is (index << 24) | (section << 16) | 0x8000, or the
+   stream's ID. */
+extern SceneObject *TrackObjCreate(Placement *);
+extern void ObjAddDormant(SceneObject *), PropApplyKnocked(SceneObject *), ObjStartBehavior(SceneObject *);
 #endif
 extern u32 gSpawnAllPlacements, gLow16Mask, gPlacementSkipByKind[], gObjFlagKnockable, gObjFlagHasTask;
 
 void TrackSpawnPlacements(u32 *cursor)
 {
     Placement *description;
-    PlacedObject *object;
+    SceneObject *object;
     u32 flags, mask;
     u32 value;
     s32 remaining;
@@ -73,18 +62,18 @@ void TrackSpawnPlacements(u32 *cursor)
                         second >>= 16;
                         first |= value & 0x00ff8000;
                         first >>= 16;
-                        object->unk8 = first;
+                        object->slot = first;
                         if (second >= 0) {
                             value = object->tag;
                             second = (s32)((u32)second << 24);
                             first = (u32)second | (value & 0x00ff8000);
                             value = first >> 16;
-                            object->unk10 = value;
+                            object->prevSlot = value;
                         }
                     }
-                    object->pos[0] = description->pos[0];
-                    object->pos[1] = description->pos[1];
-                    object->pos[2] = description->pos[2];
+                    object->pos.x = description->pos[0];
+                    object->pos.y = description->pos[1];
+                    object->pos.z = description->pos[2];
                     object->angle[0] = 0;
                     value = description->yaw;
                     object->angle[2] = 0;

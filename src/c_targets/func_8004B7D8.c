@@ -5,7 +5,7 @@
    it, n carries the tri test and the walk counter, gCollHitCellIndex is read as an
    array element and the bounce factor through a pointer, which keeps the
    retail order of those loads against the stores before them. */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     u32 flags;
@@ -23,29 +23,9 @@ typedef struct {
     s32 *block;
 } Cell;
 
-typedef struct Obj {
-    u8 unk0[0x8];
-    s32 unk8;
-    u8 unkC[0x14 - 0xC];
-    u32 flags;
-    s32 id;
-    u8 unk1C[0x20 - 0x1C];
-    s32 node;
-    u8 unk24[0x30 - 0x24];
-    float x;
-    float y;
-    float z;
-    s32 rx;
-    s32 ry;
-    s32 rz;
-    s32 unk48;
-    u8 unk4C[0x58 - 0x4C];
-    struct Self *self;
-} Obj;
-
-typedef struct Self {
+typedef struct SceneTask {
     u8 unk0[0x14];
-    Obj *obj;
+    SceneObject *obj;
     float vx;
     float vy;
     float vz;
@@ -70,7 +50,7 @@ extern float AngleCos(s32);
 extern float AngleSin(s32);
 extern void TaskWait(s32, s32);
 extern float RandSigned(void);
-extern float *ObjBoxLowestCorner(Obj *);
+extern float *ObjBoxLowestCorner(SceneObject *);
 extern float gGravity;
 extern s32 *gSectionObjCounts;
 extern s32 gCollHitCellIndex[];
@@ -89,7 +69,7 @@ extern s32 gObjGroundNormal;
 void ObjHopTask(void)
 {
     Self *self;
-    Obj *o;
+    SceneObject *o;
     float f;
     float speed;
     float dt;
@@ -103,12 +83,12 @@ void ObjHopTask(void)
 
     self = gCurrentTask;
     o = self->obj;
-    o->self = self;
+    o->task = self;
     f = (RandSigned() * 0.5f + 1.0f) * 24.9f;
     speed = f;
-    f = AngleCos(o->ry) * speed;
+    f = AngleCos(o->angle[1]) * speed;
     self->vx = f;
-    f = AngleSin(-o->ry) * speed;
+    f = AngleSin(-o->angle[1]) * speed;
     self->vz = f;
     f = (RandSigned() * 0.5f + 1.0f) * 8.0f;
     self->spiny = 0.0f;
@@ -118,7 +98,7 @@ void ObjHopTask(void)
     self->vy = f;
     f = 71582792.0f;
     self->spinx = RandSigned() * speed;
-    id = *(u16 *)&o->id;
+    id = *(u16 *)&o->tag;
     f = self->spinx;
     o->flags |= 0x20000;
     f = self->vy;
@@ -134,34 +114,34 @@ reset:
         self->ground = 1.1754942e-38f;
 wait:
         n = 0x8980;
-        if (!RaceAnyPlayerBetween(o->node - n, o->node + 0x1130)) {
+        if (!RaceAnyPlayerBetween(o->progress - n, o->progress + 0x1130)) {
             TaskWait(0, 1);
             goto wait;
         }
 fall:
             dt = gFrameTicks;
             f = dt * self->spinx;
-            o->rx += MathAngleFromFloat(&f);
+            o->angle[0] += MathAngleFromFloat(&f);
             f = dt * self->spiny;
-            o->ry += MathAngleFromFloat(&f);
+            o->angle[1] += MathAngleFromFloat(&f);
             f = dt * self->spinz;
-            o->rz += MathAngleFromFloat(&f);
-            o->x += dt * self->vx;
+            o->angle[2] += MathAngleFromFloat(&f);
+            o->pos.x += dt * self->vx;
             f = dt * self->vy;
-            o->y += f;
+            o->pos.y += f;
             f = -gGravity;
             f = dt * (f * 0.8f);
             self->vy += f;
-            o->z += dt * self->vz;
+            o->pos.z += dt * self->vz;
             self->pos = pos = ObjBoxLowestCorner(o);
             gObjLowCorner.x = pos[0];
             gObjLowCorner.y = pos[1];
             gObjLowCorner.z = pos[2];
             gSectionObjCounts[self->cell]--;
-            f = CollGroundHeightSkip(o->x, o->z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
+            f = CollGroundHeightSkip(o->pos.x, o->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
             if (f != 1.1754942e-38f) {
                 self->ground = f;
-                o->unk8 = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->unk8);
+                o->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->slot);
             } else {
                 self->tri = 0;
                 self->surface = -1;
@@ -171,19 +151,19 @@ fall:
             id |= hi;
             id <<= 16;
             id |= 0x8000;
-            o->id = id;
+            o->tag = id;
             n = (s32)self->tri;
             if (n < 0) {
-                o->node = ((Tri *)n)->unk8;
+                o->progress = ((Tri *)n)->unk8;
             }
             if (self->ground == 1.1754942e-38f) {
                 self->ground = 1e-05f;
             }
             f = self->ground;
-            f = f - (gObjLowCorner.y + o->y);
+            f = f - (gObjLowCorner.y + o->pos.y);
             if (f >= 0.0f) {
-                f = f + o->y;
-                o->y = f;
+                f = f + o->pos.y;
+                o->pos.y = f;
                 if (!(self->vy >= 0.0f)) {
                     bounce = &self->bounce;
                     f = RandSigned() * 0.5f + 1.0f;
@@ -204,7 +184,7 @@ land:
         id |= hi;
         id <<= 16;
         id |= 0x8000;
-        o->id = id;
+        o->tag = id;
         p = gTrackSections[self->cell].block;
         n = *p++;
         p += n * 4;
@@ -217,9 +197,9 @@ land:
         n--;
         n *= 36;
         p = (s32 *)((u8 *)p + n);
-        o->x = ((Tri *)p)->x;
-        o->y = ((Tri *)p)->y;
-        o->z = ((Tri *)p)->z;
+        o->pos.x = ((Tri *)p)->x;
+        o->pos.y = ((Tri *)p)->y;
+        o->pos.z = ((Tri *)p)->z;
         TaskWait(0, 1);
         goto reset;
 }

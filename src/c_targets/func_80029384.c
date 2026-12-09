@@ -8,36 +8,13 @@
  *   then cannot tie to the loaded pos.z temp and lands in f's f10.
  */
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct Obj Obj;
-struct Obj {
-    u8 pad0[0x8];
-    s32 unk8;
-    u8 padC[0x8];
-    u32 flags;
-    s32 unk18;
-    u8 pad1C[0x4];
-    s32 unk20;
-    u8 pad24[0xC];
-    Vec3f pos;
-    s32 rotX;
-    s32 rotY;
-    s32 rotZ;
-    s32 unk48;
-    s32 unk4C;
-    s32 unk50;
-}; /* 0x54 bytes */
+#include "offroad_scene.h"
 
 typedef struct Ctx Ctx;
 struct Ctx {
     u8 pad0[0x14];
-    Obj *obj;
-    Obj *child;
+    SceneObject *obj;
+    SceneObject *child;
     s32 timer;
     s32 state;
     s32 height;
@@ -47,24 +24,24 @@ extern Ctx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern u8 D_801F1AD8[];
 extern s32 gObjSheetData[2], gObjSheetTexels[2], gObjSheetPalettes[2];
-extern Obj *ObjAlloc(void *);
-extern void ObjAdd(Obj *);
-extern void ObjFree(Obj *);
+extern SceneObject *ObjAlloc(void *);
+extern void ObjAdd(SceneObject *);
+extern void ObjFree(SceneObject *);
 extern float AngleSinCos(s32, float *);
 extern void TaskWait(s32, s32);
 
 void ObjSpinWithChildTask(void)
 {
     Ctx *ctx = gCurrentTask;
-    Obj *obj = ctx->obj;
+    SceneObject *obj = ctx->obj;
     s32 state;
     s32 t;
     s32 step;
     float f;
     float c;
     float x;
-    Obj *o;
-    Obj *n;
+    SceneObject *o;
+    SceneObject *n;
     s32 r;
 
     obj->flags = (obj->flags & ~1) | 0x10;
@@ -72,7 +49,7 @@ void ObjSpinWithChildTask(void)
     ctx->child = 0;
     state = 3;
     ctx->state = state;
-    obj->rotY += 0xBE93E93E;
+    obj->angle[1] += 0xBE93E93E;
 loop:
     TaskWait(0, 1);
     t = ctx->timer;
@@ -89,15 +66,15 @@ loop:
             n = ObjAlloc(D_801F1AD8);
             if (n != 0) {
                 ctx->child = n;
-                n->unk8 = obj->unk8;
-                n->unk20 = obj->unk20;
-                n->unk18 = obj->unk18;
-                n->unk48 = gObjSheetData[1];
-                n->unk4C = gObjSheetTexels[1];
-                n->unk50 = gObjSheetPalettes[1];
+                n->slot = obj->slot;
+                n->progress = obj->progress;
+                n->tag = obj->tag;
+                n->sheet = gObjSheetData[1];
+                n->image = gObjSheetTexels[1];
+                n->palette = gObjSheetPalettes[1];
                 n->flags = 0x800;
-                n->rotX = 0;
-                n->rotZ = 0;
+                n->angle[0] = 0;
+                n->angle[2] = 0;
                 ObjAdd(n);
             }
             t += 30;
@@ -130,8 +107,8 @@ loop:
         if (state == 3) {
             goto add;
         }
-        step = obj->rotY - step;
-        obj->rotY = step;
+        step = obj->angle[1] - step;
+        obj->angle[1] = step;
     } else {
         f = 76.5333328f;
         c = ctx->height;
@@ -148,8 +125,8 @@ loop:
     }
     f += obj->pos.y;
     o->pos.y = f;
-    r = obj->rotY;
-    o->rotY = r;
+    r = obj->angle[1];
+    o->angle[1] = r;
     f = AngleSinCos(r, &c);
     x = c;
     x *= 1474.29602f;
@@ -163,7 +140,7 @@ loop:
     o->pos.z = f;
     goto loop;
 add:
-    step += obj->rotY;
-    obj->rotY = step;
+    step += obj->angle[1];
+    obj->angle[1] = step;
     goto loop;
 }

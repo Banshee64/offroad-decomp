@@ -17,7 +17,7 @@
  *   copies; nrm/pnt are set at each call, so loop.c does not reduce them.
  * - Block-scoped `dist` goes through local-alloc first and takes f0.
  * - gCollFaceOut is volatile: retail loads it twice before loopR. */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     float radius;
@@ -34,19 +34,6 @@ typedef struct {
     float z;
     s32 unk20;
 } Tri; /* static triangle, 0x24 bytes */
-
-typedef struct {
-    u8 unk0[0x14];
-    u32 flags;
-    s32 unk18;
-    u32 info;
-    u8 unk20[0x30 - 0x20];
-    float x;
-    float y;
-    float z;
-    u8 unk3C[0x54 - 0x3C];
-    Shape *shape;
-} Obj;
 
 typedef struct {
     void *tri[8];
@@ -77,7 +64,7 @@ typedef struct {
     s32 surface;
     s32 type;
     s32 unk50;
-    Obj *obj;
+    SceneObject *obj;
     Tri *tri;
     s32 cell;
     s32 id;
@@ -104,7 +91,7 @@ extern volatile s32 gCollFaceOut;
 extern s32 gCollHitFaceOffset;
 extern u32 gLow16Mask;
 extern void TrackSectionStep(Cell *, s32, s32);
-extern float CollObjContactHeight(float, float, Obj *, float *, float *);
+extern float CollObjContactHeight(float, float, SceneObject *, float *, float *);
 extern float CollContactHeight(float, float, Tri *, float *, float *);
 extern float FloatRecipSafe(float);
 
@@ -244,15 +231,15 @@ void WheelFindGround(Wheel *wheel)
         tri = (Tri *)*p;
         if (key >= 0) {
         loopB:
-            m = (s32)((Obj *)tri)->shape;
+            m = (s32)((SceneObject *)tri)->model;
             r = ((Shape *)m)->radius;
             r *= r;
             if (nA == p[8]) {
                 gCollFaceCacheCount = p[16];
-                dx = ((Obj *)tri)->x;
+                dx = ((SceneObject *)tri)->pos.x;
                 dx = x - dx;
                 dx *= dx;
-                dz = ((Obj *)tri)->z;
+                dz = ((SceneObject *)tri)->pos.z;
                 dz = z - dz;
                 dz *= dz;
                 dz += dx;
@@ -264,7 +251,7 @@ void WheelFindGround(Wheel *wheel)
                     gCollFaceCache = (s32 *)n;
                     nrm = &wheel->nx;
                     pnt = &wheel->px;
-                    h = CollObjContactHeight(x, z, (Obj *)tri, nrm, pnt);
+                    h = CollObjContactHeight(x, z, (SceneObject *)tri, nrm, pnt);
                     m = (s32)gCollFaceCache;
                     if (h != 1.1754942e-38f) {
                         goto hitB;
@@ -495,17 +482,17 @@ void WheelFindGround(Wheel *wheel)
         p[16] = n;
         *(s32 *)m = key;
     setB:
-        wheel->obj = (Obj *)tri;
+        wheel->obj = (SceneObject *)tri;
         wheel->id = key;
         wheel->height = h;
         wheel->miss = 0;
         wheel->tri = 0;
-        n = ((Obj *)tri)->info;
+        n = ((SceneObject *)tri)->kind;
         key = n & gLow16Mask;
         wheel->surface = key;
         n >>= 16;
         wheel->unk50 = n;
-        wheel->type = ((Obj *)tri)->flags;
+        wheel->type = ((SceneObject *)tri)->flags;
         goto found;
     hitA:
         p = (s32 *)gWheelTriSetPtr->tri;

@@ -1,29 +1,10 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
-typedef struct Obj Obj;
-struct Obj {
-    u8 pad0[0x8];
-    s32 unk8;
-    u8 padC[0x8];
-    u32 flags;
-    union {
-        s32 word;
-        u16 half;
-    } cell;
-    u8 pad1C[0x14];
-    float x;
-    float y;
-    float z;
-    u8 pad3C[0x1C];
-    struct Ctx *ctx;
-    u32 unk5C;
-}; /* 0x60 bytes */
-
-typedef struct Ctx Ctx;
-struct Ctx {
+typedef struct SceneTask Ctx;
+struct SceneTask {
     u8 pad0[0x14];
-    Obj *obj;
+    SceneObject *obj;
     float vx;
     float vy;
     float vz;
@@ -49,21 +30,21 @@ extern s32 gCollHitCellIndex[]; /* read as [0]: an array access keeps the height
 extern s32 gObjGroundNormal;
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
-extern void ObjFree(Obj *);
+extern void ObjFree(SceneObject *);
 extern float CollGroundHeightSkip(float, float, s32 *, s32 *, s32 *, s32 *);
 extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
 
 void ObjDropTask(void)
 {
     Ctx *ctx = gCurrentTask;
-    Obj *obj = ctx->obj;
+    SceneObject *obj = ctx->obj;
     u32 hi;
     u32 v;
     float dt;
     float h;
 
-    v = obj->cell.half;
-    obj->ctx = ctx;
+    v = *(u16 *)&obj->tag;
+    obj->task = ctx;
     obj->flags |= 0x20000;
     hi = v;
     v &= 0xFF;
@@ -78,24 +59,24 @@ void ObjDropTask(void)
     goto step;
 loop:
     TaskWait(0, 1);
-    v = obj->unk5C;
+    v = obj->alpha;
     if ((v & 0x60000000) == 0x60000000) {
         u32 n = (s32)(v & 0xFF00) >> 8;
 
         if (n < (v & 0xFF)) {
             n = v - n;
-            obj->unk5C = (v & ~0xFF) | (n & 0xFF);
+            obj->alpha = (v & ~0xFF) | (n & 0xFF);
         }
     }
     if (!(obj->flags & gObjFlagActive)) {
         if (gNumPlayers == 1) {
-            obj->ctx = 0;
+            obj->task = 0;
             obj->flags &= ~gObjFlagHasTask;
             ObjFree(obj);
             TaskExit();
         } else {
             if (ctx->unk5C == 1) {
-                obj->ctx = 0;
+                obj->task = 0;
                 obj->flags &= ~gObjFlagHasTask;
                 ObjFree(obj);
                 TaskExit();
@@ -107,19 +88,19 @@ loop:
     }
 step:
     dt = gFrameTicks;
-    obj->x += dt * ctx->vx;
+    obj->pos.x += dt * ctx->vx;
     h = dt * ctx->vy;
-    obj->y += h;
+    obj->pos.y += h;
     h = -gGravity;
     h *= dt;
     h *= 0.33f;
-    obj->y += h;
-    obj->z += dt * ctx->vz;
+    obj->pos.y += h;
+    obj->pos.z += dt * ctx->vz;
     gSectionObjCounts[ctx->cell]--;
-    h = CollGroundHeightSkip(obj->x, obj->z, &ctx->cell, &gObjGroundNormal, &ctx->unk3C, &ctx->unk40);
+    h = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &ctx->cell, &gObjGroundNormal, &ctx->unk3C, &ctx->unk40);
     if (h != 1.1754942e-38f) {
         ctx->height = h;
-        obj->unk8 = ObjFindTaggedInList(ctx->unk3C, gCollHitCellIndex[0], ctx->cell, obj->unk8);
+        obj->slot = ObjFindTaggedInList(ctx->unk3C, gCollHitCellIndex[0], ctx->cell, obj->slot);
     } else {
         ctx->unk3C = 0;
         ctx->unk40 = -1;
@@ -129,6 +110,6 @@ step:
     v |= hi;
     v <<= 16;
     v |= 0x8000;
-    obj->cell.word = v;
+    obj->tag = v;
     goto loop;
 }

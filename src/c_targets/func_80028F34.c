@@ -4,7 +4,7 @@
    flag's source line (with -g a .line switch between them moves the
    assembler's hazard nop past the join label), and the tag's final shift and
    or are one statement, which keeps counts[old]++ in retail's registers. */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     u8 unk0[0x18];
@@ -16,27 +16,6 @@ typedef struct {
     s32 speed;
     s32 vz;
 } Mover;
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    u8 pad0[0x8];
-    s32 slot;
-    u8 padC[0x10 - 0xC];
-    s32 prevSlot;
-    u8 pad14[0x18 - 0x14];
-    union {
-        s32 word;
-        u16 half[2];
-    } tag;
-    u8 pad1C[0x20 - 0x1C];
-    s32 progress;
-    u8 pad24[0x30 - 0x24];
-    Vec3f pos;
-    s32 angle[3];
-} SceneObject;
 
 extern s32 gFrameTicks;
 extern s32 gCollHitCellIndex;
@@ -53,7 +32,7 @@ extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
 /* Thread moving `obj` straight along its heading (angle[1]) at `m->speed`
    per tick: waits until RaceAnyPlayerPast accepts obj->progress minus the
    start distance, then each frame moves it, keeps its cell counts in
-   gSectionObjCounts and its ground slot (slot, previous in prevSlot) up to date, and hands
+   gSectionObjCounts and its ground slot (unk8, previous in unk10) up to date, and hands
    it to ObjFreeAndExit after 11520 units. */
 void ObjMoveStraight(SceneObject *obj, Mover *m)
 {
@@ -76,7 +55,7 @@ void ObjMoveStraight(SceneObject *obj, Mover *m)
     m->unk20 = 0;
     m->unk24 = -1;
     m->vz = c;
-    hi = obj->tag.half[0];
+    hi = obj->tag >> 16;
     old = hi & 0xFF;
     m->cell = old;
     hi &= 0xFF00;
@@ -115,6 +94,6 @@ move:
     counts[old]++;
     old |= hi;
     old = (old << 16) | 0x8000;
-    obj->tag.word = old;
+    obj->tag = old;
     goto move;
 }

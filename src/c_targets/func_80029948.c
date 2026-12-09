@@ -5,10 +5,10 @@
  *   against them as retail does.
  * - Values retail loads straight into a variable's register are written as
  *   `s = CF(9); s = s - x;`, `c = front[1].z; c = c - z;`, `k = CF(9);
- *   k = k + CF(12);`, `t = obj->y; t = t + f;`.
+ *   k = k + CF(12);`, `t = obj->pos.y; t = t + f;`.
  * - Retail loads gCollHitCellIndex (a1) between the collision test's compare and
  *   branch, and truncates step (a0) before the timer test, so both are read
- *   into ints (`m`, `j`) ahead of their branches; `j += obj->unk20` sums in
+ *   into ints (`m`, `j`) ahead of their branches; `j += obj->progress` sums in
  *   j's register.
  * - The prologue's step * cos product is its own float `w` (retail f2,
  *   used for f, fz and rz); the run-path dot products are split per line
@@ -16,7 +16,7 @@
  * - The fall block's 0.1 and 35791396 constants sit in block-local
  *   variables (retail f20/f22). */
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     float x, y, z;
@@ -28,32 +28,12 @@ typedef struct {
     s32 unk8;
 } Tri;
 
-typedef struct {
+struct SceneModel {
     u8 pad0[8];
     float yoff;
     u8 padC[0x18 - 0xC];
     float halflen;
-} Model;
-
-typedef struct {
-    u8 pad0[8];
-    s32 unk8;
-    u8 padC[4];
-    s32 unk10;
-    u8 pad14[4];
-    union {
-        u32 w;
-        u8 b[4];
-    } u18;
-    u8 pad1C[4];
-    s32 unk20;
-    u8 pad24[0xC];
-    float x, y, z;
-    s32 rotX, rotY, rotZ;
-    u8 pad48[0x54 - 0x48];
-    Model *model;
-} Obj;
-
+};
 
 extern s32 *gCurrentTask;
 extern s32 *gTwoPointPathNodes;
@@ -74,8 +54,8 @@ extern s32 AngleAtan2Lerp(float, float);
 extern float RandSigned(void);
 extern float CollGroundHeightSkip(float, float, s32 *, void *, Tri **, s32 *);
 extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
-extern s32 TrackObjSectionAt(Obj *, s32);
-extern void ObjFreeAndExit(Obj *);
+extern s32 TrackObjSectionAt(SceneObject *, s32);
+extern void ObjFreeAndExit(SceneObject *);
 extern void ObjTumbleTask(void);
 
 /* Two-point path follower: the front and rear points of the object each
@@ -88,7 +68,7 @@ extern void ObjTumbleTask(void);
 void ObjFollowPathTwoPointTask(void)
 {
     s32 *ctx;
-    Obj *obj;
+    SceneObject *obj;
     PathNode *rear;
     PathNode *front;
     s32 last;
@@ -108,7 +88,7 @@ void ObjFollowPathTwoPointTask(void)
 
     ctx = gCurrentTask;
     rear = (PathNode *)gTwoPointPathNodes;
-    obj = ((Obj *)ctx[5]);
+    obj = ((SceneObject *)ctx[5]);
     D_800D5318 = 0;
     gPathObjKnocked = 0;
     ctx[7] = 0;
@@ -119,29 +99,29 @@ void ObjFollowPathTwoPointTask(void)
     ctx[21] = -1;
     ctx[22] = -1;
     last = *(s32 *)rear - 1;
-    n = obj->u18.b[1];
+    n = (obj->tag >> 16) & 0xFF;
     ctx[6] = n;
     ctx[17] = n;
     ctx[18] = n;
-    ctx[15] = obj->rotY;
-    ctx[16] = obj->rotY;
-    s = AngleSinCosLerp(obj->rotY, &f);
+    ctx[15] = obj->angle[1];
+    ctx[16] = obj->angle[1];
+    s = AngleSinCosLerp(obj->angle[1], &f);
     step = obj->model->halflen;
     c = f;
     k = s * step;
-    k = k + obj->x;
+    k = k + obj->pos.x;
     CF(9) = k;
-    k = obj->y;
+    k = obj->pos.y;
     CF(10) = k;
     CF(13) = k;
     w = step * c;
     f = w;
-    f = obj->z + f;
+    f = obj->pos.z + f;
     CF(11) = f;
     s = s * step;
-    s = obj->x - s;
+    s = obj->pos.x - s;
     CF(12) = s;
-    c = obj->z - w;
+    c = obj->pos.z - w;
     CF(14) = c;
     rear = (PathNode *)((s32 *)rear + 1);
     front = rear;
@@ -151,7 +131,7 @@ wait:
     if (n != 0) {
         goto run;
     }
-    n = RaceAnyPlayerPast((float)obj->unk20 - 51200.0f);
+    n = RaceAnyPlayerPast((float)obj->progress - 51200.0f);
     D_800D5318 = n;
     if (n != 0) {
         goto run;
@@ -212,14 +192,14 @@ run:
         s = s * t;
         k = k * t;
         f = t * f;
-        s = s + obj->x;
-        t = obj->y;
+        s = s + obj->pos.x;
+        t = obj->pos.y;
         t = t + f;
-        k = k + obj->z;
-        obj->x = s;
+        k = k + obj->pos.z;
+        obj->pos.x = s;
         f = t;
-        obj->z = k;
-        obj->y = t;
+        obj->pos.z = k;
+        obj->pos.y = t;
         CF(9) = RandSigned() * 11930465.0f;
         big = 35791396.0f;
         CF(10) = RandSigned() * big * tenth;
@@ -227,7 +207,7 @@ run:
         t = gFrameTicks;
         k = k * t;
         n = k;
-        obj->rotZ += n;
+        obj->angle[2] += n;
         ctx[12] = 750;
         ctx[13] = 255;
         TaskRestart(ctx, ObjTumbleTask);
@@ -297,11 +277,11 @@ done:
     t = CollGroundHeightSkip(s, c, &ctx[17], &D_80100110, (Tri **)&ctx[19], &ctx[21]);
     m = gCollHitCellIndex;
     if (t != 1.1754942e-38f) {
-        obj->unk20 = ((Tri *)ctx[19])->unk8;
-        obj->unk8 = ObjFindTaggedInList(((Tri *)ctx[19]), m, ctx[17], obj->unk8);
+        obj->progress = ((Tri *)ctx[19])->unk8;
+        obj->slot = ObjFindTaggedInList(((Tri *)ctx[19]), m, ctx[17], obj->slot);
     } else {
-        obj->unk8 = 0;
-        obj->unk20 += (s32)step;
+        obj->slot = 0;
+        obj->progress += (s32)step;
     }
     seg = rear[1].dist;
     seg -= rear->dist;
@@ -355,8 +335,8 @@ done:
     t = CollGroundHeightSkip(s, c, &ctx[18], &D_80100110, (Tri **)&ctx[20], &ctx[22]);
     m = gCollHitCellIndex;
     if (t != 1.1754942e-38f) {
-        obj->unk20 = ((Tri *)ctx[20])->unk8;
-        obj->unk10 = ObjFindTaggedInList(((Tri *)ctx[20]), m, ctx[18], obj->unk10);
+        obj->progress = ((Tri *)ctx[20])->unk8;
+        obj->prevSlot = ObjFindTaggedInList(((Tri *)ctx[20]), m, ctx[18], obj->prevSlot);
         ctx[23] = 0;
     } else {
         j = step;
@@ -364,34 +344,34 @@ done:
         n += gFrameTicks;
         ctx[23] = n;
         if (n >= 13) {
-            obj->unk10 = 0;
+            obj->prevSlot = 0;
         }
-        j += obj->unk20;
-        obj->unk20 = j;
+        j += obj->progress;
+        obj->progress = j;
     }
     k = CF(9);
     k = k + CF(12);
     k = k * 0.5f;
-    obj->x = k;
+    obj->pos.x = k;
     k = CF(10);
     k = k + CF(13);
     k = k * 0.5f;
-    obj->y = k;
+    obj->pos.y = k;
     k = CF(11);
     k = k + CF(14);
     k = k * 0.5f;
-    obj->z = k;
+    obj->pos.z = k;
     s = CF(9);
     c = CF(11);
     d = AngleAtan2Lerp(s - CF(12), c - CF(14));
-    obj->rotY = d;
+    obj->angle[1] = d;
     s = CF(10);
     d = AngleAtan2Lerp(s - CF(13), obj->model->halflen + obj->model->halflen);
-    obj->rotX = d;
+    obj->angle[0] = d;
     gSectionObjCounts[ctx[6]]--;
     n = TrackObjSectionAt(obj, ctx[6]);
     ctx[6] = n;
     gSectionObjCounts[n]++;
-    obj->u18.w = (obj->u18.w & 0xFF00FFFF) | (n << 16);
+    obj->tag = (obj->tag & 0xFF00FFFF) | (n << 16);
     goto run;
 }

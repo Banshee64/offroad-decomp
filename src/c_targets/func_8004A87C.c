@@ -5,7 +5,7 @@
    weak. Same shape as ObjHopTask/ObjBounceRun: the scratch float f is
    address-taken (sp+0x18), the bounce factor is read through a pointer
    (here the reused p) and d carries the ground sum and the bounce. */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     u32 flags;
@@ -13,29 +13,9 @@ typedef struct {
     s32 unk8;
 } Tri;
 
-typedef struct Obj {
-    u8 unk0[0x8];
-    s32 unk8;
-    u8 unkC[0x14 - 0xC];
-    u32 flags;
-    s32 id;
-    u8 unk1C[0x20 - 0x1C];
-    s32 node;
-    u8 unk24[0x30 - 0x24];
-    float x;
-    float y;
-    float z;
-    s32 rx;
-    s32 ry;
-    s32 rz;
-    s32 unk48;
-    u8 unk4C[0x58 - 0x4C];
-    struct Self *self;
-} Obj;
-
-typedef struct Self {
+typedef struct SceneTask {
     u8 unk0[0x14];
-    Obj *obj;
+    SceneObject *obj;
     float vx;
     float vy;
     float vz;
@@ -54,13 +34,13 @@ typedef struct Self {
     float delta;
 } Self;
 
-extern void SoundPlayAtObject(s32, Obj *, s32);
+extern void SoundPlayAtObject(s32, SceneObject *, s32);
 extern s32 MathAngleFromFloat(float *);
 extern float CollGroundHeightSkip(float, float, s32 *, void *, Tri **, s32 *);
 extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
-extern float *ObjBoxLowestCorner(Obj *);
+extern float *ObjBoxLowestCorner(SceneObject *);
 extern float gGravity;
 extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
@@ -79,7 +59,7 @@ extern Vec3 gObjGroundNormal;
 void ObjDebrisTask(void)
 {
     Self *self;
-    Obj *o;
+    SceneObject *o;
     float f;
     float dt;
     float d;
@@ -93,8 +73,8 @@ void ObjDebrisTask(void)
 
     self = gCurrentTask;
     o = self->obj;
-    id = *(u16 *)&o->id;
-    o->self = self;
+    id = *(u16 *)&o->tag;
+    o->task = self;
     o->flags |= 0x20000;
     hi = id;
     id &= 0xFF;
@@ -111,27 +91,27 @@ void ObjDebrisTask(void)
 fall:
     dt = gFrameTicks;
     f = dt * self->spinx;
-    o->rx += MathAngleFromFloat(&f);
+    o->angle[0] += MathAngleFromFloat(&f);
     f = dt * self->spiny;
-    o->ry += MathAngleFromFloat(&f);
+    o->angle[1] += MathAngleFromFloat(&f);
     f = dt * self->spinz;
-    o->rz += MathAngleFromFloat(&f);
-    o->x += dt * self->vx;
+    o->angle[2] += MathAngleFromFloat(&f);
+    o->pos.x += dt * self->vx;
     f = dt * self->vy;
-    o->y += f;
+    o->pos.y += f;
     f = dt * -gGravity;
     self->vy += f;
     dt *= self->vz;
-    o->z += dt;
+    o->pos.z += dt;
     self->pos = pos = ObjBoxLowestCorner(o);
     gObjLowCorner.x = pos[0];
     gObjLowCorner.y = pos[1];
     gObjLowCorner.z = pos[2];
     gSectionObjCounts[self->cell]--;
-    f = CollGroundHeightSkip(o->x, o->z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
+    f = CollGroundHeightSkip(o->pos.x, o->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        o->unk8 = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->unk8);
+        o->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->slot);
     } else {
         self->tri = 0;
         self->surface = -1;
@@ -141,24 +121,24 @@ fall:
     id |= hi;
     id <<= 16;
     id |= 0x8000;
-    o->id = id;
+    o->tag = id;
     n = (s32)self->tri;
     if (n < 0) {
-        o->node = ((Tri *)n)->unk8;
+        o->progress = ((Tri *)n)->unk8;
     }
     if (self->ground == 1.1754942e-38f) {
         self->ground = 1e-05f;
     }
     f = self->ground;
-    d = gObjLowCorner.y + o->y;
+    d = gObjLowCorner.y + o->pos.y;
     f = f - d;
     if (!(f >= 0.0f)) {
 next:
         TaskWait(0, 1);
         goto fall;
     }
-    f = f + o->y;
-    o->y = f;
+    f = f + o->pos.y;
+    o->pos.y = f;
     if (self->vy >= 0.0f) {
         goto next;
     }
@@ -183,7 +163,7 @@ next:
     if (gGravity < d) {
         goto next;
     }
-    o->self = 0;
+    o->task = 0;
     o->flags &= ~0x20000;
     o->flags &= ~gObjFlagHasTask;
     TaskExit();

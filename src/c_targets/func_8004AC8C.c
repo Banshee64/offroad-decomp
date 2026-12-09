@@ -13,7 +13,7 @@
  *   it above p, swapping the two pointers (v0/v1); retail's p in v0 needs q
  *   to be a global pseudo. Found by a clean-weight permuter run (pass 52).
  * Semtested in passes 43-45 (dot block + settle, 5,000 seeds identical). */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     u32 flags;
@@ -21,29 +21,9 @@ typedef struct {
     s32 unk8;
 } Tri;
 
-typedef struct Obj {
-    u8 unk0[0x8];
-    s32 unk8;
-    u8 unkC[0x14 - 0xC];
-    u32 flags;
-    s32 id;
-    u8 unk1C[0x20 - 0x1C];
-    s32 node;
-    u8 unk24[0x30 - 0x24];
-    float x;
-    float y;
-    float z;
-    s32 rx;
-    s32 ry;
-    s32 rz;
-    s32 unk48;
-    u8 unk4C[0x58 - 0x4C];
-    struct Self *self;
-} Obj;
-
-typedef struct Self {
+typedef struct SceneTask {
     u8 unk0[0x14];
-    Obj *obj;
+    SceneObject *obj;
     float vx;
     float vy;
     float vz;
@@ -68,14 +48,14 @@ typedef struct Self {
     } u54;
 } Self;
 
-extern void SoundPlayAtObject(s32, Obj *, s32);
+extern void SoundPlayAtObject(s32, SceneObject *, s32);
 extern s32 MathAngleFromFloat(float *);
 extern float CollGroundHeightSkip(float, float, s32 *, void *, Tri **, s32 *);
 extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
-extern float *ObjBoxLowestCorner(Obj *);
-extern void ObjGroundTiltAngles(Obj *, Self *, float *, float *);
+extern float *ObjBoxLowestCorner(SceneObject *);
+extern void ObjGroundTiltAngles(SceneObject *, Self *, float *, float *);
 extern void ObjSpinBoost(Self *, float);
 extern float gGravity;
 extern s32 gObjFlagHasTask;
@@ -96,7 +76,7 @@ extern Vec3 gObjGroundNormal;
 void ObjTumbleTask(void)
 {
     Self *self;
-    Obj *o;
+    SceneObject *o;
     float f;
     float x;
     float z;
@@ -117,8 +97,8 @@ void ObjTumbleTask(void)
 
     self = gCurrentTask;
     o = self->obj;
-    id = *(u16 *)&o->id;
-    o->self = self;
+    id = *(u16 *)&o->tag;
+    o->task = self;
     o->flags |= 0x20000;
     hi = id;
     id &= 0xFF;
@@ -137,30 +117,30 @@ void ObjTumbleTask(void)
 fall:
     dt = gFrameTicks;
     f = dt * self->spinx;
-    o->rx += MathAngleFromFloat(&f);
+    o->angle[0] += MathAngleFromFloat(&f);
     f = dt * self->spiny;
-    o->ry += MathAngleFromFloat(&f);
+    o->angle[1] += MathAngleFromFloat(&f);
     f = dt * self->spinz;
-    o->rz += MathAngleFromFloat(&f);
+    o->angle[2] += MathAngleFromFloat(&f);
     w = dt * self->vx;
-    o->x += w;
+    o->pos.x += w;
     f = dt * self->vy;
-    o->y += f;
+    o->pos.y += f;
     a = -gGravity;
     a *= 1.5f;
     f = dt * a;
     self->vy += f;
     dt *= self->vz;
-    o->z += dt;
+    o->pos.z += dt;
     self->u48.pos = pos = ObjBoxLowestCorner(o);
     gObjLowCorner.x = pos[0];
     gObjLowCorner.y = pos[1];
     gObjLowCorner.z = pos[2];
     gSectionObjCounts[self->cell]--;
-    f = CollGroundHeightSkip(o->x, o->z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
+    f = CollGroundHeightSkip(o->pos.x, o->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        o->unk8 = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->unk8);
+        o->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->slot);
     } else {
         self->tri = 0;
         self->surface = -1;
@@ -170,16 +150,16 @@ fall:
     id |= hi;
     id <<= 16;
     id |= 0x8000;
-    o->id = id;
+    o->tag = id;
     n = (s32)self->tri;
     if (n < 0) {
-        o->node = ((Tri *)n)->unk8;
+        o->progress = ((Tri *)n)->unk8;
     }
     if (self->ground == 1.1754942e-38f) {
         self->ground = 1e-05f;
     }
     f = self->ground;
-    d = gObjLowCorner.y + o->y;
+    d = gObjLowCorner.y + o->pos.y;
     w = f - d;
     f = w;
     if (!(w >= 0.0f)) {
@@ -191,8 +171,8 @@ next:
         TaskWait(0, 1);
         goto fall;
     }
-    f = w + o->y;
-    o->y = f;
+    f = w + o->pos.y;
+    o->pos.y = f;
     if (self->sound > 0) {
         SoundPlayAtObject(self->sound, o, self->volume);
     }
@@ -291,10 +271,10 @@ spin:
         f = self->spiny * 0.9f;
         z = gFrameTicks;
         self->spiny = f;
-        o->rx += MathAngleFromFloat(&self->spinx);
+        o->angle[0] += MathAngleFromFloat(&self->spinx);
         z = z * self->spiny;
-        o->ry += MathAngleFromFloat(&z);
-        o->rz += MathAngleFromFloat(&self->spinz);
+        o->angle[1] += MathAngleFromFloat(&z);
+        o->angle[2] += MathAngleFromFloat(&self->spinz);
         f = self->spinx;
         f = f + self->u48.dspinx;
         self->spinx = f;
@@ -302,11 +282,11 @@ spin:
         f = f + self->dspinz;
         self->spinz = f;
         f = ObjBoxLowestCorner(o)[1];
-        f = f + o->y;
+        f = f + o->pos.y;
         g = &self->ground;
         f = *g - f;
-        f = f + o->y;
-        o->y = f;
+        f = f + o->pos.y;
+        o->pos.y = f;
         n = self->u54.count;
         n--;
         if (n > 0) {
@@ -315,7 +295,7 @@ spin:
         }
         goto settle;
     }
-    o->self = 0;
+    o->task = 0;
     o->flags &= ~0x20000;
     o->flags &= ~gObjFlagHasTask;
     TaskExit();

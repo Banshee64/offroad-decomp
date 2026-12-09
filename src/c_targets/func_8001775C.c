@@ -1,12 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    s32 unk0;
-    s32 unk4;
-    s32 unk8;
-    u8 unkC[0x48 - 0xC];
-} SkyView; /* 0x48 bytes */
+#include "offroad_scene.h"
 
 typedef struct {
     u32 flags;
@@ -20,7 +13,7 @@ typedef struct {
 } SkyQuad; /* 0x3C bytes */
 
 extern s32 gViewIndex;
-extern SkyView gCameras[];
+extern Camera gCameras[];
 extern float gCameraRoadClearance[];
 extern float gSkyPitchScale;
 extern u32 gSkyTexture;
@@ -49,9 +42,9 @@ void SkyDraw(s32 mode)
     s16 y;
 
     /* s first holds the scroll position, then the pitch sine. */
-    s = (float)gCameras[gViewIndex].unk4 * 3.5762787e-7f;
+    s = (float)gCameras[gViewIndex].angle[1] * 3.5762787e-7f;
     s /= 2.0f;
-    pitch = AngleSinLerp(gCameras[gViewIndex].unk0);
+    pitch = AngleSinLerp(gCameras[gViewIndex].angle[0]);
     tex = s;
     s = pitch;
     if (mode == 1) {
@@ -85,7 +78,7 @@ void SkyDraw(s32 mode)
             y = -0xA0;
         }
     }
-    s = AngleSinCosLerp(-gCameras[gViewIndex].unk8, &c);
+    s = AngleSinCosLerp(-gCameras[gViewIndex].angle[2], &c);
     y -= 200;
     v[0] = y * c;
     v[2] = s * 288.0f;
