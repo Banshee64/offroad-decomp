@@ -20,28 +20,28 @@ typedef struct {
     s32 palette;
 } Blit;
 
-extern Blit D_800969F0;
-extern void func_80015160(Blit *);
+extern Blit gBlitCmd;
+extern void GfxDrawSprite(Blit *);
 
 /* Blit the quad 437/500/500/402 x (y + 290)/(y + 270)/(y + 370)/(y + 370) (mode 0x2000). */
-void func_80039C54(s32 y)
+void HudClearTachBg(s32 y)
 {
-    Blit *blit = &D_800969F0;
+    Blit *blit = &gBlitCmd;
 
     blit->flags = 0x2000;
-    D_800969F0.image = 0;
-    D_800969F0.palette = 0;
-    D_800969F0.x0 = 437;
-    D_800969F0.x1 = 500;
-    D_800969F0.x2 = 500;
-    D_800969F0.x3 = 402;
-    D_800969F0.y0 = y + 290;
-    D_800969F0.y1 = y + 270;
-    D_800969F0.y2 = y + 370;
-    D_800969F0.y3 = y + 370;
-    D_800969F0.u0 = 0;
-    D_800969F0.u1 = 0;
-    D_800969F0.tile0 = 0;
-    D_800969F0.tile1 = 0;
-    func_80015160(blit);
+    gBlitCmd.image = 0;
+    gBlitCmd.palette = 0;
+    gBlitCmd.x0 = 437;
+    gBlitCmd.x1 = 500;
+    gBlitCmd.x2 = 500;
+    gBlitCmd.x3 = 402;
+    gBlitCmd.y0 = y + 290;
+    gBlitCmd.y1 = y + 270;
+    gBlitCmd.y2 = y + 370;
+    gBlitCmd.y3 = y + 370;
+    gBlitCmd.u0 = 0;
+    gBlitCmd.u1 = 0;
+    gBlitCmd.tile0 = 0;
+    gBlitCmd.tile1 = 0;
+    GfxDrawSprite(blit);
 }

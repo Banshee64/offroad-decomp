@@ -1,12 +1,13 @@
+#include "offroad_names.h"
 typedef struct OffroadKeyNode {
     struct OffroadKeyNode *next;
     int key;
 } OffroadKeyNode;
 
-extern OffroadKeyNode *D_80105EAC;
+extern OffroadKeyNode *gAnimActiveList;
 
-OffroadKeyNode *func_80004248(int key) {
-    OffroadKeyNode *node = D_80105EAC;
+OffroadKeyNode *AnimFind(int key) {
+    OffroadKeyNode *node = gAnimActiveList;
 
     while (node != 0) {
         if (node->key == key) {

@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern u32 *D_80106000;
-extern void func_80028D94(u32 *, u32 *);
-void func_80028EE0(void)
+extern u32 *gCurrentTask;
+extern void ObjAwaitApproach(u32 *, u32 *);
+void ObjApproachSilentTask(void)
 {
-    u32 *context = D_80106000;
+    u32 *context = gCurrentTask;
     u32 *object = (u32 *)(unsigned long)context[5];
     context[6] = 6400;
     context[7] = 0;
-    func_80028D94(context, object);
+    ObjAwaitApproach(context, object);
 }

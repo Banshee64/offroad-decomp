@@ -1,14 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern char D_80087584[];
-extern u32 D_801033E0;
-extern char *func_80030A18(s32, char *);
-extern void func_8002FDD0(s32, s32, char *);
-void func_80030A94(s32 x, s32 y, s32 value)
+extern u32 gTextPalette;
+extern char *TextFormatIntSuffix(s32, char *);
+extern void TextDraw(s32, s32, char *);
+void TextDrawBonus(s32 x, s32 y, s32 value)
 {
-    char *text = func_80030A18(value, D_80087584);
+    char *text = TextFormatIntSuffix(value, D_80087584);
     text[-1] = '$';
-    D_801033E0 = 0x40;
-    func_8002FDD0(x, y, text - 1);
-    D_801033E0 = 0;
+    gTextPalette = 0x40;
+    TextDraw(x, y, text - 1);
+    gTextPalette = 0;
 }

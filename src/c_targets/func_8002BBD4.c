@@ -1,16 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern void func_80043EBC(u32 callback, s32 delay);
+extern u32 *gCurrentTask; /* current scheduler context */
+extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 *D_8006D484;
-extern void func_8002BC60(void);
+extern void ObjSpinPathStep(void);
 
 /* Start the path follower on the D_8006D484 path (count, then nodes):
  * reset the timers, store the object's surface byte, play sound 0x9C and
- * continue with func_8002BC60 after two ticks. */
-void func_8002BBD4(void)
+ * continue with ObjSpinPathStep after two ticks. */
+void ObjSpinPathTask(void)
 {
-    u32 *context = D_80106000;
+    u32 *context = gCurrentTask;
     s32 *list = D_8006D484;
     s32 count;
     u32 *object;
@@ -26,5 +26,5 @@ void func_8002BBD4(void)
     object = (u32 *)context[5];
     object[5] &= ~0x11;
     SoundPlayScaled(0x9C, 0xFF, 1.0f);
-    func_80043EBC((u32)func_8002BC60, 2);
+    TaskSetNext((u32)ObjSpinPathStep, 2);
 }

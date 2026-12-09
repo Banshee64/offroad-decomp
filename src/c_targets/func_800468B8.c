@@ -1,7 +1,8 @@
-extern float func_80046888(void);
+#include "offroad_names.h"
+extern float RandSigned(void);
 
-float func_800468B8(void) {
-    float value = func_80046888();
+float RandAbs(void) {
+    float value = RandSigned();
 
     return __builtin_fabsf(value);
 }

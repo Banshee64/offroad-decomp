@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 D_80082780, D_8007F954, D_8008708C[], D_8007F980, D_8007F96C;
-extern u32 *func_80049568(u32 *);
-extern void func_80044A50(u32 *), func_80049620(u32 *), func_80028460(u32 *);
+extern u32 D_80082780, D_8007F954, D_8008708C[], D_8007F980, gObjFlagHasTask;
+extern u32 *TrackObjCreate(u32 *);
+extern void ObjAddDormant(u32 *), PropApplyKnocked(u32 *), ObjStartBehavior(u32 *);
 
-void func_80049210(u32 *cursor)
+void TrackSpawnPlacements(u32 *cursor)
 {
     u32 *description, *object;
     u32 flags, mask;
@@ -21,7 +21,7 @@ void func_80049210(u32 *cursor)
                 if (!D_80082780 && D_8008708C[description[3] & D_8007F954]) {
                     cursor++;
                 } else {
-                    object = func_80049568(description);
+                    object = TrackObjCreate(description);
                     object[6] = *cursor;
                     object[8] = description[2];
                     object[7] = description[3];
@@ -52,14 +52,14 @@ void func_80049210(u32 *cursor)
                     value = description[8];
                     object[17] = 0;
                     object[16] = value;
-                    func_80044A50(object);
+                    ObjAddDormant(object);
                     flags = object[5];
                     if (!(flags & 0x1000) && (flags & D_8007F980)) {
-                        func_80049620(object);
+                        PropApplyKnocked(object);
                         flags = object[5];
                     }
-                    if (flags & D_8007F96C)
-                        func_80028460(object);
+                    if (flags & gObjFlagHasTask)
+                        ObjStartBehavior(object);
                 }
                 description = (u32 *)(unsigned long)*cursor++;
             } while (--remaining >= 0);

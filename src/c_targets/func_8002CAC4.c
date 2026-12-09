@@ -1,19 +1,19 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern void func_80043EBC(u32 callback, s32 delay);
-extern s32 D_800969AC;
-extern void func_8002CB20(void);
+extern u32 *gCurrentTask; /* current scheduler context */
+extern void TaskSetNext(u32 callback, s32 delay);
+extern s32 gFrameTicks;
+extern void ObjToppleStep(void);
 
-void func_8002CAC4(void)
+void ObjToppleDelay(void)
 {
-    s32 remaining = D_80106000[8] - D_800969AC;
+    s32 remaining = gCurrentTask[8] - gFrameTicks;
 
-    D_80106000[8] = remaining;
+    gCurrentTask[8] = remaining;
     if (remaining <= 0) {
-        D_80106000[8] = 1;
-        func_80043EBC((u32)func_8002CB20, 1);
+        gCurrentTask[8] = 1;
+        TaskSetNext((u32)ObjToppleStep, 1);
         return;
     }
-    func_80043EBC(D_80106000[1], 1);
+    TaskSetNext(gCurrentTask[1], 1);
 }

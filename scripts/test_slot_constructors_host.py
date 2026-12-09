@@ -174,7 +174,7 @@ def main():
         mutations = [
             ("func_8003C080", "slot * 26 + 70", "slot * 24 + 70"),
             ("func_8003BE78", "if (object[6] & 1)", "if (object[6] & 2)"),
-            ("func_8003C1D4", "object = func_80044510(template);",
+            ("func_8003C1D4", "object = ObjAlloc(template);",
              "object = func_80044510(template); if (!object) return 0;"),
         ]
         for name, before, after in mutations:

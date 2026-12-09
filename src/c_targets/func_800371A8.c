@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u16 D_801001EC;
+extern u16 gNumLaps;
 
 /* Step the counter at +0x68: down while flag 0x800 is set (returns 0),
-   otherwise up, returning whether it reached D_801001EC. Flag 8 freezes it. */
-s32 func_800371A8(s32 *record)
+   otherwise up, returning whether it reached gNumLaps. Flag 8 freezes it. */
+s32 RacerCountLap(s32 *record)
 {
     s32 flags = record[0];
 
@@ -15,5 +15,5 @@ s32 func_800371A8(s32 *record)
         record[26]--;
         return 0;
     }
-    return ++record[26] >= D_801001EC;
+    return ++record[26] >= gNumLaps;
 }

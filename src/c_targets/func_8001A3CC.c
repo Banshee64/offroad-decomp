@@ -7,41 +7,41 @@ typedef struct {
 } Record80103BF0; /* 0x2F4 bytes */
 
 extern s32 D_800D52D8[];
-extern s32 D_800D5310[];
-extern Record80103BF0 D_80103BF0[];
+extern s32 gPlayerRacers[];
+extern Record80103BF0 gRacers[];
 extern u32 D_8006D068;
-extern s32 func_8003142C(void);
-extern u32 *func_80043CF0(void (*)(void), u32);
-extern void func_8004D0F4(s32);
-extern void func_8004CDD0(void);
-extern void func_8004D030(void);
-extern void func_8004CF20(void);
+extern s32 RacerPlayerIndex(void);
+extern u32 *TaskCreateRaw(void (*)(void), u32);
+extern void CameraForceMode4(s32);
+extern void CameraPickMode0Task(void);
+extern void CameraPickMode2Task(void);
+extern void CameraPickMode1Task(void);
 
 /* Start the task matching slot state D_800D52D8[slot] (state 4 is handled
    directly), then set D_8006D068 flags unless the record has flag 8. */
-void func_8001A3CC(void)
+void RacerStartCrashTask(void)
 {
-    s32 slot = func_8003142C();
+    s32 slot = RacerPlayerIndex();
     u32 *task;
 
     switch (D_800D52D8[slot]) {
     case 0:
-        task = func_80043CF0(func_8004CDD0, 0xC00);
+        task = TaskCreateRaw(CameraPickMode0Task, 0xC00);
         task[5] = slot;
         break;
     case 2:
-        task = func_80043CF0(func_8004D030, 0xC00);
+        task = TaskCreateRaw(CameraPickMode2Task, 0xC00);
         task[5] = slot;
         break;
     case 4:
-        func_8004D0F4(slot);
+        CameraForceMode4(slot);
         break;
     default:
-        task = func_80043CF0(func_8004CF20, 0xC00);
+        task = TaskCreateRaw(CameraPickMode1Task, 0xC00);
         task[5] = slot;
         break;
     }
-    if (!(D_80103BF0[D_800D5310[slot]].flags & 8)) {
+    if (!(gRacers[gPlayerRacers[slot]].flags & 8)) {
         D_8006D068 |= 0x40700000;
     }
 }

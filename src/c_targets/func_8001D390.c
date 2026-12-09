@@ -16,12 +16,12 @@
  *   rear slide flags are 4 / (e*1.5<=f ? 0x18|8) / 4 + (0x18|8).
  * - Each wheel's surface index is read into a local (n) at the top of its
  *   contact block: retail computes surface * 12 once and reloads
- *   D_80095994->f5C per table term (3,300 -> 3,120 raw).
+ *   gCurRacerParams->f5C per table term (3,300 -> 3,120 raw).
  * - The landing block tests unk104 >= 11 first; the sound defaults to 0x3CF
  *   before `if (n < 2)`; D_80087338 is s8 (lb).
  * - Engine torque: the table interpolation times the gear ratio is computed
  *   before D_800881C0 = 0 and the 0x400 tests, then e *= 100/10 in place.
- * - func_8001A4CC(r, 1) and func_800183E4(r) take the racer only (m2c's
+ * - RacerStartSpinOut(r, 1) and RacerWrapAngles(r) take the racer only (m2c's
  *   float arguments were leftover f12 values); func_8005D190 is the sqrtf
  *   fallback of the inline sqrt.s.
  * Left: scheduling/allocation throughout (load order in the weight-transfer
@@ -66,7 +66,7 @@
  * climb to recover the raw score.
  * 2026-10-23 (pass 35): 817/32 -> 124/3 masked. Semantics-gated renaming
  * climb (p35/d/webs5.py; each accepted rename checked by semtest.py on 300
- * seeds): float and int webs plus fresh locals. Real fix: func_8003BAE8 takes
+ * seeds): float and int webs plus fresh locals. Real fix: ParticleSpawnSurface takes
  * two arguments (model, slot; see its matched source), so the calls drop the
  * fake third argument and the wheel flag is a plain temp. Shapes: in-place
  * `q *= -0.91f; D_80103330 = q;`, surface indices through n, stepwise
@@ -77,17 +77,17 @@
  * negation in q, vec scaling grouped before the 903FC.y update, p's clamp web
  * in c, grip squared through j, and `u *= c;` on the limit's line (retail has
  * no line break there). Left: global-alloc swaps among long-lived float
- * locals (d2, j, the -D_80096A3C CSE value, a2), the func_80010C1C/E04 result
+ * locals (d2, j, the -D_80096A3C CSE value, a2), the RacerMoveCollide/E04 result
  * copy (a1/a0 instead of v0), a jump-table kscore artifact.
 
  * Pass 36 (2026-10-24): 124 -> 71 raw, masked 3 -> 1 (the 1 is the switch
  * jump-table %lo that kscore cannot resolve). Retail-derived shapes: the
- * func_80010C1C/80010E04 result goes through its own int `res` (v0, no s0
+ * RacerMoveCollide/80010E04 result goes through its own int `res` (v0, no s0
  * copy); the spin-angle wrap is `b = b < 0 ? b + 360 : 360 - b` (all arms
  * into a temp); `i2 *= i2 * i2; i2 = 1 - i2;` in place; grip squared into
  * j; `if (D_800881C0 >= D_800881CC)` load order; the gear factor starts
  * `d = 572.95776f; d *= ratio * rpm` (reload puts the constant in d's reg);
- * the third rotated row goes through w before func_80042868. The rest are
+ * the third rotated row goes through w before AngleAtan2Lerp. The rest are
  * register choices among long-lived float locals in the front/rear axle and
  * grip blocks, the g2 limit temp, the 2198 product and the tail unkE8
  * clamp; a semtest-gated rename/swap annealer and an exhaustive single-web
@@ -100,7 +100,7 @@
  * - Fixes: surface test is (w0>=3 && w1>=3 && grip<0.95)||(... && grip<0.65)
  *   (draft had w1<3); b *= 0.25f before the angvel[0] branches (one call
  *   after cross-jumping); -vel*k product held in a local before the
- *   func_80046888 call; D_80094B48 != 0 arm first with `a = -a` in the else;
+ *   RandSigned call; D_80094B48 != 0 arm first with `a = -a` in the else;
  *   unk110 += x < 0 ? -x : x; count |= ... as separate statements; flag
  *   shift through k; wheel pointers set front then rear around the normal
  *   sums (retail keeps both stores); grip blend duplicated into both arms;
@@ -295,52 +295,52 @@ typedef struct {
     s32 *height;
 } Track;
 
-extern s32 func_80010C1C(Racer *);
-extern s32 func_80010E04(Racer *);
-extern s32 func_80017F10(s32, Racer *, s32);
-extern void func_800183E4(Racer *);
-extern void func_80018848(Racer *, Body *);
-extern void func_80019FBC(Racer *);
+extern s32 RacerMoveCollide(Racer *);
+extern s32 RacerMoveCollideGround(Racer *);
+extern s32 SoundPlayAtRacer(s32, Racer *, s32);
+extern void RacerWrapAngles(Racer *);
+extern void RacerSyncBody(Racer *, Body *);
+extern void RacerStartNitro(Racer *);
 extern float func_8001A170(Racer *);
 extern float func_8001A1DC(Racer *);
-extern float func_8001A250(Racer *);
-extern void func_8001A3CC(Racer *);
-extern void func_8001A4CC(Racer *, s32);
-extern s32 func_8002837C(float *);
-extern void func_8003BAE8(Racer *, s32);
-extern void func_8003BC50(Racer *, s32);
-extern void func_8003D0A0(Wheel *);
-extern void func_8003D9B4(Wheel *);
-extern void func_80040990(Racer *);
-extern float func_800421A8(s32, float *);
-extern float func_800422D8(s32);
-extern float func_8004239C(s32, float *);
-extern s32 func_80042868(float, float);
-extern float func_80042A30(float);
-extern void func_80042E70(s32 *, float *, Mtx34 *, Mtx34 *);
-extern void func_800433A4(s32 *, Mtx34 *);
-extern s32 func_80046814(s32);
-extern float func_80046888(void);
+extern float RacerTrackHeadingDiff(Racer *);
+extern void RacerStartCrashTask(Racer *);
+extern void RacerStartSpinOut(Racer *, s32);
+extern s32 MathAngleFromFloat(float *);
+extern void ParticleSpawnSurface(Racer *, s32);
+extern void ParticleSpawnRandom(Racer *, s32);
+extern void WheelFindGround(Wheel *);
+extern void WheelReprojectPlane(Wheel *);
+extern void RacerUpdateWheelObj(Racer *);
+extern float AngleSinCos(s32, float *);
+extern float AngleSinLerp(s32);
+extern float AngleSinCosLerp(s32, float *);
+extern s32 AngleAtan2Lerp(float, float);
+extern float FloatRecipSafe(float);
+extern void MtxEulerTransAndInv(s32 *, float *, Mtx34 *, Mtx34 *);
+extern void MtxEuler(s32 *, Mtx34 *);
+extern s32 RandUpToA(s32);
+extern float RandSigned(void);
 extern void func_80046AD4(Racer *, s32);
 extern float sqrtf(float);
 
 extern float D_8006D188;
 extern float D_8006E650;
-extern float D_8006EDC0[];
-extern Mtx34 *D_8007F8A8;
-extern Mtx34 *D_8007F8C8;
-extern Mtx34 *D_8007F8CC;
-extern Mtx34 **D_8007F8D0;
-extern Mtx34 **D_8007F8D4;
-extern s32 D_8007F95C;
+extern float gReciprocals[];
+extern Mtx34 *gScratchMtx;
+extern Mtx34 *gRacerMatrices;
+extern Mtx34 *gRacerInvMtx;
+extern Mtx34 **gRacerMtxPtrs;
+extern Mtx34 **gRacerInvMtxPtrs;
+extern s32 gObjFlagActive;
 extern Vec3f D_80087290[];
 extern const s8 D_80087338[];
 extern const Vec3f D_80087348[];
-extern s32 D_800873F0[];
-extern float D_8008742C[];
-extern float D_80087440[];
+extern s32 gBitCount2[];
+extern float gGearTorqueScale[];
+extern float gEngineTorqueCurve[];
 extern float D_80087488[];
-extern s32 D_800874D0[];
+extern s32 gCrashImpactSounds[];
 extern s32 D_800874F0;
 extern s32 D_800874F4[];
 extern float D_8008750C;
@@ -373,15 +373,15 @@ extern float D_800881E8;
 extern float D_800881EC;
 extern float D_800903B8;
 extern Vec3f D_800903FC;
-extern Vec3f *D_8009040C;
+extern Vec3f *gPathEdgeB;
 extern s32 D_8009047C;
-extern Wheel *D_800920C4;
+extern Wheel *gCurWheel;
 extern s32 D_800928D4[3];
 extern float D_80094964;
 extern s32 D_80094B48;
-extern Vec3f *D_80095780;
-extern Params *D_80095994;
-extern s32 D_8009599C;
+extern Vec3f *gPathEdgeA;
+extern Params *gCurRacerParams;
+extern s32 gFrameParity;
 extern float D_800959A4;
 extern float D_80096328;
 extern float D_80096A3C;
@@ -392,12 +392,12 @@ extern float D_800970A0;
 extern float D_800970D8;
 extern float D_800970DC;
 extern float D_8009712C;
-extern Mtx34 *D_800CF61C;
+extern Mtx34 *gCurRacerInvMtx;
 extern Vec3f D_801000F0;
 extern float D_80100108;
 extern float D_80100120;
 extern float D_801001F0;
-extern Wheel *D_80101D64;
+extern Wheel *gCurWheelPair;
 extern float D_80101D68;
 extern float D_80101F80;
 extern float D_801021B0;
@@ -405,13 +405,13 @@ extern float D_801021B4;
 extern float D_80103330;
 extern float D_8010336C;
 extern Vec3f D_801033E4;
-extern Mtx34 *D_801038A8;
-extern Track *D_801038B0;
+extern Mtx34 *gCurRacerMtx;
+extern Track *gCurPath;
 extern float D_80103BB4;
 extern Vec3f D_80105D88;
 extern s32 D_80105D94;
-extern float D_80105EA8;
-extern s32 D_80105FFC;
+extern float gPhysicsStep;
+extern s32 gPhysicsSubsteps;
 extern float D_80106004;
 extern float D_80106724;
 extern s32 D_8012C258;
@@ -421,25 +421,25 @@ extern float D_8012C488;
 extern float D_8015E5BC;
 extern float D_8015E5C4;
 extern float D_8015E628;
-extern Body *D_8015E630;
+extern Body *gCurRacerBody;
 extern Vec3f D_8015E67C;
 
 
 /* Rebuild the body angles and orientation matrices from the racer state. */
 static __inline__ void UpdateOrientation(Racer *r)
 {
-    D_8015E630->angle[0] = func_8002837C(&r->angle[0]);
-    D_8015E630->angle[1] = func_8002837C(&r->angle[1]);
-    D_8015E630->angle[2] = func_8002837C(&r->angle[2]);
-    r->unkF8 = func_80042868(r->vel[0], r->vel[2]);
-    func_80042E70(D_8015E630->angle, r->pos, D_801038A8, D_800CF61C);
-    D_8007F8D0[r->id] = D_801038A8;
-    D_8007F8D4[r->id] = D_800CF61C;
+    gCurRacerBody->angle[0] = MathAngleFromFloat(&r->angle[0]);
+    gCurRacerBody->angle[1] = MathAngleFromFloat(&r->angle[1]);
+    gCurRacerBody->angle[2] = MathAngleFromFloat(&r->angle[2]);
+    r->unkF8 = AngleAtan2Lerp(r->vel[0], r->vel[2]);
+    MtxEulerTransAndInv(gCurRacerBody->angle, r->pos, gCurRacerMtx, gCurRacerInvMtx);
+    gRacerMtxPtrs[r->id] = gCurRacerMtx;
+    gRacerInvMtxPtrs[r->id] = gCurRacerInvMtx;
 }
 
-/* Player racer physics: D_80105FFC sub-steps of engine, steering, axle
+/* Player racer physics: gPhysicsSubsteps sub-steps of engine, steering, axle
    loads, tyre friction, suspension, integration and ground contact. */
-void func_8001D390(Racer *r)
+void RacerPhysicsDrive(Racer *r)
 {
     s32 fr7;
     s32 fr6;
@@ -482,27 +482,27 @@ void func_8001D390(Racer *r)
         boost += r->unk2C4 * 0.02f;
         r->unk2C4--;
     }
-    D_80095994 = r->params;
-    D_8015E630 = r->body;
-    D_801038A8 = &D_8007F8C8[r->id];
-    D_800CF61C = &D_8007F8CC[r->id];
+    gCurRacerParams = r->params;
+    gCurRacerBody = r->body;
+    gCurRacerMtx = &gRacerMatrices[r->id];
+    gCurRacerInvMtx = &gRacerInvMtx[r->id];
     if (r->flags & 0x10000000) {
-        func_80019FBC(r);
+        RacerStartNitro(r);
     }
-    for (count = D_80105FFC; count > 0; count--) {
+    for (count = gPhysicsSubsteps; count > 0; count--) {
         D_800881EC = r->angle[1];
-        tq = r->unk20 * 0.8f * D_80095994->f54;
-        D_80105D94 = D_800873F0[r->unkCC & 3];
-        D_80096A9C = D_800873F0[(r->unkCC >> 2) & 3];
+        tq = r->unk20 * 0.8f * gCurRacerParams->f54;
+        D_80105D94 = gBitCount2[r->unkCC & 3];
+        D_80096A9C = gBitCount2[(r->unkCC >> 2) & 3];
         D_8012C258 = D_80105D94 + D_80096A9C;
-        D_8009047C = D_800873F0[r->unkC8 & 3];
-        D_8012C2D8 = D_800873F0[(r->unkC8 >> 2) & 3];
+        D_8009047C = gBitCount2[r->unkC8 & 3];
+        D_8012C2D8 = gBitCount2[(r->unkC8 >> 2) & 3];
         r->unk114 = tq;
         D_80094B48 = D_8009047C + D_8012C2D8;
         if (D_80094B48 != 0) {
-            D_80101D68 = D_8006EDC0[D_80094B48];
-            D_80106724 = D_8006EDC0[D_8009047C];
-            D_800970D8 = D_8006EDC0[D_8012C2D8];
+            D_80101D68 = gReciprocals[D_80094B48];
+            D_80106724 = gReciprocals[D_8009047C];
+            D_800970D8 = gReciprocals[D_8012C2D8];
         } else {
             D_80101D68 = D_8008750C;
             D_80106724 = D_8008750C;
@@ -517,16 +517,16 @@ void func_8001D390(Racer *r)
             D_800881C8 = 0.0f;
             D_800881CC = 0.0f;
         }
-        D_800920C4 = &r->wheel[2];
+        gCurWheel = &r->wheel[2];
         if (r->gear > 0) {
-            D_800881C4 = r->unkE8 * func_80042A30(D_800920C4->f14) * 572.95776f;
-            D_800881C4 *= D_80095994->gear[r->gear].ratio * r->unk2D4;
+            D_800881C4 = r->unkE8 * FloatRecipSafe(gCurWheel->f14) * 572.95776f;
+            D_800881C4 *= gCurRacerParams->gear[r->gear].ratio * r->unk2D4;
             if (D_800881C4 < 0.0f) {
                 D_800881C4 = -D_800881C4;
             }
         } else if (r->gear == -1) {
-            D_800881C4 = r->unkE8 * func_80042A30(D_800920C4->f14) * 572.95776f;
-            D_800881C4 *= D_80095994->gear[1].ratio * -1.5f * r->unk2D4;
+            D_800881C4 = r->unkE8 * FloatRecipSafe(gCurWheel->f14) * 572.95776f;
+            D_800881C4 *= gCurRacerParams->gear[1].ratio * -1.5f * r->unk2D4;
             if (D_800881C4 < 0.0f) {
                 D_800881C4 = -D_800881C4;
             }
@@ -572,7 +572,7 @@ void func_8001D390(Racer *r)
             if ((r->unkC8 & 0xC) && (b = D_800881C4 - b) > 0.0f) {
                 D_800881C0 = 0.0f;
                 c = D_80087488[k] * (1.0f - c) + D_80087488[k + 1] * c;
-                c *= D_80095994->gear[r->gear].ratio;
+                c *= gCurRacerParams->gear[r->gear].ratio;
                 if (D_80087488[k + 1] == 0.0f) {
                     r->flags &= ~0x400;
                 }
@@ -588,13 +588,13 @@ void func_8001D390(Racer *r)
                 }
                 D_800881CC += c;
             } else {
-                tq = D_80087440[k] * (1.0f - c) + D_80087440[k + 1] * c;
+                tq = gEngineTorqueCurve[k] * (1.0f - c) + gEngineTorqueCurve[k + 1] * c;
                 r->flags &= ~0x400;
-                D_800881BC = D_80095994->f90 * tq;
+                D_800881BC = gCurRacerParams->f90 * tq;
                 if (r->throttle < 0.05f) {
                     D_800881BC *= 0.0f;
                 }
-                b = D_8008742C[r->gear] * D_80095994->gear[r->gear].ratio;
+                b = gGearTorqueScale[r->gear] * gCurRacerParams->gear[r->gear].ratio;
                 D_800881C0 = r->unk2D8 * D_800881BC * b;
                 if (r->flags & 0x400000) {
                     D_800881C0 *= 1.33f;
@@ -608,21 +608,21 @@ void func_8001D390(Racer *r)
                 }
             }
         } else if (r->gear == -1) {
-            D_800881BC = D_80095994->f90 * (D_80087440[k] * (1.0f - c) + D_80087440[k + 1] * c);
+            D_800881BC = gCurRacerParams->f90 * (gEngineTorqueCurve[k] * (1.0f - c) + gEngineTorqueCurve[k + 1] * c);
             if (r->throttle < 0.05f) {
                 D_800881BC = 0.0f;
             }
-            D_800881C0 = r->unk2D8 * -1.5f * D_80095994->gear[1].ratio * D_800881BC;
+            D_800881C0 = r->unk2D8 * -1.5f * gCurRacerParams->gear[1].ratio * D_800881BC;
         } else {
             D_800881C0 = 0.0f;
         }
-        if (D_800920C4->flags & 0x10) {
+        if (gCurWheel->flags & 0x10) {
             if (D_8012C2D8 != 0) {
                 D_800881C4 = 100.0f;
             } else {
                 D_800881C4 = 200.0f;
             }
-        } else if ((D_800920C4->flags & 0x20) && (D_800920C4->spin == 0.0f || D_8012C2D8 == 0)) {
+        } else if ((gCurWheel->flags & 0x20) && (gCurWheel->spin == 0.0f || D_8012C2D8 == 0)) {
             if (D_8012C2D8 != 0) {
                 D_800881C4 = -100.0f;
             } else {
@@ -650,15 +650,15 @@ void func_8001D390(Racer *r)
         if (r->unkC8 == 0) {
             D_800881E0 *= 0.5f;
         }
-        D_800881E0 *= D_80095994->f58;
+        D_800881E0 *= gCurRacerParams->f58;
         D_800881DC = r->unkEC * 0.00175f * r->unkEC;
         if (r->unkEC < 0.0f) {
             D_800881DC = -D_800881DC;
         }
         D_800881A0 = r->unk114 * 1.4629181e-9f;
         if (D_8009047C != 0 && D_8012C2D8 != 0 && D_800881A0 != 0.0f) {
-            D_800881D4 = -D_80095994->f40 * D_800881A0;
-            D_800881D0 = func_80042A30(D_800881D4);
+            D_800881D4 = -gCurRacerParams->f40 * D_800881A0;
+            D_800881D0 = FloatRecipSafe(D_800881D4);
             b = r->unkE8;
             if (b < 0.0f) {
                 b = -b;
@@ -679,10 +679,10 @@ void func_8001D390(Racer *r)
         }
 
         /* Steering load split. */
-        if (__builtin_abs(D_8015E630->angle[0]) <= 0x3FFFFFFF) {
-            j = D_8015E630->unkE0 * 0.75f;
-            D_80100108 = func_8004239C(j, &D_801001F0);
-            D_8015E5BC = -D_80095994->f64 * 1.1f;
+        if (__builtin_abs(gCurRacerBody->angle[0]) <= 0x3FFFFFFF) {
+            j = gCurRacerBody->unkE0 * 0.75f;
+            D_80100108 = AngleSinCosLerp(j, &D_801001F0);
+            D_8015E5BC = -gCurRacerParams->f64 * 1.1f;
             j = r->unkE0;
             if (j > 0.55f) {
                 j = 0.55f;
@@ -699,24 +699,24 @@ void func_8001D390(Racer *r)
             } else if (j < -0.2541f) {
                 j = c * (j - -0.2541f) + -0.2541f;
             }
-            b = j * (-D_80095994->f64 * 3.0f * D_80095994->f30 * D_801001F0);
-            D_80088170 = (D_8015E5BC * (-D_80095994->f38 * D_801001F0 - D_80095994->f30 * D_80100108) - b) * D_80095994->f40;
-            D_80088174 = (D_8015E5BC * (D_80095994->f34 * D_801001F0 + D_80095994->f30 * D_80100108) + b) * D_80095994->f40;
+            b = j * (-gCurRacerParams->f64 * 3.0f * gCurRacerParams->f30 * D_801001F0);
+            D_80088170 = (D_8015E5BC * (-gCurRacerParams->f38 * D_801001F0 - gCurRacerParams->f30 * D_80100108) - b) * gCurRacerParams->f40;
+            D_80088174 = (D_8015E5BC * (gCurRacerParams->f34 * D_801001F0 + gCurRacerParams->f30 * D_80100108) + b) * gCurRacerParams->f40;
         } else {
-            D_80088170 = D_80088174 = -D_80095994->f64 * 1.1f * 0.5f;
+            D_80088170 = D_80088174 = -gCurRacerParams->f64 * 1.1f * 0.5f;
         }
-        if (__builtin_abs(D_8015E630->angle[2]) <= 0x3FFFFFFF) {
+        if (__builtin_abs(gCurRacerBody->angle[2]) <= 0x3FFFFFFF) {
             D_801021B4 = -D_80088174 * 0.91f;
             D_801021B0 = -D_80088170 * 0.91f;
-            j = D_8015E630->unkE8;
-            D_80100108 = func_8004239C(j, &D_801001F0);
+            j = gCurRacerBody->unkE8;
+            D_80100108 = AngleSinCosLerp(j, &D_801001F0);
             o = D_801001F0 * 0.5f;
-            c = D_80095994->f30 * D_80095994->f48 * D_80100108;
-            b = r->unkDC * r->unk2DC * D_80095994->f30 * D_801001F0 * D_801021B0 * D_80095994->f48;
+            c = gCurRacerParams->f30 * gCurRacerParams->f48 * D_80100108;
+            b = r->unkDC * r->unk2DC * gCurRacerParams->f30 * D_801001F0 * D_801021B0 * gCurRacerParams->f48;
             D_80088178 = D_80088170 * (o + c) - b;
             D_8008817C = D_80088170 * (o - c) + b;
-            c = D_80095994->f30 * D_80095994->f50 * D_80100108;
-            b = r->unkDC * r->unk2DC * D_80095994->f30 * D_801001F0 * D_801021B4 * D_80095994->f50;
+            c = gCurRacerParams->f30 * gCurRacerParams->f50 * D_80100108;
+            b = r->unkDC * r->unk2DC * gCurRacerParams->f30 * D_801001F0 * D_801021B4 * gCurRacerParams->f50;
             D_80088180 = D_80088174 * (o + c) - b;
             D_80088184 = D_80088174 * (o - c) + b;
         } else {
@@ -725,20 +725,20 @@ void func_8001D390(Racer *r)
         }
 
         /* Mean ground normal under the four wheels. */
-        D_800920C4 = &r->wheel[0];
-        D_80101D64 = &r->wheel[1];
-        D_801000F0.x = D_800920C4->normal[0] + D_80101D64->normal[0];
-        D_801000F0.y = D_800920C4->normal[1] + D_80101D64->normal[1];
-        D_801000F0.z = D_800920C4->normal[2] + D_80101D64->normal[2];
-        D_800920C4 = &r->wheel[2];
-        D_80101D64 = &r->wheel[3];
-        D_801000F0.x += D_800920C4->normal[0] + D_80101D64->normal[0];
-        D_801000F0.y += D_800920C4->normal[1] + D_80101D64->normal[1];
-        D_801000F0.z += D_800920C4->normal[2] + D_80101D64->normal[2];
+        gCurWheel = &r->wheel[0];
+        gCurWheelPair = &r->wheel[1];
+        D_801000F0.x = gCurWheel->normal[0] + gCurWheelPair->normal[0];
+        D_801000F0.y = gCurWheel->normal[1] + gCurWheelPair->normal[1];
+        D_801000F0.z = gCurWheel->normal[2] + gCurWheelPair->normal[2];
+        gCurWheel = &r->wheel[2];
+        gCurWheelPair = &r->wheel[3];
+        D_801000F0.x += gCurWheel->normal[0] + gCurWheelPair->normal[0];
+        D_801000F0.y += gCurWheel->normal[1] + gCurWheelPair->normal[1];
+        D_801000F0.z += gCurWheel->normal[2] + gCurWheelPair->normal[2];
         D_801000F0.x *= 0.25f;
         D_801000F0.y *= 0.25f;
         D_801000F0.z *= 0.25f;
-        D_80100108 = func_8004239C(D_8015E630->angle[1], &D_801001F0);
+        D_80100108 = AngleSinCosLerp(gCurRacerBody->angle[1], &D_801001F0);
         D_800881B0.x = D_800881D8 * 0.599991f * D_801001F0;
         D_800881B0.y = 0.0f;
         D_800881B0.z = D_800881D8 * -0.599991f * D_80100108;
@@ -765,11 +765,11 @@ void func_8001D390(Racer *r)
         if (D_80088184 > 0.0f) {
             D_80088184 = 0.0f;
         }
-        D_8015E5BC = -D_80095994->f64 * 1.1f;
+        D_8015E5BC = -gCurRacerParams->f64 * 1.1f;
         D_80088170 = D_80088178 + D_8008817C;
         D_80088174 = D_80088180 + D_80088184;
         if (D_80088170 + D_80088174 < D_8015E5BC * 6.0f) {
-            b = D_8015E5BC * 6.0f * func_80042A30(D_80088170 + D_80088174);
+            b = D_8015E5BC * 6.0f * FloatRecipSafe(D_80088170 + D_80088174);
             D_80088178 *= b;
             D_8008817C *= b;
             D_80088180 *= b;
@@ -821,17 +821,17 @@ void func_8001D390(Racer *r)
         D_8012C488 = D_801021B0 + D_801021B4;
         D_80096A3C = -D_801021B0 * 1.1f;
         D_800903B8 = -D_801021B4 * 1.1f;
-        D_800970DC = func_80042A30(D_8012C488);
+        D_800970DC = FloatRecipSafe(D_8012C488);
         j = r->grip[0] * r->grip[0];
         D_800881D8 *= j * 0.75f + 0.25f;
         D_800881B0.x = D_800881D8 * D_801001F0;
         D_800881B0.y = 0.0f;
         D_800881B0.z = -D_800881D8 * D_80100108;
-        D_800903FC.x = D_800881D8 * D_8012C488 * D_801038A8->m[0][0];
+        D_800903FC.x = D_800881D8 * D_8012C488 * gCurRacerMtx->m[0][0];
         D_800903FC.y = 0.0f;
-        D_800903FC.z = D_800881D8 * D_8012C488 * D_801038A8->m[2][0];
-        D_800903FC.x -= D_800881DC * D_801038A8->m[0][0] + D_800881E0 * D_801038A8->m[0][2];
-        D_800903FC.z -= D_800881DC * D_801038A8->m[2][0] + D_800881E0 * D_801038A8->m[2][2];
+        D_800903FC.z = D_800881D8 * D_8012C488 * gCurRacerMtx->m[2][0];
+        D_800903FC.x -= D_800881DC * gCurRacerMtx->m[0][0] + D_800881E0 * gCurRacerMtx->m[0][2];
+        D_800903FC.z -= D_800881DC * gCurRacerMtx->m[2][0] + D_800881E0 * gCurRacerMtx->m[2][2];
         if (r->vel[1] < 0.0f) {
             if (r->unk104 >= 5) {
                 if (r->vel[1] < -273.77777f) {
@@ -850,10 +850,10 @@ void func_8001D390(Racer *r)
         D_800881E8 = 0.0f;
 
         /* Front axle. */
-        D_800920C4 = &r->wheel[0];
-        D_80101D64 = &r->wheel[1];
-        D_800920C4->flags &= ~0x3C;
-        D_80101D64->flags &= ~0x3C;
+        gCurWheel = &r->wheel[0];
+        gCurWheelPair = &r->wheel[1];
+        gCurWheel->flags &= ~0x3C;
+        gCurWheelPair->flags &= ~0x3C;
         if (D_8009047C != 0) {
             D_801033E4.x = 0.0f;
             D_801033E4.y = 0.0f;
@@ -862,57 +862,57 @@ void func_8001D390(Racer *r)
             D_80088194 = 0.0f;
             D_80088168 = 0.0f;
             D_80094964 = 0.0f;
-            if (D_800920C4->flags & 0x80000000) {
-                n = D_800920C4->surface;
-                D_801033E4.x += D_800920C4->normal[0];
-                D_801033E4.y += D_800920C4->normal[1];
-                D_801033E4.z += D_800920C4->normal[2];
-                c = -D_800920C4->len * D_80095994->f94;
-                D_80088168 += D_80087290[n].z + D_80095994->f5C * D_80087348[n].z;
-                D_80088190 += D_80087290[n].x + D_80095994->f5C * D_80087348[n].x;
-                D_80088194 += D_80087290[n].y + D_80095994->f5C * D_80087348[n].y;
+            if (gCurWheel->flags & 0x80000000) {
+                n = gCurWheel->surface;
+                D_801033E4.x += gCurWheel->normal[0];
+                D_801033E4.y += gCurWheel->normal[1];
+                D_801033E4.z += gCurWheel->normal[2];
+                c = -gCurWheel->len * gCurRacerParams->f94;
+                D_80088168 += D_80087290[n].z + gCurRacerParams->f5C * D_80087348[n].z;
+                D_80088190 += D_80087290[n].x + gCurRacerParams->f5C * D_80087348[n].x;
+                D_80088194 += D_80087290[n].y + gCurRacerParams->f5C * D_80087348[n].y;
                 if (c > 0.0f) {
-                    q = D_80088178 * D_800CF61C->m[1][1] + c;
-                    D_80105D88.x += q * D_80095994->f34;
+                    q = D_80088178 * gCurRacerInvMtx->m[1][1] + c;
+                    D_80105D88.x += q * gCurRacerParams->f34;
                     D_80094964 += c;
-                    D_80105D88.z -= q * 0.5f * D_80095994->f44;
+                    D_80105D88.z -= q * 0.5f * gCurRacerParams->f44;
                 } else {
-                    q = D_80088178 * D_800CF61C->m[1][1] - D_80095994->f18 * 1.1f;
-                    D_80105D88.x += q * D_80095994->f34;
-                    D_80105D88.z -= q * D_80095994->f44;
+                    q = D_80088178 * gCurRacerInvMtx->m[1][1] - gCurRacerParams->f18 * 1.1f;
+                    D_80105D88.x += q * gCurRacerParams->f34;
+                    D_80105D88.z -= q * gCurRacerParams->f44;
                 }
             } else {
                 fr1 = D_80088178 * 0.91f;
-                D_800903FC.y += (fr1 - D_80095994->f18) * 1.375f;
-                q = (fr1 - 2.0f * D_80095994->f18) * 1.375f;
-                D_80105D88.x += q * D_80095994->f34;
-                D_80105D88.z -= q * D_80095994->f44;
+                D_800903FC.y += (fr1 - gCurRacerParams->f18) * 1.375f;
+                q = (fr1 - 2.0f * gCurRacerParams->f18) * 1.375f;
+                D_80105D88.x += q * gCurRacerParams->f34;
+                D_80105D88.z -= q * gCurRacerParams->f44;
             }
-            if (D_80101D64->flags & 0x80000000) {
-                n = D_80101D64->surface;
-                D_801033E4.x += D_80101D64->normal[0];
-                D_801033E4.y += D_80101D64->normal[1];
-                D_801033E4.z += D_80101D64->normal[2];
-                c = -D_80101D64->len * D_80095994->f94;
-                D_80088168 += D_80087290[n].z + D_80095994->f5C * D_80087348[n].z;
-                D_80088190 += D_80087290[n].x + D_80095994->f5C * D_80087348[n].x;
-                D_80088194 += D_80087290[n].y + D_80095994->f5C * D_80087348[n].y;
+            if (gCurWheelPair->flags & 0x80000000) {
+                n = gCurWheelPair->surface;
+                D_801033E4.x += gCurWheelPair->normal[0];
+                D_801033E4.y += gCurWheelPair->normal[1];
+                D_801033E4.z += gCurWheelPair->normal[2];
+                c = -gCurWheelPair->len * gCurRacerParams->f94;
+                D_80088168 += D_80087290[n].z + gCurRacerParams->f5C * D_80087348[n].z;
+                D_80088190 += D_80087290[n].x + gCurRacerParams->f5C * D_80087348[n].x;
+                D_80088194 += D_80087290[n].y + gCurRacerParams->f5C * D_80087348[n].y;
                 if (c > 0.0f) {
-                    q = D_8008817C * D_800CF61C->m[1][1] + c;
-                    D_80105D88.x += q * D_80095994->f34;
+                    q = D_8008817C * gCurRacerInvMtx->m[1][1] + c;
+                    D_80105D88.x += q * gCurRacerParams->f34;
                     D_80094964 += c;
-                    D_80105D88.z += q * 0.5f * D_80095994->f44;
+                    D_80105D88.z += q * 0.5f * gCurRacerParams->f44;
                 } else {
-                    q = D_8008817C * D_800CF61C->m[1][1] - D_80095994->f18 * 1.1f;
-                    D_80105D88.x += q * D_80095994->f34;
-                    D_80105D88.z += q * D_80095994->f44;
+                    q = D_8008817C * gCurRacerInvMtx->m[1][1] - gCurRacerParams->f18 * 1.1f;
+                    D_80105D88.x += q * gCurRacerParams->f34;
+                    D_80105D88.z += q * gCurRacerParams->f44;
                 }
             } else {
                 fr2 = D_8008817C * 0.91f;
-                D_800903FC.y += (fr2 - D_80095994->f18) * 1.375f;
-                q = (fr2 - 2.0f * D_80095994->f18) * 1.375f;
-                D_80105D88.x += q * D_80095994->f34;
-                D_80105D88.z += q * D_80095994->f44;
+                D_800903FC.y += (fr2 - gCurRacerParams->f18) * 1.375f;
+                q = (fr2 - 2.0f * gCurRacerParams->f18) * 1.375f;
+                D_80105D88.x += q * gCurRacerParams->f34;
+                D_80105D88.z += q * gCurRacerParams->f44;
             }
             bscale = D_80106724;
             D_801033E4.x *= bscale;
@@ -921,14 +921,14 @@ void func_8001D390(Racer *r)
             D_80088190 *= bscale;
             D_80088194 *= bscale;
             D_80088168 *= bscale;
-            D_800903FC.y += D_80094964 * D_801038A8->m[1][1];
-            D_80100108 = func_8004239C(r->unk114, &D_801001F0);
-            rx = r->unkEC + r->angvel[1] * D_80095994->f34;
+            D_800903FC.y += D_80094964 * gCurRacerMtx->m[1][1];
+            D_80100108 = AngleSinCosLerp(r->unk114, &D_801001F0);
+            rx = r->unkEC + r->angvel[1] * gCurRacerParams->f34;
             w = r->unkE8;
             D_80097090.x = rx * D_801001F0 - w * D_80100108;
             D_80097090.z = rx * D_80100108 + w * D_801001F0;
             q = D_800881B0.x * D_801033E4.x + D_800881B0.z * D_801033E4.z;
-            D_80094964 = -D_80096A3C + 2.0f * D_80095994->f18 * 1.1f;
+            D_80094964 = -D_80096A3C + 2.0f * gCurRacerParams->f18 * 1.1f;
             if (q < 0.0f) {
                 D_80094964 -= q * D_801021B0;
             }
@@ -942,21 +942,21 @@ void func_8001D390(Racer *r)
             D_800881BC = 0.0f;
             D_800903FC.y += (D_80088178 + D_8008817C) * D_801033E4.y;
             D_8015E5BC = -D_80096A3C;
-            D_8015E5BC += D_8009047C * D_80095994->f18 * 1.1f;
+            D_8015E5BC += D_8009047C * gCurRacerParams->f18 * 1.1f;
             j = D_8015E5BC * D_801033E4.x;
             w = D_8015E5BC * D_801033E4.z;
-            b = j * D_800CF61C->m[0][0] + w * D_800CF61C->m[0][2];
-            q = j * D_800CF61C->m[1][0] + w * D_800CF61C->m[1][2];
-            w = j * D_800CF61C->m[2][0] + w * D_800CF61C->m[2][2];
+            b = j * gCurRacerInvMtx->m[0][0] + w * gCurRacerInvMtx->m[0][2];
+            q = j * gCurRacerInvMtx->m[1][0] + w * gCurRacerInvMtx->m[1][2];
+            w = j * gCurRacerInvMtx->m[2][0] + w * gCurRacerInvMtx->m[2][2];
             rx = b * D_801001F0 - w * D_80100108;
             w = b * D_80100108 + w * D_801001F0;
-            if (D_800920C4->spin != 0.0f) {
+            if (gCurWheel->spin != 0.0f) {
                 b = rx * D_801001F0 + w * D_80100108;
             } else {
                 b = 0.0f;
             }
-            D_800903FC.x += b * D_801038A8->m[0][0] + q * D_801038A8->m[0][1];
-            dz3 = b * D_801038A8->m[2][0] + q * D_801038A8->m[2][1];
+            D_800903FC.x += b * gCurRacerMtx->m[0][0] + q * gCurRacerMtx->m[0][1];
+            dz3 = b * gCurRacerMtx->m[2][0] + q * gCurRacerMtx->m[2][1];
             D_800881A4.z += w * D_801001F0 - rx * D_80100108;
             D_800881A4.x -= D_800881D8 * D_8012C488 * 0.5f * D_801001F0;
             D_800881A4.z += D_800881D8 * D_8012C488 * 0.5f * D_80100108;
@@ -987,10 +987,10 @@ void func_8001D390(Racer *r)
             if (D_800881C8 > 0.0f) {
                 w += D_800881A4.z;
             }
-            if (D_800920C4->spin == 0.0f && D_800881C8 > 0.0f) {
+            if (gCurWheel->spin == 0.0f && D_800881C8 > 0.0f) {
                 b = D_8015E5BC * D_80088188;
             } else {
-                b = D_800881C8 * func_80042A30(D_800920C4->f14) + D_8015E5BC * D_80088168;
+                b = D_800881C8 * FloatRecipSafe(gCurWheel->f14) + D_8015E5BC * D_80088168;
             }
             if (w < 0.0f) {
                 b = -b;
@@ -1028,25 +1028,25 @@ void func_8001D390(Racer *r)
                     }
                 }
                 if (c * 0.94f < rx + w
-                    || (D_800920C4->surface >= 3 && D_80101D64->surface >= 3 && r->grip[0] < 0.95f) || ((D_800920C4->surface < 3 || D_80101D64->surface < 3) && r->grip[0] < 0.65f)) {
+                    || (gCurWheel->surface >= 3 && gCurWheelPair->surface >= 3 && r->grip[0] < 0.95f) || ((gCurWheel->surface < 3 || gCurWheelPair->surface < 3) && r->grip[0] < 0.65f)) {
                     if (D_800881A4.z < 0.0f) {
-                        D_800920C4->flags |= 0x20;
-                        D_80101D64->flags |= 0x20;
+                        gCurWheel->flags |= 0x20;
+                        gCurWheelPair->flags |= 0x20;
                     }
                     if (w * 1.5f <= rx) {
-                        D_800920C4->flags |= 4;
-                        D_80101D64->flags |= 4;
+                        gCurWheel->flags |= 4;
+                        gCurWheelPair->flags |= 4;
                     } else if (rx * 1.5f <= w) {
-                        D_800920C4->flags |= 8;
-                        D_80101D64->flags |= 8;
+                        gCurWheel->flags |= 8;
+                        gCurWheelPair->flags |= 8;
                     } else {
-                        D_800920C4->flags |= 0xC;
-                        D_80101D64->flags |= 0xC;
+                        gCurWheel->flags |= 0xC;
+                        gCurWheelPair->flags |= 0xC;
                     }
                 }
             } else {
                 fr3 = sqrtf(rx + w);
-                c = b * func_80042A30(fr3);
+                c = b * FloatRecipSafe(fr3);
                 if (r->grip[0] < c) {
                     b = 0.98f - (boost - 1.0f) * 0.1f;
                     r->grip[0] = b * r->grip[0] + (1.0f - b) * c;
@@ -1055,18 +1055,18 @@ void func_8001D390(Racer *r)
                     r->grip[0] = b * r->grip[0] + (1.0f - b) * c;
                 }
                 if (D_800881A4.z < 0.0f) {
-                    D_800920C4->flags |= 0x20;
-                    D_80101D64->flags |= 0x20;
+                    gCurWheel->flags |= 0x20;
+                    gCurWheelPair->flags |= 0x20;
                 }
                 if (w * 1.5f <= rx) {
-                    D_800920C4->flags |= 4;
-                    D_80101D64->flags |= 4;
+                    gCurWheel->flags |= 4;
+                    gCurWheelPair->flags |= 4;
                 } else if (rx * 1.5f <= w) {
-                    D_800920C4->flags |= 8;
-                    D_80101D64->flags |= 8;
+                    gCurWheel->flags |= 8;
+                    gCurWheelPair->flags |= 8;
                 } else {
-                    D_800920C4->flags |= 0xC;
-                    D_80101D64->flags |= 0xC;
+                    gCurWheel->flags |= 0xC;
+                    gCurWheelPair->flags |= 0xC;
                 }
                 D_800881A4.x *= c;
                 D_800881A4.z *= c;
@@ -1075,9 +1075,9 @@ void func_8001D390(Racer *r)
             if (D_800881BC < 0.0f) {
                 D_800881BC = 0.0f;
             }
-            if (D_800920C4->flags & 8) {
-                w = (D_800920C4->spin + D_80101D64->spin) * 0.5f * D_80095994->f1C * func_80042A30(D_800920C4->f14) + D_800881BC;
-                b = D_800881C8 * func_80042A30(D_800920C4->f14);
+            if (gCurWheel->flags & 8) {
+                w = (gCurWheel->spin + gCurWheelPair->spin) * 0.5f * gCurRacerParams->f1C * FloatRecipSafe(gCurWheel->f14) + D_800881BC;
+                b = D_800881C8 * FloatRecipSafe(gCurWheel->f14);
                 if (w < 0.0f) {
                     b = -b;
                 } else if (w == 0.0f) {
@@ -1094,12 +1094,12 @@ void func_8001D390(Racer *r)
                 }
                 D_800881BC -= b;
             }
-            j = D_800881BC * D_800920C4->f14 * D_80095994->f20 * 0.5f;
-            D_800920C4->spin += j * 0.3f;
-            D_80101D64->spin = D_800920C4->spin;
-            D_800903FC.x += D_800881A4.x * D_801038A8->m[0][0] + D_800881A4.z * D_801038A8->m[0][2];
-            D_800903FC.y += D_800881A4.x * D_801038A8->m[1][0] + D_800881A4.z * D_801038A8->m[1][2];
-            D_800903FC.z += D_800881A4.x * D_801038A8->m[2][0] + D_800881A4.z * D_801038A8->m[2][2];
+            j = D_800881BC * gCurWheel->f14 * gCurRacerParams->f20 * 0.5f;
+            gCurWheel->spin += j * 0.3f;
+            gCurWheelPair->spin = gCurWheel->spin;
+            D_800903FC.x += D_800881A4.x * gCurRacerMtx->m[0][0] + D_800881A4.z * gCurRacerMtx->m[0][2];
+            D_800903FC.y += D_800881A4.x * gCurRacerMtx->m[1][0] + D_800881A4.z * gCurRacerMtx->m[1][2];
+            D_800903FC.z += D_800881A4.x * gCurRacerMtx->m[2][0] + D_800881A4.z * gCurRacerMtx->m[2][2];
             if (D_800881A4.z < 0.0f) {
                 D_800881E4 -= D_800881A4.z;
             }
@@ -1112,20 +1112,20 @@ void func_8001D390(Racer *r)
                     r->grip[0] = 1.0f;
                 }
             }
-            fr0 = D_80095994->f18 * 2.2f;
+            fr0 = gCurRacerParams->f18 * 2.2f;
             o2 = D_80088178 + D_8008817C - fr0;
             D_80094964 = fr0;
             D_800903FC.y += o2 * 1.25125f;
             if (D_80094B48 != 0) {
-                D_80105D88.x += o2 * D_80095994->f3C;
+                D_80105D88.x += o2 * gCurRacerParams->f3C;
             } else {
                 q = -fr0;
-                D_80105D88.x += q * D_80095994->f34;
+                D_80105D88.x += q * gCurRacerParams->f34;
             }
-            D_800920C4->spin *= 0.98f;
-            D_80101D64->spin *= 0.98f;
-            w = (D_800920C4->spin + D_80101D64->spin) * 0.5f;
-            b = D_800881C8 * D_80095994->f20 * 0.5f;
+            gCurWheel->spin *= 0.98f;
+            gCurWheelPair->spin *= 0.98f;
+            w = (gCurWheel->spin + gCurWheelPair->spin) * 0.5f;
+            b = D_800881C8 * gCurRacerParams->f20 * 0.5f;
             if (w < 0.0f) {
                 b = -b;
             } else if (w == 0.0f) {
@@ -1140,15 +1140,15 @@ void func_8001D390(Racer *r)
                     b = w;
                 }
             }
-            D_800920C4->spin -= b * 0.3f;
-            D_80101D64->spin = D_800920C4->spin;
+            gCurWheel->spin -= b * 0.3f;
+            gCurWheelPair->spin = gCurWheel->spin;
         }
 
         /* Rear axle. */
-        D_800920C4 = &r->wheel[2];
-        D_80101D64 = &r->wheel[3];
-        D_800920C4->flags &= ~0x3C;
-        D_80101D64->flags &= ~0x3C;
+        gCurWheel = &r->wheel[2];
+        gCurWheelPair = &r->wheel[3];
+        gCurWheel->flags &= ~0x3C;
+        gCurWheelPair->flags &= ~0x3C;
         if (D_8012C2D8 != 0) {
             D_801033E4.x = 0.0f;
             D_801033E4.y = 0.0f;
@@ -1157,57 +1157,57 @@ void func_8001D390(Racer *r)
             D_80088194 = 0.0f;
             D_80088168 = 0.0f;
             D_80094964 = 0.0f;
-            if (D_800920C4->flags & 0x80000000) {
-                n = D_800920C4->surface;
-                D_801033E4.x += D_800920C4->normal[0];
-                D_801033E4.y += D_800920C4->normal[1];
-                D_801033E4.z += D_800920C4->normal[2];
-                c = -D_800920C4->len * D_80095994->fA0;
-                D_80088168 += D_80087290[n].z + D_80095994->f5C * D_80087348[n].z;
-                D_80088190 += D_80087290[n].x + D_80095994->f5C * D_80087348[n].x;
-                D_80088194 += D_80087290[n].y + D_80095994->f5C * D_80087348[n].y;
+            if (gCurWheel->flags & 0x80000000) {
+                n = gCurWheel->surface;
+                D_801033E4.x += gCurWheel->normal[0];
+                D_801033E4.y += gCurWheel->normal[1];
+                D_801033E4.z += gCurWheel->normal[2];
+                c = -gCurWheel->len * gCurRacerParams->fA0;
+                D_80088168 += D_80087290[n].z + gCurRacerParams->f5C * D_80087348[n].z;
+                D_80088190 += D_80087290[n].x + gCurRacerParams->f5C * D_80087348[n].x;
+                D_80088194 += D_80087290[n].y + gCurRacerParams->f5C * D_80087348[n].y;
                 if (c > 0.0f) {
-                    q = D_80088180 * D_800CF61C->m[1][1] + c;
-                    D_80105D88.x += q * D_80095994->f38;
+                    q = D_80088180 * gCurRacerInvMtx->m[1][1] + c;
+                    D_80105D88.x += q * gCurRacerParams->f38;
                     D_80094964 += c;
-                    D_80105D88.z -= q * 0.5f * D_80095994->f4C;
+                    D_80105D88.z -= q * 0.5f * gCurRacerParams->f4C;
                 } else {
-                    q = D_80088180 * D_800CF61C->m[1][1] - D_80095994->f24 * 1.1f;
-                    D_80105D88.x += q * D_80095994->f38;
-                    D_80105D88.z -= q * D_80095994->f4C;
+                    q = D_80088180 * gCurRacerInvMtx->m[1][1] - gCurRacerParams->f24 * 1.1f;
+                    D_80105D88.x += q * gCurRacerParams->f38;
+                    D_80105D88.z -= q * gCurRacerParams->f4C;
                 }
             } else {
                 fr4 = D_80088180 * 0.91f;
-                D_800903FC.y += (fr4 - D_80095994->f24) * 1.375f;
-                q = (fr4 - 2.0f * D_80095994->f24) * 1.375f;
-                D_80105D88.x += q * D_80095994->f38;
-                D_80105D88.z -= q * D_80095994->f4C;
+                D_800903FC.y += (fr4 - gCurRacerParams->f24) * 1.375f;
+                q = (fr4 - 2.0f * gCurRacerParams->f24) * 1.375f;
+                D_80105D88.x += q * gCurRacerParams->f38;
+                D_80105D88.z -= q * gCurRacerParams->f4C;
             }
-            if (D_80101D64->flags & 0x80000000) {
-                n = D_80101D64->surface;
-                D_801033E4.x += D_80101D64->normal[0];
-                D_801033E4.y += D_80101D64->normal[1];
-                D_801033E4.z += D_80101D64->normal[2];
-                c = -D_80101D64->len * D_80095994->fA0;
-                D_80088168 += D_80087290[n].z + D_80095994->f5C * D_80087348[n].z;
-                D_80088190 += D_80087290[n].x + D_80095994->f5C * D_80087348[n].x;
-                D_80088194 += D_80087290[n].y + D_80095994->f5C * D_80087348[n].y;
+            if (gCurWheelPair->flags & 0x80000000) {
+                n = gCurWheelPair->surface;
+                D_801033E4.x += gCurWheelPair->normal[0];
+                D_801033E4.y += gCurWheelPair->normal[1];
+                D_801033E4.z += gCurWheelPair->normal[2];
+                c = -gCurWheelPair->len * gCurRacerParams->fA0;
+                D_80088168 += D_80087290[n].z + gCurRacerParams->f5C * D_80087348[n].z;
+                D_80088190 += D_80087290[n].x + gCurRacerParams->f5C * D_80087348[n].x;
+                D_80088194 += D_80087290[n].y + gCurRacerParams->f5C * D_80087348[n].y;
                 if (c > 0.0f) {
-                    q = D_80088184 * D_800CF61C->m[1][1] + c;
-                    D_80105D88.x += q * D_80095994->f38;
+                    q = D_80088184 * gCurRacerInvMtx->m[1][1] + c;
+                    D_80105D88.x += q * gCurRacerParams->f38;
                     D_80094964 += c;
-                    D_80105D88.z += q * 0.5f * D_80095994->f4C;
+                    D_80105D88.z += q * 0.5f * gCurRacerParams->f4C;
                 } else {
-                    q = D_80088184 * D_800CF61C->m[1][1] - D_80095994->f24 * 1.1f;
-                    D_80105D88.x += q * D_80095994->f38;
-                    D_80105D88.z += q * D_80095994->f4C;
+                    q = D_80088184 * gCurRacerInvMtx->m[1][1] - gCurRacerParams->f24 * 1.1f;
+                    D_80105D88.x += q * gCurRacerParams->f38;
+                    D_80105D88.z += q * gCurRacerParams->f4C;
                 }
             } else {
                 fr5 = D_80088184 * 0.91f;
-                D_800903FC.y += (fr5 - D_80095994->f24) * 1.375f;
-                q = (fr5 - 2.0f * D_80095994->f24) * 1.375f;
-                D_80105D88.x += q * D_80095994->f38;
-                D_80105D88.z += q * D_80095994->f4C;
+                D_800903FC.y += (fr5 - gCurRacerParams->f24) * 1.375f;
+                q = (fr5 - 2.0f * gCurRacerParams->f24) * 1.375f;
+                D_80105D88.x += q * gCurRacerParams->f38;
+                D_80105D88.z += q * gCurRacerParams->f4C;
             }
             spd = D_800970D8;
             D_801033E4.x *= spd;
@@ -1215,12 +1215,12 @@ void func_8001D390(Racer *r)
             D_801033E4.z *= spd;
             D_80088190 *= spd;
             D_80088194 *= spd;
-            D_800903FC.y += D_80094964 * D_801038A8->m[1][1];
-            D_80097090.x = r->unkEC + r->angvel[1] * D_80095994->f38;
+            D_800903FC.y += D_80094964 * gCurRacerMtx->m[1][1];
+            D_80097090.x = r->unkEC + r->angvel[1] * gCurRacerParams->f38;
             D_80097090.z = r->unkE8;
             q = D_800881B0.x * D_801033E4.x + D_800881B0.z * D_801033E4.z;
             D_80088168 *= spd;
-            D_80094964 = -D_800903B8 + 2.0f * D_80095994->f24 * 1.1f;
+            D_80094964 = -D_800903B8 + 2.0f * gCurRacerParams->f24 * 1.1f;
             if (q < 0.0f) {
                 D_80094964 -= q * D_801021B4;
             }
@@ -1239,20 +1239,20 @@ void func_8001D390(Racer *r)
             }
             D_800903FC.y += (D_80088180 + D_80088184) * D_801033E4.y;
             D_8015E5BC = -D_800903B8;
-            D_8015E5BC += D_8012C2D8 * D_80095994->f24 * 1.1f;
+            D_8015E5BC += D_8012C2D8 * gCurRacerParams->f24 * 1.1f;
             b = D_8015E5BC * D_801033E4.x;
             w = D_8015E5BC * D_801033E4.z;
-            rx = b * D_800CF61C->m[0][0] + w * D_800CF61C->m[0][2];
-            q = b * D_800CF61C->m[1][0] + w * D_800CF61C->m[1][2];
+            rx = b * gCurRacerInvMtx->m[0][0] + w * gCurRacerInvMtx->m[0][2];
+            q = b * gCurRacerInvMtx->m[1][0] + w * gCurRacerInvMtx->m[1][2];
             D_80088198 += D_80088188;
-            w = b * D_800CF61C->m[2][0] + w * D_800CF61C->m[2][2];
-            if (D_800920C4->spin == 0.0f) {
+            w = b * gCurRacerInvMtx->m[2][0] + w * gCurRacerInvMtx->m[2][2];
+            if (gCurWheel->spin == 0.0f) {
                 rx = 0.0f;
             }
-            D_800903FC.x += rx * D_801038A8->m[0][0] + q * D_801038A8->m[0][1];
-            D_800903FC.z += rx * D_801038A8->m[2][0] + q * D_801038A8->m[2][1];
+            D_800903FC.x += rx * gCurRacerMtx->m[0][0] + q * gCurRacerMtx->m[0][1];
+            D_800903FC.z += rx * gCurRacerMtx->m[2][0] + q * gCurRacerMtx->m[2][1];
             D_800881A4.z += w;
-            b = D_800881C0 * func_80042A30(D_800920C4->f14);
+            b = D_800881C0 * FloatRecipSafe(gCurWheel->f14);
             D_800881A4.z += b;
             rx = r->grip[1] * D_80097090.x * D_801021B4;
             D_800881BC += b;
@@ -1274,10 +1274,10 @@ void func_8001D390(Racer *r)
             if (D_800881CC > 0.0f) {
                 g2 += D_800881A4.z;
             }
-            if (D_800920C4->spin == 0.0f && D_800881CC > 0.0f) {
+            if (gCurWheel->spin == 0.0f && D_800881CC > 0.0f) {
                 b = D_8015E5BC * D_80088188;
             } else {
-                b = D_800881CC * func_80042A30(D_800920C4->f14) + D_8015E5BC * D_80088168;
+                b = D_800881CC * FloatRecipSafe(gCurWheel->f14) + D_8015E5BC * D_80088168;
             }
             if (g2 < 0.0f) {
                 b = -b;
@@ -1320,37 +1320,37 @@ void func_8001D390(Racer *r)
                     }
                 }
                 if (c * 0.94f < rx + w
-                    || (D_800920C4->surface >= 3 && D_80101D64->surface >= 3 && r->grip[1] < 0.95f) || ((D_800920C4->surface < 3 || D_80101D64->surface < 3) && r->grip[1] < 0.65f)) {
+                    || (gCurWheel->surface >= 3 && gCurWheelPair->surface >= 3 && r->grip[1] < 0.95f) || ((gCurWheel->surface < 3 || gCurWheelPair->surface < 3) && r->grip[1] < 0.65f)) {
                     if (D_800881A4.z < 0.0f) {
-                        D_800920C4->flags |= 0x20;
-                        D_80101D64->flags |= 0x20;
+                        gCurWheel->flags |= 0x20;
+                        gCurWheelPair->flags |= 0x20;
                     }
                     if (w * 1.5f <= rx) {
-                        D_800920C4->flags |= 4;
-                        D_80101D64->flags |= 4;
+                        gCurWheel->flags |= 4;
+                        gCurWheelPair->flags |= 4;
                     } else if (rx * 1.5f <= w) {
                         if (D_800881A4.z > 0.0f) {
-                            D_800920C4->flags |= 0x18;
-                            D_80101D64->flags |= 0x18;
+                            gCurWheel->flags |= 0x18;
+                            gCurWheelPair->flags |= 0x18;
                         } else {
-                            D_800920C4->flags |= 8;
-                            D_80101D64->flags |= 8;
+                            gCurWheel->flags |= 8;
+                            gCurWheelPair->flags |= 8;
                         }
                     } else {
-                        D_800920C4->flags |= 4;
-                        D_80101D64->flags |= 4;
+                        gCurWheel->flags |= 4;
+                        gCurWheelPair->flags |= 4;
                         if (D_800881A4.z > 0.0f) {
-                            D_800920C4->flags |= 0x18;
-                            D_80101D64->flags |= 0x18;
+                            gCurWheel->flags |= 0x18;
+                            gCurWheelPair->flags |= 0x18;
                         } else {
-                            D_800920C4->flags |= 8;
-                            D_80101D64->flags |= 8;
+                            gCurWheel->flags |= 8;
+                            gCurWheelPair->flags |= 8;
                         }
                     }
                 }
             } else {
                 slip = sqrtf(rx + w);
-                c = b * func_80042A30(slip);
+                c = b * FloatRecipSafe(slip);
                 if (r->grip[1] < c) {
                     j = 0.98f - (boost - 1.0f) * 0.1f;
                     r->grip[1] = j * r->grip[1] + (1.0f - j) * c;
@@ -1359,29 +1359,29 @@ void func_8001D390(Racer *r)
                     r->grip[1] = b * r->grip[1] + (1.0f - b) * c;
                 }
                 if (D_800881A4.z < 0.0f) {
-                    D_800920C4->flags |= 0x20;
-                    D_80101D64->flags |= 0x20;
+                    gCurWheel->flags |= 0x20;
+                    gCurWheelPair->flags |= 0x20;
                 }
                 if (w * 1.5f <= rx) {
-                    D_800920C4->flags |= 4;
-                    D_80101D64->flags |= 4;
+                    gCurWheel->flags |= 4;
+                    gCurWheelPair->flags |= 4;
                 } else if (rx * 1.5f <= w) {
                     if (D_800881A4.z > 0.0f) {
-                        D_800920C4->flags |= 0x18;
-                        D_80101D64->flags |= 0x18;
+                        gCurWheel->flags |= 0x18;
+                        gCurWheelPair->flags |= 0x18;
                     } else {
-                        D_800920C4->flags |= 8;
-                        D_80101D64->flags |= 8;
+                        gCurWheel->flags |= 8;
+                        gCurWheelPair->flags |= 8;
                     }
                 } else {
-                    D_800920C4->flags |= 4;
-                    D_80101D64->flags |= 4;
+                    gCurWheel->flags |= 4;
+                    gCurWheelPair->flags |= 4;
                     if (D_800881A4.z > 0.0f) {
-                        D_800920C4->flags |= 0x18;
-                        D_80101D64->flags |= 0x18;
+                        gCurWheel->flags |= 0x18;
+                        gCurWheelPair->flags |= 0x18;
                     } else {
-                        D_800920C4->flags |= 8;
-                        D_80101D64->flags |= 8;
+                        gCurWheel->flags |= 8;
+                        gCurWheelPair->flags |= 8;
                     }
                 }
                 D_800881A4.x *= c;
@@ -1391,9 +1391,9 @@ void func_8001D390(Racer *r)
             if (D_800881BC < 0.0f) {
                 D_800881BC = 0.0f;
             }
-            if (D_800920C4->flags & 8) {
-                g2 = (D_800920C4->spin + D_80101D64->spin) * 0.5f * D_80095994->f28 * func_80042A30(D_800920C4->f14) + D_800881BC;
-                b = D_800881CC * func_80042A30(D_800920C4->f14);
+            if (gCurWheel->flags & 8) {
+                g2 = (gCurWheel->spin + gCurWheelPair->spin) * 0.5f * gCurRacerParams->f28 * FloatRecipSafe(gCurWheel->f14) + D_800881BC;
+                b = D_800881CC * FloatRecipSafe(gCurWheel->f14);
                 if (g2 < 0.0f) {
                     b = -b;
                 } else if (g2 == 0.0f) {
@@ -1410,23 +1410,23 @@ void func_8001D390(Racer *r)
                 }
                 D_800881BC -= b;
             }
-            b = D_800881BC * D_800920C4->f14 * D_80095994->f2C * 0.5f;
-            D_800920C4->spin += b * 0.3f;
-            D_80101D64->spin = D_800920C4->spin;
-            if (((D_800920C4->flags >> 4) & 1) & (b > 0.0f)) {
+            b = D_800881BC * gCurWheel->f14 * gCurRacerParams->f2C * 0.5f;
+            gCurWheel->spin += b * 0.3f;
+            gCurWheelPair->spin = gCurWheel->spin;
+            if (((gCurWheel->flags >> 4) & 1) & (b > 0.0f)) {
                 if (r->gear > 0) {
                     c = 572.95776f;
-                    c *= D_80095994->gear[r->gear].ratio * r->unk2D4;
-                    D_800881C4 = D_80097090.z * func_80042A30(D_800920C4->f14) * c;
+                    c *= gCurRacerParams->gear[r->gear].ratio * r->unk2D4;
+                    D_800881C4 = D_80097090.z * FloatRecipSafe(gCurWheel->f14) * c;
                     if (D_800881C4 >= 4500.0f) {
-                        D_800920C4->flags &= ~0x18;
-                        D_80101D64->flags &= ~0x18;
+                        gCurWheel->flags &= ~0x18;
+                        gCurWheelPair->flags &= ~0x18;
                     }
                 }
             }
-            D_800903FC.x += D_800881A4.x * D_801038A8->m[0][0] + D_800881A4.z * D_801038A8->m[0][2];
-            D_800903FC.y += D_800881A4.x * D_801038A8->m[1][0] + D_800881A4.z * D_801038A8->m[1][2];
-            D_800903FC.z += D_800881A4.x * D_801038A8->m[2][0] + D_800881A4.z * D_801038A8->m[2][2];
+            D_800903FC.x += D_800881A4.x * gCurRacerMtx->m[0][0] + D_800881A4.z * gCurRacerMtx->m[0][2];
+            D_800903FC.y += D_800881A4.x * gCurRacerMtx->m[1][0] + D_800881A4.z * gCurRacerMtx->m[1][2];
+            D_800903FC.z += D_800881A4.x * gCurRacerMtx->m[2][0] + D_800881A4.z * gCurRacerMtx->m[2][2];
         } else {
             if (r->grip[1] >= 0.95f) {
                 r->grip[1] = 1.0f;
@@ -1436,29 +1436,29 @@ void func_8001D390(Racer *r)
                     r->grip[1] = 1.0f;
                 }
             }
-            ax2 = D_80095994->f24 * 2.2f;
+            ax2 = gCurRacerParams->f24 * 2.2f;
             a3 = D_80088180 + D_80088184 - ax2;
             D_80094964 = ax2;
             D_800903FC.y += a3 * 1.25125f;
             if (D_80094B48 != 0) {
-                D_80105D88.x -= a3 * D_80095994->f3C;
+                D_80105D88.x -= a3 * gCurRacerParams->f3C;
             } else {
                 q = -ax2;
-                D_80105D88.x += q * D_80095994->f38;
+                D_80105D88.x += q * gCurRacerParams->f38;
             }
-            D_800920C4->spin *= 0.98f;
-            D_80101D64->spin *= 0.98f;
+            gCurWheel->spin *= 0.98f;
+            gCurWheelPair->spin *= 0.98f;
             if (D_800881C0 >= D_800881CC) {
                 if (D_800881C0 > 0.0f) {
-                    D_800920C4->flags |= 0x10;
-                    D_80101D64->flags |= 0x10;
+                    gCurWheel->flags |= 0x10;
+                    gCurWheelPair->flags |= 0x10;
                 }
-                b = (D_800881C0 - D_800881CC) * D_80095994->f2C * 0.5f;
+                b = (D_800881C0 - D_800881CC) * gCurRacerParams->f2C * 0.5f;
             } else {
-                D_800920C4->flags |= 0x20;
-                D_80101D64->flags |= 0x20;
-                w = (D_800920C4->spin + D_80101D64->spin) * 0.5f;
-                b = (D_800881CC - D_800881C0) * D_80095994->f2C * 0.5f;
+                gCurWheel->flags |= 0x20;
+                gCurWheelPair->flags |= 0x20;
+                w = (gCurWheel->spin + gCurWheelPair->spin) * 0.5f;
+                b = (D_800881CC - D_800881C0) * gCurRacerParams->f2C * 0.5f;
                 if (w < 0.0f) {
                     b = -b;
                 } else if (w == 0.0f) {
@@ -1475,8 +1475,8 @@ void func_8001D390(Racer *r)
                 }
                 b = -b;
             }
-            D_800920C4->spin += b * 0.3f;
-            D_80101D64->spin = D_800920C4->spin;
+            gCurWheel->spin += b * 0.3f;
+            gCurWheelPair->spin = gCurWheel->spin;
         }
 
         /* Yaw damping from the tyre grip difference. */
@@ -1500,27 +1500,27 @@ void func_8001D390(Racer *r)
             }
             j = r->grip[0] * r->grip[0];
             D_800881A0 *= j * 0.75f + 0.25f;
-            D_800881D4 = -D_80095994->f40 * D_800881A0;
-            D_800881A0 = -D_80105EA8 * r->unkE8 * D_800881D4 * 6.8356525e8f;
+            D_800881D4 = -gCurRacerParams->f40 * D_800881A0;
+            D_800881A0 = -gPhysicsStep * r->unkE8 * D_800881D4 * 6.8356525e8f;
             r->angle[1] += D_800881A0;
         }
         if (D_80094B48 != 0) {
             if ((r->flags & 2) && D_8009047C != 0) {
-                D_80100108 = func_8004239C(r->unk114, &D_801001F0);
-                D_801033E4.x = D_801038A8->m[0][0] * D_801001F0 - D_801038A8->m[0][2] * D_80100108;
-                D_801033E4.y = D_801038A8->m[1][0] * D_801001F0 - D_801038A8->m[1][2] * D_80100108;
-                D_801033E4.z = D_801038A8->m[2][0] * D_801001F0 - D_801038A8->m[2][2] * D_80100108;
+                D_80100108 = AngleSinCosLerp(r->unk114, &D_801001F0);
+                D_801033E4.x = gCurRacerMtx->m[0][0] * D_801001F0 - gCurRacerMtx->m[0][2] * D_80100108;
+                D_801033E4.y = gCurRacerMtx->m[1][0] * D_801001F0 - gCurRacerMtx->m[1][2] * D_80100108;
+                D_801033E4.z = gCurRacerMtx->m[2][0] * D_801001F0 - gCurRacerMtx->m[2][2] * D_80100108;
                 if (r->unkC8 & 1) {
-                    D_800920C4 = &r->wheel[0];
-                    j = D_800920C4->normal[0] * D_801033E4.x + D_800920C4->normal[1] * D_801033E4.y + D_800920C4->normal[2] * D_801033E4.z;
+                    gCurWheel = &r->wheel[0];
+                    j = gCurWheel->normal[0] * D_801033E4.x + gCurWheel->normal[1] * D_801033E4.y + gCurWheel->normal[2] * D_801033E4.z;
                     if (j > 0.7071f) {
                         j = 1.4142f - j;
                     }
                     D_8006E650 += j * 1.4142271f;
                 }
                 if (r->unkC8 & 2) {
-                    D_800920C4 = &r->wheel[1];
-                    j = D_800920C4->normal[0] * D_801033E4.x + D_800920C4->normal[1] * D_801033E4.y + D_800920C4->normal[2] * D_801033E4.z;
+                    gCurWheel = &r->wheel[1];
+                    j = gCurWheel->normal[0] * D_801033E4.x + gCurWheel->normal[1] * D_801033E4.y + gCurWheel->normal[2] * D_801033E4.z;
                     if (j > 0.7071f) {
                         j = 1.4142f - j;
                     }
@@ -1528,32 +1528,32 @@ void func_8001D390(Racer *r)
                 }
             }
             if (D_80094B48 < 3) {
-                j = D_801000F0.x * D_800CF61C->m[0][0] + D_801000F0.y * D_800CF61C->m[0][1] + D_801000F0.z * D_800CF61C->m[0][2];
-                q = D_801000F0.x * D_800CF61C->m[1][0] + D_801000F0.y * D_800CF61C->m[1][1] + D_801000F0.z * D_800CF61C->m[1][2];
-                w = D_801000F0.x * D_800CF61C->m[2][0] + D_801000F0.y * D_800CF61C->m[2][1] + D_801000F0.z * D_800CF61C->m[2][2];
-                j = func_800422D8(func_80042868(j, q));
-                c = func_800422D8(func_80042868(w, q));
-                q = (D_80095994->f64 + D_80095994->f18 + D_80095994->f24) * 0.66f;
+                j = D_801000F0.x * gCurRacerInvMtx->m[0][0] + D_801000F0.y * gCurRacerInvMtx->m[0][1] + D_801000F0.z * gCurRacerInvMtx->m[0][2];
+                q = D_801000F0.x * gCurRacerInvMtx->m[1][0] + D_801000F0.y * gCurRacerInvMtx->m[1][1] + D_801000F0.z * gCurRacerInvMtx->m[1][2];
+                w = D_801000F0.x * gCurRacerInvMtx->m[2][0] + D_801000F0.y * gCurRacerInvMtx->m[2][1] + D_801000F0.z * gCurRacerInvMtx->m[2][2];
+                j = AngleSinLerp(AngleAtan2Lerp(j, q));
+                c = AngleSinLerp(AngleAtan2Lerp(w, q));
+                q = (gCurRacerParams->f64 + gCurRacerParams->f18 + gCurRacerParams->f24) * 0.66f;
                 if (j > 0.0f) {
                     if (!(r->unkC8 & 5) && D_80105D88.z <= 0.0f) {
-                        D_80105D88.z += j * q * 0.5f * (D_80095994->f44 + D_80095994->f4C);
+                        D_80105D88.z += j * q * 0.5f * (gCurRacerParams->f44 + gCurRacerParams->f4C);
                     }
                 } else if (j < 0.0f && !(r->unkC8 & 0xA) && D_80105D88.z >= 0.0f) {
-                    D_80105D88.z += j * q * 0.5f * (D_80095994->f44 + D_80095994->f4C);
+                    D_80105D88.z += j * q * 0.5f * (gCurRacerParams->f44 + gCurRacerParams->f4C);
                 }
                 if (c > 0.0f) {
                     if (!(r->unkC8 & 3) && D_80105D88.x >= 0.0f) {
-                        D_80105D88.x -= c * q * D_80095994->f3C;
+                        D_80105D88.x -= c * q * gCurRacerParams->f3C;
                     }
                 } else if (c < 0.0f && !(r->unkC8 & 0xC) && D_80105D88.x <= 0.0f) {
-                    D_80105D88.x -= c * q * D_80095994->f3C;
+                    D_80105D88.x -= c * q * gCurRacerParams->f3C;
                 }
             }
         } else {
             if ((r->angvel[0] < 0.0f) == (D_80105D88.x < 0.0f)) {
                 D_80105D88.x *= 0.5f;
             } else if (r->angvel[0] > 0.0f) {
-                j = D_80095994->f68 * -0.05f * r->angvel[0];
+                j = gCurRacerParams->f68 * -0.05f * r->angvel[0];
                 if (j < D_80105D88.x) {
                     D_80105D88.x = j;
                 }
@@ -1561,7 +1561,7 @@ void func_8001D390(Racer *r)
             if ((r->angvel[2] < 0.0f) == (D_80105D88.z < 0.0f)) {
                 D_80105D88.z *= 0.25f;
             } else {
-                j = D_80095994->f78 * -0.2f * r->angvel[2];
+                j = gCurRacerParams->f78 * -0.2f * r->angvel[2];
                 tq = j;
                 if (tq < 0.0f) {
                     tq = -tq;
@@ -1592,18 +1592,18 @@ void func_8001D390(Racer *r)
                     }
                 }
                 sc = b * D_8012C488;
-                D_800903FC.x += sc * D_801038A8->m[0][2];
-                D_800903FC.y += sc * D_801038A8->m[1][2];
-                D_800903FC.z += sc * D_801038A8->m[2][2];
+                D_800903FC.x += sc * gCurRacerMtx->m[0][2];
+                D_800903FC.y += sc * gCurRacerMtx->m[1][2];
+                D_800903FC.z += sc * gCurRacerMtx->m[2][2];
             }
             r->flags &= 0xFEFFEFFF;
         }
 
         /* Integrate. */
-        D_800881A4.x = D_800903FC.x * D_800CF61C->m[0][0] + D_800903FC.y * D_800CF61C->m[0][1] + D_800903FC.z * D_800CF61C->m[0][2];
-        D_800881A4.y = D_800903FC.x * D_800CF61C->m[1][0] + D_800903FC.y * D_800CF61C->m[1][1] + D_800903FC.z * D_800CF61C->m[1][2];
+        D_800881A4.x = D_800903FC.x * gCurRacerInvMtx->m[0][0] + D_800903FC.y * gCurRacerInvMtx->m[0][1] + D_800903FC.z * gCurRacerInvMtx->m[0][2];
+        D_800881A4.y = D_800903FC.x * gCurRacerInvMtx->m[1][0] + D_800903FC.y * gCurRacerInvMtx->m[1][1] + D_800903FC.z * gCurRacerInvMtx->m[1][2];
         D_800881E8 *= D_800970DC;
-        D_800881A4.z = D_800903FC.x * D_800CF61C->m[2][0] + D_800903FC.y * D_800CF61C->m[2][1] + D_800903FC.z * D_800CF61C->m[2][2];
+        D_800881A4.z = D_800903FC.x * gCurRacerInvMtx->m[2][0] + D_800903FC.y * gCurRacerInvMtx->m[2][1] + D_800903FC.z * gCurRacerInvMtx->m[2][2];
         if ((D_800881A4.x < 0.0f) == (r->unkEC < 0.0f)) {
             if (r->unkEC < 0.0f) {
                 c = -r->unkEC * 0.0036525426f;
@@ -1619,22 +1619,22 @@ void func_8001D390(Racer *r)
             c *= c * c;
             c = 1.0f - c;
             D_800881A4.x *= -c;
-            D_800903FC.x = D_800881A4.x * D_801038A8->m[0][0] + D_800881A4.y * D_801038A8->m[0][1] + D_800881A4.z * D_801038A8->m[0][2];
-            D_800903FC.y = D_800881A4.x * D_801038A8->m[1][0] + D_800881A4.y * D_801038A8->m[1][1] + D_800881A4.z * D_801038A8->m[1][2];
-            D_800903FC.z = D_800881A4.x * D_801038A8->m[2][0] + D_800881A4.y * D_801038A8->m[2][1] + D_800881A4.z * D_801038A8->m[2][2];
+            D_800903FC.x = D_800881A4.x * gCurRacerMtx->m[0][0] + D_800881A4.y * gCurRacerMtx->m[0][1] + D_800881A4.z * gCurRacerMtx->m[0][2];
+            D_800903FC.y = D_800881A4.x * gCurRacerMtx->m[1][0] + D_800881A4.y * gCurRacerMtx->m[1][1] + D_800881A4.z * gCurRacerMtx->m[1][2];
+            D_800903FC.z = D_800881A4.x * gCurRacerMtx->m[2][0] + D_800881A4.y * gCurRacerMtx->m[2][1] + D_800881A4.z * gCurRacerMtx->m[2][2];
         }
         r->accel[0] = D_800903FC.x * D_800970DC;
         r->accel[1] = D_800903FC.y * D_800970DC;
         r->accel[2] = D_800903FC.z * D_800970DC;
-        r->vel[0] += D_80105EA8 * r->accel[0];
-        r->vel[1] += D_80105EA8 * r->accel[1];
-        r->vel[2] += D_80105EA8 * r->accel[2];
-        r->angaccel[0] = D_80105D88.x * D_80095994->f6C;
-        r->angaccel[1] = D_80105D88.y * D_80095994->f74;
-        r->angaccel[2] = D_80105D88.z * D_80095994->gear[0].ratio;
-        r->angvel[0] += D_80105EA8 * r->angaccel[0];
-        r->angvel[1] += D_80105EA8 * r->angaccel[1];
-        r->angvel[2] += D_80105EA8 * r->angaccel[2];
+        r->vel[0] += gPhysicsStep * r->accel[0];
+        r->vel[1] += gPhysicsStep * r->accel[1];
+        r->vel[2] += gPhysicsStep * r->accel[2];
+        r->angaccel[0] = D_80105D88.x * gCurRacerParams->f6C;
+        r->angaccel[1] = D_80105D88.y * gCurRacerParams->f74;
+        r->angaccel[2] = D_80105D88.z * gCurRacerParams->gear[0].ratio;
+        r->angvel[0] += gPhysicsStep * r->angaccel[0];
+        r->angvel[1] += gPhysicsStep * r->angaccel[1];
+        r->angvel[2] += gPhysicsStep * r->angaccel[2];
         if (r->angvel[1] > 0.18f) {
             r->angvel[1] = 0.18f;
         } else if (r->angvel[1] < -0.18f) {
@@ -1646,227 +1646,227 @@ void func_8001D390(Racer *r)
                 b = -b;
             }
             if (b > 0.06f) {
-                func_8001A4CC(r, 1);
+                RacerStartSpinOut(r, 1);
             }
         }
         if (D_80094B48 != 0) {
             if (D_8009047C != 0 && D_8012C2D8 != 0) {
-                D_80097090.x = r->vel[0] * D_800CF61C->m[0][0] + r->vel[1] * D_800CF61C->m[0][1] + r->vel[2] * D_800CF61C->m[0][2];
-                D_80097090.y = r->vel[0] * D_800CF61C->m[1][0] + r->vel[1] * D_800CF61C->m[1][1] + r->vel[2] * D_800CF61C->m[1][2];
-                D_80097090.z = r->vel[0] * D_800CF61C->m[2][0] + r->vel[1] * D_800CF61C->m[2][1] + r->vel[2] * D_800CF61C->m[2][2];
+                D_80097090.x = r->vel[0] * gCurRacerInvMtx->m[0][0] + r->vel[1] * gCurRacerInvMtx->m[0][1] + r->vel[2] * gCurRacerInvMtx->m[0][2];
+                D_80097090.y = r->vel[0] * gCurRacerInvMtx->m[1][0] + r->vel[1] * gCurRacerInvMtx->m[1][1] + r->vel[2] * gCurRacerInvMtx->m[1][2];
+                D_80097090.z = r->vel[0] * gCurRacerInvMtx->m[2][0] + r->vel[1] * gCurRacerInvMtx->m[2][1] + r->vel[2] * gCurRacerInvMtx->m[2][2];
                 if (D_80097090.y < 0.0f) {
-                    j = D_80095994->f98 * D_80095994->f98;
-                    j *= D_80095994->fA4 * D_80095994->fA4;
+                    j = gCurRacerParams->f98 * gCurRacerParams->f98;
+                    j *= gCurRacerParams->fA4 * gCurRacerParams->fA4;
                 } else {
-                    j = D_80095994->f9C * D_80095994->fA8;
+                    j = gCurRacerParams->f9C * gCurRacerParams->fA8;
                 }
                 D_80097090.y *= j;
-                r->vel[0] = D_80097090.x * D_801038A8->m[0][0] + D_80097090.y * D_801038A8->m[0][1] + D_80097090.z * D_801038A8->m[0][2];
-                r->vel[1] = D_80097090.x * D_801038A8->m[1][0] + D_80097090.y * D_801038A8->m[1][1] + D_80097090.z * D_801038A8->m[1][2];
-                r->vel[2] = D_80097090.x * D_801038A8->m[2][0] + D_80097090.y * D_801038A8->m[2][1] + D_80097090.z * D_801038A8->m[2][2];
+                r->vel[0] = D_80097090.x * gCurRacerMtx->m[0][0] + D_80097090.y * gCurRacerMtx->m[0][1] + D_80097090.z * gCurRacerMtx->m[0][2];
+                r->vel[1] = D_80097090.x * gCurRacerMtx->m[1][0] + D_80097090.y * gCurRacerMtx->m[1][1] + D_80097090.z * gCurRacerMtx->m[1][2];
+                r->vel[2] = D_80097090.x * gCurRacerMtx->m[2][0] + D_80097090.y * gCurRacerMtx->m[2][1] + D_80097090.z * gCurRacerMtx->m[2][2];
             }
             if (r->angvel[0] > 0.0f) {
-                r->angvel[0] *= D_80095994->f98 * D_80095994->f98;
-                r->angvel[0] *= D_80095994->fA8 * D_80095994->fA8;
+                r->angvel[0] *= gCurRacerParams->f98 * gCurRacerParams->f98;
+                r->angvel[0] *= gCurRacerParams->fA8 * gCurRacerParams->fA8;
             } else {
-                r->angvel[0] *= D_80095994->f9C * D_80095994->f9C;
-                r->angvel[0] *= D_80095994->fA4 * D_80095994->fA4;
+                r->angvel[0] *= gCurRacerParams->f9C * gCurRacerParams->f9C;
+                r->angvel[0] *= gCurRacerParams->fA4 * gCurRacerParams->fA4;
             }
             if ((r->angvel[2] < 0.0f) == (r->angle[2] < 0.0f)
                 || (r->angvel[2] > 0.0f && (r->unkC8 & 5))
                 || (r->angvel[2] < 0.0f && (r->unkC8 & 0xA))) {
-                r->angvel[2] *= D_80095994->f98 * D_80095994->fA4;
-                r->angvel[2] *= D_80095994->f9C * D_80095994->fA8;
+                r->angvel[2] *= gCurRacerParams->f98 * gCurRacerParams->fA4;
+                r->angvel[2] *= gCurRacerParams->f9C * gCurRacerParams->fA8;
             }
         }
 
         /* Suspension. */
         b = r->angvel[0];
         c = r->angvel[2];
-        D_800920C4 = &r->wheel[0];
-        q = r->vel[0] * D_800CF61C->m[1][0] + r->vel[1] * D_800CF61C->m[1][1] + r->vel[2] * D_800CF61C->m[1][2];
-        D_800920C4->flags &= ~2;
-        if (!(D_800920C4->flags & 0x80000000)) {
-            D_80094964 = D_800920C4->len * D_80095994->f94;
-            D_80094964 = D_80094964 * func_80042A30(D_80095994->f18) - D_800CF61C->m[1][1] * 1.1f;
+        gCurWheel = &r->wheel[0];
+        q = r->vel[0] * gCurRacerInvMtx->m[1][0] + r->vel[1] * gCurRacerInvMtx->m[1][1] + r->vel[2] * gCurRacerInvMtx->m[1][2];
+        gCurWheel->flags &= ~2;
+        if (!(gCurWheel->flags & 0x80000000)) {
+            D_80094964 = gCurWheel->len * gCurRacerParams->f94;
+            D_80094964 = D_80094964 * FloatRecipSafe(gCurRacerParams->f18) - gCurRacerInvMtx->m[1][1] * 1.1f;
             if (D_80094964 > 0.0f) {
-                D_80094964 *= D_80095994->f98;
+                D_80094964 *= gCurRacerParams->f98;
             } else {
-                D_80094964 *= D_80095994->f9C;
+                D_80094964 *= gCurRacerParams->f9C;
             }
-            D_800920C4->f18 += D_80094964;
+            gCurWheel->f18 += D_80094964;
         }
-        D_80094964 = b * D_8015E630->frontZ - c * D_800920C4->x + q;
-        D_800881A4.y = D_80094964 - D_800920C4->f18;
-        D_800920C4->f18 = D_80094964;
-        if (D_800920C4->f18 > 0.0f) {
-            D_800920C4->f18 *= D_80095994->f98;
+        D_80094964 = b * gCurRacerBody->frontZ - c * gCurWheel->x + q;
+        D_800881A4.y = D_80094964 - gCurWheel->f18;
+        gCurWheel->f18 = D_80094964;
+        if (gCurWheel->f18 > 0.0f) {
+            gCurWheel->f18 *= gCurRacerParams->f98;
         } else {
-            D_800920C4->f18 *= D_80095994->f9C;
+            gCurWheel->f18 *= gCurRacerParams->f9C;
         }
-        if (D_800920C4->len <= D_80095994->f04) {
+        if (gCurWheel->len <= gCurRacerParams->f04) {
             D_80094964 = 0.0f;
         }
-        D_800920C4->len += D_80105EA8 * 0.25f * D_800881A4.y;
-        if (D_800920C4->len < D_80095994->f04) {
-            D_800920C4->len = D_80095994->f04;
-            if (D_800920C4->f18 < 0.0f) {
-                D_800920C4->f18 = 0.0f;
+        gCurWheel->len += gPhysicsStep * 0.25f * D_800881A4.y;
+        if (gCurWheel->len < gCurRacerParams->f04) {
+            gCurWheel->len = gCurRacerParams->f04;
+            if (gCurWheel->f18 < 0.0f) {
+                gCurWheel->f18 = 0.0f;
             }
-            if ((D_800920C4->flags & 0x80000000) && D_80094964 < -3.911111f) {
-                D_800920C4->flags |= 2;
-            }
-        }
-        if (D_800920C4->len > D_80095994->f08) {
-            D_800920C4->len = D_80095994->f08;
-            if (D_800920C4->f18 > 0.0f) {
-                D_800920C4->f18 = 0.0f;
+            if ((gCurWheel->flags & 0x80000000) && D_80094964 < -3.911111f) {
+                gCurWheel->flags |= 2;
             }
         }
-        D_800920C4->y = D_80095994->f00 - D_800920C4->len;
+        if (gCurWheel->len > gCurRacerParams->f08) {
+            gCurWheel->len = gCurRacerParams->f08;
+            if (gCurWheel->f18 > 0.0f) {
+                gCurWheel->f18 = 0.0f;
+            }
+        }
+        gCurWheel->y = gCurRacerParams->f00 - gCurWheel->len;
 
-        D_800920C4 = &r->wheel[1];
-        D_800920C4->flags &= ~2;
-        if (!(D_800920C4->flags & 0x80000000)) {
-            D_80094964 = D_800920C4->len * D_80095994->f94;
-            D_80094964 = D_80094964 * func_80042A30(D_80095994->f18) - D_800CF61C->m[1][1] * 1.1f;
+        gCurWheel = &r->wheel[1];
+        gCurWheel->flags &= ~2;
+        if (!(gCurWheel->flags & 0x80000000)) {
+            D_80094964 = gCurWheel->len * gCurRacerParams->f94;
+            D_80094964 = D_80094964 * FloatRecipSafe(gCurRacerParams->f18) - gCurRacerInvMtx->m[1][1] * 1.1f;
             if (D_80094964 > 0.0f) {
-                D_80094964 *= D_80095994->f98;
+                D_80094964 *= gCurRacerParams->f98;
             } else {
-                D_80094964 *= D_80095994->f9C;
+                D_80094964 *= gCurRacerParams->f9C;
             }
-            D_800920C4->f18 += D_80094964;
+            gCurWheel->f18 += D_80094964;
         }
-        D_80094964 = b * D_8015E630->frontZ - c * D_800920C4->x + q;
-        D_800881A4.y = D_80094964 - D_800920C4->f18;
-        D_800920C4->f18 = D_80094964;
-        if (D_800920C4->f18 > 0.0f) {
-            D_800920C4->f18 *= D_80095994->f98;
+        D_80094964 = b * gCurRacerBody->frontZ - c * gCurWheel->x + q;
+        D_800881A4.y = D_80094964 - gCurWheel->f18;
+        gCurWheel->f18 = D_80094964;
+        if (gCurWheel->f18 > 0.0f) {
+            gCurWheel->f18 *= gCurRacerParams->f98;
         } else {
-            D_800920C4->f18 *= D_80095994->f9C;
+            gCurWheel->f18 *= gCurRacerParams->f9C;
         }
-        if (D_800920C4->len <= D_80095994->f04) {
+        if (gCurWheel->len <= gCurRacerParams->f04) {
             D_80094964 = 0.0f;
         }
-        D_800920C4->len += D_80105EA8 * 0.25f * D_800881A4.y;
-        if (D_800920C4->len < D_80095994->f04) {
-            D_800920C4->len = D_80095994->f04;
-            if (D_800920C4->f18 < 0.0f) {
-                D_800920C4->f18 = 0.0f;
+        gCurWheel->len += gPhysicsStep * 0.25f * D_800881A4.y;
+        if (gCurWheel->len < gCurRacerParams->f04) {
+            gCurWheel->len = gCurRacerParams->f04;
+            if (gCurWheel->f18 < 0.0f) {
+                gCurWheel->f18 = 0.0f;
             }
-            if ((D_800920C4->flags & 0x80000000) && D_80094964 < -3.911111f) {
-                D_800920C4->flags |= 2;
-            }
-        }
-        if (D_800920C4->len > D_80095994->f08) {
-            D_800920C4->len = D_80095994->f08;
-            if (D_800920C4->f18 > 0.0f) {
-                D_800920C4->f18 = 0.0f;
+            if ((gCurWheel->flags & 0x80000000) && D_80094964 < -3.911111f) {
+                gCurWheel->flags |= 2;
             }
         }
-        D_800920C4->y = D_80095994->f00 - D_800920C4->len;
+        if (gCurWheel->len > gCurRacerParams->f08) {
+            gCurWheel->len = gCurRacerParams->f08;
+            if (gCurWheel->f18 > 0.0f) {
+                gCurWheel->f18 = 0.0f;
+            }
+        }
+        gCurWheel->y = gCurRacerParams->f00 - gCurWheel->len;
 
-        D_800920C4 = &r->wheel[2];
-        D_800920C4->flags &= ~2;
-        if (!(D_800920C4->flags & 0x80000000)) {
-            D_80094964 = D_800920C4->len * D_80095994->fA0;
-            D_80094964 = D_80094964 * func_80042A30(D_80095994->f24) - D_800CF61C->m[1][1] * 1.1f;
+        gCurWheel = &r->wheel[2];
+        gCurWheel->flags &= ~2;
+        if (!(gCurWheel->flags & 0x80000000)) {
+            D_80094964 = gCurWheel->len * gCurRacerParams->fA0;
+            D_80094964 = D_80094964 * FloatRecipSafe(gCurRacerParams->f24) - gCurRacerInvMtx->m[1][1] * 1.1f;
             if (D_80094964 > 0.0f) {
-                D_80094964 *= D_80095994->fA4;
+                D_80094964 *= gCurRacerParams->fA4;
             } else {
-                D_80094964 *= D_80095994->fA8;
+                D_80094964 *= gCurRacerParams->fA8;
             }
-            D_800920C4->f18 += D_80094964;
+            gCurWheel->f18 += D_80094964;
         }
-        D_80094964 = b * D_8015E630->rearZ - c * D_800920C4->x + q;
-        D_800881A4.y = D_80094964 - D_800920C4->f18;
-        D_800920C4->f18 = D_80094964;
-        if (D_800920C4->f18 > 0.0f) {
-            D_800920C4->f18 *= D_80095994->f98;
+        D_80094964 = b * gCurRacerBody->rearZ - c * gCurWheel->x + q;
+        D_800881A4.y = D_80094964 - gCurWheel->f18;
+        gCurWheel->f18 = D_80094964;
+        if (gCurWheel->f18 > 0.0f) {
+            gCurWheel->f18 *= gCurRacerParams->f98;
         } else {
-            D_800920C4->f18 *= D_80095994->f9C;
+            gCurWheel->f18 *= gCurRacerParams->f9C;
         }
-        if (D_800920C4->len <= D_80095994->f04) {
+        if (gCurWheel->len <= gCurRacerParams->f04) {
             D_80094964 = 0.0f;
         }
-        D_800920C4->len += D_80105EA8 * 0.25f * D_800881A4.y;
-        if (D_800920C4->len < D_80095994->f10) {
-            D_800920C4->len = D_80095994->f10;
-            if (D_800920C4->flags & 0x80000000) {
-                if (D_800920C4->f18 < 0.0f) {
-                    D_800920C4->f18 = 0.0f;
+        gCurWheel->len += gPhysicsStep * 0.25f * D_800881A4.y;
+        if (gCurWheel->len < gCurRacerParams->f10) {
+            gCurWheel->len = gCurRacerParams->f10;
+            if (gCurWheel->flags & 0x80000000) {
+                if (gCurWheel->f18 < 0.0f) {
+                    gCurWheel->f18 = 0.0f;
                 }
                 if (D_80094964 < -3.911111f) {
-                    D_800920C4->flags |= 2;
+                    gCurWheel->flags |= 2;
                 }
             }
         }
-        if (D_800920C4->len > D_80095994->f14) {
-            D_800920C4->len = D_80095994->f14;
-            if (D_800920C4->f18 > 0.0f) {
-                D_800920C4->f18 = 0.0f;
+        if (gCurWheel->len > gCurRacerParams->f14) {
+            gCurWheel->len = gCurRacerParams->f14;
+            if (gCurWheel->f18 > 0.0f) {
+                gCurWheel->f18 = 0.0f;
             }
         }
-        D_800920C4->y = D_80095994->f0C - D_800920C4->len;
+        gCurWheel->y = gCurRacerParams->f0C - gCurWheel->len;
 
-        D_800920C4 = &r->wheel[3];
-        D_800920C4->flags &= ~2;
-        if (!(D_800920C4->flags & 0x80000000)) {
-            D_80094964 = D_800920C4->len * D_80095994->fA0;
-            D_80094964 = D_80094964 * func_80042A30(D_80095994->f24) - D_800CF61C->m[1][1] * 1.1f;
+        gCurWheel = &r->wheel[3];
+        gCurWheel->flags &= ~2;
+        if (!(gCurWheel->flags & 0x80000000)) {
+            D_80094964 = gCurWheel->len * gCurRacerParams->fA0;
+            D_80094964 = D_80094964 * FloatRecipSafe(gCurRacerParams->f24) - gCurRacerInvMtx->m[1][1] * 1.1f;
             if (D_80094964 > 0.0f) {
-                D_80094964 *= D_80095994->fA4;
+                D_80094964 *= gCurRacerParams->fA4;
             } else {
-                D_80094964 *= D_80095994->fA8;
+                D_80094964 *= gCurRacerParams->fA8;
             }
-            D_800920C4->f18 += D_80094964;
+            gCurWheel->f18 += D_80094964;
         }
-        D_80094964 = b * D_8015E630->rearZ - c * D_800920C4->x + q;
-        D_800881A4.y = D_80094964 - D_800920C4->f18;
-        D_800920C4->f18 = D_80094964;
-        if (D_800920C4->f18 > 0.0f) {
-            D_800920C4->f18 *= D_80095994->f98;
+        D_80094964 = b * gCurRacerBody->rearZ - c * gCurWheel->x + q;
+        D_800881A4.y = D_80094964 - gCurWheel->f18;
+        gCurWheel->f18 = D_80094964;
+        if (gCurWheel->f18 > 0.0f) {
+            gCurWheel->f18 *= gCurRacerParams->f98;
         } else {
-            D_800920C4->f18 *= D_80095994->f9C;
+            gCurWheel->f18 *= gCurRacerParams->f9C;
         }
-        if (D_800920C4->len <= D_80095994->f04) {
+        if (gCurWheel->len <= gCurRacerParams->f04) {
             D_80094964 = 0.0f;
         }
-        D_800920C4->len += D_80105EA8 * 0.25f * D_800881A4.y;
-        if (D_800920C4->len < D_80095994->f10) {
-            D_800920C4->len = D_80095994->f10;
-            if (D_800920C4->f18 < 0.0f) {
-                D_800920C4->f18 = 0.0f;
+        gCurWheel->len += gPhysicsStep * 0.25f * D_800881A4.y;
+        if (gCurWheel->len < gCurRacerParams->f10) {
+            gCurWheel->len = gCurRacerParams->f10;
+            if (gCurWheel->f18 < 0.0f) {
+                gCurWheel->f18 = 0.0f;
             }
-            if ((D_800920C4->flags & 0x80000000) && D_80094964 < -3.911111f) {
-                D_800920C4->flags |= 2;
-            }
-        }
-        if (D_800920C4->len > D_80095994->f14) {
-            D_800920C4->len = D_80095994->f14;
-            if (D_800920C4->f18 > 0.0f) {
-                D_800920C4->f18 = 0.0f;
+            if ((gCurWheel->flags & 0x80000000) && D_80094964 < -3.911111f) {
+                gCurWheel->flags |= 2;
             }
         }
-        D_800920C4->y = D_80095994->f0C - D_800920C4->len;
+        if (gCurWheel->len > gCurRacerParams->f14) {
+            gCurWheel->len = gCurRacerParams->f14;
+            if (gCurWheel->f18 > 0.0f) {
+                gCurWheel->f18 = 0.0f;
+            }
+        }
+        gCurWheel->y = gCurRacerParams->f0C - gCurWheel->len;
 
-        r->angle[0] += D_80105EA8 * r->angvel[0] * 6.8356525e8f;
-        r->angle[1] += D_80105EA8 * r->angvel[1] * 6.8356525e8f;
-        r->angle[2] += D_80105EA8 * r->angvel[2] * 6.8356525e8f;
-        func_800183E4(r);
+        r->angle[0] += gPhysicsStep * r->angvel[0] * 6.8356525e8f;
+        r->angle[1] += gPhysicsStep * r->angvel[1] * 6.8356525e8f;
+        r->angle[2] += gPhysicsStep * r->angvel[2] * 6.8356525e8f;
+        RacerWrapAngles(r);
         UpdateOrientation(r);
         if (r->unkC8 & 0xC) {
-            b = D_80095780[r->unk40].y + D_8009040C[r->unk40].y;
-            b -= D_80095780[r->unk3C].y + D_8009040C[r->unk3C].y;
-            D_800928D4[0] = func_80042868(b * 0.5f, D_801038B0->height[r->unk40] - D_801038B0->height[r->unk3C]);
-            D_800928D4[1] = D_8015E630->angle[1];
+            b = gPathEdgeA[r->unk40].y + gPathEdgeB[r->unk40].y;
+            b -= gPathEdgeA[r->unk3C].y + gPathEdgeB[r->unk3C].y;
+            D_800928D4[0] = AngleAtan2Lerp(b * 0.5f, gCurPath->height[r->unk40] - gCurPath->height[r->unk3C]);
+            D_800928D4[1] = gCurRacerBody->angle[1];
             D_800928D4[2] = 0;
-            func_800433A4(D_800928D4, D_8007F8A8);
+            MtxEuler(D_800928D4, gScratchMtx);
             e2 = r->unk2E4 * r->unkF0 * func_8001A1DC(r);
-            D_8015E67C.x = e2 * D_8007F8A8->m[0][2];
-            D_8015E67C.y = e2 * D_8007F8A8->m[1][2];
+            D_8015E67C.x = e2 * gScratchMtx->m[0][2];
+            D_8015E67C.y = e2 * gScratchMtx->m[1][2];
             D_800970A0 = e2;
-            D_8015E67C.z = e2 * D_8007F8A8->m[2][2];
+            D_8015E67C.z = e2 * gScratchMtx->m[2][2];
         } else {
             D_8015E67C.x = 0.0f;
             D_8015E67C.y = 0.0f;
@@ -1877,9 +1877,9 @@ void func_8001D390(Racer *r)
         r->vel[1] += D_8015E67C.y;
         r->vel[2] += D_8015E67C.z;
         if (!(count & 1)) {
-            res = func_80010C1C(r);
+            res = RacerMoveCollide(r);
         } else {
-            res = func_80010E04(r);
+            res = RacerMoveCollideGround(r);
         }
         if (res != 0) {
             UpdateOrientation(r);
@@ -1899,12 +1899,12 @@ void func_8001D390(Racer *r)
             }
             D_800881EC *= 8.381903e-8f;
             r->unk110 += D_800881EC < 0.0f ? -D_800881EC : D_800881EC;
-            if ((D_8009599C != 0) & (count == 1)) {
+            if ((gFrameParity != 0) & (count == 1)) {
                 D_800881EC = 360.0f - r->unk110;
                 while (D_800881EC > 360.0f) {
                     D_800881EC -= 360.0f;
                 }
-                b = func_8001A250(r);
+                b = RacerTrackHeadingDiff(r);
                 if ((r->angvel[1] < 0.0f) != (b < 0.0f)) {
                     b = b < 0.0f ? b + 360.0f : 360.0f - b;
                 } else {
@@ -1934,39 +1934,39 @@ void func_8001D390(Racer *r)
                     r->angvel[1] = -0.048f;
                 }
                 if (r->flags & 2) {
-                    func_8001A3CC(r);
+                    RacerStartCrashTask(r);
                 }
             }
         }
-        D_800920C4 = &r->wheel[0];
-        D_80101D64 = &r->wheel[1];
-        w = D_801038A8->m[0][2] * D_8015E630->frontZ + r->pos[0];
-        D_800920C4->pos[0] = D_801038A8->m[0][0] * D_800920C4->x + D_801038A8->m[0][1] * (D_800920C4->y - D_8015E630->frontY) + w;
-        D_80101D64->pos[0] = D_801038A8->m[0][0] * D_80101D64->x + D_801038A8->m[0][1] * (D_80101D64->y - D_8015E630->frontY) + w;
-        w = D_801038A8->m[1][2] * D_8015E630->frontZ + r->pos[1];
-        D_800920C4->pos[1] = D_801038A8->m[1][0] * D_800920C4->x + D_801038A8->m[1][1] * (D_800920C4->y - D_8015E630->frontY) + w;
-        D_80101D64->pos[1] = D_801038A8->m[1][0] * D_80101D64->x + D_801038A8->m[1][1] * (D_80101D64->y - D_8015E630->frontY) + w;
-        w = D_801038A8->m[2][2] * D_8015E630->frontZ + r->pos[2];
-        D_800920C4->pos[2] = D_801038A8->m[2][0] * D_800920C4->x + D_801038A8->m[2][1] * (D_800920C4->y - D_8015E630->frontY) + w;
-        D_80101D64->pos[2] = D_801038A8->m[2][0] * D_80101D64->x + D_801038A8->m[2][1] * (D_80101D64->y - D_8015E630->frontY) + w;
-        D_800920C4 = &r->wheel[2];
-        D_80101D64 = &r->wheel[3];
-        w = D_801038A8->m[0][2] * D_8015E630->rearZ + r->pos[0];
-        D_800920C4->pos[0] = D_801038A8->m[0][0] * D_800920C4->x + D_801038A8->m[0][1] * (D_800920C4->y - D_8015E630->rearY) + w;
-        D_80101D64->pos[0] = D_801038A8->m[0][0] * D_80101D64->x + D_801038A8->m[0][1] * (D_80101D64->y - D_8015E630->rearY) + w;
-        w = D_801038A8->m[1][2] * D_8015E630->rearZ + r->pos[1];
-        D_800920C4->pos[1] = D_801038A8->m[1][0] * D_800920C4->x + D_801038A8->m[1][1] * (D_800920C4->y - D_8015E630->rearY) + w;
-        D_80101D64->pos[1] = D_801038A8->m[1][0] * D_80101D64->x + D_801038A8->m[1][1] * (D_80101D64->y - D_8015E630->rearY) + w;
-        w = D_801038A8->m[2][2] * D_8015E630->rearZ + r->pos[2];
-        D_800920C4->pos[2] = D_801038A8->m[2][0] * D_800920C4->x + D_801038A8->m[2][1] * (D_800920C4->y - D_8015E630->rearY) + w;
-        D_80101D64->pos[2] = D_801038A8->m[2][0] * D_80101D64->x + D_801038A8->m[2][1] * (D_80101D64->y - D_8015E630->rearY) + w;
+        gCurWheel = &r->wheel[0];
+        gCurWheelPair = &r->wheel[1];
+        w = gCurRacerMtx->m[0][2] * gCurRacerBody->frontZ + r->pos[0];
+        gCurWheel->pos[0] = gCurRacerMtx->m[0][0] * gCurWheel->x + gCurRacerMtx->m[0][1] * (gCurWheel->y - gCurRacerBody->frontY) + w;
+        gCurWheelPair->pos[0] = gCurRacerMtx->m[0][0] * gCurWheelPair->x + gCurRacerMtx->m[0][1] * (gCurWheelPair->y - gCurRacerBody->frontY) + w;
+        w = gCurRacerMtx->m[1][2] * gCurRacerBody->frontZ + r->pos[1];
+        gCurWheel->pos[1] = gCurRacerMtx->m[1][0] * gCurWheel->x + gCurRacerMtx->m[1][1] * (gCurWheel->y - gCurRacerBody->frontY) + w;
+        gCurWheelPair->pos[1] = gCurRacerMtx->m[1][0] * gCurWheelPair->x + gCurRacerMtx->m[1][1] * (gCurWheelPair->y - gCurRacerBody->frontY) + w;
+        w = gCurRacerMtx->m[2][2] * gCurRacerBody->frontZ + r->pos[2];
+        gCurWheel->pos[2] = gCurRacerMtx->m[2][0] * gCurWheel->x + gCurRacerMtx->m[2][1] * (gCurWheel->y - gCurRacerBody->frontY) + w;
+        gCurWheelPair->pos[2] = gCurRacerMtx->m[2][0] * gCurWheelPair->x + gCurRacerMtx->m[2][1] * (gCurWheelPair->y - gCurRacerBody->frontY) + w;
+        gCurWheel = &r->wheel[2];
+        gCurWheelPair = &r->wheel[3];
+        w = gCurRacerMtx->m[0][2] * gCurRacerBody->rearZ + r->pos[0];
+        gCurWheel->pos[0] = gCurRacerMtx->m[0][0] * gCurWheel->x + gCurRacerMtx->m[0][1] * (gCurWheel->y - gCurRacerBody->rearY) + w;
+        gCurWheelPair->pos[0] = gCurRacerMtx->m[0][0] * gCurWheelPair->x + gCurRacerMtx->m[0][1] * (gCurWheelPair->y - gCurRacerBody->rearY) + w;
+        w = gCurRacerMtx->m[1][2] * gCurRacerBody->rearZ + r->pos[1];
+        gCurWheel->pos[1] = gCurRacerMtx->m[1][0] * gCurWheel->x + gCurRacerMtx->m[1][1] * (gCurWheel->y - gCurRacerBody->rearY) + w;
+        gCurWheelPair->pos[1] = gCurRacerMtx->m[1][0] * gCurWheelPair->x + gCurRacerMtx->m[1][1] * (gCurWheelPair->y - gCurRacerBody->rearY) + w;
+        w = gCurRacerMtx->m[2][2] * gCurRacerBody->rearZ + r->pos[2];
+        gCurWheel->pos[2] = gCurRacerMtx->m[2][0] * gCurWheel->x + gCurRacerMtx->m[2][1] * (gCurWheel->y - gCurRacerBody->rearY) + w;
+        gCurWheelPair->pos[2] = gCurRacerMtx->m[2][0] * gCurWheelPair->x + gCurRacerMtx->m[2][1] * (gCurWheelPair->y - gCurRacerBody->rearY) + w;
         if (!(count & 1)) {
             if (r->flags & 0x02000000) {
-                func_80040990(r);
+                RacerUpdateWheelObj(r);
             }
-            func_8003D0A0(&r->wheel[0]);
+            WheelFindGround(&r->wheel[0]);
         } else {
-            func_8003D9B4(&r->wheel[0]);
+            WheelReprojectPlane(&r->wheel[0]);
         }
         r->unkCC = r->unkC8;
         r->unkC8 = 0;
@@ -1977,168 +1977,168 @@ void func_8001D390(Racer *r)
         D_8012C2DC = 0.0f;
         D_8015E628 = 0.0f;
         D_8009712C = 0.0f;
-        c = func_80042A30(D_801038A8->m[1][1]);
-        D_800920C4 = &r->wheel[0];
-        k = (D_800920C4->flags & 0x80000000) >> 1;
-        D_800920C4->flags = (D_800920C4->flags & 0x3FFFFFFF) | k;
-        if (D_800920C4->surfaceFlags & 0x100) {
+        c = FloatRecipSafe(gCurRacerMtx->m[1][1]);
+        gCurWheel = &r->wheel[0];
+        k = (gCurWheel->flags & 0x80000000) >> 1;
+        gCurWheel->flags = (gCurWheel->flags & 0x3FFFFFFF) | k;
+        if (gCurWheel->surfaceFlags & 0x100) {
             r->flags &= 0xFFFEFFFF;
         }
-        q = D_800920C4->ground;
-        b = D_800920C4->pos[1] - q;
+        q = gCurWheel->ground;
+        b = gCurWheel->pos[1] - q;
         if (b > 0.0f) {
-            b *= c; tq = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f08;
+            b *= c; tq = (r->unk2CC * 0.4f + 0.1f) * gCurRacerParams->f08;
             if (tq < b) {
                 b = tq;
             }
-            if (D_80095994->f08 < D_800920C4->len + b) {
-                b = D_80095994->f08 - D_800920C4->len;
+            if (gCurRacerParams->f08 < gCurWheel->len + b) {
+                b = gCurRacerParams->f08 - gCurWheel->len;
             }
-            D_800920C4->len += b;
-            D_800920C4->y = D_80095994->f00 - D_800920C4->len;
-            D_800920C4->pos[1] -= b * D_801038A8->m[1][1];
+            gCurWheel->len += b;
+            gCurWheel->y = gCurRacerParams->f00 - gCurWheel->len;
+            gCurWheel->pos[1] -= b * gCurRacerMtx->m[1][1];
         }
-        if (D_800920C4->pos[1] <= q + 5.344f) {
-            b = D_800920C4->pos[1] - q;
+        if (gCurWheel->pos[1] <= q + 5.344f) {
+            b = gCurWheel->pos[1] - q;
             if (b < 0.0f) {
                 D_80106004 = -b;
                 b = D_80106004 * 0.33f * c;
-                if (D_800920C4->len - b < D_80095994->f04) {
-                    b = D_800920C4->len - D_80095994->f04;
+                if (gCurWheel->len - b < gCurRacerParams->f04) {
+                    b = gCurWheel->len - gCurRacerParams->f04;
                 }
-                D_800920C4->len -= b;
-                D_800920C4->y = D_80095994->f00 - D_800920C4->len;
-                D_80106004 -= b * D_801038A8->m[1][1];
+                gCurWheel->len -= b;
+                gCurWheel->y = gCurRacerParams->f00 - gCurWheel->len;
+                D_80106004 -= b * gCurRacerMtx->m[1][1];
             }
-            if (D_800920C4->f18 < 0.0f) {
-                D_800920C4->f18 = 0.0f;
+            if (gCurWheel->f18 < 0.0f) {
+                gCurWheel->f18 = 0.0f;
             }
             r->unkC8 |= 1;
-            D_800920C4->flags |= 0x80000000;
+            gCurWheel->flags |= 0x80000000;
         }
-        D_800920C4 = &r->wheel[1];
-        k = (D_800920C4->flags & 0x80000000) >> 1;
-        D_800920C4->flags = (D_800920C4->flags & 0x3FFFFFFF) | k;
-        if (D_800920C4->surfaceFlags & 0x100) {
+        gCurWheel = &r->wheel[1];
+        k = (gCurWheel->flags & 0x80000000) >> 1;
+        gCurWheel->flags = (gCurWheel->flags & 0x3FFFFFFF) | k;
+        if (gCurWheel->surfaceFlags & 0x100) {
             r->flags &= 0xFFFEFFFF;
         }
-        q = D_800920C4->ground;
-        j = D_800920C4->pos[1] - q;
+        q = gCurWheel->ground;
+        j = gCurWheel->pos[1] - q;
         if (j > 0.0f) {
-            j *= c; tq = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f08;
+            j *= c; tq = (r->unk2CC * 0.4f + 0.1f) * gCurRacerParams->f08;
             if (tq < j) {
                 j = tq;
             }
-            if (D_80095994->f08 < D_800920C4->len + j) {
-                j = D_80095994->f08 - D_800920C4->len;
+            if (gCurRacerParams->f08 < gCurWheel->len + j) {
+                j = gCurRacerParams->f08 - gCurWheel->len;
             }
-            D_800920C4->len += j;
-            D_800920C4->y = D_80095994->f00 - D_800920C4->len;
-            D_800920C4->pos[1] -= j * D_801038A8->m[1][1];
+            gCurWheel->len += j;
+            gCurWheel->y = gCurRacerParams->f00 - gCurWheel->len;
+            gCurWheel->pos[1] -= j * gCurRacerMtx->m[1][1];
         }
-        if (D_800920C4->pos[1] <= q + 5.344f) {
-            j = D_800920C4->pos[1] - q;
+        if (gCurWheel->pos[1] <= q + 5.344f) {
+            j = gCurWheel->pos[1] - q;
             if (j < 0.0f) {
                 D_8012C2DC = -j;
                 j = D_8012C2DC * 0.33f * c;
-                if (D_800920C4->len - j < D_80095994->f04) {
-                    j = D_800920C4->len - D_80095994->f04;
+                if (gCurWheel->len - j < gCurRacerParams->f04) {
+                    j = gCurWheel->len - gCurRacerParams->f04;
                 }
-                D_800920C4->len -= j;
-                D_800920C4->y = D_80095994->f00 - D_800920C4->len;
-                D_8012C2DC -= j * D_801038A8->m[1][1];
+                gCurWheel->len -= j;
+                gCurWheel->y = gCurRacerParams->f00 - gCurWheel->len;
+                D_8012C2DC -= j * gCurRacerMtx->m[1][1];
             }
-            if (D_800920C4->f18 < 0.0f) {
-                D_800920C4->f18 = 0.0f;
+            if (gCurWheel->f18 < 0.0f) {
+                gCurWheel->f18 = 0.0f;
             }
             r->unkC8 |= 2;
-            D_800920C4->flags |= 0x80000000;
+            gCurWheel->flags |= 0x80000000;
         }
-        D_800920C4 = &r->wheel[2];
-        k = (D_800920C4->flags & 0x80000000) >> 1;
-        D_800920C4->flags = (D_800920C4->flags & 0x3FFFFFFF) | k;
-        if (D_800920C4->surfaceFlags & 0x100) {
+        gCurWheel = &r->wheel[2];
+        k = (gCurWheel->flags & 0x80000000) >> 1;
+        gCurWheel->flags = (gCurWheel->flags & 0x3FFFFFFF) | k;
+        if (gCurWheel->surfaceFlags & 0x100) {
             r->flags &= 0xFFFEFFFF;
         }
-        q = D_800920C4->ground;
-        b = D_800920C4->pos[1] - q;
+        q = gCurWheel->ground;
+        b = gCurWheel->pos[1] - q;
         if (b > 0.0f) {
-            b *= c; i2 = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f14;
+            b *= c; i2 = (r->unk2CC * 0.4f + 0.1f) * gCurRacerParams->f14;
             if (i2 < b) {
                 b = i2;
             }
-            if (D_80095994->f14 < D_800920C4->len + b) {
-                b = D_80095994->f14 - D_800920C4->len;
+            if (gCurRacerParams->f14 < gCurWheel->len + b) {
+                b = gCurRacerParams->f14 - gCurWheel->len;
             }
-            D_800920C4->len += b;
-            D_800920C4->y = D_80095994->f0C - D_800920C4->len;
-            D_800920C4->pos[1] -= b * D_801038A8->m[1][1];
+            gCurWheel->len += b;
+            gCurWheel->y = gCurRacerParams->f0C - gCurWheel->len;
+            gCurWheel->pos[1] -= b * gCurRacerMtx->m[1][1];
         }
-        if (D_800920C4->pos[1] <= q + 5.344f) {
-            b = D_800920C4->pos[1] - q;
+        if (gCurWheel->pos[1] <= q + 5.344f) {
+            b = gCurWheel->pos[1] - q;
             if (b < 0.0f) {
                 D_8015E628 = -b;
                 b = D_8015E628 * 0.33f * c;
-                if (D_800920C4->len - b < D_80095994->f10) {
-                    b = D_800920C4->len - D_80095994->f10;
+                if (gCurWheel->len - b < gCurRacerParams->f10) {
+                    b = gCurWheel->len - gCurRacerParams->f10;
                 }
-                D_800920C4->len -= b;
-                D_800920C4->y = D_80095994->f0C - D_800920C4->len;
-                D_8015E628 -= b * D_801038A8->m[1][1];
+                gCurWheel->len -= b;
+                gCurWheel->y = gCurRacerParams->f0C - gCurWheel->len;
+                D_8015E628 -= b * gCurRacerMtx->m[1][1];
             }
-            if (D_800920C4->f18 < 0.0f) {
-                D_800920C4->f18 = 0.0f;
+            if (gCurWheel->f18 < 0.0f) {
+                gCurWheel->f18 = 0.0f;
             }
             r->unkC8 |= 4;
-            D_800920C4->flags |= 0x80000000;
+            gCurWheel->flags |= 0x80000000;
         }
-        D_800920C4 = &r->wheel[3];
-        k = (D_800920C4->flags & 0x80000000) >> 1;
-        D_800920C4->flags = (D_800920C4->flags & 0x3FFFFFFF) | k;
-        if (D_800920C4->surfaceFlags & 0x100) {
+        gCurWheel = &r->wheel[3];
+        k = (gCurWheel->flags & 0x80000000) >> 1;
+        gCurWheel->flags = (gCurWheel->flags & 0x3FFFFFFF) | k;
+        if (gCurWheel->surfaceFlags & 0x100) {
             r->flags &= 0xFFFEFFFF;
         }
-        q = D_800920C4->ground;
-        b = D_800920C4->pos[1] - q;
+        q = gCurWheel->ground;
+        b = gCurWheel->pos[1] - q;
         if (b > 0.0f) {
-            b *= c; tq = (r->unk2CC * 0.4f + 0.1f) * D_80095994->f14;
+            b *= c; tq = (r->unk2CC * 0.4f + 0.1f) * gCurRacerParams->f14;
             if (tq < b) {
                 b = tq;
             }
-            if (D_80095994->f14 < D_800920C4->len + b) {
-                b = D_80095994->f14 - D_800920C4->len;
+            if (gCurRacerParams->f14 < gCurWheel->len + b) {
+                b = gCurRacerParams->f14 - gCurWheel->len;
             }
-            D_800920C4->len += b;
-            D_800920C4->y = D_80095994->f0C - D_800920C4->len;
-            D_800920C4->pos[1] -= b * D_801038A8->m[1][1];
+            gCurWheel->len += b;
+            gCurWheel->y = gCurRacerParams->f0C - gCurWheel->len;
+            gCurWheel->pos[1] -= b * gCurRacerMtx->m[1][1];
         }
-        if (D_800920C4->pos[1] <= q + 5.344f) {
-            b = D_800920C4->pos[1] - q;
+        if (gCurWheel->pos[1] <= q + 5.344f) {
+            b = gCurWheel->pos[1] - q;
             if (b < 0.0f) {
                 D_8009712C = -b;
                 b = D_8009712C * 0.33f * c;
-                if (D_800920C4->len - b < D_80095994->f10) {
-                    b = D_800920C4->len - D_80095994->f10;
+                if (gCurWheel->len - b < gCurRacerParams->f10) {
+                    b = gCurWheel->len - gCurRacerParams->f10;
                 }
-                D_800920C4->len -= b;
-                D_800920C4->y = D_80095994->f0C - D_800920C4->len;
-                D_8009712C -= b * D_801038A8->m[1][1];
+                gCurWheel->len -= b;
+                gCurWheel->y = gCurRacerParams->f0C - gCurWheel->len;
+                D_8009712C -= b * gCurRacerMtx->m[1][1];
             }
-            if (D_800920C4->f18 < 0.0f) {
-                D_800920C4->f18 = 0.0f;
+            if (gCurWheel->f18 < 0.0f) {
+                gCurWheel->f18 = 0.0f;
             }
             r->unkC8 |= 8;
-            D_800920C4->flags |= 0x80000000;
+            gCurWheel->flags |= 0x80000000;
         }
 
         /* Wheels on loose ground (surface flag 2) slow the car on landing. */
         j = 0.0f;
         c = 0.0f;
         for (k = 0; k < 4; k++) {
-            D_800920C4 = &r->wheel[k];
-            if (D_80087338[D_800920C4->surface] & 2) {
+            gCurWheel = &r->wheel[k];
+            if (D_80087338[gCurWheel->surface] & 2) {
                 j += 1.0f;
-                if (!(D_800920C4->flags & 0x80000000)) {
+                if (!(gCurWheel->flags & 0x80000000)) {
                     c += 1.0f;
                 }
             }
@@ -2155,7 +2155,7 @@ void func_8001D390(Racer *r)
                     if (r->unk2BC != 0) {
                         j *= 0.5f;
                     }
-                    j = 1.0f - ((1.0f - D_80095994->f5C) * 0.5f + 0.5f) * j;
+                    j = 1.0f - ((1.0f - gCurRacerParams->f5C) * 0.5f + 0.5f) * j;
                     r->vel[0] *= j;
                     r->vel[2] *= j;
                 }
@@ -2177,13 +2177,13 @@ void func_8001D390(Racer *r)
                 r->wheel[1].flags |= 4;
                 r->wheel[2].flags |= 4;
                 r->wheel[3].flags |= 4;
-                func_80017F10(D_800874F0, r, 0xFF);
+                SoundPlayAtRacer(D_800874F0, r, 0xFF);
             }
             if (r->unk104 >= 11) {
                 k = 0;
                 if (r->vel[1] < 0.0f) {
                     j = -r->vel[1] * 0.09625668f;
-                    k = j + func_80046888();
+                    k = j + RandSigned();
                     if (k >= 9) {
                         k = 8;
                     } else if (k < 0) {
@@ -2200,47 +2200,47 @@ void func_8001D390(Racer *r)
                 k2 = 0x3CF;
                 if (n < 2) {
                     func_80046AD4(r, n);
-                    k2 = D_800874D0[k];
+                    k2 = gCrashImpactSounds[k];
                 }
-                func_80017F10(k2, r, 0xFF);
+                SoundPlayAtRacer(k2, r, 0xFF);
                 j = D_801000F0.y * 0.8f + (1.0f - D_801000F0.y);
                 c = (1.0f - j) * r->vel[1];
                 if (r->unkC8 == 5) {
-                    r->angvel[2] -= c * func_80042A30((D_8015E630->unk94 + D_8015E630->unkBC) * 0.5f);
+                    r->angvel[2] -= c * FloatRecipSafe((gCurRacerBody->unk94 + gCurRacerBody->unkBC) * 0.5f);
                 } else if (r->unkC8 == 0xA) {
-                    r->angvel[2] -= c * func_80042A30((D_8015E630->unk80 + D_8015E630->unkA8) * 0.5f);
+                    r->angvel[2] -= c * FloatRecipSafe((gCurRacerBody->unk80 + gCurRacerBody->unkA8) * 0.5f);
                 }
                 c *= 0.25f;
                 if (!(r->unkC8 & 0xC)) {
-                    r->angvel[0] -= c * func_80042A30(D_8015E630->frontZ);
+                    r->angvel[0] -= c * FloatRecipSafe(gCurRacerBody->frontZ);
                 } else if (!(r->unkC8 & 3)) {
-                    r->angvel[0] -= c * func_80042A30(D_8015E630->rearZ);
+                    r->angvel[0] -= c * FloatRecipSafe(gCurRacerBody->rearZ);
                 }
                 r->vel[1] *= j;
             } else {
                 if (r->unk104 >= 5 && (r->flags & 2)) {
-                    func_80017F10(D_800874F4[func_80046814(2)], r, 0xFF);
+                    SoundPlayAtRacer(D_800874F4[RandUpToA(2)], r, 0xFF);
                 }
             }
             if ((r->unkC8 == 5) | (r->unkC8 == 0xA) || (r->unkC8 == 3) | (r->unkC8 == 0xC)) {
                 r->unkD0++;
             } else {
                 if (r->unk104 == 0 && r->unkD0 >= 5 && (r->flags & 2)) {
-                    func_80017F10(D_800874F4[func_80046814(2)], r, 0xFF);
+                    SoundPlayAtRacer(D_800874F4[RandUpToA(2)], r, 0xFF);
                 }
                 r->unkD0 = 0;
             }
             r->unk104 = 0;
-            D_800920C4 = &r->wheel[0];
-            D_80101D64 = &r->wheel[1];
-            D_801000F0.x = D_800920C4->normal[0] + D_80101D64->normal[0];
-            D_801000F0.y = D_800920C4->normal[1] + D_80101D64->normal[1];
-            D_801000F0.z = D_800920C4->normal[2] + D_80101D64->normal[2];
-            D_800920C4 = &r->wheel[2];
-            D_80101D64 = &r->wheel[3];
-            D_801000F0.x += D_800920C4->normal[0] + D_80101D64->normal[0];
-            D_801000F0.y += D_800920C4->normal[1] + D_80101D64->normal[1];
-            D_801000F0.z += D_800920C4->normal[2] + D_80101D64->normal[2];
+            gCurWheel = &r->wheel[0];
+            gCurWheelPair = &r->wheel[1];
+            D_801000F0.x = gCurWheel->normal[0] + gCurWheelPair->normal[0];
+            D_801000F0.y = gCurWheel->normal[1] + gCurWheelPair->normal[1];
+            D_801000F0.z = gCurWheel->normal[2] + gCurWheelPair->normal[2];
+            gCurWheel = &r->wheel[2];
+            gCurWheelPair = &r->wheel[3];
+            D_801000F0.x += gCurWheel->normal[0] + gCurWheelPair->normal[0];
+            D_801000F0.y += gCurWheel->normal[1] + gCurWheelPair->normal[1];
+            D_801000F0.z += gCurWheel->normal[2] + gCurWheelPair->normal[2];
             D_801000F0.x *= 0.25f;
             D_801000F0.y *= 0.25f;
             D_801000F0.z *= 0.25f;
@@ -2275,90 +2275,90 @@ void func_8001D390(Racer *r)
                 D_8012C2DC -= q;
                 D_8015E628 -= q;
                 D_8009712C -= q;
-                j = ((D_8012C2DC + D_80106004) * func_80042A30(D_8015E630->frontZ) + (D_8009712C + D_8015E628) * func_80042A30(D_8015E630->rearZ)) * 0.5f;
-                c = ((D_8012C2DC - D_80106004) * func_80042A30(r->wheel[0].x) + (D_8009712C - D_8015E628) * func_80042A30(r->wheel[2].x)) * 0.5f;
+                j = ((D_8012C2DC + D_80106004) * FloatRecipSafe(gCurRacerBody->frontZ) + (D_8009712C + D_8015E628) * FloatRecipSafe(gCurRacerBody->rearZ)) * 0.5f;
+                c = ((D_8012C2DC - D_80106004) * FloatRecipSafe(r->wheel[0].x) + (D_8009712C - D_8015E628) * FloatRecipSafe(r->wheel[2].x)) * 0.5f;
                 break;
             case 3:
                 q = (D_8012C2DC + D_80106004) * 0.5f;
-                b = q * 0.5f * func_80042A30(D_801038A8->m[1][1]);
-                D_800920C4 = &r->wheel[0];
-                if (D_800920C4->len - b < D_80095994->f04) {
-                    b = D_800920C4->len - D_80095994->f04;
+                b = q * 0.5f * FloatRecipSafe(gCurRacerMtx->m[1][1]);
+                gCurWheel = &r->wheel[0];
+                if (gCurWheel->len - b < gCurRacerParams->f04) {
+                    b = gCurWheel->len - gCurRacerParams->f04;
                 }
-                D_800920C4->len -= b;
-                D_800920C4->y = D_80095994->f00 - D_800920C4->len;
-                D_800920C4 = &r->wheel[1];
-                D_80106004 -= b * D_801038A8->m[1][1];
-                if (D_800920C4->len - b < D_80095994->f04) {
-                    b = D_800920C4->len - D_80095994->f04;
+                gCurWheel->len -= b;
+                gCurWheel->y = gCurRacerParams->f00 - gCurWheel->len;
+                gCurWheel = &r->wheel[1];
+                D_80106004 -= b * gCurRacerMtx->m[1][1];
+                if (gCurWheel->len - b < gCurRacerParams->f04) {
+                    b = gCurWheel->len - gCurRacerParams->f04;
                 }
-                D_800920C4->len -= b;
-                D_800920C4->y = D_80095994->f00 - D_800920C4->len;
-                D_8012C2DC -= b * D_801038A8->m[1][1];
-                q -= b * D_801038A8->m[1][1];
-                q *= func_80042A30(D_8015E630->rearZ);
+                gCurWheel->len -= b;
+                gCurWheel->y = gCurRacerParams->f00 - gCurWheel->len;
+                D_8012C2DC -= b * gCurRacerMtx->m[1][1];
+                q -= b * gCurRacerMtx->m[1][1];
+                q *= FloatRecipSafe(gCurRacerBody->rearZ);
                 r->pos[0] -= q * D_801000F0.x;
                 r->pos[1] -= q * D_801000F0.y;
                 r->pos[2] -= q * D_801000F0.z;
-                j = (D_8012C2DC + D_80106004) * func_80042A30(D_8015E630->frontZ) * 0.5f;
-                c = (D_8012C2DC - D_80106004) * func_80042A30(r->wheel[0].x);
+                j = (D_8012C2DC + D_80106004) * FloatRecipSafe(gCurRacerBody->frontZ) * 0.5f;
+                c = (D_8012C2DC - D_80106004) * FloatRecipSafe(r->wheel[0].x);
                 break;
             case 12:
                 q = (D_8009712C + D_8015E628) * 0.5f;
-                b = q * 0.5f * func_80042A30(D_801038A8->m[1][1]);
-                D_800920C4 = &r->wheel[2];
-                if (D_800920C4->len - b < D_80095994->f10) {
-                    b = D_800920C4->len - D_80095994->f10;
+                b = q * 0.5f * FloatRecipSafe(gCurRacerMtx->m[1][1]);
+                gCurWheel = &r->wheel[2];
+                if (gCurWheel->len - b < gCurRacerParams->f10) {
+                    b = gCurWheel->len - gCurRacerParams->f10;
                 }
-                D_800920C4->len -= b;
-                D_800920C4->y = D_80095994->f0C - D_800920C4->len;
-                D_800920C4 = &r->wheel[3];
-                D_80106004 -= b * D_801038A8->m[1][1];
-                if (D_800920C4->len - b < D_80095994->f10) {
-                    b = D_800920C4->len - D_80095994->f10;
+                gCurWheel->len -= b;
+                gCurWheel->y = gCurRacerParams->f0C - gCurWheel->len;
+                gCurWheel = &r->wheel[3];
+                D_80106004 -= b * gCurRacerMtx->m[1][1];
+                if (gCurWheel->len - b < gCurRacerParams->f10) {
+                    b = gCurWheel->len - gCurRacerParams->f10;
                 }
-                D_800920C4->len -= b;
-                D_800920C4->y = D_80095994->f0C - D_800920C4->len;
-                D_8009712C -= b * D_801038A8->m[1][1];
-                q -= b * D_801038A8->m[1][1];
-                q *= func_80042A30(D_8015E630->frontZ);
+                gCurWheel->len -= b;
+                gCurWheel->y = gCurRacerParams->f0C - gCurWheel->len;
+                D_8009712C -= b * gCurRacerMtx->m[1][1];
+                q -= b * gCurRacerMtx->m[1][1];
+                q *= FloatRecipSafe(gCurRacerBody->frontZ);
                 r->pos[0] += q * D_801000F0.x;
                 r->pos[1] += q * D_801000F0.y;
                 r->pos[2] += q * D_801000F0.z;
-                j = (D_8009712C + D_8015E628) * func_80042A30(D_8015E630->rearZ) * 0.5f;
-                c = (D_8009712C - D_8015E628) * func_80042A30(r->wheel[2].x);
+                j = (D_8009712C + D_8015E628) * FloatRecipSafe(gCurRacerBody->rearZ) * 0.5f;
+                c = (D_8009712C - D_8015E628) * FloatRecipSafe(r->wheel[2].x);
                 break;
             case 5:
-                q = (D_80106004 + D_8015E628) * 0.5f * func_80042A30(r->wheel[3].x);
+                q = (D_80106004 + D_8015E628) * 0.5f * FloatRecipSafe(r->wheel[3].x);
                 r->pos[0] -= q * D_801000F0.x;
                 r->pos[1] -= q * D_801000F0.y;
                 r->pos[2] -= q * D_801000F0.z;
-                j = D_80106004 * func_80042A30(D_8015E630->frontZ) + D_8015E628 * func_80042A30(D_8015E630->rearZ);
-                c = -(D_80106004 * func_80042A30(r->wheel[0].x) + D_8015E628 * func_80042A30(r->wheel[2].x)) * 0.5f;
+                j = D_80106004 * FloatRecipSafe(gCurRacerBody->frontZ) + D_8015E628 * FloatRecipSafe(gCurRacerBody->rearZ);
+                c = -(D_80106004 * FloatRecipSafe(r->wheel[0].x) + D_8015E628 * FloatRecipSafe(r->wheel[2].x)) * 0.5f;
                 break;
             case 10:
-                q = (D_8012C2DC + D_8009712C) * 0.5f * func_80042A30(r->wheel[2].x);
+                q = (D_8012C2DC + D_8009712C) * 0.5f * FloatRecipSafe(r->wheel[2].x);
                 r->pos[0] += q * D_801000F0.x;
                 r->pos[1] += q * D_801000F0.y;
                 r->pos[2] += q * D_801000F0.z;
-                j = D_8012C2DC * func_80042A30(D_8015E630->frontZ) + D_8009712C * func_80042A30(D_8015E630->rearZ);
-                c = -(D_8012C2DC * func_80042A30(r->wheel[1].x) + D_8009712C * func_80042A30(r->wheel[3].x)) * 0.5f;
+                j = D_8012C2DC * FloatRecipSafe(gCurRacerBody->frontZ) + D_8009712C * FloatRecipSafe(gCurRacerBody->rearZ);
+                c = -(D_8012C2DC * FloatRecipSafe(r->wheel[1].x) + D_8009712C * FloatRecipSafe(r->wheel[3].x)) * 0.5f;
                 break;
             case 1:
-                j = D_80106004 * func_80042A30(D_8015E630->frontZ);
-                c = -D_80106004 * func_80042A30(r->wheel[0].x);
+                j = D_80106004 * FloatRecipSafe(gCurRacerBody->frontZ);
+                c = -D_80106004 * FloatRecipSafe(r->wheel[0].x);
                 break;
             case 2:
-                j = D_8012C2DC * func_80042A30(D_8015E630->frontZ);
-                c = -D_8012C2DC * func_80042A30(r->wheel[1].x);
+                j = D_8012C2DC * FloatRecipSafe(gCurRacerBody->frontZ);
+                c = -D_8012C2DC * FloatRecipSafe(r->wheel[1].x);
                 break;
             case 4:
-                j = D_8015E628 * func_80042A30(D_8015E630->rearZ);
-                c = -D_8015E628 * func_80042A30(r->wheel[2].x);
+                j = D_8015E628 * FloatRecipSafe(gCurRacerBody->rearZ);
+                c = -D_8015E628 * FloatRecipSafe(r->wheel[2].x);
                 break;
             case 8:
-                j = D_8009712C * func_80042A30(D_8015E630->rearZ);
-                c = -D_8009712C * func_80042A30(r->wheel[3].x);
+                j = D_8009712C * FloatRecipSafe(gCurRacerBody->rearZ);
+                c = -D_8009712C * FloatRecipSafe(r->wheel[3].x);
                 break;
             }
             j *= 2.2557654e8f;
@@ -2369,34 +2369,34 @@ void func_8001D390(Racer *r)
             r->angle[0] += j;
             r->angle[2] += c;
             if (((q != 0.0f) | (j != 0.0f)) || c != 0.0f) {
-                D_8015E630->angle[0] = func_8002837C(&r->angle[0]);
-                D_8015E630->angle[1] = func_8002837C(&r->angle[1]);
-                D_8015E630->angle[2] = func_8002837C(&r->angle[2]);
-                func_80042E70(D_8015E630->angle, r->pos, D_801038A8, D_800CF61C);
-                D_8007F8D0[r->id] = D_801038A8;
-                D_8007F8D4[r->id] = D_800CF61C;
-                D_800920C4 = &r->wheel[0];
-                D_80101D64 = &r->wheel[1];
-                w = D_801038A8->m[0][2] * D_8015E630->frontZ + r->pos[0];
-                D_800920C4->pos[0] = D_801038A8->m[0][0] * D_800920C4->x + D_801038A8->m[0][1] * (D_800920C4->y - D_8015E630->frontY) + w;
-                D_80101D64->pos[0] = D_801038A8->m[0][0] * D_80101D64->x + D_801038A8->m[0][1] * (D_80101D64->y - D_8015E630->frontY) + w;
-                w = D_801038A8->m[1][2] * D_8015E630->frontZ + r->pos[1];
-                D_800920C4->pos[1] = D_801038A8->m[1][0] * D_800920C4->x + D_801038A8->m[1][1] * (D_800920C4->y - D_8015E630->frontY) + w;
-                D_80101D64->pos[1] = D_801038A8->m[1][0] * D_80101D64->x + D_801038A8->m[1][1] * (D_80101D64->y - D_8015E630->frontY) + w;
-                w = D_801038A8->m[2][2] * D_8015E630->frontZ + r->pos[2];
-                D_800920C4->pos[2] = D_801038A8->m[2][0] * D_800920C4->x + D_801038A8->m[2][1] * (D_800920C4->y - D_8015E630->frontY) + w;
-                D_80101D64->pos[2] = D_801038A8->m[2][0] * D_80101D64->x + D_801038A8->m[2][1] * (D_80101D64->y - D_8015E630->frontY) + w;
-                D_800920C4 = &r->wheel[2];
-                D_80101D64 = &r->wheel[3];
-                w = D_801038A8->m[0][2] * D_8015E630->rearZ + r->pos[0];
-                D_800920C4->pos[0] = D_801038A8->m[0][0] * D_800920C4->x + D_801038A8->m[0][1] * (D_800920C4->y - D_8015E630->rearY) + w;
-                D_80101D64->pos[0] = D_801038A8->m[0][0] * D_80101D64->x + D_801038A8->m[0][1] * (D_80101D64->y - D_8015E630->rearY) + w;
-                w = D_801038A8->m[1][2] * D_8015E630->rearZ + r->pos[1];
-                D_800920C4->pos[1] = D_801038A8->m[1][0] * D_800920C4->x + D_801038A8->m[1][1] * (D_800920C4->y - D_8015E630->rearY) + w;
-                D_80101D64->pos[1] = D_801038A8->m[1][0] * D_80101D64->x + D_801038A8->m[1][1] * (D_80101D64->y - D_8015E630->rearY) + w;
-                w = D_801038A8->m[2][2] * D_8015E630->rearZ + r->pos[2];
-                D_800920C4->pos[2] = D_801038A8->m[2][0] * D_800920C4->x + D_801038A8->m[2][1] * (D_800920C4->y - D_8015E630->rearY) + w;
-                D_80101D64->pos[2] = D_801038A8->m[2][0] * D_80101D64->x + D_801038A8->m[2][1] * (D_80101D64->y - D_8015E630->rearY) + w;
+                gCurRacerBody->angle[0] = MathAngleFromFloat(&r->angle[0]);
+                gCurRacerBody->angle[1] = MathAngleFromFloat(&r->angle[1]);
+                gCurRacerBody->angle[2] = MathAngleFromFloat(&r->angle[2]);
+                MtxEulerTransAndInv(gCurRacerBody->angle, r->pos, gCurRacerMtx, gCurRacerInvMtx);
+                gRacerMtxPtrs[r->id] = gCurRacerMtx;
+                gRacerInvMtxPtrs[r->id] = gCurRacerInvMtx;
+                gCurWheel = &r->wheel[0];
+                gCurWheelPair = &r->wheel[1];
+                w = gCurRacerMtx->m[0][2] * gCurRacerBody->frontZ + r->pos[0];
+                gCurWheel->pos[0] = gCurRacerMtx->m[0][0] * gCurWheel->x + gCurRacerMtx->m[0][1] * (gCurWheel->y - gCurRacerBody->frontY) + w;
+                gCurWheelPair->pos[0] = gCurRacerMtx->m[0][0] * gCurWheelPair->x + gCurRacerMtx->m[0][1] * (gCurWheelPair->y - gCurRacerBody->frontY) + w;
+                w = gCurRacerMtx->m[1][2] * gCurRacerBody->frontZ + r->pos[1];
+                gCurWheel->pos[1] = gCurRacerMtx->m[1][0] * gCurWheel->x + gCurRacerMtx->m[1][1] * (gCurWheel->y - gCurRacerBody->frontY) + w;
+                gCurWheelPair->pos[1] = gCurRacerMtx->m[1][0] * gCurWheelPair->x + gCurRacerMtx->m[1][1] * (gCurWheelPair->y - gCurRacerBody->frontY) + w;
+                w = gCurRacerMtx->m[2][2] * gCurRacerBody->frontZ + r->pos[2];
+                gCurWheel->pos[2] = gCurRacerMtx->m[2][0] * gCurWheel->x + gCurRacerMtx->m[2][1] * (gCurWheel->y - gCurRacerBody->frontY) + w;
+                gCurWheelPair->pos[2] = gCurRacerMtx->m[2][0] * gCurWheelPair->x + gCurRacerMtx->m[2][1] * (gCurWheelPair->y - gCurRacerBody->frontY) + w;
+                gCurWheel = &r->wheel[2];
+                gCurWheelPair = &r->wheel[3];
+                w = gCurRacerMtx->m[0][2] * gCurRacerBody->rearZ + r->pos[0];
+                gCurWheel->pos[0] = gCurRacerMtx->m[0][0] * gCurWheel->x + gCurRacerMtx->m[0][1] * (gCurWheel->y - gCurRacerBody->rearY) + w;
+                gCurWheelPair->pos[0] = gCurRacerMtx->m[0][0] * gCurWheelPair->x + gCurRacerMtx->m[0][1] * (gCurWheelPair->y - gCurRacerBody->rearY) + w;
+                w = gCurRacerMtx->m[1][2] * gCurRacerBody->rearZ + r->pos[1];
+                gCurWheel->pos[1] = gCurRacerMtx->m[1][0] * gCurWheel->x + gCurRacerMtx->m[1][1] * (gCurWheel->y - gCurRacerBody->rearY) + w;
+                gCurWheelPair->pos[1] = gCurRacerMtx->m[1][0] * gCurWheelPair->x + gCurRacerMtx->m[1][1] * (gCurWheelPair->y - gCurRacerBody->rearY) + w;
+                w = gCurRacerMtx->m[2][2] * gCurRacerBody->rearZ + r->pos[2];
+                gCurWheel->pos[2] = gCurRacerMtx->m[2][0] * gCurWheel->x + gCurRacerMtx->m[2][1] * (gCurWheel->y - gCurRacerBody->rearY) + w;
+                gCurWheelPair->pos[2] = gCurRacerMtx->m[2][0] * gCurWheelPair->x + gCurRacerMtx->m[2][1] * (gCurWheelPair->y - gCurRacerBody->rearY) + w;
             }
         } else {
             r->unkD0 = 0;
@@ -2405,9 +2405,9 @@ void func_8001D390(Racer *r)
         }
 
         /* Speeds in the car frame. */
-        r->unkE8 = r->vel[0] * D_800CF61C->m[2][0] + r->vel[1] * D_800CF61C->m[2][1] + r->vel[2] * D_800CF61C->m[2][2];
-        r->unkEC = r->vel[0] * D_800CF61C->m[0][0] + r->vel[1] * D_800CF61C->m[0][1] + r->vel[2] * D_800CF61C->m[0][2];
-        D_80100108 = func_800421A8(r->unkF8 - D_8015E630->angle[1], &D_801001F0);
+        r->unkE8 = r->vel[0] * gCurRacerInvMtx->m[2][0] + r->vel[1] * gCurRacerInvMtx->m[2][1] + r->vel[2] * gCurRacerInvMtx->m[2][2];
+        r->unkEC = r->vel[0] * gCurRacerInvMtx->m[0][0] + r->vel[1] * gCurRacerInvMtx->m[0][1] + r->vel[2] * gCurRacerInvMtx->m[0][2];
+        D_80100108 = AngleSinCos(r->unkF8 - gCurRacerBody->angle[1], &D_801001F0);
         lat = r->unkEC * D_80100108 + r->unkE8 * D_801001F0;
         if (lat < 0.0f) {
             lat = -lat;
@@ -2416,7 +2416,7 @@ void func_8001D390(Racer *r)
         if (r->unkC8 != 0) {
             r->unkF4 = lat + D_800970A0;
         } else if (r->gear != 0) {
-            r->unkF4 = r->rpm * func_80042A30(D_80095994->gear[r->gear].ratio * r->unk2D4) * 0.0017453294f * r->wheel[2].f14 + r->unk2E4;
+            r->unkF4 = r->rpm * FloatRecipSafe(gCurRacerParams->gear[r->gear].ratio * r->unk2D4) * 0.0017453294f * r->wheel[2].f14 + r->unk2E4;
         }
         if (r->unkF0 > 0.7822222f) {
             if (D_80100108 < 0.0f) {
@@ -2429,7 +2429,7 @@ void func_8001D390(Racer *r)
             D_80103330 = 1.0f;
         }
         r->unkE4 = r->unkE4 * 0.67f + D_80103330 * 0.33f;
-        b = r->accel[0] * D_800CF61C->m[2][0] + r->accel[1] * D_800CF61C->m[2][1] + r->accel[2] * D_800CF61C->m[2][2];
+        b = r->accel[0] * gCurRacerInvMtx->m[2][0] + r->accel[1] * gCurRacerInvMtx->m[2][1] + r->accel[2] * gCurRacerInvMtx->m[2][2];
         b += D_800881E8;
         r->unkE0 = r->unkE0 * 0.65f + b * 0.35f;
         c = r->unkE8;
@@ -2438,37 +2438,37 @@ void func_8001D390(Racer *r)
                 c = 0.0f;
             }
         }
-        D_800920C4 = &r->wheel[0];
-        j = c * func_80042A30(r->wheel[0].f14);
-        if (!(D_800920C4->flags & 8) && (D_800920C4->flags & 0xC0000000)) {
-            D_800920C4->spin = j;
+        gCurWheel = &r->wheel[0];
+        j = c * FloatRecipSafe(r->wheel[0].f14);
+        if (!(gCurWheel->flags & 8) && (gCurWheel->flags & 0xC0000000)) {
+            gCurWheel->spin = j;
         }
-        D_800920C4 = &r->wheel[1];
-        if (!(D_800920C4->flags & 8) && (D_800920C4->flags & 0xC0000000)) {
-            D_800920C4->spin = j;
+        gCurWheel = &r->wheel[1];
+        if (!(gCurWheel->flags & 8) && (gCurWheel->flags & 0xC0000000)) {
+            gCurWheel->spin = j;
         }
-        D_800920C4 = &r->wheel[2];
-        j = c * func_80042A30(r->wheel[2].f14);
-        if (!(D_800920C4->flags & 8) && (D_800920C4->flags & 0xC0000000)) {
-            D_800920C4->spin = j;
+        gCurWheel = &r->wheel[2];
+        j = c * FloatRecipSafe(r->wheel[2].f14);
+        if (!(gCurWheel->flags & 8) && (gCurWheel->flags & 0xC0000000)) {
+            gCurWheel->spin = j;
         }
-        D_800920C4 = &r->wheel[3];
-        if (!(D_800920C4->flags & 8) && (D_800920C4->flags & 0xC0000000)) {
-            D_800920C4->spin = j;
+        gCurWheel = &r->wheel[3];
+        if (!(gCurWheel->flags & 8) && (gCurWheel->flags & 0xC0000000)) {
+            gCurWheel->spin = j;
         }
     }
 
     /* Skid marks and dust. */
-    func_80018848(r, D_8015E630);
-    if (D_8015E630->unk14 & D_8007F95C) {
+    RacerSyncBody(r, gCurRacerBody);
+    if (gCurRacerBody->unk14 & gObjFlagActive) {
         if (r->unk2BC != 0 && r->gear > 0 && r->unkE8 > 20.0f) {
-            func_8003BC50(r, 2);
-            func_8003BC50(r, 3);
+            ParticleSpawnRandom(r, 2);
+            ParticleSpawnRandom(r, 3);
             return;
         }
         fr6 = 0;
-        D_800920C4 = &r->wheel[0];
-        D_80101D64 = &r->wheel[1];
+        gCurWheel = &r->wheel[0];
+        gCurWheelPair = &r->wheel[1];
         count = r->flags & 0x30;
         k = r->wheel[0].flags | r->wheel[1].flags;
         count |= k & 4;
@@ -2479,20 +2479,20 @@ void func_8001D390(Racer *r)
         if (r->flags & 2) {
             count |= D_80105D94 == 0 && D_8009047C != 0;
             if (count != 0) {
-                func_8003BAE8(r, 0);
-                func_8003BAE8(r, 1);
+                ParticleSpawnSurface(r, 0);
+                ParticleSpawnSurface(r, 1);
             } else if (r->unkF0 > 1.5644444f) {
-                if (D_80087338[D_800920C4->surface] != 0) {
-                    func_8003BAE8(r, 0);
+                if (D_80087338[gCurWheel->surface] != 0) {
+                    ParticleSpawnSurface(r, 0);
                 }
-                if (D_80087338[D_80101D64->surface] != 0) {
-                    func_8003BAE8(r, 1);
+                if (D_80087338[gCurWheelPair->surface] != 0) {
+                    ParticleSpawnSurface(r, 1);
                 }
             }
         }
         fr7 = 0;
-        D_800920C4 = &r->wheel[2];
-        D_80101D64 = &r->wheel[3];
+        gCurWheel = &r->wheel[2];
+        gCurWheelPair = &r->wheel[3];
         k = r->wheel[2].flags | r->wheel[3].flags;
         count |= r->unk2BC >= 91;
         count |= k & 0x10;
@@ -2503,14 +2503,14 @@ void func_8001D390(Racer *r)
         count |= fr7;
         count |= D_80096A9C == 0 && D_8012C2D8 != 0;
         if (count != 0) {
-            func_8003BAE8(r, 2);
-            func_8003BAE8(r, 3);
+            ParticleSpawnSurface(r, 2);
+            ParticleSpawnSurface(r, 3);
         } else if (r->unkF0 > 1.5644444f) {
-            if (D_80087338[D_800920C4->surface] != 0) {
-                func_8003BAE8(r, 2);
+            if (D_80087338[gCurWheel->surface] != 0) {
+                ParticleSpawnSurface(r, 2);
             }
-            if (D_80087338[D_80101D64->surface] != 0) {
-                func_8003BAE8(r, 3);
+            if (D_80087338[gCurWheelPair->surface] != 0) {
+                ParticleSpawnSurface(r, 3);
             }
         }
     }

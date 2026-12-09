@@ -20,45 +20,45 @@ typedef struct OffroadPendingModel {
     u32 face;
 } OffroadPendingModel;
 
-extern u8 D_800D5500;
-extern s32 D_8006D0A0;
-extern float *D_80100100;
-extern float D_800970F0[3][4];
-extern OffroadProjectedRecord D_801033F8[];
-extern void func_80013E7C(void *, void *, OffroadProjectedRecord *);
+extern u8 gDrawAlpha;
+extern s32 gViewIndex;
+extern float *gCamera;
+extern float gBillboardMtx[3][4];
+extern OffroadProjectedRecord gSubXformVerts[];
+extern void GfxDrawFace(void *, void *, OffroadProjectedRecord *);
 
 /* The caller supplies a nonempty list. Links are read after face submission. */
-void func_80013C70(OffroadPendingItem *item) {
-    u8 savedState = D_800D5500;
+void ObjDrawSpriteList(OffroadPendingItem *item) {
+    u8 savedState = gDrawAlpha;
     float *camera;
     OffroadPendingModel *model;
     OffroadPendingItem *next;
     float *source;
     OffroadProjectedRecord *destination;
 loop:
-        camera = D_80100100;
-        D_80102070[0][3] = camera[3] * item->position[0] + camera[4] * item->position[1] + camera[5] * item->position[2] + camera[6];
-        D_80102070[1][3] = camera[7] * item->position[0] + camera[8] * item->position[1] + camera[9] * item->position[2] + camera[10];
-        D_80102070[2][3] = camera[11] * item->position[0] + camera[12] * item->position[1] + camera[13] * item->position[2] + camera[14];
-        item->depth[D_8006D0A0] = D_80102070[2][3];
+        camera = gCamera;
+        gPartMtx[0][3] = camera[3] * item->position[0] + camera[4] * item->position[1] + camera[5] * item->position[2] + camera[6];
+        gPartMtx[1][3] = camera[7] * item->position[0] + camera[8] * item->position[1] + camera[9] * item->position[2] + camera[10];
+        gPartMtx[2][3] = camera[11] * item->position[0] + camera[12] * item->position[1] + camera[13] * item->position[2] + camera[14];
+        item->depth[gViewIndex] = gPartMtx[2][3];
         model = (OffroadPendingModel *)item->model;
-        D_80102070[0][0] = D_800970F0[0][0];
-        D_80102070[0][1] = D_800970F0[0][1];
-        D_80102070[0][2] = D_800970F0[0][2];
-        D_80102070[1][0] = D_800970F0[1][0];
-        D_80102070[1][1] = D_800970F0[1][1];
-        D_80102070[1][2] = D_800970F0[1][2];
-        D_80102070[2][0] = D_800970F0[2][0];
-        D_80102070[2][1] = D_800970F0[2][1];
-        D_80102070[2][2] = D_800970F0[2][2];
+        gPartMtx[0][0] = gBillboardMtx[0][0];
+        gPartMtx[0][1] = gBillboardMtx[0][1];
+        gPartMtx[0][2] = gBillboardMtx[0][2];
+        gPartMtx[1][0] = gBillboardMtx[1][0];
+        gPartMtx[1][1] = gBillboardMtx[1][1];
+        gPartMtx[1][2] = gBillboardMtx[1][2];
+        gPartMtx[2][0] = gBillboardMtx[2][0];
+        gPartMtx[2][1] = gBillboardMtx[2][1];
+        gPartMtx[2][2] = gBillboardMtx[2][2];
         source = (float *)model->vertices;
-        destination = D_801033F8;
-        func_80017370(D_80102070, &source, 3, &destination);
-        D_800D5500 = item->renderState;
-        func_80013E7C(item, (void *)model->face, D_801033F8);
+        destination = gSubXformVerts;
+        VecTransformProject(gPartMtx, &source, 3, &destination);
+        gDrawAlpha = item->renderState;
+        GfxDrawFace(item, (void *)model->face, gSubXformVerts);
         next = (OffroadPendingItem *)item->next;
         item->next = 0;
         item = next;
         if (item) goto loop;
-    D_800D5500 = savedState;
+    gDrawAlpha = savedState;
 }

@@ -11,7 +11,7 @@ typedef struct {
 
 /* Unless the record is flagged 8, mark it 0x10000000 once word 0x2C8 is
    positive and report whether its 0x2BC timer has run out. */
-s32 func_80019F80(Record80103BF0 *r)
+s32 RacerRequestNitro(Record80103BF0 *r)
 {
     if (r->flags & 8) {
         return 0;

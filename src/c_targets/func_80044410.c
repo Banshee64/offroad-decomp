@@ -7,13 +7,13 @@ typedef struct OffroadPoolRecord {
     u8 pad18[0xD4];
 } OffroadPoolRecord;
 
-extern OffroadPoolRecord *D_8007F844;
+extern OffroadPoolRecord *gVehObjPool;
 extern OffroadPoolRecord *D_8007F854;
 
 /* Build the free-record chain used by the adjacent scheduler/object pool. */
-void func_80044410(void) {
+void VehObjPoolInit(void) {
     OffroadPoolRecord *previous = D_8007F854;
-    OffroadPoolRecord *current = D_8007F844;
+    OffroadPoolRecord *current = gVehObjPool;
     s32 clear = 0;
     s32 remaining = 15;
 

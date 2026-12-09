@@ -12,33 +12,33 @@ typedef struct {
     s32 unk54;
 } Body;
 
-extern s32 D_80096990;
-extern s32 D_8012C340;
-extern float D_8010337C;
-extern float D_80097158;
-extern void func_8003FE94(float, float, Body *, s32, s32, u32);
-extern void func_8003F5CC(float, float, Body *, s32, s32, Body *, s32);
-extern void func_8003F464(float, float, Body *, s32, s32, Body *, u32);
+extern s32 gCollNormalOut;
+extern s32 gCollPointOut;
+extern float gCollProbeX;
+extern float gCollProbeZ;
+extern void CollObjHeightYaw(float, float, Body *, s32, s32, u32);
+extern void CollObjMeshHeight(float, float, Body *, s32, s32, Body *, s32);
+extern void CollObjHeightRotated(float, float, Body *, s32, s32, Body *, u32);
 
-/* Body variant of func_8003EDAC: dispatch the point test on the body's
+/* Body variant of CollContactHeight: dispatch the point test on the body's
    flags word (0x14). */
-void func_8003EE58(float x, float z, Body *body, s32 key, s32 arg4)
+void CollObjContactHeight(float x, float z, Body *body, s32 key, s32 arg4)
 {
     u32 flags = body->flags;
     s32 n;
 
-    D_80096990 = key;
-    D_8012C340 = arg4;
+    gCollNormalOut = key;
+    gCollPointOut = arg4;
     if (flags & 8) {
-        func_8003FE94(x, z, body, key, arg4, flags);
+        CollObjHeightYaw(x, z, body, key, arg4, flags);
         return;
     }
-    D_8010337C = x;
-    D_80097158 = z;
+    gCollProbeX = x;
+    gCollProbeZ = z;
     if (flags & 1) {
         n = body->unk54;
-        func_8003F5CC(body->x - x, body->z - z, body, key, arg4, body, n);
+        CollObjMeshHeight(body->x - x, body->z - z, body, key, arg4, body, n);
     } else {
-        func_8003F464(x, z, body, key, arg4, body, flags);
+        CollObjHeightRotated(x, z, body, key, arg4, body, flags);
     }
 }

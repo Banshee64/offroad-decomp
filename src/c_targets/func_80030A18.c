@@ -1,19 +1,19 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern char D_80106788[16];
-extern s32 func_80030D98(char *);
-extern void func_80030CDC(char *, char *), func_80030718(char **, s32);
-char *func_80030A18(s32 value, char *suffix)
+extern s32 StrLen(char *);
+extern void StrCopy(char *, char *), TextPrependDigits(char **, s32);
+char *TextFormatIntSuffix(s32 value, char *suffix)
 {
     char *text;
     char * result;
-    s32 length = func_80030D98(suffix);
+    s32 length = StrLen(suffix);
     text = D_80106788 + 15 - length;
-    func_80030CDC(text, suffix);
+    StrCopy(text, suffix);
     if (value <= 0) {
         *--text = '0';
     } else {
-        func_80030718(&text, value);
+        TextPrependDigits(&text, value);
     }
     result = text;
     return result;

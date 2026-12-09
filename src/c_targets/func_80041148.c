@@ -1,43 +1,43 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern volatile s32 D_801001CC, D_800969AC, D_8012C1F0, D_8015E5B0, D_8009639C;
-extern volatile u32 D_8012C500, D_8009599C;
-extern void func_80016A28(s32), func_800111EC(void), func_800110B0(void);
-extern void func_80043EFC(void), func_8004D700(void), func_80030C50(void);
-extern s32 func_8004F6CC(s32);
-extern void func_8004F600(void), func_80048358(void);
+extern volatile s32 gRetraceCount, gFrameTicks, gFrameTicksMax, gMinRetraces, D_8009639C;
+extern volatile u32 gFrameCount, gFrameParity;
+extern void GfxBeginFrame(s32), PadUpdateControls(void), PadRaceViewRadioButtons(void);
+extern void TaskRunAll(void), PadStartRead(void), TextFlushBatch(void);
+extern s32 GfxWaitIdle(s32);
+extern void GfxEndList(void), func_80048358(void);
 
-void func_80041148(void)
+void FrameNoScene(void)
 {
-    s32 elapsed = D_801001CC;
-    D_801001CC = 0;
-    D_800969AC = elapsed;
-    func_80016A28(0);
+    s32 elapsed = gRetraceCount;
+    gRetraceCount = 0;
+    gFrameTicks = elapsed;
+    GfxBeginFrame(0);
     {
-        s32 current = D_800969AC;
-        s32 maximum = D_8012C1F0;
-        if ((s32)((u32)current - (u32)maximum) > 0) D_8012C1F0 = current;
+        s32 current = gFrameTicks;
+        s32 maximum = gFrameTicksMax;
+        if ((s32)((u32)current - (u32)maximum) > 0) gFrameTicksMax = current;
     }
-    func_800111EC();
-    func_800110B0();
-    func_80043EFC();
-    func_8004D700();
-    func_80030C50();
-    func_8004F6CC(0);
+    PadUpdateControls();
+    PadRaceViewRadioButtons();
+    TaskRunAll();
+    PadStartRead();
+    TextFlushBatch();
+    GfxWaitIdle(0);
     {
-        s32 now = D_801001CC;
-        s32 limit = D_8015E5B0;
+        s32 now = gRetraceCount;
+        s32 limit = gMinRetraces;
         if (now < limit) {
-            do { now = D_801001CC; } while (now < limit);
+            do { now = gRetraceCount; } while (now < limit);
         }
     }
-    func_8004F600();
+    GfxEndList();
     D_8009639C = 1;
     func_80048358();
     {
-        u32 frames = D_8012C500;
-        u32 display = D_8009599C;
-        D_8012C500 = frames + 1;
-        D_8009599C = display ^ 1;
+        u32 frames = gFrameCount;
+        u32 display = gFrameParity;
+        gFrameCount = frames + 1;
+        gFrameParity = display ^ 1;
     }
 }

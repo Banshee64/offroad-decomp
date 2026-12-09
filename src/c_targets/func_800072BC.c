@@ -33,34 +33,34 @@ extern s32 D_8006C264;
 extern float D_8006C270;
 extern float D_8006C284;
 extern float D_8006C2C8;
-extern Record80102288 *D_8006C5B8[];
-extern s32 D_8006DA10;
+extern Record80102288 *gCameraPresets[];
+extern s32 gNumPlayers;
 extern u32 D_8007F974;
 extern u8 D_80094960;
 extern s32 D_800949AC;
-extern Camera D_80094A70[];
-extern Object *D_80096A50[];
-extern s32 D_80097120;
+extern Camera gCameras[];
+extern Object *gRacerObjs[];
+extern s32 gPadViewFlag;
 extern s32 D_80097124;
 extern s32 D_800D52D8[];
-extern s32 D_800D5310[];
-extern Camera *D_80100100;
-extern s32 D_80100198[];
-extern s32 D_801001F4;
-extern s32 D_8010227C[];
-extern Record80102288 D_80102288[];
-extern Object *D_80105F18[];
-extern s32 D_801067C4[];
-extern s32 D_8012C594;
+extern s32 gPlayerRacers[];
+extern Camera *gCamera;
+extern s32 gCameraRacer[];
+extern s32 gCameraView;
+extern s32 gCameraMode[];
+extern Record80102288 gCameraTarget[];
+extern Object *gCameraTargets[];
+extern s32 gCameraEasing[];
+extern s32 gTrack;
 extern s32 D_8015E600[];
-extern Record80102288 D_8015E698[];
-extern void func_80004420(void);
-extern void func_80004644(Record80102288 *);
-extern void func_800059BC(void);
-extern void func_80005D58(void);
-extern void func_80006078(Record80102288 *, s32);
-extern u32 *func_80043E28(void (*)(void), u32);
-extern void func_80048F2C(void);
+extern Record80102288 gCameraSmoothed[];
+extern void CameraTask(void);
+extern void CameraFollow(Record80102288 *);
+extern void CameraSnapFollower(void);
+extern void CameraUpdateFollower(void);
+extern void CameraLoadParams(Record80102288 *, s32);
+extern u32 *TaskCreate(void (*)(void), u32);
+extern void TrackSettleSections(void);
 
 /* Race camera setup: pick the follow-camera constants for one or two
    players, then for each player bind its camera and car object, choose the
@@ -72,13 +72,13 @@ extern void func_80048F2C(void);
    camera mode (from D_8015E600, or 2 when D_800949AC is clear), load that
    mode's preset and seed the camera from it, and start its task. The
    per-branch stores cross-jump into the shared tail retail has. */
-void func_800072BC(void)
+void CameraStartRace(void)
 {
     s32 i;
     Object *obj;
 
     D_80094960 &= 0xF1;
-    if (D_8006DA10 < 2) {
+    if (gNumPlayers < 2) {
         D_8006C238 = 0xFDDDDDDD;
         D_8006C264 = 0xF8E38E36;
         D_8006C244 = 896.0f;
@@ -89,7 +89,7 @@ void func_800072BC(void)
     } else {
         D_8006C238 = 0xFE93E93E;
         D_8006C244 = 1568.0f;
-        if (D_8012C594 == 3) {
+        if (gTrack == 3) {
             D_8006C258 = 0.4f;
             D_8006C284 = 0.4f;
         } else {
@@ -100,22 +100,22 @@ void func_800072BC(void)
         D_8006C270 = 2208.0f;
         D_8006C2C8 = 1568.0f;
     }
-    for (i = 0; i < D_8006DA10; i++) {
-        D_80100198[i] = D_800D5310[i];
-        obj = D_80096A50[D_800D5310[i]];
-        D_80100100 = &D_80094A70[i];
-        D_80105F18[i] = obj;
-        D_801001F4 = i;
+    for (i = 0; i < gNumPlayers; i++) {
+        gCameraRacer[i] = gPlayerRacers[i];
+        obj = gRacerObjs[gPlayerRacers[i]];
+        gCamera = &gCameras[i];
+        gCameraTargets[i] = obj;
+        gCameraView = i;
         obj->flags &= ~D_8007F974;
-        D_801067C4[i] = 1;
+        gCameraEasing[i] = 1;
         if (D_800949AC != 0) {
-            D_8010227C[i] = D_8015E600[i];
+            gCameraMode[i] = D_8015E600[i];
         } else {
-            D_8010227C[i] = 2;
+            gCameraMode[i] = 2;
             D_80097124 = 0x400000;
-            D_80097120 = 0x400000;
+            gPadViewFlag = 0x400000;
         }
-        switch (D_8010227C[D_801001F4]) {
+        switch (gCameraMode[gCameraView]) {
         case 0:
             D_80094960 |= 2;
             break;
@@ -123,20 +123,20 @@ void func_800072BC(void)
             D_80094960 |= 8;
             break;
         default:
-            D_8010227C[D_801001F4] = 1;
+            gCameraMode[gCameraView] = 1;
             D_80094960 |= 4;
             break;
         }
-        D_800D52D8[D_801001F4] = D_8010227C[D_801001F4];
-        D_8015E600[D_801001F4] = D_8010227C[D_801001F4];
-        func_80006078(D_8006C5B8[D_8010227C[D_801001F4]], 1);
-        D_8015E698[D_801001F4] = D_80102288[D_801001F4];
-        D_80100100->yaw = D_80105F18[D_801001F4]->yaw + D_8015E698[D_801001F4].yaw;
-        D_80100100->pitch = D_80105F18[D_801001F4]->pitch;
-        func_80004644(&D_80102288[D_801001F4]);
-        func_800059BC();
-        func_80005D58();
-        func_80043E28(func_80004420, 0xC00)[5] = D_801001F4;
+        D_800D52D8[gCameraView] = gCameraMode[gCameraView];
+        D_8015E600[gCameraView] = gCameraMode[gCameraView];
+        CameraLoadParams(gCameraPresets[gCameraMode[gCameraView]], 1);
+        gCameraSmoothed[gCameraView] = gCameraTarget[gCameraView];
+        gCamera->yaw = gCameraTargets[gCameraView]->yaw + gCameraSmoothed[gCameraView].yaw;
+        gCamera->pitch = gCameraTargets[gCameraView]->pitch;
+        CameraFollow(&gCameraTarget[gCameraView]);
+        CameraSnapFollower();
+        CameraUpdateFollower();
+        TaskCreate(CameraTask, 0xC00)[5] = gCameraView;
     }
-    func_80048F2C();
+    TrackSettleSections();
 }

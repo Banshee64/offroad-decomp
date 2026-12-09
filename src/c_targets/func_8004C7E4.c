@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern void func_8004CB28(u32, u32), func_8004CAC8(u32, u32);
-extern void func_8004CB80(u32, u32), func_8004C83C(u32, u32);
+extern void ObjFreeTagged800(u32, u32), ObjFreeTagged1000(u32, u32);
+extern void ObjFreeTaggedMain(u32, u32), ObjFreeTaggedDrawn(u32, u32);
 
-void func_8004C7E4(u32 id, u32 mask)
+void ObjFreeTagged(u32 id, u32 mask)
 {
-    func_8004CB28(id, mask);
-    func_8004CAC8(id, mask);
-    func_8004CB80(id, mask);
-    func_8004C83C(id, mask);
+    ObjFreeTagged800(id, mask);
+    ObjFreeTagged1000(id, mask);
+    ObjFreeTaggedMain(id, mask);
+    ObjFreeTaggedDrawn(id, mask);
 }

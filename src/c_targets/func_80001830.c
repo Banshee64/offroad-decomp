@@ -33,27 +33,27 @@ extern s16 D_8006BFC4;
 extern s16 D_8006BFC6;
 extern float D_8006BFF4[][4];
 extern CourseTune D_8006C068[];
-extern s32 D_80103BF0;
+extern s32 gRacers;
 extern float D_80103EC8;
 extern float D_80103ED4;
-extern Racer *D_80105FA0[];
+extern Racer *gTextCellWidth[];
 extern void D_80002DA4(void);
-extern void func_80001CB0(Racer *, s32 *);
-extern void func_80001DCC(Racer *);
+extern void AiAutoShift(Racer *, s32 *);
+extern void AiSteer(Racer *);
 
-/* Per-frame callback for racer records (installed by func_80001B10).
+/* Per-frame callback for racer records (installed by RacerInitDemoControls).
    At timer 0 it seeds unk2D8/unk2E4 from the course tables and hands over
    to D_80002DA4; after 60 frames it nudges throttle (0..1.5) by 0.05 to
-   keep progress within 2% of the record in D_80105FA0[slot]. */
-void func_80001830(Racer *r)
+   keep progress within 2% of the record in gTextCellWidth[slot]. */
+void AiStartControl(Racer *r)
 {
     s32 slot;
     s32 go;
 
     r->unk28 = 0;
     r->throttle = 1.5f;
-    func_80001CB0(r, &r->drive);
-    func_80001DCC(r);
+    AiAutoShift(r, &r->drive);
+    AiSteer(r);
     slot = r->slot & 0xF;
     if (r->timer == 0) {
         if (D_8006BFC6 != 0) {
@@ -74,7 +74,7 @@ void func_80001830(Racer *r)
         r->next = r->update = D_80002DA4;
         return;
     }
-    if ((D_80103BF0 & 0x400001) == 0x400001 && D_8006BFC6 != 0) {
+    if ((gRacers & 0x400001) == 0x400001 && D_8006BFC6 != 0) {
         r->unk2D8 = 2.0f * D_8006BFF4[slot][0] + D_8006C068[D_8006BFC4].bias;
     }
     if (r->timer >= 61) {
@@ -84,7 +84,7 @@ void func_80001830(Racer *r)
             go = slot >= 2;
         }
         if (go) {
-            Racer *ref = D_80105FA0[slot];
+            Racer *ref = gTextCellWidth[slot];
 
             if (r->progress < ref->progress * 0.98f) {
                 r->throttle += 0.05f;

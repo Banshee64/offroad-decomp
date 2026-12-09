@@ -51,17 +51,17 @@ typedef struct {
     s32 cell;
 } Ctx;
 
-extern Cell *D_80103AFC;
-extern s32 D_800969AC;
-extern s32 func_800426E8(float, float);
-extern float func_800421A8(s32, float *);
+extern Cell *gTrackSections;
+extern s32 gFrameTicks;
+extern s32 AngleAtan2(float, float);
+extern float AngleSinCos(s32, float *);
 
 /* Bounce off the guard rail: find the cell holding `it`, then the next two
    flag-0x100 items after it (crossing into following cells), and reflect
    ctx's velocity off the segment between them (0.95 restitution), moving
    obj by one frame of the new velocity. Without a segment the velocity is
    zeroed. */
-void func_8004A640(Item *it, Obj *o, Ctx *ctx)
+void ObjRailBounce(Item *it, Obj *o, Ctx *ctx)
 {
     s32 d;
     s32 off;
@@ -80,7 +80,7 @@ void func_8004A640(Item *it, Obj *o, Ctx *ctx)
     float dt;
     float p;
 
-    cell = &D_80103AFC[ctx->cell];
+    cell = &gTrackSections[ctx->cell];
     q = (Item *)cell->block;
     n = ((Block *)q)->n0;
     n += ((Block *)q)->n1;
@@ -171,7 +171,7 @@ stop:
 found2:
     k = q->x;
     t = q->z;
-    s = func_800421A8(func_800426E8(k - it->x, t - it->z), &c);
+    s = AngleSinCos(AngleAtan2(k - it->x, t - it->z), &c);
     k = c * ctx->vx;
     a = -s;
     a *= ctx->vz;
@@ -188,7 +188,7 @@ found2:
     ctx->vx = vx;
     ctx->vz = s;
     c = vx;
-    dt = D_800969AC;
+    dt = gFrameTicks;
     c = dt * c;
     c = o->x + c;
     o->x = c;

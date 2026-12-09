@@ -2,7 +2,7 @@
 /* Thread for a piece of debris thrown up by a collision: it spins and
    falls onto the collision grid, bounces off the ground with a sound
    (each bounce keeps 0.75 of its speed) and ends once a bounce is too
-   weak. Same shape as func_8004B7D8/func_80049B84: the scratch float f is
+   weak. Same shape as ObjHopTask/ObjBounceRun: the scratch float f is
    address-taken (sp+0x18), the bounce factor is read through a pointer
    (here the reused p) and d carries the ground sum and the bounce. */
 #include "offroad_types.h"
@@ -54,19 +54,19 @@ typedef struct Self {
     float delta;
 } Self;
 
-extern void func_80018238(s32, Obj *, s32);
-extern s32 func_8002837C(float *);
-extern float func_8003DE0C(float, float, s32 *, void *, Tri **, s32 *);
-extern s32 func_8003E38C(Tri *, s32, s32, s32);
-extern void func_80043FBC(s32, s32);
-extern void func_80043FF0(void);
-extern float *func_8004A238(Obj *);
+extern void SoundPlayAtObject(s32, Obj *, s32);
+extern s32 MathAngleFromFloat(float *);
+extern float CollGroundHeightSkip(float, float, s32 *, void *, Tri **, s32 *);
+extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
+extern void TaskWait(s32, s32);
+extern void TaskExit(void);
+extern float *ObjBoxLowestCorner(Obj *);
 extern float D_8006D17C;
-extern s32 D_8007F96C;
-extern s32 *D_80082784;
+extern s32 gObjFlagHasTask;
+extern s32 *gSectionObjCounts;
 extern s32 D_80096984[];
-extern s32 D_800969AC;
-extern Self *D_80106000;
+extern s32 gFrameTicks;
+extern Self *gCurrentTask;
 typedef struct {
     float x;
     float y;
@@ -76,7 +76,7 @@ typedef struct {
 extern Vec3 D_8012C354;
 extern Vec3 D_8015E5DC;
 
-void func_8004A87C(void)
+void ObjDebrisTask(void)
 {
     Self *self;
     Obj *o;
@@ -91,7 +91,7 @@ void func_8004A87C(void)
     s32 id;
     s32 n;
 
-    self = D_80106000;
+    self = gCurrentTask;
     o = self->obj;
     id = *(u16 *)&o->id;
     o->self = self;
@@ -109,13 +109,13 @@ void func_8004A87C(void)
     f = -self->vy * 0.2f;
     self->bounce = f;
 fall:
-    dt = D_800969AC;
+    dt = gFrameTicks;
     f = dt * self->spinx;
-    o->rx += func_8002837C(&f);
+    o->rx += MathAngleFromFloat(&f);
     f = dt * self->spiny;
-    o->ry += func_8002837C(&f);
+    o->ry += MathAngleFromFloat(&f);
     f = dt * self->spinz;
-    o->rz += func_8002837C(&f);
+    o->rz += MathAngleFromFloat(&f);
     o->x += dt * self->vx;
     f = dt * self->vy;
     o->y += f;
@@ -123,21 +123,21 @@ fall:
     self->vy += f;
     dt *= self->vz;
     o->z += dt;
-    self->pos = pos = func_8004A238(o);
+    self->pos = pos = ObjBoxLowestCorner(o);
     D_8012C354.x = pos[0];
     D_8012C354.y = pos[1];
     D_8012C354.z = pos[2];
-    D_80082784[self->cell]--;
-    f = func_8003DE0C(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
+    gSectionObjCounts[self->cell]--;
+    f = CollGroundHeightSkip(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        o->unk8 = func_8003E38C(self->tri, D_80096984[0], self->cell, o->unk8);
+        o->unk8 = ObjFindTaggedInList(self->tri, D_80096984[0], self->cell, o->unk8);
     } else {
         self->tri = 0;
         self->surface = -1;
     }
     id = self->cell;
-    D_80082784[id]++;
+    gSectionObjCounts[id]++;
     id |= hi;
     id <<= 16;
     id |= 0x8000;
@@ -154,7 +154,7 @@ fall:
     f = f - d;
     if (!(f >= 0.0f)) {
 next:
-        func_80043FBC(0, 1);
+        TaskWait(0, 1);
         goto fall;
     }
     f = f + o->y;
@@ -163,7 +163,7 @@ next:
         goto next;
     }
     if (self->sound > 0) {
-        func_80018238(self->sound, o, self->volume);
+        SoundPlayAtObject(self->sound, o, self->volume);
     }
     self->volume -= 16;
     if (self->volume < 32) {
@@ -185,6 +185,6 @@ next:
     }
     o->self = 0;
     o->flags &= ~0x20000;
-    o->flags &= ~D_8007F96C;
-    func_80043FF0();
+    o->flags &= ~gObjFlagHasTask;
+    TaskExit();
 }

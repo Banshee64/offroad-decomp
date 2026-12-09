@@ -18,9 +18,9 @@
  *   its shared allocno gives the link retail's a2.
  * - Depth key: obj->x and the squared-term temporaries share w, the sum is
  *   accumulated in y; the fade is `y = z - 42566.4f; y /= 4729.6f;`.
- * - `z = D_80103BB8[2][3] = expr;` gives retail's mov.s;
+ * - `z = gModelViewMtx[2][3] = expr;` gives retail's mov.s;
  *   `v = D_8007F804; if (flags & 0x20000000) v = 0;` gives sltiu/negu/and.
- * - Chained vertex stores `dst[3] = dst[0] = ...`; D_8007F7D0/D_8007F7D4
+ * - Chained vertex stores `dst[3] = dst[0] = ...`; gXformCursor/D_8007F7D4
  *   are one struct {dst, src}; the dist slot is read through t[1] (a giv)
  *   and the key slot through p. */
 /* OFFROAD_TRAILING_ZERO_PADDING */
@@ -92,68 +92,68 @@ typedef struct {
 } SortEntry;
 
 extern s32 D_8015E5B4;
-extern Object *D_8012C270;
-extern Camera *D_80100100;
-extern float D_80103BB8[3][4];
-extern float D_800969C0[3][4];
-extern float D_800970F0[3][4];
-extern float D_80101F20[3];
-extern s32 D_8006D0A0;
-extern u8 D_800D5500;
+extern Object *gObjActiveList;
+extern Camera *gCamera;
+extern float gModelViewMtx[3][4];
+extern float gObjRotMtx[3][4];
+extern float gBillboardMtx[3][4];
+extern float gEyeObjSpace[3];
+extern s32 gViewIndex;
+extern u8 gDrawAlpha;
 extern s32 D_8007F7C4;
-extern float D_8006D090;
-extern s32 D_801001A0[];
-extern s32 D_80105978[];
-extern s32 D_801067A4;
+extern float gFocalLength;
+extern s32 gCameraTrackDist[];
+extern s32 gWindowForward[];
+extern s32 gPathDirection;
 extern s32 D_8010205C;
 extern s32 D_8012C250;
 extern s32 D_80094A68;
 extern s32 D_800903E4;
-extern s32 D_8007F7F4;
-extern Model *D_80101F60;
+extern s32 gObjLod;
+extern Model *gObjLodModel;
 extern s32 D_8007F804;
 extern s32 D_8007F808;
 extern float *D_801032F0[];
-extern s32 D_800FE110[];
+extern s32 gXformVerts[];
 extern u32 D_8007F97C;
 extern struct {
     s32 *dst;
     float *src;
-} D_8007F7D0;
+} gXformCursor;
 extern float *D_8007F7C8;
 extern s32 D_801067F0[];
 extern s32 *D_8007FC70[];
 extern s32 D_80103AE4[2];
-extern float D_80105F70[];
-extern float D_801021C8[];
+extern float gFrontWheelMtx[];
+extern float gRearWheelMtx[];
 extern u32 D_8007F964;
 extern s32 D_8007F814;
 extern s32 D_8007F818;
 extern float D_8007FCA0[27][3];
 extern SortEntry D_800D5428[27];
-extern s32 D_80103AC8[4];
-extern Object *D_800903F8;
+extern s32 gWheelDrawn[4];
+extern Object *gDrawObj;
 
-extern void func_80012F90(void);
-extern float func_8004239C(s32, float *);
-extern void func_80043118(s32 *, float (*)[4], float (*)[4]);
-extern void func_80041FEC(s32, float (*)[4]);
-extern void func_800433A4(s32 *, void *);
-extern void func_800130C0(float (*)[4], float (*)[4], float (*)[4]);
-extern void func_80042A80(s32 *, void *, void *);
-extern void func_80017370(float (*)[4], float **, s32, s32 **);
-extern void func_80014820(Object *, Model *, s32 *);
-extern void func_80013E7C(Object *, void *, s32 *);
-extern void func_8001364C(Object *, void *);
-extern void func_80013AC8(Object *, s32);
-extern void func_80013450(float, float *, s32 **, Object *);
-extern void func_80013238(float, Part *, float *, Object *, float (*)[4]);
-extern void func_80013260(float, Part *, float *, Object *, float (*)[4]);
+extern void GfxBuildBillboardMtx(void);
+extern float AngleSinCosLerp(s32, float *);
+extern void MtxMulEuler(s32 *, float (*)[4], float (*)[4]);
+extern void MtxSetRotY(s32, float (*)[4]);
+extern void MtxEuler(s32 *, void *);
+extern void MtxMulRot33(float (*)[4], float (*)[4], float (*)[4]);
+extern void MtxEulerTrans(s32 *, void *, void *);
+extern void VecTransformProject(float (*)[4], float **, s32, s32 **);
+extern void GfxDrawMesh(Object *, Model *, s32 *);
+extern void GfxDrawFace(Object *, void *, s32 *);
+extern void ModelDrawBsp(Object *, void *);
+extern void ObjDrawPlaneCulledPart(Object *, s32);
+extern void ObjXformVertsOffsetY(float, float *, s32 **, Object *);
+extern void ObjXformWheelFull(float, Part *, float *, Object *, float (*)[4]);
+extern void ObjXformWheelQuad(float, Part *, float *, Object *, float (*)[4]);
 
 /* Draw every object in the sorted object list: depth key, distance fade,
  * screen culling, level of detail, model matrix, vertex transform and the
  * face renderers. */
-void func_80011BD0(void)
+void ObjDrawAll(void)
 {
     float r;
     s32 n;
@@ -197,8 +197,8 @@ void func_80011BD0(void)
     if (D_8015E5B4 != 0) {
         return;
     }
-    func_80012F90();
-    obj = D_8012C270;
+    GfxBuildBillboardMtx();
+    obj = gObjActiveList;
     if (obj == NULL) {
         return;
     }
@@ -209,9 +209,9 @@ top:
             goto far;
         }
         if (flags & 2) {
-            D_80103BB8[0][3] = obj->x;
-            D_80103BB8[1][3] = obj->z;
-            D_80103BB8[2][3] = obj->z;
+            gModelViewMtx[0][3] = obj->x;
+            gModelViewMtx[1][3] = obj->z;
+            gModelViewMtx[2][3] = obj->z;
             z = obj->z;
             depth = z;
         } else {
@@ -219,11 +219,11 @@ top:
             w = obj->x;
             y = obj->y;
             z = obj->z;
-            u = D_80100100->m[0][0] * w + D_80100100->m[0][1] * y + D_80100100->m[0][2] * z + D_80100100->m[0][3];
-            D_80103BB8[0][3] = u;
-            b = D_80100100->m[1][0] * w + D_80100100->m[1][1] * y + D_80100100->m[1][2] * z + D_80100100->m[1][3];
-            D_80103BB8[1][3] = b;
-            z = D_80103BB8[2][3] = D_80100100->m[2][0] * w + D_80100100->m[2][1] * y + D_80100100->m[2][2] * z + D_80100100->m[2][3];
+            u = gCamera->m[0][0] * w + gCamera->m[0][1] * y + gCamera->m[0][2] * z + gCamera->m[0][3];
+            gModelViewMtx[0][3] = u;
+            b = gCamera->m[1][0] * w + gCamera->m[1][1] * y + gCamera->m[1][2] * z + gCamera->m[1][3];
+            gModelViewMtx[1][3] = b;
+            z = gModelViewMtx[2][3] = gCamera->m[2][0] * w + gCamera->m[2][1] * y + gCamera->m[2][2] * z + gCamera->m[2][3];
             y = u * 0.03125f;
             y *= y;
             w = z * 0.03125f;
@@ -237,17 +237,17 @@ top:
             }
             depth = y; }
         model = obj->model;
-        obj->depth[D_8006D0A0] = depth;
-        D_800D5500 = 0xFF;
+        obj->depth[gViewIndex] = depth;
+        gDrawAlpha = 0xFF;
         if (!(obj->flags & 0x2000)) {
             if ((obj->alpha & 0x60000000) == 0x60000000) {
-                D_800D5500 = obj->alpha;
+                gDrawAlpha = obj->alpha;
             } else if (z >= 47296.0f) {
-                D_800D5500 = 0;
+                gDrawAlpha = 0;
             } else if (z > 42566.4f) {
                 y = z - 42566.4f;
                 y /= 4729.6f;
-                D_800D5500 = 255.0f - y * 255.0f;
+                gDrawAlpha = 255.0f - y * 255.0f;
             }
         }
         y = model->radius;
@@ -256,16 +256,16 @@ top:
             z += y;
             if (!(z < 0.0f)) {
                 if (!(z < 1.0f)) {
-                    z = D_8006D090 / z;
+                    z = gFocalLength / z;
                     y *= z;
-                    w = D_80103BB8[0][3] * z;
+                    w = gModelViewMtx[0][3] * z;
                     if (w + y < -256.0f) {
                         goto skip;
                     }
                     if (w - y > 256.0f) {
                         goto skip;
                     }
-                    w = D_80103BB8[1][3] * z;
+                    w = gModelViewMtx[1][3] * z;
                     if (w + y < -200.0f) {
                         goto skip;
                     }
@@ -276,8 +276,8 @@ top:
                 level = 0;
                 if (obj->flags & 0x20) {
                     n = obj->trackPos;
-                    n -= D_801001A0[D_8006D0A0];
-                    if (D_80105978[D_8006D0A0] == D_801067A4) {
+                    n -= gCameraTrackDist[gViewIndex];
+                    if (gWindowForward[gViewIndex] == gPathDirection) {
                         adjust = 0;
                         if (D_8010205C < n) {
                             adjust = D_8012C250;
@@ -318,8 +318,8 @@ top:
                         }
                     }
                 }
-                D_8007F7F4 = level;
-                D_80101F60 = model;
+                gObjLod = level;
+                gObjLodModel = model;
                 level = D_8007F804;
                 if (obj->flags & 0x20000000) {
                     level = 0;
@@ -333,37 +333,37 @@ top:
                                 goto cam;
                             }
                             if (mode & 0x10) {
-                                s = func_8004239C(obj->angles[1], &c);
+                                s = AngleSinCosLerp(obj->angles[1], &c);
                                 d = -s;
-                                D_80103BB8[0][0] = D_80100100->m[0][0] * c + D_80100100->m[0][2] * d;
-                                D_80103BB8[0][1] = D_80100100->m[0][1];
-                                D_80103BB8[0][2] = D_80100100->m[0][0] * s + D_80100100->m[0][2] * c;
-                                D_80103BB8[1][0] = D_80100100->m[1][0] * c + D_80100100->m[1][2] * d;
-                                D_80103BB8[1][1] = D_80100100->m[1][1];
-                                D_80103BB8[1][2] = D_80100100->m[1][0] * s + D_80100100->m[1][2] * c;
-                                D_80103BB8[2][0] = D_80100100->m[2][0] * c + D_80100100->m[2][2] * d;
-                                D_80103BB8[2][1] = D_80100100->m[2][1];
-                                D_80103BB8[2][2] = D_80100100->m[2][0] * s + D_80100100->m[2][2] * c;
+                                gModelViewMtx[0][0] = gCamera->m[0][0] * c + gCamera->m[0][2] * d;
+                                gModelViewMtx[0][1] = gCamera->m[0][1];
+                                gModelViewMtx[0][2] = gCamera->m[0][0] * s + gCamera->m[0][2] * c;
+                                gModelViewMtx[1][0] = gCamera->m[1][0] * c + gCamera->m[1][2] * d;
+                                gModelViewMtx[1][1] = gCamera->m[1][1];
+                                gModelViewMtx[1][2] = gCamera->m[1][0] * s + gCamera->m[1][2] * c;
+                                gModelViewMtx[2][0] = gCamera->m[2][0] * c + gCamera->m[2][2] * d;
+                                gModelViewMtx[2][1] = gCamera->m[2][1];
+                                gModelViewMtx[2][2] = gCamera->m[2][0] * s + gCamera->m[2][2] * c;
                             } else {
-                                func_80043118(obj->angles, D_80100100->m, D_80103BB8);
+                                MtxMulEuler(obj->angles, gCamera->m, gModelViewMtx);
                             }
                         } else {
                             goto test2000;
                         test10:
                             if (mode & 0x10) {
-                                func_80041FEC(obj->angles[1], D_800969C0);
-                                c = D_800969C0[0][0];
-                                d = D_800969C0[2][0];
-                                s = D_800969C0[0][2];
-                                D_80103BB8[0][0] = D_80100100->m[0][0] * c + D_80100100->m[0][2] * d;
-                                D_80103BB8[0][1] = D_80100100->m[0][1];
-                                D_80103BB8[0][2] = D_80100100->m[0][0] * s + D_80100100->m[0][2] * c;
-                                D_80103BB8[1][0] = D_80100100->m[1][0] * c + D_80100100->m[1][2] * d;
-                                D_80103BB8[1][1] = D_80100100->m[1][1];
-                                D_80103BB8[1][2] = D_80100100->m[1][0] * s + D_80100100->m[1][2] * c;
-                                D_80103BB8[2][0] = D_80100100->m[2][0] * c + D_80100100->m[2][2] * d;
-                                D_80103BB8[2][1] = D_80100100->m[2][1];
-                                D_80103BB8[2][2] = D_80100100->m[2][0] * s + D_80100100->m[2][2] * c;
+                                MtxSetRotY(obj->angles[1], gObjRotMtx);
+                                c = gObjRotMtx[0][0];
+                                d = gObjRotMtx[2][0];
+                                s = gObjRotMtx[0][2];
+                                gModelViewMtx[0][0] = gCamera->m[0][0] * c + gCamera->m[0][2] * d;
+                                gModelViewMtx[0][1] = gCamera->m[0][1];
+                                gModelViewMtx[0][2] = gCamera->m[0][0] * s + gCamera->m[0][2] * c;
+                                gModelViewMtx[1][0] = gCamera->m[1][0] * c + gCamera->m[1][2] * d;
+                                gModelViewMtx[1][1] = gCamera->m[1][1];
+                                gModelViewMtx[1][2] = gCamera->m[1][0] * s + gCamera->m[1][2] * c;
+                                gModelViewMtx[2][0] = gCamera->m[2][0] * c + gCamera->m[2][2] * d;
+                                gModelViewMtx[2][1] = gCamera->m[2][1];
+                                gModelViewMtx[2][2] = gCamera->m[2][0] * s + gCamera->m[2][2] * c;
                                 goto common;
                             }
                             goto mul;
@@ -372,79 +372,79 @@ top:
                                 slot = D_801032F0[obj->slot];
                                 if (slot != NULL) {
                                     D_801032F0[obj->slot] = NULL;
-                                    D_800969C0[0][0] = slot[0];
-                                    D_800969C0[0][1] = slot[1];
-                                    D_800969C0[0][2] = slot[2];
-                                    D_800969C0[0][3] = slot[3];
-                                    D_800969C0[1][0] = slot[4];
-                                    D_800969C0[1][1] = slot[5];
-                                    D_800969C0[1][2] = slot[6];
-                                    D_800969C0[1][3] = slot[7];
-                                    D_800969C0[2][0] = slot[8];
-                                    D_800969C0[2][1] = slot[9];
-                                    D_800969C0[2][2] = slot[10];
-                                    D_800969C0[2][3] = slot[11];
+                                    gObjRotMtx[0][0] = slot[0];
+                                    gObjRotMtx[0][1] = slot[1];
+                                    gObjRotMtx[0][2] = slot[2];
+                                    gObjRotMtx[0][3] = slot[3];
+                                    gObjRotMtx[1][0] = slot[4];
+                                    gObjRotMtx[1][1] = slot[5];
+                                    gObjRotMtx[1][2] = slot[6];
+                                    gObjRotMtx[1][3] = slot[7];
+                                    gObjRotMtx[2][0] = slot[8];
+                                    gObjRotMtx[2][1] = slot[9];
+                                    gObjRotMtx[2][2] = slot[10];
+                                    gObjRotMtx[2][3] = slot[11];
                                 } else {
                                 mul:
-                                    func_800433A4(obj->angles, D_800969C0);
+                                    MtxEuler(obj->angles, gObjRotMtx);
                                 }
-                                func_800130C0(D_80100100->m, D_800969C0, D_80103BB8);
+                                MtxMulRot33(gCamera->m, gObjRotMtx, gModelViewMtx);
                                 goto common;
                             }
                             if (!(mode & 1)) {
                                 goto test10;
                             }
                         cam:
-                            D_80103BB8[0][0] = D_80100100->m[0][0];
-                            D_80103BB8[0][1] = D_80100100->m[0][1];
-                            D_80103BB8[0][2] = D_80100100->m[0][2];
-                            D_80103BB8[1][0] = D_80100100->m[1][0];
-                            D_80103BB8[1][1] = D_80100100->m[1][1];
-                            D_80103BB8[1][2] = D_80100100->m[1][2];
-                            D_80103BB8[2][0] = D_80100100->m[2][0];
-                            D_80103BB8[2][1] = D_80100100->m[2][1];
-                            D_80103BB8[2][2] = D_80100100->m[2][2];
+                            gModelViewMtx[0][0] = gCamera->m[0][0];
+                            gModelViewMtx[0][1] = gCamera->m[0][1];
+                            gModelViewMtx[0][2] = gCamera->m[0][2];
+                            gModelViewMtx[1][0] = gCamera->m[1][0];
+                            gModelViewMtx[1][1] = gCamera->m[1][1];
+                            gModelViewMtx[1][2] = gCamera->m[1][2];
+                            gModelViewMtx[2][0] = gCamera->m[2][0];
+                            gModelViewMtx[2][1] = gCamera->m[2][1];
+                            gModelViewMtx[2][2] = gCamera->m[2][2];
                         }
                     } else if (!(mode & 1)) {
-                        func_80042A80(obj->angles, &obj->x, D_80103BB8);
+                        MtxEulerTrans(obj->angles, &obj->x, gModelViewMtx);
                     } else {
                         x = obj->x;
                         s = obj->y;
                         i = model->lastVert;
                         d = 0.75f;
                         src = model->verts;
-                        dst = D_800FE110;
+                        dst = gXformVerts;
                         c = 0.0f;
                         goto transform;
                     }
                 } else {
-                    D_80103BB8[0][0] = D_800970F0[0][0];
-                    D_80103BB8[0][1] = D_800970F0[0][1];
-                    D_80103BB8[0][2] = D_800970F0[0][2];
-                    D_80103BB8[1][0] = D_800970F0[1][0];
-                    D_80103BB8[1][1] = D_800970F0[1][1];
-                    D_80103BB8[1][2] = D_800970F0[1][2];
-                    D_80103BB8[2][0] = D_800970F0[2][0];
-                    D_80103BB8[2][1] = D_800970F0[2][1];
-                    D_80103BB8[2][2] = D_800970F0[2][2];
-                    dst = D_800FE110;
+                    gModelViewMtx[0][0] = gBillboardMtx[0][0];
+                    gModelViewMtx[0][1] = gBillboardMtx[0][1];
+                    gModelViewMtx[0][2] = gBillboardMtx[0][2];
+                    gModelViewMtx[1][0] = gBillboardMtx[1][0];
+                    gModelViewMtx[1][1] = gBillboardMtx[1][1];
+                    gModelViewMtx[1][2] = gBillboardMtx[1][2];
+                    gModelViewMtx[2][0] = gBillboardMtx[2][0];
+                    gModelViewMtx[2][1] = gBillboardMtx[2][1];
+                    gModelViewMtx[2][2] = gBillboardMtx[2][2];
+                    dst = gXformVerts;
                     if (!(obj->flags & 2)) {
-                        c = D_80103BB8[2][3];
-                        if ((obj->flags & D_8007F97C) != D_8007F97C && D_80103BB8[2][3] < 640.0f) {
+                        c = gModelViewMtx[2][3];
+                        if ((obj->flags & D_8007F97C) != D_8007F97C && gModelViewMtx[2][3] < 640.0f) {
                             goto skip;
                         }
                         src = model->verts;
-                        func_80017370(D_80103BB8, &src, 3, &dst);
+                        VecTransformProject(gModelViewMtx, &src, 3, &dst);
                     } else {
-                        a = D_8006D090 / D_80103BB8[2][3];
-                        c = D_80103BB8[2][3];
+                        a = gFocalLength / gModelViewMtx[2][3];
+                        c = gModelViewMtx[2][3];
                         d = a - 0.45f;
                         d *= 0.6f;
                         d += 0.45f;
                         i = model->lastVert;
                         src = model->verts;
-                        x = D_80103BB8[0][3] * a;
-                        s = D_80103BB8[1][3] * a;
+                        x = gModelViewMtx[0][3] * a;
+                        s = gModelViewMtx[1][3] * a;
                     transform:
                         for (; i >= 0; i--) {
                             dst[3] = dst[0] = d * src[0] + x;
@@ -459,70 +459,70 @@ top:
             common:
                 i = model->lastVert;
                 src = model->verts;
-                dst = D_800FE110;
-                func_80017370(D_80103BB8, &src, i, &dst);
+                dst = gXformVerts;
+                VecTransformProject(gModelViewMtx, &src, i, &dst);
             done:
-                D_8007F7D0.src = src;
-                D_8007F7D0.dst = dst;
+                gXformCursor.src = src;
+                gXformCursor.dst = dst;
                 if (obj->flags & 0x2008) {
                     goto big;
                 }
             draw:
                 if (model->lastVert < 32) {
-                    func_80014820(obj, model, D_800FE110);
+                    GfxDrawMesh(obj, model, gXformVerts);
                 } else {
                     face = model->faces;
                     for (i = model->lastFace; i >= 0; i--) {
-                        func_80013E7C(obj, face, D_800FE110);
+                        GfxDrawFace(obj, face, gXformVerts);
                         face += 6;
                     }
                 }
                 goto skip;
             eye:
-                x = D_80100100->eye[0] - obj->x;
-                ez = D_80100100->eye[2] - obj->z;
-                s = D_80100100->eye[1] - obj->y;
+                x = gCamera->eye[0] - obj->x;
+                ez = gCamera->eye[2] - obj->z;
+                s = gCamera->eye[1] - obj->y;
                 c = ez;
                 if (obj->flags & 1) {
-                    D_80101F20[0] = x;
-                    D_80101F20[1] = s;
-                    D_80101F20[2] = ez;
+                    gEyeObjSpace[0] = x;
+                    gEyeObjSpace[1] = s;
+                    gEyeObjSpace[2] = ez;
                 } else {
-                    D_80101F20[0] = x * D_800969C0[0][0] + s * D_800969C0[1][0] + ez * D_800969C0[2][0];
-                    D_80101F20[1] = x * D_800969C0[0][1] + s * D_800969C0[1][1] + ez * D_800969C0[2][1];
-                    D_80101F20[2] = x * D_800969C0[0][2] + s * D_800969C0[1][2] + ez * D_800969C0[2][2];
+                    gEyeObjSpace[0] = x * gObjRotMtx[0][0] + s * gObjRotMtx[1][0] + ez * gObjRotMtx[2][0];
+                    gEyeObjSpace[1] = x * gObjRotMtx[0][1] + s * gObjRotMtx[1][1] + ez * gObjRotMtx[2][1];
+                    gEyeObjSpace[2] = x * gObjRotMtx[0][2] + s * gObjRotMtx[1][2] + ez * gObjRotMtx[2][2];
                 }
-                func_8001364C(obj, model->faces);
+                ModelDrawBsp(obj, model->faces);
                 goto skip;
             wheels:
                 D_80103AE4[0] = obj->angle68;
                 if (obj->flags & 0x800000) {
-                    if (D_8007F7F4 == 2) {
+                    if (gObjLod == 2) {
                         goto wheels0;
                     }
                         D_80103AE4[1] = obj->angle64;
-                        func_800433A4(D_80103AE4, D_80105F70);
-                        func_80013238(obj->scale0, &obj->parts[0], D_80105F70, obj, D_80103BB8);
-                        func_80013238(obj->scale0, &obj->parts[1], D_80105F70, obj, D_80103BB8);
+                        MtxEuler(D_80103AE4, gFrontWheelMtx);
+                        ObjXformWheelFull(obj->scale0, &obj->parts[0], gFrontWheelMtx, obj, gModelViewMtx);
+                        ObjXformWheelFull(obj->scale0, &obj->parts[1], gFrontWheelMtx, obj, gModelViewMtx);
                         D_80103AE4[0] = obj->angle74;
                         D_80103AE4[1] = 0;
-                        func_800433A4(D_80103AE4, D_801021C8);
-                        func_80013238(obj->scale1, &obj->parts[2], D_801021C8, obj, D_80103BB8);
-                        func_80013238(obj->scale1, &obj->parts[3], D_801021C8, obj, D_80103BB8);
+                        MtxEuler(D_80103AE4, gRearWheelMtx);
+                        ObjXformWheelFull(obj->scale1, &obj->parts[2], gRearWheelMtx, obj, gModelViewMtx);
+                        ObjXformWheelFull(obj->scale1, &obj->parts[3], gRearWheelMtx, obj, gModelViewMtx);
                     goto draw;
                 }
-                if (D_8007F7F4 != 0) {
+                if (gObjLod != 0) {
                     goto draw;
                 }
             wheels0:
                     D_80103AE4[1] = 0;
-                    func_800433A4(D_80103AE4, D_80105F70);
-                    func_80013260(obj->scale0, &obj->parts[0], D_80105F70, obj, D_80103BB8);
-                    func_80013260(obj->scale0, &obj->parts[1], D_80105F70, obj, D_80103BB8);
+                    MtxEuler(D_80103AE4, gFrontWheelMtx);
+                    ObjXformWheelQuad(obj->scale0, &obj->parts[0], gFrontWheelMtx, obj, gModelViewMtx);
+                    ObjXformWheelQuad(obj->scale0, &obj->parts[1], gFrontWheelMtx, obj, gModelViewMtx);
                     D_80103AE4[0] = obj->angle74;
-                    func_800433A4(D_80103AE4, D_801021C8);
-                    func_80013260(obj->scale1, &obj->parts[2], D_801021C8, obj, D_80103BB8);
-                    func_80013260(obj->scale1, &obj->parts[3], D_801021C8, obj, D_80103BB8);
+                    MtxEuler(D_80103AE4, gRearWheelMtx);
+                    ObjXformWheelQuad(obj->scale1, &obj->parts[2], gRearWheelMtx, obj, gModelViewMtx);
+                    ObjXformWheelQuad(obj->scale1, &obj->parts[3], gRearWheelMtx, obj, gModelViewMtx);
                 goto draw;
             big:
                 D_8007F7C8 = model->verts;
@@ -530,37 +530,37 @@ top:
                     goto eye;
                 }
                 if (D_8007F808 != 0) {
-                    func_80042A80(obj->unkE0, obj->unkD4, D_801067F0);
-                    func_80013AC8(obj, *(s32 *)obj->unkD0);
+                    MtxEulerTrans(obj->unkE0, obj->unkD4, D_801067F0);
+                    ObjDrawPlaneCulledPart(obj, *(s32 *)obj->unkD0);
                 }
                 if (obj->flags & 0x800000) {
                     goto wheels;
                 }
-                if (D_8007F7F4 == 2) {
+                if (gObjLod == 2) {
                     goto draw;
                 }
-                x = D_80100100->eye[0] - obj->x;
-                s = D_80100100->eye[1] - obj->y;
-                ez2 = D_80100100->eye[2] - obj->z;
+                x = gCamera->eye[0] - obj->x;
+                s = gCamera->eye[1] - obj->y;
+                ez2 = gCamera->eye[2] - obj->z;
                 c = ez2;
-                D_80101F20[0] = x * D_800969C0[0][0] + s * D_800969C0[1][0] + ez2 * D_800969C0[2][0];
-                D_80101F20[1] = x * D_800969C0[0][1] + s * D_800969C0[1][1] + ez2 * D_800969C0[2][1];
-                D_80101F20[2] = x * D_800969C0[0][2] + s * D_800969C0[1][2] + ez2 * D_800969C0[2][2];
-                if (D_8007F7F4 == 0) {
+                gEyeObjSpace[0] = x * gObjRotMtx[0][0] + s * gObjRotMtx[1][0] + ez2 * gObjRotMtx[2][0];
+                gEyeObjSpace[1] = x * gObjRotMtx[0][1] + s * gObjRotMtx[1][1] + ez2 * gObjRotMtx[2][1];
+                gEyeObjSpace[2] = x * gObjRotMtx[0][2] + s * gObjRotMtx[1][2] + ez2 * gObjRotMtx[2][2];
+                if (gObjLod == 0) {
                     dst = D_8007FC70[obj->kind];
                     if (dst != NULL) {
-                        func_80013450(obj->parts[0].dist - *obj->base, obj->model->verts, &dst, obj);
-                        func_80013450(obj->parts[1].dist - *obj->base, obj->model->verts, &dst, obj);
-                        func_80013450(obj->parts[2].dist - *obj->base, obj->model->verts, &dst, obj);
-                        func_80013450(obj->parts[3].dist - *obj->base, obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->parts[0].dist - *obj->base, obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->parts[1].dist - *obj->base, obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->parts[2].dist - *obj->base, obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->parts[3].dist - *obj->base, obj->model->verts, &dst, obj);
                     }
                 }
                 D_80103AE4[0] = obj->angle68;
                 D_80103AE4[1] = obj->angle64;
-                func_800433A4(D_80103AE4, D_80105F70);
+                MtxEuler(D_80103AE4, gFrontWheelMtx);
                 D_80103AE4[0] = obj->angle74;
                 D_80103AE4[1] = 0;
-                func_800433A4(D_80103AE4, D_801021C8);
+                MtxEuler(D_80103AE4, gRearWheelMtx);
                 if (obj->flags & D_8007F964) {
                     D_8007F814 = (obj->flags >> 20) & 2;
                     D_8007F818 = (obj->flags >> 19) & 2;
@@ -568,7 +568,7 @@ top:
                 i = 26;
                 p = D_8007FCA0[0];
                 dst = (s32 *)D_800D5428;
-                m = D_80103BB8[0];
+                m = gModelViewMtx[0];
                 q = p + 2;
                 for (; i >= 0; i--) {
                     px = *p;
@@ -584,10 +584,10 @@ top:
                     *(float *)dst = w * w + y * y + z * z;
                     dst++;
                 }
-                D_80103AC8[0] = 0;
-                D_80103AC8[1] = 0;
-                D_80103AC8[2] = 0;
-                D_80103AC8[3] = 0;
+                gWheelDrawn[0] = 0;
+                gWheelDrawn[1] = 0;
+                gWheelDrawn[2] = 0;
+                gWheelDrawn[3] = 0;
                 faces = model->faces;
                 k = 25;
                 dst = (s32 *)D_800D5428;
@@ -616,12 +616,12 @@ top:
                     goto sort;
                 }
                 *dst = faces[*dst];
-                D_800903F8 = obj;
+                gDrawObj = obj;
                 i = 0;
                 e = D_800D5428;
                 for (; i < 27; i++) {
                     if (e->key != 0) {
-                        func_8001364C(obj, (void *)e->key);
+                        ModelDrawBsp(obj, (void *)e->key);
                     }
                     e++;
                 }

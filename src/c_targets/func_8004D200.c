@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern u32 D_80100130; /* text flags */
-extern void func_80030544(s32, s32, s32);
+extern u32 gTextFlags; /* text flags */
+extern void TextDrawInt(s32, s32, s32);
 
 /* Draw `value` as a number at (x, y): below 10 as one digit with text
    flags 5, otherwise the tens (flags 3, one unit left) and then the ones
@@ -11,7 +11,7 @@ extern void func_80030544(s32, s32, s32);
    combine folds the entry moves into them and they schedule like ordinary
    statements, which is why retail moves a1/a2 into s1/s2 just before the
    compare rather than at entry. */
-void func_8004D200(float value, s32 x, s32 y)
+void TextDrawTwoDigits(float value, s32 x, s32 y)
 {
     float scaled;
     u32 saved;
@@ -24,23 +24,23 @@ void func_8004D200(float value, s32 x, s32 y)
 
     px = col;
     scaled = value * 0.1f;
-    saved = D_80100130;
+    saved = gTextFlags;
     scaled += 0.01f;
     if (value < 10.0f) {
-        D_80100130 = 5;
+        gTextFlags = 5;
         n = value;
     } else {
         ones = scaled;
         tens = ones;
         n = value;
         ones = n - tens * 10;
-        D_80100130 = 3;
+        gTextFlags = 3;
         px--;
-        func_80030544(px, row, tens);
+        TextDrawInt(px, row, tens);
         px = col;
-        D_80100130 = 1;
+        gTextFlags = 1;
         n = ones;
     }
-    func_80030544(px, row, n);
-    D_80100130 = saved;
+    TextDrawInt(px, row, n);
+    gTextFlags = saved;
 }

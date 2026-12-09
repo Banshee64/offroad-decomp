@@ -16,16 +16,16 @@ typedef struct {
     float z;
 } PathFollower;
 
-extern Vec3f *D_80095780;
-extern Vec3f *D_8009040C;
+extern Vec3f *gPathEdgeA;
+extern Vec3f *gPathEdgeB;
 extern float sqrtf(float);
-extern float func_80042A30(float);
+extern float FloatRecipSafe(float);
 
-/* Compare the follower's x/z offset from path node `from` (D_80095780)
-   with the matching D_8009040C node's offset, both as cross products
+/* Compare the follower's x/z offset from path node `from` (gPathEdgeA)
+   with the matching gPathEdgeB node's offset, both as cross products
    against the from->to segment, giving a ratio clamped to [0, 1].
    Flag 0x4000 marks a negative ratio, 0x8000 one above 1. */
-float func_800004C0(PathFollower *o)
+float PathRoadFraction(PathFollower *o)
 {
     Vec3f seg;
     Vec3f rel;
@@ -35,16 +35,16 @@ float func_800004C0(PathFollower *o)
     s32 from = o->from;
     s32 to = o->to;
 
-    seg.x = D_80095780[to].x - D_80095780[from].x;
-    seg.z = D_80095780[to].z - D_80095780[from].z;
-    rel.x = o->x - D_80095780[from].x;
-    rel.z = o->z - D_80095780[from].z;
+    seg.x = gPathEdgeA[to].x - gPathEdgeA[from].x;
+    seg.z = gPathEdgeA[to].z - gPathEdgeA[from].z;
+    rel.x = o->x - gPathEdgeA[from].x;
+    rel.z = o->z - gPathEdgeA[from].z;
     t = rel.z * seg.x - rel.x * seg.z;
     len = sqrtf(seg.x * seg.x + seg.z * seg.z);
-    rel.x = D_8009040C[from].x - D_80095780[from].x;
-    rel.z = D_8009040C[from].z - D_80095780[from].z;
+    rel.x = gPathEdgeB[from].x - gPathEdgeA[from].x;
+    rel.z = gPathEdgeB[from].z - gPathEdgeA[from].z;
     ref = rel.z * seg.x - rel.x * seg.z;
-    t = t * len * func_80042A30(len * ref);
+    t = t * len * FloatRecipSafe(len * ref);
     o->flags &= ~0xC000;
     if (t < 0.0f) {
         o->flags |= 0x4000;

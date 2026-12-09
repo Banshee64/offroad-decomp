@@ -89,11 +89,11 @@ typedef struct {
     s32 yaw;
 } Camera;
 
-extern float (**D_8007F8D0)[4];
-extern float *D_8007F8A8;
-extern Bounds *D_8012C264;
-extern Cell *D_80103AFC;
-extern Camera *D_8012C2D4;
+extern float (**gRacerMtxPtrs)[4];
+extern float *gScratchMtx;
+extern Bounds *gCollBounds;
+extern Cell *gTrackSections;
+extern Camera *gCollObj;
 extern Vec3f D_80088130[4];
 extern Vec2f D_80088098;
 extern Vec2f D_800880A0;
@@ -101,26 +101,26 @@ extern Vec2f D_800880A8;
 extern float D_800880E0;
 extern float D_800880E4;
 extern float D_80088118;
-extern float D_8010010C;
-extern float D_80103948;
-extern s32 D_80101F5C;
+extern float gCollYawSin;
+extern float gCollYawCos;
+extern s32 gCollSection;
 extern s32 D_801EC9C4;
 extern s32 D_80086B0C[];
-extern s32 func_80009A8C(Racer *, Vec2f **, Vec2f *, Vec2f *, Vec2f *);
-extern s32 func_80042868(float, float);
-extern float func_8004239C(s32, float *);
-extern s32 func_8002837C(float *);
-extern void func_800433A4(s32 *, float *);
-extern void func_80007AB8(Racer *, s32);
-extern Spark *func_8002A558(s32 *, s32, Camera *);
-extern s32 func_8003142C(Racer *);
+extern s32 TrackEdgeTest(Racer *, Vec2f **, Vec2f *, Vec2f *, Vec2f *);
+extern s32 AngleAtan2Lerp(float, float);
+extern float AngleSinCosLerp(s32, float *);
+extern s32 MathAngleFromFloat(float *);
+extern void MtxEuler(s32 *, float *);
+extern void RacerStartRecovery(Racer *, s32);
+extern Spark *ObjCloneFrom(s32 *, s32, Camera *);
+extern s32 RacerPlayerIndex(Racer *);
 
 /* Keep the racer off the track edge: project the four bounds corners
    (rotated by the car-type matrix) onto the edge normal of the racer's
    path segment; when a corner crosses the edge, push the car back, bleed
    speed along the edge, turn the car away and record the scrape. Returns
    0 when the car is clear of the edge, else 2. */
-s32 func_80009C68(Racer *r, Vec3f *pos)
+s32 RacerCollideEdge(Racer *r, Vec3f *pos)
 {
     Vec2f *path;
     float (*m)[4];
@@ -140,7 +140,7 @@ s32 func_80009C68(Racer *r, Vec3f *pos)
     r->corner = -1;
     r->flags &= ~0x40000;
     lane = r->lane;
-    if (func_80009A8C(r, &path, &D_80088098, &D_800880A0, &D_800880A8) == 0) {
+    if (TrackEdgeTest(r, &path, &D_80088098, &D_800880A0, &D_800880A8) == 0) {
     clear:
         r->airTime++;
         return 0;
@@ -149,20 +149,20 @@ s32 func_80009C68(Racer *r, Vec3f *pos)
     if (D_800880E4 < 0.0f) {
         goto clear;
     }
-    ang = func_80042868(D_800880A0.x, D_800880A0.z);
-    D_800880E0 = D_800880A0.x * D_8010010C + D_800880A0.z * D_80103948;
+    ang = AngleAtan2Lerp(D_800880A0.x, D_800880A0.z);
+    D_800880E0 = D_800880A0.x * gCollYawSin + D_800880A0.z * gCollYawCos;
     if (D_800880E0 < 0.0f) {
         ang -= 0x80000000;
     }
-    m = D_8007F8D0[r->index];
-    D_80088130[0].x = D_8012C264->x0;
-    D_80088130[0].z = D_8012C264->z1;
-    D_80088130[1].x = D_8012C264->x1;
-    D_80088130[1].z = D_8012C264->z1;
-    D_80088130[2].x = D_8012C264->x0;
-    D_80088130[2].z = D_8012C264->z0;
-    D_80088130[3].x = D_8012C264->x1;
-    D_80088130[3].z = D_8012C264->z0;
+    m = gRacerMtxPtrs[r->index];
+    D_80088130[0].x = gCollBounds->x0;
+    D_80088130[0].z = gCollBounds->z1;
+    D_80088130[1].x = gCollBounds->x1;
+    D_80088130[1].z = gCollBounds->z1;
+    D_80088130[2].x = gCollBounds->x0;
+    D_80088130[2].z = gCollBounds->z0;
+    D_80088130[3].x = gCollBounds->x1;
+    D_80088130[3].z = gCollBounds->z0;
     n = 0;
     min = 0.0f;
     second = min;
@@ -185,7 +185,7 @@ s32 func_80009C68(Racer *r, Vec3f *pos)
     if (n == 0) {
         goto clear;
     }
-    if (r->wheel[best].surface != 0 || (D_80103AFC[r->cell].flags & 2)) {
+    if (r->wheel[best].surface != 0 || (gTrackSections[r->cell].flags & 2)) {
         if (D_800880E4 > 46.933334f) {
             D_800880E4 = 46.933334f;
         }
@@ -200,7 +200,7 @@ s32 func_80009C68(Racer *r, Vec3f *pos)
         }
     }
     if (best < 2 || (r->wheel[best].surface == 0 && r->unkE8 > 0.0f)) {
-        if ((D_800880E0 = r->pushX * func_8004239C(ang, &D_800880E4)) > 0.0f) {
+        if ((D_800880E0 = r->pushX * AngleSinCosLerp(ang, &D_800880E4)) > 0.0f) {
             r->vx -= D_800880E0;
         }
         if ((D_800880E0 = r->pushZ * D_800880E4) > 0.0f) {
@@ -210,7 +210,7 @@ s32 func_80009C68(Racer *r, Vec3f *pos)
         r->vx *= 0.7f;
         r->vz *= 0.7f;
     } else {
-        D_800880E0 = r->speed * 0.02f * func_8004239C(ang, &D_800880E4);
+        D_800880E0 = r->speed * 0.02f * AngleSinCosLerp(ang, &D_800880E4);
         if (D_800880E0 * r->vx > 0.0f) {
             r->vx -= D_800880E0;
         }
@@ -241,8 +241,8 @@ s32 func_80009C68(Racer *r, Vec3f *pos)
             D_80088098.z = D_80088098.z - (D_80088130[best].x * m[2][0] + D_80088130[best].z * m[2][2] - min * D_800880A8.z);
         }
     }
-    d = func_80042868(D_80088098.x, D_80088098.z);
-    d -= func_8002837C(&r->yaw);
+    d = AngleAtan2Lerp(D_80088098.x, D_80088098.z);
+    d -= MathAngleFromFloat(&r->yaw);
     if (d >= 0 ? d > 0x20000000 : -d > 0x20000000) {
         d >>= 2;
     }
@@ -254,19 +254,19 @@ s32 func_80009C68(Racer *r, Vec3f *pos)
         if ((sign < 0.0f) != (r->yawRate < 0.0f)) {
             r->yawRate = 0.0f;
             r->yaw += d * 0.33f;
-            D_8012C2D4->yaw = func_8002837C(&r->yaw);
+            gCollObj->yaw = MathAngleFromFloat(&r->yaw);
         }
-        D_800880E0 = -(D_800880A8.x * D_8010010C + D_800880A8.z * D_80103948);
+        D_800880E0 = -(D_800880A8.x * gCollYawSin + D_800880A8.z * gCollYawCos);
         if (D_800880E0 > 0.7071f) {
             D_80088118 = r->vx * r->vx + r->vz * r->vz;
             if (D_80088118 < 550.68445f) {
-                func_80007AB8(r, 0x3C);
+                RacerStartRecovery(r, 0x3C);
             }
         }
     }
-    func_800433A4(&D_8012C2D4->unk3C, D_8007F8A8);
-    D_80088098.x = (D_80088130[best].x * m[0][0] + D_80088130[best].z * m[0][2]) - (D_80088130[best].x * D_8007F8A8[0] + D_80088130[best].z * D_8007F8A8[2]);
-    D_80088098.z = (D_80088130[best].x * m[2][0] + D_80088130[best].z * m[2][2]) - (D_80088130[best].x * D_8007F8A8[8] + D_80088130[best].z * D_8007F8A8[10]);
+    MtxEuler(&gCollObj->unk3C, gScratchMtx);
+    D_80088098.x = (D_80088130[best].x * m[0][0] + D_80088130[best].z * m[0][2]) - (D_80088130[best].x * gScratchMtx[0] + D_80088130[best].z * gScratchMtx[2]);
+    D_80088098.z = (D_80088130[best].x * m[2][0] + D_80088130[best].z * m[2][2]) - (D_80088130[best].x * gScratchMtx[8] + D_80088130[best].z * gScratchMtx[10]);
     if ((D_800880E0 = min * -0.1f) > 8.0f) {
         D_800880E0 = 8.0f;
     }
@@ -283,13 +283,13 @@ s32 func_80009C68(Racer *r, Vec3f *pos)
     r->corner = best;
     if ((r->flags & 2) && r->speed > 5.866667f) {
         if (r->wheel[best].surface != 0) {
-            D_800880E0 = r->vx * func_8004239C(ang, &D_800880E4);
+            D_800880E0 = r->vx * AngleSinCosLerp(ang, &D_800880E4);
             D_800880E4 = D_800880E4 * r->vz;
             D_800880E0 = D_800880E0 * D_800880E0 + D_800880E4 * D_800880E4;
             if (D_800880E0 > 3915.9783f) {
-                spark = func_8002A558(&D_801EC9C4, D_80101F5C, D_8012C2D4);
+                spark = ObjCloneFrom(&D_801EC9C4, gCollSection, gCollObj);
                 if (spark != 0) {
-                    spark->tag = (D_80101F5C << 16) | 0x8000;
+                    spark->tag = (gCollSection << 16) | 0x8000;
                     spark->x = D_80088130[best].x * m[0][0] + D_80088130[best].z * m[0][2] + pos->x - min * D_800880A8.x;
                     spark->y = D_80088130[best].x * m[1][0] + D_80088130[best].z * m[1][2] + pos->y;
                     spark->z = D_80088130[best].x * m[2][0] + D_80088130[best].z * m[2][2] + pos->z - min * D_800880A8.z;
@@ -302,7 +302,7 @@ s32 func_80009C68(Racer *r, Vec3f *pos)
                 }
             }
             if (best < 2 && !(r->flags & 0x40000)) {
-                SoundPlayForPlayer(D_80086B0C[r->wheel[best].surface], func_8003142C(r));
+                SoundPlayForPlayer(D_80086B0C[r->wheel[best].surface], RacerPlayerIndex(r));
             }
         }
     }

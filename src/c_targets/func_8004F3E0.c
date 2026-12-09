@@ -13,12 +13,12 @@ extern u8 D_80297200[];
 extern u8 D_802B07B0[];
 extern u8 D_80322CE0[];
 extern u8 D_803B5000[];
-extern s32 D_8006DA10;
-extern u32 D_80105EB0;
+extern s32 gNumPlayers;
+extern u32 gGfxLists;
 extern u32 D_80105EC4;
 extern u32 D_8015E5C0;
-extern s32 func_8004F6CC(s32);
-extern void func_80016A28(s32);
+extern s32 GfxWaitIdle(s32);
+extern void GfxBeginFrame(s32);
 
 #define ALIGN16(p) (((u32)(p) + 15) >> 4)
 
@@ -27,12 +27,12 @@ extern void func_80016A28(s32);
    space up to D_803B5000 between them. Each case shifts back by 4; GCC
    merges those shifts at the join, so an unknown mode skips it and keeps
    whatever was in `base` (retail behaviour). */
-void func_8004F3E0(s32 mode)
+void GfxPlaceListBuffers(s32 mode)
 {
     u32 base;
     u32 size;
 
-    func_8004F6CC(0);
+    GfxWaitIdle(0);
     switch (mode) {
     case 0:
         base = ALIGN16(D_802EA480) << 4;
@@ -67,12 +67,12 @@ void func_8004F3E0(s32 mode)
     }
     size = ((u32)D_803B5000 - base) & ~0x1F;
     size >>= 1;
-    D_80105EB0 = base;
+    gGfxLists = base;
     D_80105EC4 = base + size;
     D_8015E5C0 = size;
-    if (D_8006DA10 == 2) {
-        func_80016A28(1);
+    if (gNumPlayers == 2) {
+        GfxBeginFrame(1);
     } else {
-        func_80016A28(0);
+        GfxBeginFrame(0);
     }
 }

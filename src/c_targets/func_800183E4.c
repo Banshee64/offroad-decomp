@@ -3,7 +3,7 @@
 
 /* Wrap the three floats at +0x94/+0x98/+0x9C into [-2^31, 2^31), then clamp
    the first and third to [-2^29, 2^29]. */
-void func_800183E4(u8 *record)
+void RacerWrapAngles(u8 *record)
 {
     float *v = (float *)(record + 0x94);
     float t;

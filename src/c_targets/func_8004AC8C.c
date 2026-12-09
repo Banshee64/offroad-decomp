@@ -68,22 +68,22 @@ typedef struct Self {
     } u54;
 } Self;
 
-extern void func_80018238(s32, Obj *, s32);
-extern s32 func_8002837C(float *);
-extern float func_8003DE0C(float, float, s32 *, void *, Tri **, s32 *);
-extern s32 func_8003E38C(Tri *, s32, s32, s32);
-extern void func_80043FBC(s32, s32);
-extern void func_80043FF0(void);
-extern float *func_8004A238(Obj *);
-extern void func_8004A4A8(Obj *, Self *, float *, float *);
-extern void func_8004B4CC(Self *, float);
+extern void SoundPlayAtObject(s32, Obj *, s32);
+extern s32 MathAngleFromFloat(float *);
+extern float CollGroundHeightSkip(float, float, s32 *, void *, Tri **, s32 *);
+extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
+extern void TaskWait(s32, s32);
+extern void TaskExit(void);
+extern float *ObjBoxLowestCorner(Obj *);
+extern void ObjGroundTiltAngles(Obj *, Self *, float *, float *);
+extern void ObjSpinBoost(Self *, float);
 extern float D_8006D17C;
-extern s32 D_8007F96C;
-extern s32 *D_80082784;
+extern s32 gObjFlagHasTask;
+extern s32 *gSectionObjCounts;
 extern s32 D_80096984[];
-extern s32 D_800969AC;
+extern s32 gFrameTicks;
 extern float D_800969C4[];
-extern Self *D_80106000;
+extern Self *gCurrentTask;
 typedef struct {
     float x;
     float y;
@@ -93,7 +93,7 @@ typedef struct {
 extern Vec3 D_8012C354;
 extern Vec3 D_8015E5DC;
 
-void func_8004AC8C(void)
+void ObjTumbleTask(void)
 {
     Self *self;
     Obj *o;
@@ -115,7 +115,7 @@ void func_8004AC8C(void)
     float w;
     float a;
 
-    self = D_80106000;
+    self = gCurrentTask;
     o = self->obj;
     id = *(u16 *)&o->id;
     o->self = self;
@@ -135,13 +135,13 @@ void func_8004AC8C(void)
         self->spinx = 59652324.0f;
     }
 fall:
-    dt = D_800969AC;
+    dt = gFrameTicks;
     f = dt * self->spinx;
-    o->rx += func_8002837C(&f);
+    o->rx += MathAngleFromFloat(&f);
     f = dt * self->spiny;
-    o->ry += func_8002837C(&f);
+    o->ry += MathAngleFromFloat(&f);
     f = dt * self->spinz;
-    o->rz += func_8002837C(&f);
+    o->rz += MathAngleFromFloat(&f);
     w = dt * self->vx;
     o->x += w;
     f = dt * self->vy;
@@ -152,21 +152,21 @@ fall:
     self->vy += f;
     dt *= self->vz;
     o->z += dt;
-    self->u48.pos = pos = func_8004A238(o);
+    self->u48.pos = pos = ObjBoxLowestCorner(o);
     D_8012C354.x = pos[0];
     D_8012C354.y = pos[1];
     D_8012C354.z = pos[2];
-    D_80082784[self->cell]--;
-    f = func_8003DE0C(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
+    gSectionObjCounts[self->cell]--;
+    f = CollGroundHeightSkip(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        o->unk8 = func_8003E38C(self->tri, D_80096984[0], self->cell, o->unk8);
+        o->unk8 = ObjFindTaggedInList(self->tri, D_80096984[0], self->cell, o->unk8);
     } else {
         self->tri = 0;
         self->surface = -1;
     }
     id = self->cell;
-    D_80082784[id]++;
+    gSectionObjCounts[id]++;
     id |= hi;
     id <<= 16;
     id |= 0x8000;
@@ -185,16 +185,16 @@ fall:
     if (!(w >= 0.0f)) {
         f = self->u54.tilt;
         if (f != 0.0f) {
-            func_8004B4CC(self, (float)D_800969AC);
+            ObjSpinBoost(self, (float)gFrameTicks);
         }
 next:
-        func_80043FBC(0, 1);
+        TaskWait(0, 1);
         goto fall;
     }
     f = w + o->y;
     o->y = f;
     if (self->sound > 0) {
-        func_80018238(self->sound, o, self->volume);
+        SoundPlayAtObject(self->sound, o, self->volume);
     }
     self->volume -= 16;
     if (self->volume < 32) {
@@ -253,12 +253,12 @@ settle:
             n = 10;
         }
         self->u54.count = n;
-        func_8004A4A8(o, self, &x, &z);
+        ObjGroundTiltAngles(o, self, &x, &z);
         x *= 4.656613e-10f;
         z *= 4.656613e-10f;
         q = &x;
-        n = func_8002837C(q);
-        k2 = func_8002837C(&z);
+        n = MathAngleFromFloat(q);
+        k2 = MathAngleFromFloat(&z);
         f = n;
         x -= f;
         f = 0.0f;
@@ -287,21 +287,21 @@ settle:
         self->spinz = z;
         self->dspinz = z;
 spin:
-        func_80043FBC(0, 1);
+        TaskWait(0, 1);
         f = self->spiny * 0.9f;
-        z = D_800969AC;
+        z = gFrameTicks;
         self->spiny = f;
-        o->rx += func_8002837C(&self->spinx);
+        o->rx += MathAngleFromFloat(&self->spinx);
         z = z * self->spiny;
-        o->ry += func_8002837C(&z);
-        o->rz += func_8002837C(&self->spinz);
+        o->ry += MathAngleFromFloat(&z);
+        o->rz += MathAngleFromFloat(&self->spinz);
         f = self->spinx;
         f = f + self->u48.dspinx;
         self->spinx = f;
         f = self->spinz;
         f = f + self->dspinz;
         self->spinz = f;
-        f = func_8004A238(o)[1];
+        f = ObjBoxLowestCorner(o)[1];
         f = f + o->y;
         g = &self->ground;
         f = *g - f;
@@ -317,6 +317,6 @@ spin:
     }
     o->self = 0;
     o->flags &= ~0x20000;
-    o->flags &= ~D_8007F96C;
-    func_80043FF0();
+    o->flags &= ~gObjFlagHasTask;
+    TaskExit();
 }

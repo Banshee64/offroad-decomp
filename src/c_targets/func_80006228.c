@@ -1,6 +1,6 @@
 /* Camera height/pitch update (2,316 bytes): blends the yaw target from the
  * racer's lane, then probes the ground under three points of the camera
- * (func_80006B34) and eases the pitch towards the nearest clearance.
+ * (CameraProbeGround) and eases the pitch towards the nearest clearance.
  * Matching notes:
  * - k (the probe's cached cell, passed by address) is seeded from the
  *   racer's cell in its own local n: retail loads it early into a0 and
@@ -77,30 +77,30 @@ typedef struct {
     float z;
 } Camera;
 
-extern s32 D_801001F4;
-extern s32 D_800D5310[];
-extern Racer D_80103BF0[];
-extern Racer D_80096AA0[];
+extern s32 gCameraView;
+extern s32 gPlayerRacers[];
+extern Racer gRacers[];
+extern Racer gCameraFollower[];
 extern s32 D_800970BC[];
-extern Object *D_80105F18[];
+extern Object *gCameraTargets[];
 extern u32 D_80095F88[];
-extern Cell *D_80103AFC;
+extern Cell *gTrackSections;
 extern float D_800971D4[];
-extern CamRecord D_80102288[];
-extern s32 D_801067C4[];
-extern s32 D_8010227C[];
+extern CamRecord gCameraTarget[];
+extern s32 gCameraEasing[];
+extern s32 gCameraMode[];
 extern s32 *D_8006C1B0[];
-extern float *D_8007F8A8;
+extern float *gScratchMtx;
 extern float D_8007F8E0;
-extern Camera *D_80100100;
+extern Camera *gCamera;
 extern Surface *D_801001DC[];
 extern float D_800963A0[];
-extern s32 D_8012C594;
-extern void func_80006078(CamRecord *, s32);
-extern s32 func_80042868(float, float);
-extern float func_80006B34(float, float, s32 *);
+extern s32 gTrack;
+extern void CameraLoadParams(CamRecord *, s32);
+extern s32 AngleAtan2Lerp(float, float);
+extern float CameraProbeGround(float, float, s32 *);
 
-void func_80006228(CamRecord *src)
+void CameraAdjustToRoad(CamRecord *src)
 {
     float c;
     s32 target;
@@ -127,39 +127,39 @@ void func_80006228(CamRecord *src)
     float cz;
     float h;
 
-    func_80006078(src, 0);
-    r = &D_80103BF0[D_800D5310[D_801001F4]];
-    base = D_800970BC[D_801001F4];
-    if ((r->flags | D_80096AA0[D_801001F4].flags) & 0x100) {
+    CameraLoadParams(src, 0);
+    r = &gRacers[gPlayerRacers[gCameraView]];
+    base = D_800970BC[gCameraView];
+    if ((r->flags | gCameraFollower[gCameraView].flags) & 0x100) {
         base -= 0x80000000;
     }
     target = src->unk4;
-    base -= D_80105F18[D_801001F4]->unk40;
-    if ((D_80095F88[D_801001F4] |= D_80103AFC[D_80096AA0[D_801001F4].cell].flags & 2) == 0) {
-        r = &D_80103BF0[D_800D5310[D_801001F4]];
+    base -= gCameraTargets[gCameraView]->unk40;
+    if ((D_80095F88[gCameraView] |= gTrackSections[gCameraFollower[gCameraView].cell].flags & 2) == 0) {
+        r = &gRacers[gPlayerRacers[gCameraView]];
         for (i = 0; i < 4; i++) {
-            D_80095F88[D_801001F4] |= r->wheel[i].flags;
+            D_80095F88[gCameraView] |= r->wheel[i].flags;
         }
     }
-    if (D_80095F88[D_801001F4] != 0) {
-        g = D_80096AA0[D_801001F4].lane;
+    if (D_80095F88[gCameraView] != 0) {
+        g = gCameraFollower[gCameraView].lane;
         if (g <= 0.5f) {
             t = g - 0.15f;
-            k = func_80042868(t * D_800971D4[D_801001F4], D_80102288[D_801001F4].unkC);
-            if (D_80096AA0[D_801001F4].flags & 0x100) {
+            k = AngleAtan2Lerp(t * D_800971D4[gCameraView], gCameraTarget[gCameraView].unkC);
+            if (gCameraFollower[gCameraView].flags & 0x100) {
                 k = -k;
                 goto far;
             }
         near:
             base += k;
             if (base < target) {
-                D_801067C4[D_801001F4] = 0;
+                gCameraEasing[gCameraView] = 0;
                 target = base;
             }
         } else {
             t = g - 0.85f;
-            k = func_80042868(t * D_800971D4[D_801001F4], D_80102288[D_801001F4].unkC);
-            if (D_80096AA0[D_801001F4].flags & 0x100) {
+            k = AngleAtan2Lerp(t * D_800971D4[gCameraView], gCameraTarget[gCameraView].unkC);
+            if (gCameraFollower[gCameraView].flags & 0x100) {
                 k = -k;
                 goto near;
             }
@@ -170,74 +170,74 @@ void func_80006228(CamRecord *src)
             }
         }
     }
-    target = (s32)((float)(target - D_80102288[D_801001F4].unk4) * 0.05f);
+    target = (s32)((float)(target - gCameraTarget[gCameraView].unk4) * 0.05f);
     if (target > 0x038E38E5) {
         target = 0x038E38E5;
     } else if (target < -0x038E38E5) {
         target = -0x038E38E5;
     }
-    D_80102288[D_801001F4].unk4 += target;
+    gCameraTarget[gCameraView].unk4 += target;
     target = src->value;
-    table = D_8006C1B0[D_8010227C[D_801001F4]];
+    table = D_8006C1B0[gCameraMode[gCameraView]];
     if (table != 0) {
-        target += table[D_80105F18[D_801001F4]->unk1C];
+        target += table[gCameraTargets[gCameraView]->unk1C];
     }
-    n = D_80096AA0[D_801001F4].cell;
+    n = gCameraFollower[gCameraView].cell;
     i = D_8007F8E0;
-    c = D_80102288[D_801001F4].unkC;
-    m = D_8007F8A8;
+    c = gCameraTarget[gCameraView].unkC;
+    m = gScratchMtx;
     h = c - D_8007F8E0;
-    D_80095F88[D_801001F4] = 0;
-    cx = D_80100100->x - m[1] * 215.00002f + m[2] * i;
-    cz = D_80100100->z - m[9] * 215.00002f + m[10] * i;
+    D_80095F88[gCameraView] = 0;
+    cx = gCamera->x - m[1] * 215.00002f + m[2] * i;
+    cz = gCamera->z - m[9] * 215.00002f + m[10] * i;
     dy = m[4] * 268.8f;
-    cy = D_80100100->y - m[5] * 215.00002f + m[6] * i;
+    cy = gCamera->y - m[5] * 215.00002f + m[6] * i;
     dz = m[8] * 268.8f;
     dx = m[0] * 268.8f;
-    target -= D_80102288[D_801001F4].value;
+    target -= gCameraTarget[gCameraView].value;
     y1 = cy + dy;
     x2 = cx - dx;
     k = n;
     y2 = cy - dy;
     z2 = cz - dz;
-    t = func_80006B34(cx + dx, cz + dz, &k);
+    t = CameraProbeGround(cx + dx, cz + dz, &k);
     dist = 9000.0f;
     if (t != 1.1754942e-38f) {
-        D_80095F88[D_801001F4] |= D_801001DC[D_801001F4]->flags & 0xFF0000;
+        D_80095F88[gCameraView] |= D_801001DC[gCameraView]->flags & 0xFF0000;
         if (y1 - t < dist) {
             dist = y1 - t;
         }
     }
-    t = func_80006B34(cx, cz, &k);
+    t = CameraProbeGround(cx, cz, &k);
     if (t != 1.1754942e-38f) {
-        D_80095F88[D_801001F4] |= D_801001DC[D_801001F4]->flags & 0xFF0000;
+        D_80095F88[gCameraView] |= D_801001DC[gCameraView]->flags & 0xFF0000;
         if (cy - t < dist) {
             dist = cy - t;
         }
     }
-    t = func_80006B34(x2, z2, &k);
+    t = CameraProbeGround(x2, z2, &k);
     if (t != 1.1754942e-38f) {
-        D_80095F88[D_801001F4] |= D_801001DC[D_801001F4]->flags & 0xFF0000;
+        D_80095F88[gCameraView] |= D_801001DC[gCameraView]->flags & 0xFF0000;
         if (y2 - t < dist) {
             dist = y2 - t;
         }
     }
     dist -= 32.0f;
-    if (dist + 64.0f < D_800963A0[D_801001F4]) {
-        if ((D_80103AFC[r->cell].flags & 2) && D_8012C594 == 0) {
-            if (D_8010227C[D_801001F4] == 2) {
-                dist = D_800963A0[D_801001F4] - 960.0f;
-            } else if (D_8010227C[D_801001F4] == 1) {
-                dist = D_800963A0[D_801001F4] - 480.0f;
+    if (dist + 64.0f < D_800963A0[gCameraView]) {
+        if ((gTrackSections[r->cell].flags & 2) && gTrack == 0) {
+            if (gCameraMode[gCameraView] == 2) {
+                dist = D_800963A0[gCameraView] - 960.0f;
+            } else if (gCameraMode[gCameraView] == 1) {
+                dist = D_800963A0[gCameraView] - 480.0f;
             } else {
-                dist = D_800963A0[D_801001F4] - 64.0f;
+                dist = D_800963A0[gCameraView] - 64.0f;
             }
         } else {
-            dist = D_800963A0[D_801001F4] - 64.0f;
+            dist = D_800963A0[gCameraView] - 64.0f;
         }
     }
-    D_800963A0[D_801001F4] = dist;
-    base = func_80042868(dist, h);
+    D_800963A0[gCameraView] = dist;
+    base = AngleAtan2Lerp(dist, h);
     if (base < (s32)0xE0000000) {
         base = 0xE0000000;
     }
@@ -245,8 +245,8 @@ void func_80006228(CamRecord *src)
         target = base;
     }
     sc = 0.2f;
-    if (D_801067C4[D_801001F4] != 0) {
+    if (gCameraEasing[gCameraView] != 0) {
         sc = 0.5f;
     }
-    D_80102288[D_801001F4].value += (s32)(target * sc);
+    gCameraTarget[gCameraView].value += (s32)(target * sc);
 }

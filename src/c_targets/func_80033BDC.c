@@ -7,87 +7,87 @@ typedef struct {
     u8 unk8[36 - 8];
 } Entry8008277C; /* 36 bytes */
 
-extern s32 *D_80106000; /* current scheduler context */
-extern s32 *D_80082730;
-extern s32 D_8012C268, D_80101F58, D_8012C2E0;
+extern s32 *gCurrentTask; /* current scheduler context */
+extern s32 *gCoinSettings;
+extern s32 gCredits, D_80101F58, gCoins;
 extern s32 D_8009615C, D_800D4264, D_80101B08;
 extern char *D_80088298;
 extern char D_80087734[];
-extern s32 D_80082734;
+extern s32 gFreePlay;
 extern s32 D_800920C0;
 extern s32 D_80101D58;
-extern volatile u32 D_800903BC[];
+extern volatile u32 gPadInputPressed[];
 extern s32 D_80097144, D_800949AC, D_8009577C;
-extern s32 D_80102210;
-extern u32 D_8012C350, D_8006EC14;
+extern s32 gGameMode;
+extern u32 gFrameFunc, gFrameFuncDefault;
 extern s32 D_800CF620, D_8012C33C;
-extern Entry8008277C *D_8008277C;
-extern s32 D_8008274C;
-extern u32 D_800963B8, D_80102238;
-extern s32 func_80048388(s32);
-extern s32 func_80033348(void);
-extern void func_80048410(s32);
-extern void func_80048408(s32, s32);
-extern void func_80007894(void);
-extern void func_800440E8(s32, s32);
-extern void func_80046C68(void);
-extern void func_80043E28(void (*)(void), s32);
-extern void func_80032630(void);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern Entry8008277C *gLinkPackets;
+extern s32 gLinkSlot;
+extern u32 gRaceTimeLeft, gRandIndex;
+extern s32 ArcadeValueGet(s32);
+extern s32 CreditsSpend(void);
+extern void ArcadeStubCount(s32);
+extern void ArcadeStubSet(s32, s32);
+extern void ClockStop(void);
+extern void TaskKillClass(s32, s32);
+extern void GfxFullScreenQuad(void);
+extern void TaskCreate(void (*)(void), s32);
+extern void GameModeStartTask(void);
+extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Race-state task: refresh the lap/time values (D_8009615C, D_800D4264,
-   D_80101B08) and flags, and when either D_800903BC word has bit 2 set,
-   ask func_80033348 whether to finish: if so, stop sounds, reset state,
-   switch D_80102210 to 2, record the result and start func_80032630,
+   D_80101B08) and flags, and when either gPadInputPressed word has bit 2 set,
+   ask CreditsSpend whether to finish: if so, stop sounds, reset state,
+   switch gGameMode to 2, record the result and start GameModeStartTask,
    ending this task; otherwise just clear the bits. */
-void func_80033BDC(void)
+void CreditsStartWatchTask(void)
 {
     s32 flag;
     s32 a;
     s32 b;
 
-    a = D_8012C268 + D_80101F58;
-    b = D_80082730[8];
+    a = gCredits + D_80101F58;
+    b = gCoinSettings[8];
     D_8009615C = a;
     D_80088298 = D_80087734;
     D_800D4264 = b;
-    D_80101B08 = (b - a) * D_80082730[5] - D_8012C2E0;
+    D_80101B08 = (b - a) * gCoinSettings[5] - gCoins;
     flag = 0;
-    if (D_80082734 == 0) {
-        flag = func_80048388(26) != 0;
+    if (gFreePlay == 0) {
+        flag = ArcadeValueGet(26) != 0;
     }
     D_800920C0 = flag;
     D_80101D58 = -1;
-    if ((D_800903BC[0] & 4) || (D_800903BC[1] & 4)) {
-        if (func_80033348()) {
-            func_80048410(118);
-            func_80048408(241, 1);
-            func_80048408(174, 1);
+    if ((gPadInputPressed[0] & 4) || (gPadInputPressed[1] & 4)) {
+        if (CreditsSpend()) {
+            ArcadeStubCount(118);
+            ArcadeStubSet(241, 1);
+            ArcadeStubSet(174, 1);
             D_80097144 = 0;
             D_800949AC = 0;
             D_8009577C = -1;
-            if (D_80102210 == 1) {
-                func_80007894();
-                func_800440E8(2048, 2048);
-                func_800440E8(2560, 2560);
-                D_8012C350 = D_8006EC14;
+            if (gGameMode == 1) {
+                ClockStop();
+                TaskKillClass(2048, 2048);
+                TaskKillClass(2560, 2560);
+                gFrameFunc = gFrameFuncDefault;
             } else {
-                func_800440E8(0xC000, 0xC000);
+                TaskKillClass(0xC000, 0xC000);
             }
-            D_800903BC[0] &= ~4;
+            gPadInputPressed[0] &= ~4;
             D_800CF620 = 0;
             D_8012C33C = 0;
-            D_80102210 = 2;
-            D_800903BC[1] &= ~4;
-            D_8008277C[D_8008274C].unk0 = 0;
-            D_8008277C[D_8008274C].unk4 = (D_800963B8 << 16) | D_80102238;
-            func_80046C68();
-            func_80043E28(func_80032630, 0xC000);
-            func_80043EBC(D_80106000[1], -1);
+            gGameMode = 2;
+            gPadInputPressed[1] &= ~4;
+            gLinkPackets[gLinkSlot].unk0 = 0;
+            gLinkPackets[gLinkSlot].unk4 = (gRaceTimeLeft << 16) | gRandIndex;
+            GfxFullScreenQuad();
+            TaskCreate(GameModeStartTask, 0xC000);
+            TaskSetNext(gCurrentTask[1], -1);
             return;
         }
-        D_800903BC[0] &= ~4;
-        D_800903BC[1] &= ~4;
+        gPadInputPressed[0] &= ~4;
+        gPadInputPressed[1] &= ~4;
     }
-    func_80043EBC(D_80106000[1], 1);
+    TaskSetNext(gCurrentTask[1], 1);
 }

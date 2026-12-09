@@ -1,5 +1,6 @@
-extern int D_800963E0[12];
-void func_80040E60(void) {
+#include "offroad_names.h"
+extern int gTruckAssetLoaded[12];
+void TruckAssetsClear(void) {
     int i;
-    for (i = 11; i >= 0; i--) D_800963E0[i] = 0;
+    for (i = 11; i >= 0; i--) gTruckAssetLoaded[i] = 0;
 }

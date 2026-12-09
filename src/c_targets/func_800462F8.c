@@ -1,38 +1,38 @@
 /* kmc-flags: -g */
 #include "offroad_rewards.h"
 
-void func_800462F8(void) {
+void RewardDisplayTask(void) {
     int kind = currentSchedulerItem->unk14;
     int slot = currentSchedulerItem->unk1C;
     int y;
-    int mode = D_8006DA10;
+    int mode = gNumPlayers;
     OffroadSchedulerItem *task;
-    if (mode == 1 || D_8006D0A0 != slot) {
+    if (mode == 1 || gViewIndex != slot) {
         y = 262;
         if (mode == 1) y = 352;
-        func_8002FB10(1);
-        D_801033E0 = 32;
-        D_80100130 |= 4;
-        func_80030B00(256, y, D_80102218[slot][kind], D_80080038[kind]);
-        func_8002FB10(0);
+        TextSetFont(1);
+        gTextPalette = 32;
+        gTextFlags |= 4;
+        TextDrawIntSuffix(256, y, gRewardShown[slot][kind], gRewardNames[kind]);
+        TextSetFont(0);
     }
     task = currentSchedulerItem;
-    task->unk18 -= D_800969AC;
+    task->unk18 -= gFrameTicks;
     if ((int)task->unk18 < 0) {
-        D_80102218[slot][kind] = 0;
+        gRewardShown[slot][kind] = 0;
         do {
             kind++;
             if (kind >= 4) kind = 0;
-        } while (kind != task->unk14 && D_80102218[slot][kind] == 0);
-        if (D_80102218[slot][kind] == 0) {
-            D_800959A0[slot] = 0;
-            D_80101F84[slot] = 0;
-            func_80043EBC(currentSchedulerItem->callback, -1);
+        } while (kind != task->unk14 && gRewardShown[slot][kind] == 0);
+        if (gRewardShown[slot][kind] == 0) {
+            gRewardShowing[slot] = 0;
+            gRewardTask[slot] = 0;
+            TaskSetNext(currentSchedulerItem->callback, -1);
             goto done;
         }
         task->unk14 = kind;
         task->unk18 += 120;
     }
-    func_80043EBC(currentSchedulerItem->callback, 1);
+    TaskSetNext(currentSchedulerItem->callback, 1);
 done:
 }

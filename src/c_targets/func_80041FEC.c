@@ -1,15 +1,15 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
-extern float D_80090474;
-extern float func_8004239C(s32, float *);
+extern float gSinCosTmp;
+extern float AngleSinCosLerp(s32, float *);
 
-/* Rotation-only variant of func_80041F50: fill the 3x3 part of a 3x4 matrix
-   from the two components returned by func_8004239C. */
-void func_80041FEC(s32 angle, float *m)
+/* Rotation-only variant of MtxSetRotYTrans: fill the 3x3 part of a 3x4 matrix
+   from the two components returned by AngleSinCosLerp. */
+void MtxSetRotY(s32 angle, float *m)
 {
-    float a = func_8004239C(angle, &D_80090474);
-    float b = D_80090474;
+    float a = AngleSinCosLerp(angle, &gSinCosTmp);
+    float b = gSinCosTmp;
     float one = 1.0f;
     float zero = 0.0f;
 

@@ -1,13 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_8007F848, *D_8007F84C;
+extern u32 *gObjActiveSentinel, *gObjDormantSentinel;
 extern s32 D_8007F88C, D_8007F890;
-extern u32 D_8007F95C;
+extern u32 gObjFlagActive;
 
-void func_80044F68(s32 axis)
+void ObjDeactivateOutside(s32 axis)
 {
-    u32 *previous = D_8007F848;
-    u32 *destination = D_8007F84C;
+    u32 *previous = gObjActiveSentinel;
+    u32 *destination = gObjDormantSentinel;
     s32 high = D_8007F88C;
     u32 *record;
     u32 value;
@@ -38,7 +38,7 @@ visit:
         goto again;
     }
 remove:
-    temporary = D_8007F95C;
+    temporary = gObjFlagActive;
     value = record[5];
     next = destination[0];
     value &= ~temporary;

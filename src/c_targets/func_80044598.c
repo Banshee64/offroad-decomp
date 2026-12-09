@@ -10,19 +10,19 @@ typedef union ModelWord {
     union ModelWord *pointer;
 } ModelWord;
 
-extern ModelWord *D_8007F838;
-extern ModelWord *D_8012C334;
+extern ModelWord *gVehObjFreeList;
+extern ModelWord *gObjLastAlloc;
 
 /* Pop one runtime object and initialize it from the 17-word model template.
  * As in the retail routine, the caller must supply a nonempty free list. */
-ModelWord *func_80044598(u32 *template)
+ModelWord *VehObjAlloc(u32 *template)
 {
-    ModelWord *object = D_8007F838;
+    ModelWord *object = gVehObjFreeList;
     ModelWord *auxiliary;
     u32 auxiliaryMesh;
     float height;
 
-    D_8007F838 = object[0].pointer;
+    gVehObjFreeList = object[0].pointer;
     object[0x14 / 4].bits = *template++;
     object[0x54 / 4].bits = *template++;
     object[0x48 / 4].bits = *template++;
@@ -78,7 +78,7 @@ ModelWord *func_80044598(u32 *template)
     object[0x98 / 4].scalar = height;
     object[0xA4 / 4].scalar = height;
     height = auxiliary[1].scalar;
-    D_8012C334 = object;
+    gObjLastAlloc = object;
     object[0xAC / 4].scalar = height;
     object[0xB8 / 4].scalar = height;
     object[0xC0 / 4].scalar = height;

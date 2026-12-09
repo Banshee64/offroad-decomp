@@ -8,19 +8,19 @@ typedef struct {
     u8 unkC[24 - 0xC];
 } Glyph; /* 24 bytes */
 
-extern u32 D_80100130; /* text flags */
-extern s32 D_8010220C; /* text cursor x */
-extern char D_80106770[];
+extern u32 gTextFlags; /* text flags */
+extern s32 gTextX; /* text cursor x */
+extern char gTextBuf[];
 extern signed char D_8006E854[];
 extern Glyph D_801ACC40[];
 extern s32 D_8006E600[]; /* (a, b) pairs per digit */
-extern void func_8003A9D8(s32, s32, s32, s32, Glyph *, s32, s32);
+extern void HudDrawSpriteSized(s32, s32, s32, s32, Glyph *, s32, s32);
 
 /* Draw `value` (negative values as 0) in decimal with the digit glyphs of
    `font` at (x, y), centred on x when text flag 4 is set. */
-void func_8003A7C4(s32 value, s32 x, s32 y, s32 arg3, s32 arg4, s32 font)
+void HudDrawNumberSized(s32 value, s32 x, s32 y, s32 arg3, s32 arg4, s32 font)
 {
-    char *p = &D_80106770[39];
+    char *p = &gTextBuf[39];
     s32 width = 0;
     s32 q;
     s32 d;
@@ -42,13 +42,13 @@ void func_8003A7C4(s32 value, s32 x, s32 y, s32 arg3, s32 arg4, s32 font)
             value = q;
         } while (value != 0);
     }
-    D_8010220C = x;
-    if (D_80100130 & 4) {
-        D_8010220C = x - (width >> 1);
+    gTextX = x;
+    if (gTextFlags & 4) {
+        gTextX = x - (width >> 1);
     }
     while (*p != 0) {
         c = *p;
-        func_8003A9D8(D_8010220C, y, D_8006E600[(c - '0') << 1], D_8006E600[((c - '0') << 1) + 1],
+        HudDrawSpriteSized(gTextX, y, D_8006E600[(c - '0') << 1], D_8006E600[((c - '0') << 1) + 1],
                       &D_801ACC40[D_8006E854[c - '0' + font]], arg3, arg4);
         p++;
     }

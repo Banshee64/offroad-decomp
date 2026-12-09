@@ -47,13 +47,13 @@ extern float D_8006BFE8[][4];
 extern CourseTune D_8006C068[];
 extern CourseTune D_8006C090[];
 extern CourseTune D_8006C0D8[];
-extern s32 D_800D5310;
+extern s32 gPlayerRacers;
 extern s32 D_801001C4;
 extern s32 D_80103378;
-extern Racer D_80103BF0[];
-extern s32 D_8012C594;
+extern Racer gRacers[];
+extern s32 gTrack;
 
-s32 func_80003EC4(Racer *r)
+s32 AiPaceMode(Racer *r)
 {
     float bias;
     s32 slot;
@@ -65,16 +65,16 @@ s32 func_80003EC4(Racer *r)
 
     slot = r->u48.slot & 0xF;
     bias = D_8006C068[D_8006BFC4].bias;
-    lead = &D_80103BF0[D_800D5310];
+    lead = &gRacers[gPlayerRacers];
     if (D_801001C4 != 0) {
         count = D_8006C0D8[D_80103378].count;
         bias += D_8006C0D8[D_80103378].bias;
-        if (D_8006C090[D_8012C594].bias < 0.015f) {
-            bias -= 0.015f - D_8006C090[D_8012C594].bias;
+        if (D_8006C090[gTrack].bias < 0.015f) {
+            bias -= 0.015f - D_8006C090[gTrack].bias;
         }
     } else {
-        count = (i = D_8006C090[D_8012C594].count) < D_8006C068[D_8006BFC4].count ? D_8006C068[D_8006BFC4].count : i;
-        bias += D_8006C090[D_8012C594].bias;
+        count = (i = D_8006C090[gTrack].count) < D_8006C068[D_8006BFC4].count ? D_8006C068[D_8006BFC4].count : i;
+        bias += D_8006C090[gTrack].bias;
     }
     if (slot < count) {
         if (r->u48.flags & 0x10000000) {

@@ -6,45 +6,45 @@ typedef struct {
     u8 unk4[0x2F4 - 4];
 } Record80103BF0; /* 0x2F4 bytes */
 
-extern u32 *D_80106000; /* current scheduler context */
-extern s32 D_800969AC;
+extern u32 *gCurrentTask; /* current scheduler context */
+extern s32 gFrameTicks;
 extern s32 D_8008173C;
-extern s32 D_8006DA10;
-extern s32 D_800D5310[];
+extern s32 gNumPlayers;
+extern s32 gPlayerRacers[];
 extern s32 D_800D52D8[];
-extern Record80103BF0 D_80103BF0[];
-extern u32 D_800962F8; /* clock: minutes */
+extern Record80103BF0 gRacers[];
+extern u32 gRaceTime; /* clock: minutes */
 extern u32 D_800962FC; /* seconds */
 extern u32 D_80096300; /* hundredths */
-extern u32 D_80092944;
+extern u32 gFinishTime;
 extern u32 D_80092948;
 extern u32 D_8009294C;
 extern u32 D_8006D068;
 extern s32 D_8015E600;
 extern s32 D_800969A0;
-extern s32 D_80102210;
-extern void func_80007894(void);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern s32 gGameMode;
+extern void ClockStop(void);
+extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Count context word 5 down (mirrored in D_8008173C); when done, stop the
    sounds, snapshot the clock for the single-player case and switch to
    state 4. */
-void func_800362A8(void)
+void RaceFinishCountdownTask(void)
 {
-    if ((s32)D_80106000[5] > 0) {
-        s32 remaining = D_80106000[5] - D_800969AC;
+    if ((s32)gCurrentTask[5] > 0) {
+        s32 remaining = gCurrentTask[5] - gFrameTicks;
 
-        D_80106000[5] = remaining;
+        gCurrentTask[5] = remaining;
         D_8008173C = remaining;
-        func_80043EBC(D_80106000[1], 1);
+        TaskSetNext(gCurrentTask[1], 1);
         return;
     }
-    func_80007894();
-    if (D_8006DA10 == 1) {
-        if (!(D_80103BF0[D_800D5310[0]].flags & 8)) {
+    ClockStop();
+    if (gNumPlayers == 1) {
+        if (!(gRacers[gPlayerRacers[0]].flags & 8)) {
             SoundUpdateEngine(0, 0, 0, 0);
             SoundStopPlayer(2);
-            D_80092944 = D_800962F8;
+            gFinishTime = gRaceTime;
             D_80092948 = D_800962FC;
             D_8009294C = D_80096300;
             D_8006D068 &= 0xBF8DFFFF;
@@ -57,6 +57,6 @@ void func_800362A8(void)
         SoundStopPlayer(2);
     }
     D_800969A0 = 0;
-    D_80102210 = 4;
-    func_80043EBC(D_80106000[1], -1);
+    gGameMode = 4;
+    TaskSetNext(gCurrentTask[1], -1);
 }

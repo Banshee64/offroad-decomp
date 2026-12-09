@@ -20,20 +20,20 @@ typedef struct {
     float side;
 } PathFollower;
 
-extern float D_80096310;
+extern float gCollProposedPos;
 extern float D_80096318;
-extern float D_80095F9C;
+extern float gCollRadius;
 extern float D_800880E0;
 extern float sqrtf(float);
-extern float func_80042A30(float);
+extern float FloatRecipSafe(float);
 
 /* Pick the follower's path (pathA when field 0x5C < 0.5, else pathB),
    store the unit direction of segment from->to in `dir`, its normal in
    `normal` (sign depending on the path) and the offset from node `from`
-   to (D_80096310, D_80096318) in `offset`. Returns 0 when that point lies
-   more than D_80095F9C along the normal (distance kept in D_800880E0),
+   to (gCollProposedPos, D_80096318) in `offset`. Returns 0 when that point lies
+   more than gCollRadius along the normal (distance kept in D_800880E0),
    else 2. */
-s32 func_80009A8C(PathFollower *o, Vec2f **pathOut, Vec2f *offset, Vec2f *dir, Vec2f *normal)
+s32 TrackEdgeTest(PathFollower *o, Vec2f **pathOut, Vec2f *offset, Vec2f *dir, Vec2f *normal)
 {
     Vec2f *path;
     float inv;
@@ -46,7 +46,7 @@ s32 func_80009A8C(PathFollower *o, Vec2f **pathOut, Vec2f *offset, Vec2f *dir, V
     *pathOut = path;
     dir->x = path[o->to].x - path[o->from].x;
     dir->z = path[o->to].z - path[o->from].z;
-    inv = func_80042A30(sqrtf(dir->x * dir->x + dir->z * dir->z));
+    inv = FloatRecipSafe(sqrtf(dir->x * dir->x + dir->z * dir->z));
     dir->x *= inv;
     dir->z *= inv;
     if (path == o->track->pathA) {
@@ -56,10 +56,10 @@ s32 func_80009A8C(PathFollower *o, Vec2f **pathOut, Vec2f *offset, Vec2f *dir, V
         normal->x = -dir->z;
         normal->z = dir->x;
     }
-    offset->x = D_80096310 - path[o->from].x;
+    offset->x = gCollProposedPos - path[o->from].x;
     offset->z = D_80096318 - path[o->from].z;
     D_800880E0 = normal->x * offset->x + normal->z * offset->z;
-    if (D_80095F9C < D_800880E0) {
+    if (gCollRadius < D_800880E0) {
         return 0;
     }
     return 2;

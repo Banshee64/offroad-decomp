@@ -27,25 +27,25 @@ typedef struct {
 
 extern float D_80088340[];
 extern s32 D_80096984;
-extern u32 D_8007FFE8[];
-extern float D_8007FFF8[];
-extern float D_8008000C[];
+extern u32 gPickupTemplates[];
+extern float gPickupRingX[];
+extern float gPickupRingZ[];
 extern u32 D_8015E640[];
-extern s32 D_800D52D0;
+extern s32 gPickupCount;
 extern u32 D_800CF618;
 extern u8 D_8007FDF0[];
-extern float func_8003DA6C(float, float, s32 *, float *, s32 *, s32 *);
-extern s32 func_8003E2C8(s32, s32);
-extern float func_80042A30(float);
-extern Object *func_80044510(u32);
-extern void func_80044A50(Object *);
+extern float CollGroundHeight(float, float, s32 *, float *, s32 *, s32 *);
+extern s32 ObjFindTagged(s32, s32);
+extern float FloatRecipSafe(float);
+extern Object *ObjAlloc(u32);
+extern void ObjAddDormant(Object *);
 
 /* Spawn `count` objects of `kind` in a ring around (x, z) on the ground
-   found by func_8003DA6C (radius: model radius + 96, offsets from the
-   D_8007FFF8/D_8008000C tables, height following the ground normal in
+   found by CollGroundHeight (radius: model radius + 96, offsets from the
+   gPickupRingX/gPickupRingZ tables, height following the ground normal in
    D_80088340). Returns the last object, or 0 if there is no ground or an
    allocation fails. */
-Object *func_800460BC(float x, float z, s32 key, s32 kind, u32 count)
+Object *PickupSpawnRing(float x, float z, s32 key, s32 kind, u32 count)
 {
     s32 none = -1;
     s32 zero = 0;
@@ -59,16 +59,16 @@ Object *func_800460BC(float x, float z, s32 key, s32 kind, u32 count)
     float dx;
     float dz;
 
-    y = func_8003DA6C(x, z, &cell, D_80088340, &zero, &none);
+    y = CollGroundHeight(x, z, &cell, D_80088340, &zero, &none);
     obj = 0;
     if (y == 1.17549421e-38f) {
         return 0;
     }
     i = 0;
-    slot = func_8003E2C8(D_80096984, cell);
-    inv = func_80042A30(D_80088340[1]);
+    slot = ObjFindTagged(D_80096984, cell);
+    inv = FloatRecipSafe(D_80088340[1]);
     for (; i < count; i++) {
-        obj = func_80044510(D_8007FFE8[kind]);
+        obj = ObjAlloc(gPickupTemplates[kind]);
         if (obj == 0) {
             break;
         }
@@ -76,17 +76,17 @@ Object *func_800460BC(float x, float z, s32 key, s32 kind, u32 count)
         obj->kind = kind;
         obj->unk3C = 0;
         obj->unk44 = 0;
-        obj->unk18 = (D_800D52D0 << 24) | (cell << 16) | 0x800;
+        obj->unk18 = (gPickupCount << 24) | (cell << 16) | 0x800;
         obj->unk4C = D_8015E640[kind];
         obj->unk48 = D_8007FDF0;
         obj->unk50 = D_800CF618;
         r = obj->model->radius + 96.0f;
-        dx = D_8007FFF8[i] * r;
-        dz = r * D_8008000C[i];
+        dx = gPickupRingX[i] * r;
+        dz = r * gPickupRingZ[i];
         obj->x = x + dx;
         obj->y = y + inv * (dx * D_80088340[0] + dz * D_80088340[2]);
         obj->z = z + dz;
-        func_80044A50(obj);
+        ObjAddDormant(obj);
     }
     return obj;
 }

@@ -1,17 +1,17 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern void func_80043EBC(u32 callback, s32 delay);
-extern float func_80046888(void);
-extern void func_8002F5F4(void);
+extern u32 *gCurrentTask; /* current scheduler context */
+extern void TaskSetNext(u32 callback, s32 delay);
+extern float RandSigned(void);
+extern void ObjHoverRunWait(void);
 
-void func_8002F560(void)
+void ObjHoverRunTask(void)
 {
-    D_80106000[6] = 0;
-    D_80106000[8] = ((u8 *)D_80106000[5])[0x19];
-    ((float *)D_80106000)[11] = (func_80046888() * 0.5f + 1.25f) * -46.933334f;
-    D_80106000[9] = 0;
-    D_80106000[10] = -1;
-    D_80106000[7] = 0;
-    func_80043EBC((u32)func_8002F5F4, 0);
+    gCurrentTask[6] = 0;
+    gCurrentTask[8] = ((u8 *)gCurrentTask[5])[0x19];
+    ((float *)gCurrentTask)[11] = (RandSigned() * 0.5f + 1.25f) * -46.933334f;
+    gCurrentTask[9] = 0;
+    gCurrentTask[10] = -1;
+    gCurrentTask[7] = 0;
+    TaskSetNext((u32)ObjHoverRunWait, 0);
 }

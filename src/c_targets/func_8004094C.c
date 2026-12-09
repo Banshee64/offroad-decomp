@@ -17,7 +17,7 @@ typedef struct {
     u8 pad50[0x160 - 0x50];
     CompanionSlot slots[4];
 } CompanionOwner;
-void func_8004094C(CompanionOwner *object, u32 value)
+void RacerAttachWheelObj(CompanionOwner *object, u32 value)
 {
     s32 i;
     CompanionSlot *slot = object->slots;

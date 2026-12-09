@@ -2,7 +2,7 @@
 /* Apply five unsigned parameter values to the runtime tuning fields. */
 #include "offroad_dma_matching.h"
 #define SCALED(v, factor) ((float)(v) * (factor))
-void func_80031B08(u32 *object, u32 *values)
+void RacerApplyTuning(u32 *object, u32 *values)
 {
     float *fields = (float *)object;
     object[0x2C8 / 4] = values[0];

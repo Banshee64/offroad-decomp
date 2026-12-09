@@ -1,20 +1,20 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern u32 D_800839CC[], D_800827F4[];
-extern u8 D_801067D8[], D_801037C0[][104];
-extern short D_80102250[];
+extern u32 gRumblePresent[], gRumbleOn[];
+extern u8 gSiQueue[], gRumbleFs[][104];
+extern short gRumblePriority[];
 extern int func_800605D0(void *, void *, u32), func_800602B0(void *);
-extern void func_800440E8(u32, u32);
-void func_8004DB7C(int index) {
+extern void TaskKillClass(u32, u32);
+void RumbleStop(int index) {
     u32 id;
-    if (!D_800839CC[index]) {
-        D_800827F4[index] = 0;
+    if (!gRumblePresent[index]) {
+        gRumbleOn[index] = 0;
     } else {
-        func_800605D0(D_801067D8, D_801037C0[index], index);
-        func_800602B0(D_801037C0[index]);
+        func_800605D0(gSiQueue, gRumbleFs[index], index);
+        func_800602B0(gRumbleFs[index]);
         id = 0x5A000000 | ((u32)(index + 1) << 16);
-        D_800827F4[index] = 0;
-        D_80102250[index] = -1;
-        func_800440E8(id, id);
+        gRumbleOn[index] = 0;
+        gRumblePriority[index] = -1;
+        TaskKillClass(id, id);
     }
 }

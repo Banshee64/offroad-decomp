@@ -1,20 +1,20 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern s32 D_80101B1C;
-extern u32 D_80103BF0[], D_8007F974;
-extern u32 *D_80096A50[];
-extern void func_80044894(u32 *);
+extern s32 gNumRacers;
+extern u32 gRacers[], D_8007F974;
+extern u32 *gRacerObjs[];
+extern void ObjAdd(u32 *);
 
 /* Resets every racer: clears its object state and the four lap-split slots. */
-void func_80031290(void)
+void RacerResetAll(void)
 {
     s32 i;
     u32 *record;
     u32 *object;
 
-    for (i = 0; i < D_80101B1C; i++) {
-        object = D_80096A50[i];
-        record = &D_80103BF0[i * 189];
+    for (i = 0; i < gNumRacers; i++) {
+        object = gRacerObjs[i];
+        record = &gRacers[i * 189];
         object[2] = 0;
         object[8] = 0;
         object[5] &= ~D_8007F974;
@@ -27,6 +27,6 @@ void func_80031290(void)
         record[0x2B0 / 4] = -1;
         record[0x2A4 / 4] = 0; record[0x2A8 / 4] = 0;
         record[0] = 0;
-        func_80044894(object);
+        ObjAdd(object);
     }
 }

@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
+#include "offroad_names.h"
 
 /* Empty stub. */
-void func_80048410(void)
+void ArcadeStubCount(void)
 {
 }

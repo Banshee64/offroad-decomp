@@ -2,7 +2,7 @@
 #include "offroad_sound.h"
 #include "offroad_sequencer.h"
 
-/* Volatile here as in func_80032630/func_80035890; the volatile store is also
+/* Volatile here as in GameModeStartTask/RaceResultsStep; the volatile store is also
    why retail leaves the first jal delay slot empty (reorg treats a volatile
    reference as a resource conflict and stops its backward scan). */
 extern volatile s32 D_800D530C;

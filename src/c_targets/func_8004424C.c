@@ -2,7 +2,7 @@
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
 
-OffroadSchedulerItem *func_8004424C(void *entry) {
+OffroadSchedulerItem *TaskFind(void *entry) {
     OffroadSchedulerItem **link;
     OffroadSchedulerItem *item;
 

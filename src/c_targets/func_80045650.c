@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern u32 D_800970B0[], D_8007F994, D_8007F95C, D_8007F964;
+extern u32 D_800970B0[], D_8007F994, gObjFlagActive, D_8007F964;
 
-/* Twin of func_800454B4 over the D_800970B0 list, visiting only records with
+/* Twin of ObjListRelink over the D_800970B0 list, visiting only records with
    a D_8007F994 bit. When both nodes are active and the second is nearer on
    axis, retail links the record into its own chain (unlike the twin). */
-void func_80045650(s32 axis)
+void ObjRelinkChildrenSel(s32 axis)
 {
     u32 *record = D_800970B0;
     u32 select_mask = D_8007F994;
@@ -26,7 +26,7 @@ again:
     if (!(value & 0x80000000)) goto only_second;
     first = (u32 *)(unsigned long)value;
     value = first[5];
-    bits = D_8007F95C;
+    bits = gObjFlagActive;
     if (value & bits) goto first_active;
     value = first[6] >> 16;
     if (record[5] & D_8007F964) record[2] = value;
@@ -34,12 +34,12 @@ again:
     if (!(value & 0x80000000)) goto deactivate;
     first = (u32 *)(unsigned long)value;
     value = first[5];
-    if (value & D_8007F95C) goto link_first;
+    if (value & gObjFlagActive) goto link_first;
     bits = record[5];
     value = first[6] >> 16;
     if (bits & D_8007F964) record[4] = value;
 deactivate:
-    mask = D_8007F95C;
+    mask = gObjFlagActive;
     value = record[5];
     value &= ~mask;
     record[5] = value;
@@ -54,7 +54,7 @@ first_active:
     value = second[6] >> 16;
     if (bits & D_8007F964) record[4] = value;
 link_first:
-    mask = D_8007F95C;
+    mask = gObjFlagActive;
     value = first[0];
     record[0] = value;
     first[0] = (u32)(unsigned long)record;
@@ -75,7 +75,7 @@ only_second:
     if (!(value & 0x80000000)) goto deactivate;
     first = (u32 *)(unsigned long)value;
     value = first[5];
-    if (value & D_8007F95C) goto link_first;
+    if (value & gObjFlagActive) goto link_first;
     value = record[5];
     if (!(value & D_8007F964)) goto deactivate;
     value = first[6] >> 16;

@@ -17,31 +17,31 @@ typedef struct {
     s16 index;
 } Surface;
 
-extern float D_8012C1F4[3];
+extern float gCollLocalProbe[3];
 extern float D_8012C1F8;
-extern s32 D_800949FC;
-extern float *D_80096990;
-extern float *D_8012C340;
+extern s32 gCollNormalsOffset;
+extern float *gCollNormalOut;
+extern float *gCollPointOut;
 extern float *D_8007F87C;
-extern float *D_8007F8A8;
-extern Surface *D_80096364;
-extern float *D_80096A80;
+extern float *gScratchMtx;
+extern Surface *gCollHitFace;
+extern float *gCollHitVertex;
 extern s8 *D_8015E5CC;
-extern float D_8010337C;
-extern float D_80097158;
-extern s32 func_80040438(float *);
-extern float func_80042A30(float);
+extern float gCollProbeX;
+extern float gCollProbeZ;
+extern s32 CollFindFace24Cached(float *);
+extern float FloatRecipSafe(float);
 
-/* Model-surface variant of func_8003E69C for bodies with flag 1: (x, z) is
+/* Model-surface variant of CollShapeHeightLocal for bodies with flag 1: (x, z) is
    the probe relative to the body. Rejects points outside the bounds
-   p[1..6], selects the surface normal into D_80096990 and the probe point
-   into D_8012C340, rotating both by the 3x4 matrix D_8007F8A8 (and moving
+   p[1..6], selects the surface normal into gCollNormalOut and the probe point
+   into gCollPointOut, rotating both by the 3x4 matrix gScratchMtx (and moving
    the point to the body) unless the shape is axis-aligned (flags bit 0),
    and returns the plane height, or 1.1754942e-38f (FLT_MIN) on a miss.
-   As in func_8003E69C the retail source reuses a few float temporaries
+   As in CollShapeHeightLocal the retail source reuses a few float temporaries
    (and the level pointer as the matrix walker); the partial products are
    stored to the output rows and reloaded once their temporary is reused. */
-float func_8003F5CC(float x, float z, s32 *record, s32 d, s32 e, Body *body, float *p)
+float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, Body *body, float *p)
 {
     s32 outside;
     s32 n;
@@ -73,23 +73,23 @@ float func_8003F5CC(float x, float z, s32 *record, s32 d, s32 e, Body *body, flo
                 outside = 1;
             }
             b = body->y;
-            D_8012C1F4[0] = x;
+            gCollLocalProbe[0] = x;
             D_8012C1F8 = b;
             if (outside == 0) {
-                D_8012C1F4[2] = z;
+                gCollLocalProbe[2] = z;
                 n = ((s32 *)p)[7];
                 n++;
-                D_800949FC = n * 12;
-                hit = func_80040438(p);
-                n = D_80096364->index;
-                level = D_80096A80;
+                gCollNormalsOffset = n * 12;
+                hit = CollFindFace24Cached(p);
+                n = gCollHitFace->index;
+                level = gCollHitVertex;
                 normal = D_8015E5CC;
-                n = D_800949FC + n * 4;
+                n = gCollNormalsOffset + n * 4;
                 if (hit != 0) {
                     normal += n;
                     n = body->flags;
-                    p = D_80096990;
-                    out = D_8012C340;
+                    p = gCollNormalOut;
+                    out = gCollPointOut;
                     cam = D_8007F87C;
                     if (n & 1) {
                         base = level[1];
@@ -102,9 +102,9 @@ float func_8003F5CC(float x, float z, s32 *record, s32 d, s32 e, Body *body, flo
                         p[0] = b;
                         p[1] = a;
                         dx = cam[0];
-                        dx += D_8010337C;
+                        dx += gCollProbeX;
                         dz = cam[1];
-                        dz += D_80097158;
+                        dz += gCollProbeZ;
                         out[1] = base;
                         out[0] = dx;
                         out[2] = dz;
@@ -114,7 +114,7 @@ float func_8003F5CC(float x, float z, s32 *record, s32 d, s32 e, Body *body, flo
                         z = normal[3] * 0.0078125f;
                         dx = normal[2] * 0.0078125f;
                         base = normal[1] * 0.0078125f;
-                        m = D_8007F8A8;
+                        m = gScratchMtx;
                         a = z * *m++;
                         b = dx * *m++;
                         *p = a;
@@ -143,12 +143,12 @@ float func_8003F5CC(float x, float z, s32 *record, s32 d, s32 e, Body *body, flo
                         *p = b;
                         z = cam[0];
                         dx = level[1];
-                        level = D_8007F8A8;
-                        z -= D_8012C1F4[0];
+                        level = gScratchMtx;
+                        z -= gCollLocalProbe[0];
                         a = z * *level++;
                         b = dx * *level++;
                         base = cam[1];
-                        base -= D_8012C1F4[2];
+                        base -= gCollLocalProbe[2];
                         *out = a;
                         a = base * *level;
                         level += 2;
@@ -178,10 +178,10 @@ float func_8003F5CC(float x, float z, s32 *record, s32 d, s32 e, Body *body, flo
                         dx += body->x;
                         *(out - 1) = dx;
                         out[1] = dz;
-                        dx -= D_8010337C;
-                        dz -= D_80097158;
+                        dx -= gCollProbeX;
+                        dz -= gCollProbeZ;
                     }
-                    c = func_80042A30(p[0]);
+                    c = FloatRecipSafe(p[0]);
                     b = dx * p[-1];
                     x = dz * p[1];
                     x += b;

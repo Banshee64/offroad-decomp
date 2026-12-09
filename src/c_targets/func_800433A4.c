@@ -1,18 +1,18 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern float func_8004239C(s32, float *);
+extern float AngleSinCosLerp(s32, float *);
 
 /* Build only the 3x3 basis from three phase angles (sines from the cos[0]ll,
    cosines through the out parameter); 80042A80 is the 3x4 form. */
-void func_800433A4(s32 *phases, float m[][4])
+void MtxEuler(s32 *phases, float m[][4])
 {
     float cos[3];
     float sa, sb, sc;
     float m00, m01, m02, m10, m11, m20, m21, m22;
 
-    sa = func_8004239C(phases[0], &cos[0]);
-    sb = func_8004239C(phases[1], &cos[1]);
-    sc = func_8004239C(phases[2], &cos[2]);
+    sa = AngleSinCosLerp(phases[0], &cos[0]);
+    sb = AngleSinCosLerp(phases[1], &cos[1]);
+    sc = AngleSinCosLerp(phases[2], &cos[2]);
     m00 = cos[1] * cos[2] + sb * sa * sc;
     m01 = cos[1] * sc - sb * sa * cos[2];
     m02 = sb * cos[0];

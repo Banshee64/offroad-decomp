@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct Node {
     int pad0;
     struct Node *next;
@@ -5,7 +6,7 @@ typedef struct Node {
     int state;
 } Node;
 
-void func_80044BE0(Node *head, Node *node) {
+void ObjListPush(Node *head, Node *node) {
     node->next = head->next;
     head->next = node;
     node->state = 0;

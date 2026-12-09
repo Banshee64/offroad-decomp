@@ -23,13 +23,13 @@ typedef struct {
     u8 *texture;
 } Sprite;
 
-extern Gfx *D_80103894;
-extern Vtx *D_800971C4;
-extern float D_8006D090;
-extern u8 D_8012C170;
-extern u8 D_800971CC;
-extern u8 D_80102328;
-extern void func_800171B0(u8 *, s32, s32, s32, s32, u8 *);
+extern Gfx *gDisplayListHead;
+extern Vtx *gVtxHead;
+extern float gFocalLength;
+extern u8 gPrimColorR;
+extern u8 gPrimColorG;
+extern u8 gPrimColorB;
+extern void GfxLoadTileCI8(u8 *, s32, s32, s32, s32, u8 *);
 
 /* Fill one vertex: position, texture coordinates and opaque alpha. */
 static __inline__ void SetVtx(Vtx *v, s32 x, s32 y, s32 z, s32 s, s32 t)
@@ -42,10 +42,10 @@ static __inline__ void SetVtx(Vtx *v, s32 x, s32 y, s32 z, s32 s, s32 t)
     v->v.cn[3] = 0xFF;
 }
 
-/* func_80015160's flag-0x4000 path: the same strip renderer, with the strip
- * width taken from the full texture width and func_800171B0 loading each
+/* GfxDrawSprite's flag-0x4000 path: the same strip renderer, with the strip
+ * width taken from the full texture width and GfxLoadTileCI8 loading each
  * strip's texture. */
-void func_80015BC8(Sprite *spr)
+void GfxDrawSpriteCI8(Sprite *spr)
 {
     s32 s[4];
     s32 t[4];
@@ -141,7 +141,7 @@ void func_80015BC8(Sprite *spr)
     s1 = s[1] << 5;
     ta = t[0] << 5;
     if (!(spr->flags & 0x1000)) {
-        gDPSetPrimColor(D_80103894++, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF);
+        gDPSetPrimColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF);
     }
     for (k = 0; k < n - 1; k++) {
         nxb = xb + dxb;
@@ -163,14 +163,14 @@ void func_80015BC8(Sprite *spr)
             minY = tb >> 5;
             maxY = ta >> 5;
         }
-        SetVtx(&D_800971C4[0], xa >> 5, ya >> 5, D_8006D090, s0, ta);
-        SetVtx(&D_800971C4[1], xb >> 5, yb >> 5, D_8006D090, s1, ta);
-        SetVtx(&D_800971C4[2], nxb >> 5, nyb >> 5, D_8006D090, s1, tb);
-        SetVtx(&D_800971C4[3], nxa >> 5, nya >> 5, D_8006D090, s0, tb);
-        func_800171B0(texture, minY, minX, maxY, maxX, palette);
-        gSPVertex(D_80103894++, D_800971C4, 4, 0);
-        gSP2Triangles(D_80103894++, 1, 0, 3, 0, 1, 3, 2, 0);
-        D_800971C4 += 4;
+        SetVtx(&gVtxHead[0], xa >> 5, ya >> 5, gFocalLength, s0, ta);
+        SetVtx(&gVtxHead[1], xb >> 5, yb >> 5, gFocalLength, s1, ta);
+        SetVtx(&gVtxHead[2], nxb >> 5, nyb >> 5, gFocalLength, s1, tb);
+        SetVtx(&gVtxHead[3], nxa >> 5, nya >> 5, gFocalLength, s0, tb);
+        GfxLoadTileCI8(texture, minY, minX, maxY, maxX, palette);
+        gSPVertex(gDisplayListHead++, gVtxHead, 4, 0);
+        gSP2Triangles(gDisplayListHead++, 1, 0, 3, 0, 1, 3, 2, 0);
+        gVtxHead += 4;
         xa = nxa;
         xb = nxb;
         ya = nya;
@@ -196,13 +196,13 @@ void func_80015BC8(Sprite *spr)
         minY = tb >> 5;
         maxY = ta >> 5;
     }
-    SetVtx(&D_800971C4[0], xa >> 5, ya >> 5, D_8006D090, s0, ta);
-    SetVtx(&D_800971C4[1], xb >> 5, yb >> 5, D_8006D090, s1, ta);
-    SetVtx(&D_800971C4[2], nxb >> 5, nyb >> 5, D_8006D090, s1, tb);
-    SetVtx(&D_800971C4[3], nxa >> 5, nya >> 5, D_8006D090, s0, tb);
-    func_800171B0(texture, minY, minX, maxY, maxX, palette);
-    gSPVertex(D_80103894++, D_800971C4, 4, 0);
-    gSP2Triangles(D_80103894++, 1, 0, 3, 0, 1, 3, 2, 0);
-    gDPSetPrimColor(D_80103894++, 0xFF, 0xFF, D_8012C170, D_800971CC, D_80102328, 0xFF);
-    D_800971C4 += 4;
+    SetVtx(&gVtxHead[0], xa >> 5, ya >> 5, gFocalLength, s0, ta);
+    SetVtx(&gVtxHead[1], xb >> 5, yb >> 5, gFocalLength, s1, ta);
+    SetVtx(&gVtxHead[2], nxb >> 5, nyb >> 5, gFocalLength, s1, tb);
+    SetVtx(&gVtxHead[3], nxa >> 5, nya >> 5, gFocalLength, s0, tb);
+    GfxLoadTileCI8(texture, minY, minX, maxY, maxX, palette);
+    gSPVertex(gDisplayListHead++, gVtxHead, 4, 0);
+    gSP2Triangles(gDisplayListHead++, 1, 0, 3, 0, 1, 3, 2, 0);
+    gDPSetPrimColor(gDisplayListHead++, 0xFF, 0xFF, gPrimColorR, gPrimColorG, gPrimColorB, 0xFF);
+    gVtxHead += 4;
 }

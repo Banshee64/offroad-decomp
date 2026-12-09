@@ -1,14 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 D_8008273C, D_80082740, D_80082744, D_80082748;
-u32 func_80048388(s32 selector)
+extern u32 gArcadeValue30, gArcadeValue40, gArcadeValue31, gArcadeValue32;
+u32 ArcadeValueGet(s32 selector)
 {
     u32 result;
     switch (selector) {
-    case 30: result = D_8008273C; break;
-    case 40: result = D_80082740; break;
-    case 31: result = D_80082744; break;
-    case 32: result = D_80082748; break;
+    case 30: result = gArcadeValue30; break;
+    case 40: result = gArcadeValue40; break;
+    case 31: result = gArcadeValue31; break;
+    case 32: result = gArcadeValue32; break;
     default: result = 0; break;
     }
     return result;

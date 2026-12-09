@@ -19,17 +19,17 @@ typedef struct {
     s32 vz;
 } Context;
 
-extern s32 D_800969AC;
-extern void func_80043FBC(s32, s32);
-extern s32 func_800323F4(s32);
-extern void func_8002AADC(Object *);
+extern s32 gFrameTicks;
+extern void TaskWait(s32, s32);
+extern s32 RaceAnyPlayerPast(s32);
+extern void ObjFreeAndExit(Object *);
 
-/* Scheduler task: waits until func_800323F4(object->unk20 - n * 32)
+/* Scheduler task: waits until RaceAnyPlayerPast(object->unk20 - n * 32)
    succeeds, then each frame moves the object by the context velocity until
    the 40000 countdown (decreasing by elapsed * rate) runs out, and releases
    it. The main loop is a goto loop: as a C loop, GCC's loop-weighted
    reference counts give object and context the opposite s-registers. */
-void func_800296DC(Object *object, Context *context, s32 n, float unused_a, float unused_b, float rate)
+void ObjDrift(Object *object, Context *context, s32 n, float unused_a, float unused_b, float rate)
 {
     s32 elapsed;
     float step;
@@ -39,11 +39,11 @@ void func_800296DC(Object *object, Context *context, s32 n, float unused_a, floa
     context->offset = n << 5;
     context->timer = 40000;
     do {
-        func_80043FBC(0, 1);
-    } while (func_800323F4(object->unk20 - context->offset) == 0);
+        TaskWait(0, 1);
+    } while (RaceAnyPlayerPast(object->unk20 - context->offset) == 0);
 loop:
-    func_80043FBC(0, 1);
-    elapsed = D_800969AC;
+    TaskWait(0, 1);
+    elapsed = gFrameTicks;
     step = elapsed;
     step *= rate;
     left = context->timer;
@@ -60,5 +60,5 @@ loop:
         object->z = next;
         goto loop;
     }
-    func_8002AADC(object);
+    ObjFreeAndExit(object);
 }

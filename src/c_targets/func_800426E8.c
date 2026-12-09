@@ -4,13 +4,13 @@
 extern s32 D_8006EE00[];      /* results on the z axis, by octant >> 1 */
 extern s32 D_8006EE08[];      /* results on the x axis, by octant >> 2 */
 extern s32 D_8006EE10[];      /* per-octant scale/offset pairs */
-extern float D_8007F264[];    /* 257-entry ratio table */
-extern float func_80042A30(float);
+extern float gAtanTable[];    /* 257-entry ratio table */
+extern float FloatRecipSafe(float);
 
 /* atan2-like angle of (x, z) in 2^32 units per turn: octant from the signs,
    table lookup on min/max magnitude ratio. The retail source reuses `zero`
    as the swap temporary and the ratio, and zq/xq as integer temporaries. */
-s32 func_800426E8(float x, float z)
+s32 AngleAtan2(float x, float z)
 {
     float zero = 0.0f;
     s32 zq = 0;
@@ -43,12 +43,12 @@ s32 func_800426E8(float x, float z)
     } else {
         octant++;
     }
-    zero = func_80042A30(x);
+    zero = FloatRecipSafe(x);
     zero *= z;
     zero *= 256.0f;
     map = D_8006EE10;
     zq = (s32)zero;
-    zero = D_8007F264[zq];
+    zero = gAtanTable[zq];
     map += octant * 2;
     zero *= (float)map[0];
     zq = (s32)zero;

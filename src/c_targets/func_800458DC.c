@@ -2,7 +2,7 @@
 #include "offroad_scheduler_matching.h"
 
 /* Count the links in a null-terminated singly linked list. */
-s32 func_800458DC(void **node)
+s32 ListCount(void **node)
 {
     s32 count;
 

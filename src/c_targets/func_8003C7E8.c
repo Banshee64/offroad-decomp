@@ -39,37 +39,37 @@ typedef struct {
     float z;
 } Marker;
 
-extern u32 *D_80106000; /* current scheduler context */
-extern Marker *D_80096350[];
-extern Racer *D_800D5508[];
-extern Object *D_80105F18[];
-extern s32 D_800D5310[];
-extern Racer D_80103BF0[];
-extern void func_80043EBC(u32 callback, s32 delay);
+extern u32 *gCurrentTask; /* current scheduler context */
+extern Marker *gMarkers[];
+extern Racer *gMarkerRacers[];
+extern Object *gCameraTargets[];
+extern s32 gPlayerRacers[];
+extern Racer gRacers[];
+extern void TaskSetNext(u32 callback, s32 delay);
 
 /* HUD task for player context word 5: for each of the four markers, show
    it above its racer's object (flag 4) when that racer is within 32000 of
    the player's leader and not lapped, else place it on the progress strip
    by lateral offset, fading with distance (flag 1). */
-void func_8003C7E8(void)
+void MarkerUpdateTask(void)
 {
-    s32 p = D_80106000[5];
+    s32 p = gCurrentTask[5];
     s32 i;
     Marker *m;
     Racer *r;
     Object *o;
 
     for (i = 0; i < 4; i++) {
-        m = D_80096350[i];
+        m = gMarkers[i];
         if (m == 0) {
             continue;
         }
-        r = D_800D5508[i];
+        r = gMarkerRacers[i];
         o = r->object;
-        if (!(o->lap[p] > (D_80105F18[p]->lap[p] >> 1))
-            && ABS(r->progress - D_80103BF0[D_800D5310[p]].progress) < 32000) {
+        if (!(o->lap[p] > (gCameraTargets[p]->lap[p] >> 1))
+            && ABS(r->progress - gRacers[gPlayerRacers[p]].progress) < 32000) {
             m->flags = (m->flags | 1) & ~4;
-            m->z = ABS(D_80103BF0[D_800D5310[p]].progress - r->progress) * 3.12500015e-05f;
+            m->z = ABS(gRacers[gPlayerRacers[p]].progress - r->progress) * 3.12500015e-05f;
         } else {
             m->flags = (m->flags & ~1) | 4;
         }
@@ -79,11 +79,11 @@ void func_8003C7E8(void)
             m->z = o->z;
             m->target = o;
         } else {
-            m->x = (r->lateral - D_80103BF0[D_800D5310[p]].lateral + 1.0f) * 256.0f;
+            m->x = (r->lateral - gRacers[gPlayerRacers[p]].lateral + 1.0f) * 256.0f;
             m->y = 384.0f;
-            m->z = m->z * 0.85f + ABS(D_80103BF0[D_800D5310[p]].progress - r->progress) * 4.68750022e-06f;
+            m->z = m->z * 0.85f + ABS(gRacers[gPlayerRacers[p]].progress - r->progress) * 4.68750022e-06f;
             m->target = 0;
         }
     }
-    func_80043EBC(D_80106000[1], 1);
+    TaskSetNext(gCurrentTask[1], 1);
 }

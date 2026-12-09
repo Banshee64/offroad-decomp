@@ -141,7 +141,7 @@ struct Racer {
     u32 unk2EC;
     u32 unk2F0;
 }; /* 0x2F4 bytes */
-extern u32 D_8010394C, D_8012C348, D_80096A8C, D_80101B1C;
+extern u32 D_8010394C, gTrackStartSection, D_80096A8C, gNumRacers;
 extern float *D_8006CD84[];
 /* Resets racer record `r` (0x2F4 bytes) for car definition `def` at grid
    slot `index`: marks the slot in D_8010394C, sets class flags from the car
@@ -149,7 +149,7 @@ extern float *D_8006CD84[];
    type's stat table and places the four wheels around the body position
    (offset by wheel[0].unk00 and the car definition). The field stores keep
    retail's order. */
-void func_80031F10(Racer *r, CarDef *def, u32 index)
+void RacerInit(Racer *r, CarDef *def, u32 index)
 {
     u32 type;
     u32 bits;
@@ -184,12 +184,12 @@ void func_80031F10(Racer *r, CarDef *def, u32 index)
     r->unk4C = 0;
     r->unk60 = 0;
     r->unk68 = -1;
-    r->unk34 = D_8012C348;
+    r->unk34 = gTrackStartSection;
     r->unk50 = D_80096A8C;
     r->unk54 = D_80096A8C;
     r->unk58 = 0.5f;
     r->unk5C = 0.5f;
-    r->place = D_80101B1C - index - 1;
+    r->place = gNumRacers - index - 1;
     r->stats = D_8006CD84[def->unk1C];
     r->unk2E8 = 0;
     r->unk2EC = 0;

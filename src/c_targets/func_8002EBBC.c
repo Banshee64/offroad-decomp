@@ -33,25 +33,25 @@ struct Context {
     u32 unk34;
 };
 
-extern u32 D_80102210, D_8007F96C;
-extern Context *D_80106000;
-extern void func_8002ECEC(void);
-extern void func_80043EBC(u32, s32);
+extern u32 gGameMode, gObjFlagHasTask;
+extern Context *gCurrentTask;
+extern void ObjSoundZoneStep(void);
+extern void TaskSetNext(u32, s32);
 
 /* Finish the current context step: release the context's object (clearing
    its active flag) and schedule the next callback. */
-void func_8002EBBC(void)
+void ObjSoundZoneTask(void)
 {
-    Context *context = D_80106000;
+    Context *context = gCurrentTask;
     Object *object;
 
-    if (D_80102210 != 3) {
+    if (gGameMode != 3) {
         object = context->object;
         if (object->owner == context) {
             object->owner = 0;
-            context->object->flags &= ~D_8007F96C;
+            context->object->flags &= ~gObjFlagHasTask;
         }
-        func_80043EBC(D_80106000->callback, -1);
+        TaskSetNext(gCurrentTask->callback, -1);
         return;
     }
     context->index = 0;
@@ -63,15 +63,15 @@ void func_8002EBBC(void)
         context->unk34 = context->object->unk20;
     }
     if (context->records[context->index].flags & 6) {
-        Context *current = D_80106000;
+        Context *current = gCurrentTask;
         Context *owner;
 
         object = current->object;
         owner = object->owner;
         if (owner == current) {
             object->owner = 0;
-            owner->object->flags &= ~D_8007F96C;
+            owner->object->flags &= ~gObjFlagHasTask;
         }
     }
-    func_80043EBC((u32)func_8002ECEC, 0);
+    TaskSetNext((u32)ObjSoundZoneStep, 0);
 }

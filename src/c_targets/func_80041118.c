@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern void (*volatile D_8012C350)(void);
+extern void (*volatile gFrameFunc)(void);
 
-void func_80041118(void)
+void GameLoop(void)
 {
     for (;;) {
-        D_8012C350();
+        gFrameFunc();
     }
 }

@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern s32 D_801A9DC8[];
-extern s32 *D_801037B8;
-extern float D_8006D9A8;
-u32 func_80030DC0(unsigned char *text)
+extern s32 *gTextGlyphs;
+extern float gTextScale;
+u32 TextMeasure(unsigned char *text)
 {
     u32 byte=*text;
     u32 total=0;
@@ -12,8 +12,8 @@ u32 func_80030DC0(unsigned char *text)
     text++;
     if(character) {
         s32 *map=D_801A9DC8;
-        s32 *metrics=D_801037B8;
-        float scale=D_8006D9A8;
+        s32 *metrics=gTextGlyphs;
+        float scale=gTextScale;
         float bias=1.5f;
         do {
             float width;

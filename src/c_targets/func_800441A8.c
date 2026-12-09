@@ -5,7 +5,7 @@ extern OffroadSchedulerItem *activeSchedulerItemHead;
 extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 
-OffroadSchedulerItem *func_800441A8(u32 value, u32 mask, OffroadSchedulerPredicate predicate) {
+OffroadSchedulerItem *TaskFindClassIf(u32 value, u32 mask, OffroadSchedulerPredicate predicate) {
     OffroadSchedulerItem *cursor = (OffroadSchedulerItem *)&activeSchedulerItemHead;
     OffroadSchedulerItem *result;
     value &= mask;

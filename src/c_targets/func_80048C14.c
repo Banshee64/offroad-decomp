@@ -1,20 +1,20 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u8 D_80105DA8[];
-extern u32 *D_80103AFC;
-extern void func_800493CC(u32, u32);
-void func_80048C14(void)
+extern u8 gSectionFlags[];
+extern u32 *gTrackSections;
+extern void TrackSpawnSection(u32, u32);
+void TrackLoadSections(void)
 {
     s32 i;
     for (i = 0; i < 256; i++) {
-        u32 flags = D_80105DA8[i];
+        u32 flags = gSectionFlags[i];
         if (flags & 2) {
             if (!(flags & 1)) {
                 u32 * record;
-                record = (u32 *)((unsigned long)(i * 16) + (unsigned long)D_80103AFC);
-                func_800493CC(record[3], record[1]);
+                record = (u32 *)((unsigned long)(i * 16) + (unsigned long)gTrackSections);
+                TrackSpawnSection(record[3], record[1]);
             }
-            D_80105DA8[i] = 1;
+            gSectionFlags[i] = 1;
         }
     }
 }

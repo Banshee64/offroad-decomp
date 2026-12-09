@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern void func_80043FF0(void);
+extern void TaskExit(void);
 
-/* Callback that only calls func_80043FF0 (cf. func_8004C098..func_8004C0D8). */
+/* Callback that only calls TaskExit (cf. func_8004C098..func_8004C0D8). */
 void func_8004C0F8(void)
 {
-    func_80043FF0();
+    TaskExit();
 }

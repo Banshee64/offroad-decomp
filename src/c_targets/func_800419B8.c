@@ -1,37 +1,37 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern s32 D_80102210, D_8015E5B4, D_8006EC20, D_80102278;
-extern volatile u32 D_800903BC[2];
-extern void func_8004DB7C(s32), func_80053AC4(s32, s32);
+extern s32 gGameMode, D_8015E5B4, gPausePlayer, gPauseSelection;
+extern volatile u32 gPadInputPressed[2];
+extern void RumbleStop(s32), func_80053AC4(s32, s32);
 
-s32 func_800419B8(s32 allowSecond)
+s32 PauseCheckStart(s32 allowSecond)
 {
     s32 result;
-    if (D_80102210 != 3 || D_8015E5B4 != 0) {
+    if (gGameMode != 3 || D_8015E5B4 != 0) {
         result = 0;
     } else {
         if (allowSecond == 0) {
-            if (D_800903BC[0] & 4) {
-                func_8004DB7C(0);
-                func_8004DB7C(1);
+            if (gPadInputPressed[0] & 4) {
+                RumbleStop(0);
+                RumbleStop(1);
                 func_80053AC4(1, 3);
-                D_8006EC20 = 1;
-                D_80102278 = 0;
+                gPausePlayer = 1;
+                gPauseSelection = 0;
             }
-        } else if (D_800903BC[0] & 4) {
-            func_8004DB7C(0);
-            func_8004DB7C(1);
+        } else if (gPadInputPressed[0] & 4) {
+            RumbleStop(0);
+            RumbleStop(1);
             func_80053AC4(1, 3);
-            D_8006EC20 = 1;
-            D_80102278 = 0;
-        } else if (D_800903BC[1] & 4) {
-            func_8004DB7C(0);
-            func_8004DB7C(1);
+            gPausePlayer = 1;
+            gPauseSelection = 0;
+        } else if (gPadInputPressed[1] & 4) {
+            RumbleStop(0);
+            RumbleStop(1);
             func_80053AC4(1, 3);
-            D_8006EC20 = 2;
-            D_80102278 = 0;
+            gPausePlayer = 2;
+            gPauseSelection = 0;
         }
-        result = D_8006EC20;
+        result = gPausePlayer;
     }
     return result;
 }

@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *D_800827E0;
-extern void func_80015160(u32 *);
-void func_8004D160(void)
+extern void GfxDrawSprite(u32 *);
+void SpriteDrawFullScreen(void)
 {
     u32 *state = D_800827E0;
     state[6] = 0x1ff;
@@ -15,5 +15,5 @@ void func_8004D160(void)
     state[9] = 0x18f;
     state[7] = 0x18f;
     state[0] = 0;
-    func_80015160(state);
+    GfxDrawSprite(state);
 }

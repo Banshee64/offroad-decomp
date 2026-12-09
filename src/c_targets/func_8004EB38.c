@@ -4,7 +4,7 @@
 
 /* Link count requests, stride bytes apart, into a doubly linked queue with
    interrupts disabled. */
-void func_8004EB38(OffroadDmaRequestQueue *queue, OffroadDmaRequest *first, u32 stride, u32 count)
+void DmaQueueInitArray(OffroadDmaRequestQueue *queue, OffroadDmaRequest *first, u32 stride, u32 count)
 {
     s32 mask = func_80061B70();
     OffroadDmaRequest *node;

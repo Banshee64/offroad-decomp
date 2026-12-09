@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 /* Transform the eight corners of the object's bounding box by its rotation
-   (func_800433A4 builds the 3x4 matrix D_800969C0) into D_801039B8 and
+   (MtxEuler builds the 3x4 matrix gObjRotMtx) into gObjBoxCorners and
    return the transformed corner with the lowest y.
 
    Source shape (matched 2026-10-27, pass 44):
-   - The corner list D_800FE110 is written through two pointers: p for the
+   - The corner list gXformVerts is written through two pointers: p for the
      first corner and every even word after it, q (copied from p, then
      stepped before each store) for the odd words. Copying q from p and
      incrementing it separately (p changes in between, so combine cannot
@@ -31,13 +31,13 @@ typedef struct {
     float *bounds;
 } Obj;
 
-extern void func_800433A4(s32 *, float *);
-extern float D_800969C0[12];
-extern float D_800FE110[24];
-extern float D_801039B8[24];
-extern float D_8006EDC0;
+extern void MtxEuler(s32 *, float *);
+extern float gObjRotMtx[12];
+extern float gXformVerts[24];
+extern float gObjBoxCorners[24];
+extern float gReciprocals;
 
-float *func_8004A238(Obj *obj)
+float *ObjBoxLowestCorner(Obj *obj)
 {
     float *box;
     float *p;
@@ -51,12 +51,12 @@ float *func_8004A238(Obj *obj)
     s32 i;
     s32 k;
 
-    func_800433A4(obj->angles, D_800969C0);
+    MtxEuler(obj->angles, gObjRotMtx);
     box = obj->bounds;
     a = box[1];
     c = box[3];
     b = box[2];
-    p = D_800FE110;
+    p = gXformVerts;
     *p++ = a;
     v = box[4];
     *p++ = b;
@@ -105,12 +105,12 @@ float *func_8004A238(Obj *obj)
     q += 2;
     *q = w;
     *p = u;
-    best = o = D_801039B8;
-    lo = D_8006EDC0;
+    best = o = gObjBoxCorners;
+    lo = gReciprocals;
     q -= 22;
     k = 2;
     for (i = 7; i >= 0; i--) {
-        p = D_800969C0;
+        p = gObjRotMtx;
         u = q[0];
         v = q[1];
         q += k;

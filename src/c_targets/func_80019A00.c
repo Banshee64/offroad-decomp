@@ -25,26 +25,26 @@ typedef struct {
     float unkE0;
 } Record19A00;
 
-extern Entry8008277C *D_8008277C;
+extern Entry8008277C *gLinkPackets;
 extern u32 D_80092954;
 extern float D_8006D178;
 
-/* Load the record's parameters from its D_8008277C entry (setting field
+/* Load the record's parameters from its gLinkPackets entry (setting field
    0xE0 to -0.363 first when its old limit is below the entry's), merge
    the entry's flags (0x10002400 bits) and mask, clamp a to [-1, 1] and
    b, c to [0, 1], then scale a by D_8006D178 +/- (1 - D_8006D178) * a. */
-void func_80019A00(Record19A00 *r)
+void RacerControlFromLink(Record19A00 *r)
 {
     float k;
 
     if (!(r->flags & 0x20000000) && r->params.limit != 0) {
-        if (D_8008277C[r->index].params.limit != 0 && r->params.limit < D_8008277C[r->index].params.limit) {
+        if (gLinkPackets[r->index].params.limit != 0 && r->params.limit < gLinkPackets[r->index].params.limit) {
             r->unkE0 = -0.36300004f;
         }
     }
-    r->params = D_8008277C[r->index].params;
-    r->flags |= D_8008277C[r->index].flags & 0x10002400;
-    D_80092954 |= D_8008277C[r->index].mask;
+    r->params = gLinkPackets[r->index].params;
+    r->flags |= gLinkPackets[r->index].flags & 0x10002400;
+    D_80092954 |= gLinkPackets[r->index].mask;
     if (r->params.a < -1.0f) {
         r->params.a = -1.0f;
     }

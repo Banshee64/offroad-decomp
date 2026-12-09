@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-OffroadDmaRequest *func_8004E9E0(OffroadDmaRequestQueue *queue, OffroadDmaRequest *node)
+OffroadDmaRequest *DmaQueueRemove(OffroadDmaRequestQueue *queue, OffroadDmaRequest *node)
 {
     s32 mask = func_80061B70();
     func_80061DA0(1);

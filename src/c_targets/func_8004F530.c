@@ -1,2 +1,3 @@
-void func_8004F530(void) {
+#include "offroad_names.h"
+void TaskPostRestoreHook(void) {
 }

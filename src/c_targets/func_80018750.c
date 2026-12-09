@@ -1,13 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern s32 D_800969AC;
+extern s32 gFrameTicks;
 
 /* Scale rate by the frame time; if its magnitude exceeds limit*0.0247, set
    flag in the object's word 5 and halve it. Returns the value scaled by
    0x4E22F983 and clamped to +-683565248. */
-s32 func_80018750(u32 flag, float rate, u8 *object, float limit_in)
+s32 BodyAngleStep(u32 flag, float rate, u8 *object, float limit_in)
 {
-    float v = rate * (float)D_800969AC;
+    float v = rate * (float)gFrameTicks;
     float limit = limit_in * 0.024680808f;
 
     if ((v < 0.0f) ? (limit < -v) : (limit < v)) {

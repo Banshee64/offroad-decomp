@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_object_lifecycle.h"
-void func_8004C4AC(OffroadListObject *object) {
-    if (object->flags & D_8007F970) func_80004278(object);
-    if (object->flags & D_8007F96C) func_800284F0(object);
-    object->next = D_8007F834;
-    D_8007F834 = object;
+void ObjRelease(OffroadListObject *object) {
+    if (object->flags & D_8007F970) AnimStop(object);
+    if (object->flags & gObjFlagHasTask) ObjKillTask(object);
+    object->next = gObjFreeList;
+    gObjFreeList = object;
 }

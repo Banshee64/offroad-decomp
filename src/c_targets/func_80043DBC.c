@@ -2,16 +2,16 @@
 #include "offroad_types.h"
 
 extern OffroadSchedulerItem *currentSchedulerItem;
-extern void func_80043FF0(void);
-extern void func_80043FBC(int, int);
+extern void TaskExit(void);
+extern void TaskWait(int, int);
 
-void func_80043DBC(void) {
+void TaskMain(void) {
     for (;;) {
         currentSchedulerItem->callback();
         if (currentSchedulerItem->delay < 0)
-            func_80043FF0();
+            TaskExit();
         if (currentSchedulerItem->delay != 0) {
-            func_80043FBC(0, currentSchedulerItem->delay);
+            TaskWait(0, currentSchedulerItem->delay);
         }
     }
 }

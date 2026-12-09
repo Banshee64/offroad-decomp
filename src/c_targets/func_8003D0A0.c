@@ -96,24 +96,24 @@ extern s32 **D_8006EBC8;
 extern s32 **D_8006EBCC;
 extern s32 D_800903F0;
 extern s32 D_8015E6F4;
-extern Cell *D_80103AFC;
-extern s32 D_8015E5D4;
-extern s32 *D_800963BC;
+extern Cell *gTrackSections;
+extern s32 gCollFaceCacheCount;
+extern s32 *gCollFaceCache;
 extern Tri *D_80097150;
 extern volatile s32 D_8012C128;
-extern s32 D_8012C4FC;
+extern s32 gCollHitFaceOffset;
 extern u32 D_8007F954;
-extern void func_8004904C(Cell *, s32, s32);
-extern float func_8003EE58(float, float, Obj *, float *, float *);
-extern float func_8003EDAC(float, float, Tri *, float *, float *);
-extern float func_80042A30(float);
+extern void TrackSectionStep(Cell *, s32, s32);
+extern float CollObjContactHeight(float, float, Obj *, float *, float *);
+extern float CollContactHeight(float, float, Tri *, float *, float *);
+extern float FloatRecipSafe(float);
 
 /* Find the ground under each of the four wheels: register the triangles
    and objects the wheels stood on last frame in the shared lists, then for
    each wheel test the objects and triangles of its cell (starting near the
    last triangle) and record the hit, or keep the old plane and count a
    miss. */
-void func_8003D0A0(Wheel *wheel)
+void WheelFindGround(Wheel *wheel)
 {
     Wheel *v;
     s32 j;
@@ -229,7 +229,7 @@ void func_8003D0A0(Wheel *wheel)
     D_8015E6F4 = nB;
     for (i = 3; i >= 0; wheel++, i--) {
         p = (s32 *)wheel->cell;
-        func_8004904C(&D_80103AFC[(s32)p], (s32)wheel->x, (s32)wheel->z);
+        TrackSectionStep(&gTrackSections[(s32)p], (s32)wheel->x, (s32)wheel->z);
         x = wheel->x;
         z = wheel->z;
         p = (s32 *)D_8015E5CC;
@@ -248,7 +248,7 @@ void func_8003D0A0(Wheel *wheel)
             r = ((Shape *)m)->radius;
             r *= r;
             if (nA == p[8]) {
-                D_8015E5D4 = p[16];
+                gCollFaceCacheCount = p[16];
                 dx = ((Obj *)tri)->x;
                 dx = x - dx;
                 dx *= dx;
@@ -261,11 +261,11 @@ void func_8003D0A0(Wheel *wheel)
                     m = D_8015E6F4 - m;
                     m = (s32)D_8006EBCC + m * 4;
                     n = *(s32 *)m;
-                    D_800963BC = (s32 *)n;
+                    gCollFaceCache = (s32 *)n;
                     nrm = &wheel->nx;
                     pnt = &wheel->px;
-                    h = func_8003EE58(x, z, (Obj *)tri, nrm, pnt);
-                    m = (s32)D_800963BC;
+                    h = CollObjContactHeight(x, z, (Obj *)tri, nrm, pnt);
+                    m = (s32)gCollFaceCache;
                     if (h != 1.1754942e-38f) {
                         goto hitB;
                     }
@@ -278,9 +278,9 @@ void func_8003D0A0(Wheel *wheel)
                 goto loopB;
             }
         }
-        blk = (s32 *)&D_80103AFC[nA];
+        blk = (s32 *)&gTrackSections[nA];
         blk = ((Cell *)blk)->block;
-        D_8015E5D4 = 0;
+        gCollFaceCacheCount = 0;
         blk += 10;
         tri = (Tri *)*blk;
         blk++;
@@ -310,7 +310,7 @@ void func_8003D0A0(Wheel *wheel)
             if (!(r < dist)) {
                 nrm = &wheel->nx;
                 pnt = &wheel->px;
-                h = func_8003EDAC(dz, h, tri, nrm, pnt);
+                h = CollContactHeight(dz, h, tri, nrm, pnt);
                 if (h != 1.1754942e-38f) {
                     goto hitA;
                 }
@@ -334,7 +334,7 @@ void func_8003D0A0(Wheel *wheel)
         loopA:
             if (nA == cell) {
                 key = p[16];
-                D_8015E5D4 = key;
+                gCollFaceCacheCount = key;
                 dz = tri->z;
                 dz = z - dz;
                 dx = tri->x;
@@ -350,11 +350,11 @@ void func_8003D0A0(Wheel *wheel)
                     m = D_800903F0 - m;
                     m = (s32)D_8006EBC8 + m * 4;
                     n = *(s32 *)m;
-                    D_800963BC = (s32 *)n;
+                    gCollFaceCache = (s32 *)n;
                     nrm = &wheel->nx;
                     pnt = &wheel->px;
-                    h = func_8003EDAC(x, z, tri, nrm, pnt);
-                    m = (s32)D_800963BC;
+                    h = CollContactHeight(x, z, tri, nrm, pnt);
+                    m = (s32)gCollFaceCache;
                     if (h != 1.1754942e-38f) {
                         goto addA;
                     }
@@ -369,7 +369,7 @@ void func_8003D0A0(Wheel *wheel)
             }
         }
         k = *blk;
-        D_8015E5D4 = 0;
+        gCollFaceCacheCount = 0;
         if (!nB) {
             n = (s32)wheel->tri;
             D_8012C128 = 0;
@@ -413,7 +413,7 @@ void func_8003D0A0(Wheel *wheel)
             if (!(r < dist)) {
                 nrm = &wheel->nx;
                 pnt = &wheel->px;
-                h = func_8003EDAC(dz, h, tri, nrm, pnt);
+                h = CollContactHeight(dz, h, tri, nrm, pnt);
                 if (h != 1.1754942e-38f) {
                     goto hitA;
                 }
@@ -448,7 +448,7 @@ void func_8003D0A0(Wheel *wheel)
             if (!(r < dist)) {
                 nrm = &wheel->nx;
                 pnt = &wheel->px;
-                h = func_8003EDAC(dz, h, tri, nrm, pnt);
+                h = CollContactHeight(dz, h, tri, nrm, pnt);
                 if (h != 1.1754942e-38f) {
                     goto hitA;
                 }
@@ -467,7 +467,7 @@ void func_8003D0A0(Wheel *wheel)
             wheel->tri = 0;
             wheel->obj = 0;
         }
-        h = func_80042A30(wheel->ny);
+        h = FloatRecipSafe(wheel->ny);
         dx = wheel->px;
         dx -= x;
         dx *= wheel->nx;
@@ -481,7 +481,7 @@ void func_8003D0A0(Wheel *wheel)
         continue;
     hitB:
         k = p[16];
-        key = D_8012C4FC;
+        key = gCollHitFaceOffset;
         k--;
         do {
             if (key == *(s32 *)m) {
@@ -520,7 +520,7 @@ void func_8003D0A0(Wheel *wheel)
         D_800903F0 = key;
         *p = (s32)tri;
         m = (s32)D_8006EBC8 + key * 4;
-        key = D_8012C4FC;
+        key = gCollHitFaceOffset;
         *(s32 *)((s32)p + 32) = nA;
         m = *(s32 *)m;
         n = 1;
@@ -531,7 +531,7 @@ void func_8003D0A0(Wheel *wheel)
         m = *(s32 *)m;
     addA:
         k = p[16];
-        key = D_8012C4FC;
+        key = gCollHitFaceOffset;
         k--;
         do {
             if (key == *(s32 *)m) {

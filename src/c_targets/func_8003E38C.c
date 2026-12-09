@@ -12,12 +12,12 @@
  *   (retail move t4,a3) and reads flags for the first test and load.
  * - Separate first/second tests (retail does not merge 0x100/0x200). */
 #include "offroad_types.h"
-extern s32 D_8006DA10;
-extern u32 D_80102058, D_8010389C[], D_801001AC[], D_801001BC[];
+extern s32 gNumPlayers;
+extern u32 D_80102058, gWindowBackEndId[], gWindowBackCount[], gWindowAheadCount[];
 extern u32 D_8007F85C, D_8007F860, D_8007F868;
 
 /* Returns the input ID when unresolved, otherwise a cached or linked address. */
-u32 func_8003E38C(u32 *object, s32 id, u32 position, u32 flags)
+u32 ObjFindTaggedInList(u32 *object, s32 id, u32 position, u32 flags)
 {
     u32 node = flags;
     u32 result = (u32)id;
@@ -32,13 +32,13 @@ u32 func_8003E38C(u32 *object, s32 id, u32 position, u32 flags)
             goto done;
         }
     }
-    for (i = 0; i < D_8006DA10; i++) {
-        flags = position - D_8010389C[i];
+    for (i = 0; i < gNumPlayers; i++) {
+        flags = position - gWindowBackEndId[i];
         if ((s32)flags < 0) flags += D_80102058;
-        flags -= D_801001AC[i];
-        if ((s32)D_801001BC[i] >= (s32)flags) break;
+        flags -= gWindowBackCount[i];
+        if ((s32)gWindowAheadCount[i] >= (s32)flags) break;
     }
-    if (i == D_8006DA10) goto done;
+    if (i == gNumPlayers) goto done;
     second = (u32)id << 16;
     flags = object[0];
     first = flags & 0x100;

@@ -2,6 +2,6 @@
 
 extern unsigned long long func_80062010(void);
 
-u32 func_800119FC(void) {
+u32 TimeGetLow32(void) {
     return (u32)func_80062010();
 }

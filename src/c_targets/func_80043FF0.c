@@ -6,8 +6,8 @@ extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 
 extern OffroadSchedulerContext rootSchedulerContext;
-extern void func_8004D444(OffroadSchedulerContext *);
-void func_80043FF0(void) {
+extern void TaskLoadContext(OffroadSchedulerContext *);
+void TaskExit(void) {
     OffroadSchedulerItem *cursor = (OffroadSchedulerItem *)&activeSchedulerItemHead;
     OffroadSchedulerItem *previous = cursor;
     OffroadSchedulerItem *item = currentSchedulerItem;
@@ -18,7 +18,7 @@ void func_80043FF0(void) {
             cursor->next = freeSchedulerItemHead;
             freeSchedulerItemHead = cursor;
             currentSchedulerItem = previous;
-            func_8004D444(&rootSchedulerContext);
+            TaskLoadContext(&rootSchedulerContext);
         }
         previous = cursor;
     }

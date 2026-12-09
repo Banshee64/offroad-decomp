@@ -1,25 +1,25 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern OffroadDmaRequestQueue D_80088384, D_8008837C;
-extern OffroadDmaRequest * volatile D_800849E0;
-extern u8 D_80105EE8[], D_80100134[];
+extern OffroadDmaRequestQueue gDmaQueueHigh, gDmaQueue;
+extern OffroadDmaRequest * volatile gDmaCurrent;
+extern u8 gDmaMesgQueue[], D_80100134[];
 extern s32 func_800623F0(void *, void *, s32);
 
-void func_8004EDD0(void *argument)
+void DmaThread(void *argument)
 {
-    OffroadDmaRequestQueue *high = &D_80088384;
-    OffroadDmaRequestQueue *normal = &D_8008837C;
+    OffroadDmaRequestQueue *high = &gDmaQueueHigh;
+    OffroadDmaRequestQueue *normal = &gDmaQueue;
     (void)argument;
     for (;;) {
         OffroadDmaRequestQueue *queue;
-        func_800623F0(D_80105EE8, D_80100134, 1);
-        D_800849E0->flags |= OFFROAD_DMA_DONE;
+        func_800623F0(gDmaMesgQueue, D_80100134, 1);
+        gDmaCurrent->flags |= OFFROAD_DMA_DONE;
         if (high->head) queue = high;
         else if (normal->head) queue = normal;
         else goto empty;
-        func_8004EE74(func_8004EA88(queue));
+        DmaStart(DmaQueuePopFront(queue));
         continue;
 empty:
-        D_800849E0 = 0;
+        gDmaCurrent = 0;
     }
 }

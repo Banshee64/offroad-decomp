@@ -1,6 +1,6 @@
 #include "offroad_types.h"
 
-void func_80043ED0(OffroadSchedulerItem *item, OffroadSchedulerCallback entry) {
+void TaskRestartRaw(OffroadSchedulerItem *item, OffroadSchedulerCallback entry) {
     void *stack_top = item + 1;
     item->context.sp = stack_top;
     item->context.fp = stack_top;

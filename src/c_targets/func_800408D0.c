@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 /* Construct a companion and copy its initial position and orientation words. */
 #include "offroad_dma_matching.h"
-extern u32 *func_800447C0(u32);
-u32 *func_800408D0(u32 *parent)
+extern u32 *ObjAllocIndexed(u32);
+u32 *ObjCloneAttached(u32 *parent)
 {
-    u32 *child = func_800447C0(0);
+    u32 *child = ObjAllocIndexed(0);
     u32 flags;
     ((float *)child)[12] = ((float *)parent)[12];
     ((float *)child)[13] = ((float *)parent)[13];

@@ -16,15 +16,15 @@
  *   register; `dz *= rate` gives the operands the other way round). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern s32 D_800969AC;
+extern u32 *gCurrentTask; /* current scheduler context */
+extern s32 gFrameTicks;
 
 /* Advance along the point list in context word 7 (count in word 8, current
    index in word 9, time in word 6) and place the context object between
    points index and index + 1. Returns how far past the last segment it is. */
-s32 func_8002A67C(s32 period, float rate)
+s32 ObjFollowPoints(s32 period, float rate)
 {
-    u32 *context = D_80106000;
+    u32 *context = gCurrentTask;
     s32 time;
     s32 index;
     float *a;
@@ -35,7 +35,7 @@ s32 func_8002A67C(s32 period, float rate)
     float *obj;
     s32 over;
 
-    time = context[6] + D_800969AC;
+    time = context[6] + gFrameTicks;
     context[6] = time;
     index = context[9];
     goto next;

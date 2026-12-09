@@ -17,18 +17,18 @@ typedef struct {
     s32 *durations;
 } KeyTrack;
 
-extern s32 D_801001F4;
-extern s32 D_800969AC;
-extern s32 D_80096170[];
-extern s32 D_80097174[];
-extern Record80102288 D_80094A08[];
-extern float func_80042A30(float);
+extern s32 gCameraView;
+extern s32 gFrameTicks;
+extern s32 gCameraKeyIndex[];
+extern s32 gCameraKeyClock[];
+extern Record80102288 gCameraKeyParams[];
+extern float FloatRecipSafe(float);
 
 /* Advance the current player's keyframe track: step to the next key when
    the clock passes its time (wrapping at `count`), then interpolate the
-   D_80094A08 record between the current and next keys and advance the
-   clock by D_800969AC. */
-void func_80004C50(KeyTrack *track)
+   gCameraKeyParams record between the current and next keys and advance the
+   clock by gFrameTicks. */
+void CameraKeyframeStep(KeyTrack *track)
 {
     s32 *times = track->times;
     s32 *durations = track->durations;
@@ -39,31 +39,31 @@ void func_80004C50(KeyTrack *track)
     float f;
     s32 d;
 
-    if (D_80097174[D_801001F4] >= times[D_80096170[D_801001F4]]) {
-        D_80096170[D_801001F4]++;
+    if (gCameraKeyClock[gCameraView] >= times[gCameraKeyIndex[gCameraView]]) {
+        gCameraKeyIndex[gCameraView]++;
     }
-    if (D_80096170[D_801001F4] == track->count) {
-        D_80097174[D_801001F4] -= times[D_80096170[D_801001F4] - 1];
-        D_80096170[D_801001F4] = 0;
+    if (gCameraKeyIndex[gCameraView] == track->count) {
+        gCameraKeyClock[gCameraView] -= times[gCameraKeyIndex[gCameraView] - 1];
+        gCameraKeyIndex[gCameraView] = 0;
     }
-    k = D_80096170[D_801001F4];
+    k = gCameraKeyIndex[gCameraView];
     from = track->keys[k];
     to = track->keys[k + 1];
     if (k > 0) {
-        elapsed = D_80097174[D_801001F4] - times[k - 1];
+        elapsed = gCameraKeyClock[gCameraView] - times[k - 1];
     } else {
-        elapsed = D_80097174[D_801001F4];
+        elapsed = gCameraKeyClock[gCameraView];
     }
-    f = (float)elapsed * func_80042A30((float)durations[D_80096170[D_801001F4]]);
+    f = (float)elapsed * FloatRecipSafe((float)durations[gCameraKeyIndex[gCameraView]]);
     d = (s32)((float)(to->value - from->value) * f);
-    D_80094A08[D_801001F4].value = from->value + d;
+    gCameraKeyParams[gCameraView].value = from->value + d;
     d = (s32)((float)(to->unk4 - from->unk4) * f);
-    D_80094A08[D_801001F4].unk4 = from->unk4 + d;
+    gCameraKeyParams[gCameraView].unk4 = from->unk4 + d;
     d = (s32)((float)(to->unk8 - from->unk8) * f);
-    D_80094A08[D_801001F4].unk8 = from->unk8 + d;
+    gCameraKeyParams[gCameraView].unk8 = from->unk8 + d;
     d = (s32)((to->unkC - from->unkC) * f);
-    D_80094A08[D_801001F4].unkC = from->unkC + d;
+    gCameraKeyParams[gCameraView].unkC = from->unkC + d;
     d = (s32)((to->unk10 - from->unk10) * f);
-    D_80094A08[D_801001F4].unk10 = from->unk10 + d;
-    D_80097174[D_801001F4] += D_800969AC;
+    gCameraKeyParams[gCameraView].unk10 = from->unk10 + d;
+    gCameraKeyClock[gCameraView] += gFrameTicks;
 }

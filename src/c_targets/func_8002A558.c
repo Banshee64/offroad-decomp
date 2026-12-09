@@ -4,17 +4,17 @@
 extern s32 D_800971BC;
 extern s32 D_800903EC;
 extern s32 D_80102118;
-extern u32 D_8007F96C;
-extern s32 *D_80082784;
-extern u32 *func_80044510(u8 *);
-extern void func_80044894(u32 *);
-extern u32 *func_80043E28(void (*callback)(void), u32 mask);
-extern void func_8004B50C(void);
+extern u32 gObjFlagHasTask;
+extern s32 *gSectionObjCounts;
+extern u32 *ObjAlloc(u8 *);
+extern void ObjAdd(u32 *);
+extern u32 *TaskCreate(void (*callback)(void), u32 mask);
+extern void ObjDropTask(void);
 
-/* Like func_8002A404, but copying from an explicit source object. */
-u32 *func_8002A558(u8 *model, s32 slot, u32 *source)
+/* Like ObjCloneCurrent, but copying from an explicit source object. */
+u32 *ObjCloneFrom(u8 *model, s32 slot, u32 *source)
 {
-    u32 *object = func_80044510(model);
+    u32 *object = ObjAlloc(model);
     u32 *task;
 
     if (object != 0) {
@@ -31,12 +31,12 @@ u32 *func_8002A558(u8 *model, s32 slot, u32 *source)
         object[19] = D_800903EC;
         object[20] = D_80102118;
         object[5] |= 0x01001000;
-        func_80044894(object);
-        D_80082784[slot]++;
-        task = func_80043E28(func_8004B50C, 0x2800);
+        ObjAdd(object);
+        gSectionObjCounts[slot]++;
+        task = TaskCreate(ObjDropTask, 0x2800);
         if (task != 0) {
             object[22] = (u32)task;
-            object[5] |= D_8007F96C;
+            object[5] |= gObjFlagHasTask;
             task[5] = (u32)object;
             task[6] = 0;
             task[7] = 0;

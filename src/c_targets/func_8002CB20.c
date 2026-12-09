@@ -51,32 +51,32 @@ struct Ctx {
     s32 sound;
 }; /* 0x2C bytes */
 
-extern Ctx *D_80106000; /* current scheduler context */
-extern s32 D_800969AC;
-extern float *D_8007F8A8; /* 3x4 matrix */
+extern Ctx *gCurrentTask; /* current scheduler context */
+extern s32 gFrameTicks;
+extern float *gScratchMtx; /* 3x4 matrix */
 extern Vec3f *D_8007F87C;
 extern s32 D_8006D498[], D_8006D4C4[];
 extern s32 D_800907F0[2], D_80105F64[2], D_8009697C[2];
-extern s32 *D_80082784;
-extern u32 D_8007F96C, D_8007F95C;
-extern void func_800433A4(s32 *, float *);
-extern Obj *func_80044510(s32);
-extern void func_80044894(Obj *);
-extern Debris *func_80043CF0(void (*)(void), u32);
-extern float func_800421A8(s32, float *);
-extern float func_80046888(void);
-extern Obj *func_8002A404(s32, s32);
-extern void func_8004A87C(void), func_8002D120(void);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern s32 *gSectionObjCounts;
+extern u32 gObjFlagHasTask, gObjFlagActive;
+extern void MtxEuler(s32 *, float *);
+extern Obj *ObjAlloc(s32);
+extern void ObjAdd(Obj *);
+extern Debris *TaskCreateRaw(void (*)(void), u32);
+extern float AngleSinCos(s32, float *);
+extern float RandSigned(void);
+extern Obj *ObjCloneCurrent(s32, s32);
+extern void ObjDebrisTask(void), ObjFreeWhenAllPassed(void);
+extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Falling/bouncing object task: integrates the context's fall speed into a
    binary-angle tilt (rotX). On each impact (angle below -60 degrees) it
    computes the impact point from the object's matrix, spawns the debris
    objects listed in D_8006D498 ({model, heading} pairs, 0-terminated)
-   with func_8004A87C motion tasks, kicks the already-spawned pieces in
+   with ObjDebrisTask motion tasks, kicks the already-spawned pieces in
    D_8006D4C4, and bounces back with -0.15x speed until the bounce count
-   runs out, then hands over to func_8002D120. */
-void func_8002CB20(void)
+   runs out, then hands over to ObjFreeWhenAllPassed. */
+void ObjToppleStep(void)
 {
     s32 i;
     s32 *p;
@@ -86,20 +86,20 @@ void func_8002CB20(void)
     Debris *d;
     float *m;
 
-    for (i = 0; i < D_800969AC; i++) {
-        if ((D_80106000->speed -= 596523.25f) < -71582792.0f) D_80106000->speed = -71582792.0f;
-        if ((D_80106000->angle += D_80106000->speed) < -715827904.0f) {
-            D_80106000->angle = -715827904.0f;
-            D_80106000->obj->rotX = 0xD5555540;
-            func_800433A4(&D_80106000->obj->rotX, D_8007F8A8);
-            m = D_8007F8A8;
-            D_8007F87C->x = m[0] * 0.0f + m[1] * 3840.0f + m[2] * 1280.0f + D_80106000->obj->pos.x;
-            D_8007F87C->y = m[4] * 0.0f + m[5] * 3840.0f + m[6] * 1280.0f + D_80106000->obj->pos.y;
-            D_8007F87C->z = m[8] * 0.0f + m[9] * 3840.0f + m[10] * 1280.0f + D_80106000->obj->pos.z;
+    for (i = 0; i < gFrameTicks; i++) {
+        if ((gCurrentTask->speed -= 596523.25f) < -71582792.0f) gCurrentTask->speed = -71582792.0f;
+        if ((gCurrentTask->angle += gCurrentTask->speed) < -715827904.0f) {
+            gCurrentTask->angle = -715827904.0f;
+            gCurrentTask->obj->rotX = 0xD5555540;
+            MtxEuler(&gCurrentTask->obj->rotX, gScratchMtx);
+            m = gScratchMtx;
+            D_8007F87C->x = m[0] * 0.0f + m[1] * 3840.0f + m[2] * 1280.0f + gCurrentTask->obj->pos.x;
+            D_8007F87C->y = m[4] * 0.0f + m[5] * 3840.0f + m[6] * 1280.0f + gCurrentTask->obj->pos.y;
+            D_8007F87C->z = m[8] * 0.0f + m[9] * 3840.0f + m[10] * 1280.0f + gCurrentTask->obj->pos.z;
             p = D_8006D498;
             while ((model = *p++) != 0) {
-                angle = D_80106000->obj->rotY - 0x80000000 + *p++;
-                o = func_80044510(model);
+                angle = gCurrentTask->obj->rotY - 0x80000000 + *p++;
+                o = ObjAlloc(model);
                 if (o == 0) {
                     continue;
                 }
@@ -107,39 +107,39 @@ void func_8002CB20(void)
                 o->rotX = 0;
                 o->rotY = 0;
                 o->rotZ = 0;
-                o->unk8 = D_80106000->obj->unk8;
-                o->unk20 = D_80106000->obj->unk20;
-                o->unk18 = D_80106000->obj->unk18;
+                o->unk8 = gCurrentTask->obj->unk8;
+                o->unk20 = gCurrentTask->obj->unk20;
+                o->unk18 = gCurrentTask->obj->unk18;
                 o->unk1C = 7;
                 o->unk48 = D_800907F0[1];
                 o->unk4C = D_80105F64[1];
                 o->unk50 = D_8009697C[1];
                 o->flags |= 0x10801000;
-                func_80044894(o);
-                D_80082784[D_80106000->unk24]++;
-                d = func_80043CF0(func_8004A87C, 0x2800);
+                ObjAdd(o);
+                gSectionObjCounts[gCurrentTask->unk24]++;
+                d = TaskCreateRaw(ObjDebrisTask, 0x2800);
                 if (d == 0) {
                     continue;
                 }
-                o->flags |= D_8007F96C;
+                o->flags |= gObjFlagHasTask;
                 o->debris = d;
                 d->obj = o;
-                d->vel.x = func_800421A8(angle, &d->vel.z) * 39.111111f;
+                d->vel.x = AngleSinCos(angle, &d->vel.z) * 39.111111f;
                 d->vel.z *= 39.111111f;
                 d->vel.y = -31.288889f;
-                d->unk24 = func_80046888() * 59652324.0f;
-                d->unk28 = func_80046888() * 59652324.0f;
-                d->unk2C = func_80046888() * 59652324.0f;
+                d->unk24 = RandSigned() * 59652324.0f;
+                d->unk28 = RandSigned() * 59652324.0f;
+                d->unk2C = RandSigned() * 59652324.0f;
                 d->unk30 = 417;
                 d->unk34 = 255;
-                o->pos.x += D_800969AC * d->vel.x;
-                o->pos.y += D_800969AC * d->vel.y;
-                o->pos.z += D_800969AC * d->vel.z;
+                o->pos.x += gFrameTicks * d->vel.x;
+                o->pos.y += gFrameTicks * d->vel.y;
+                o->pos.z += gFrameTicks * d->vel.z;
             }
             p = D_8006D4C4;
             while ((model = *p++) != 0) {
-                angle = D_80106000->obj->rotY - 0x80000000 + *p++;
-                o = func_8002A404(model, D_80106000->unk24);
+                angle = gCurrentTask->obj->rotY - 0x80000000 + *p++;
+                o = ObjCloneCurrent(model, gCurrentTask->unk24);
                 if (o == 0) {
                     continue;
                 }
@@ -149,23 +149,23 @@ void func_8002CB20(void)
                 if (d == 0) {
                     continue;
                 }
-                d->vel.x = func_800421A8(angle, &d->vel.z) * 62.577778f;
+                d->vel.x = AngleSinCos(angle, &d->vel.z) * 62.577778f;
                 d->vel.z *= 62.577778f;
-                o->pos.x += D_800969AC * d->vel.x;
-                o->pos.z += D_800969AC * d->vel.z;
+                o->pos.x += gFrameTicks * d->vel.x;
+                o->pos.z += gFrameTicks * d->vel.z;
             }
-            if (--D_80106000->bounces > 0) {
-                D_80106000->speed *= -0.15f;
+            if (--gCurrentTask->bounces > 0) {
+                gCurrentTask->speed *= -0.15f;
             } else {
-                func_80043EBC((u32)func_8002D120, 0);
+                TaskSetNext((u32)ObjFreeWhenAllPassed, 0);
                 return;
             }
         } else {
-            D_80106000->obj->rotX = D_80106000->angle;
+            gCurrentTask->obj->rotX = gCurrentTask->angle;
         }
     }
-    if (D_80106000->sound == 0 && D_80106000->angle < -477218592.0f && (D_80106000->obj->flags & D_8007F95C)) {
-        D_80106000->sound = SoundPlayScaled(228, 255, 1.0f);
+    if (gCurrentTask->sound == 0 && gCurrentTask->angle < -477218592.0f && (gCurrentTask->obj->flags & gObjFlagActive)) {
+        gCurrentTask->sound = SoundPlayScaled(228, 255, 1.0f);
     }
-    func_80043EBC(D_80106000->callback, 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

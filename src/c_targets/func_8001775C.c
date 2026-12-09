@@ -19,19 +19,19 @@ typedef struct {
     u32 texture;
 } SkyQuad; /* 0x3C bytes */
 
-extern s32 D_8006D0A0;
-extern SkyView D_80094A70[];
-extern float D_801033F0[];
-extern float D_80094B60;
-extern u32 D_80096348;
-extern SkyQuad D_80101B30[];
-extern float func_800422D8(s32);
-extern float func_8004239C(s32, float *);
-extern void func_80015160(SkyQuad *);
+extern s32 gViewIndex;
+extern SkyView gCameras[];
+extern float gCameraRoadClearance[];
+extern float gSkyPitchScale;
+extern u32 gSkyTexture;
+extern SkyQuad gSkyQuads[];
+extern float AngleSinLerp(s32);
+extern float AngleSinCosLerp(s32, float *);
+extern void GfxDrawSprite(SkyQuad *);
 
 /* Draw the scrolling backdrop: an optional fill strip below the horizon and
    four pairs of 256x256 texture quads rotated by the view roll. */
-void func_8001775C(s32 mode)
+void SkyDraw(s32 mode)
 {
     float v[8];
     float c;
@@ -49,17 +49,17 @@ void func_8001775C(s32 mode)
     s16 y;
 
     /* s first holds the scroll position, then the pitch sine. */
-    s = (float)D_80094A70[D_8006D0A0].unk4 * 3.5762787e-7f;
+    s = (float)gCameras[gViewIndex].unk4 * 3.5762787e-7f;
     s /= 2.0f;
-    pitch = func_800422D8(D_80094A70[D_8006D0A0].unk0);
+    pitch = AngleSinLerp(gCameras[gViewIndex].unk0);
     tex = s;
     s = pitch;
     if (mode == 1) {
-        n = (s * 5512.0f + D_801033F0[D_8006D0A0]) * 8.0f * D_80094B60;
+        n = (s * 5512.0f + gCameraRoadClearance[gViewIndex]) * 8.0f * gSkyPitchScale;
     } else if (mode == 2) {
-        n = (s * 11024.0f + D_801033F0[D_8006D0A0]) * 4.0f * D_80094B60;
+        n = (s * 11024.0f + gCameraRoadClearance[gViewIndex]) * 4.0f * gSkyPitchScale;
     } else {
-        n = (s * 63679.0f + D_801033F0[D_8006D0A0]) * D_80094B60;
+        n = (s * 63679.0f + gCameraRoadClearance[gViewIndex]) * gSkyPitchScale;
     }
     t = tex - 0x180;
     base = t & 0xFF00;
@@ -85,14 +85,14 @@ void func_8001775C(s32 mode)
             y = -0xA0;
         }
     }
-    s = func_8004239C(-D_80094A70[D_8006D0A0].unk8, &c);
+    s = AngleSinCosLerp(-gCameras[gViewIndex].unk8, &c);
     y -= 200;
     v[0] = y * c;
     v[2] = s * 288.0f;
     v[1] = v[0] - v[2] + 200.0f;
     v[3] = v[0] + v[2] + 200.0f;
     if (v[1] > 0.0f || v[3] > 0.0f) {
-        fill = &D_80101B30[8];
+        fill = &gSkyQuads[8];
         if (v[1] < 0.0f) {
             v[1] = 0.0f;
         } else if (v[3] < 0.0f) {
@@ -106,9 +106,9 @@ void func_8001775C(s32 mode)
         fill->x3 = 0;
         fill->y2 = (s32)v[3] + 2;
         fill->y3 = (s32)v[1] + 2;
-        func_80015160(fill);
+        GfxDrawSprite(fill);
     }
-    for (i = 0, q = D_80101B30; i < 4; i++) {
+    for (i = 0, q = gSkyQuads; i < 4; i++) {
         v[0] = x;
         v[1] = y;
         v[2] = x + 0x100;
@@ -126,8 +126,8 @@ void func_8001775C(s32 mode)
         q->x3 = (s32)(v[6] * c - v[7] * s) + 256;
         q->y3 = (s32)(v[7] * c + v[6] * s) + 200;
         row = tex >> 8;
-        q->texture = D_80096348 + row * 0x4D00;
-        func_80015160(q++);
+        q->texture = gSkyTexture + row * 0x4D00;
+        GfxDrawSprite(q++);
         v[1] += 256.0f;
         v[3] += 256.0f;
         v[5] += 256.0f;
@@ -140,11 +140,11 @@ void func_8001775C(s32 mode)
         q->y2 = (s32)(v[5] * c + v[4] * s) + 200;
         q->x3 = (s32)(v[6] * c - v[7] * s) + 256;
         q->y3 = (s32)(v[7] * c + v[6] * s) + 200;
-        q->texture = D_80096348 + 0xE700;
+        q->texture = gSkyTexture + 0xE700;
         if (mode != 0) {
             q->texture += (s32)(row * 13440.0f);
         }
-        func_80015160(q++);
+        GfxDrawSprite(q++);
         x += 0x100;
         tex += 0x100;
         if (tex >= 0x300) {

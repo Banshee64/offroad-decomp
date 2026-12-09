@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 D_8012C270;
+extern u32 gObjActiveList;
 
-void func_80044DE0(u32 *previous, u32 *destination, s32 count, s32 unused_span)
+void ObjChildrenResolve(u32 *previous, u32 *destination, s32 count, s32 unused_span)
 {
     u32 *record;
     u32 *object;
@@ -26,7 +26,7 @@ again:
     sign &= original;
     value |= 0x8000;
     if (sign) {
-        object = &D_8012C270;
+        object = &gObjActiveList;
         for (remaining = count - 1; remaining >= 0; remaining--) {
             object = (u32 *)(unsigned long)object[0];
             if (object[6] == value) goto first_found;
@@ -42,7 +42,7 @@ second:
     sign &= original;
     value |= 0x8000;
     if (sign) {
-        object = &D_8012C270;
+        object = &gObjActiveList;
         for (remaining = count - 1; remaining >= 0; remaining--) {
             object = (u32 *)(unsigned long)object[0];
             if (object[6] == value) {

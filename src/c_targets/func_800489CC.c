@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern s32 D_8006DA10;
-extern u32 D_80096A48[], D_80105978[];
-extern void func_80048A50(u32, s32, u32), func_80048C14(void);
-void func_800489CC(void)
+extern s32 gNumPlayers;
+extern u32 gPlayerSection[], gWindowForward[];
+extern void TrackMarkWindow(u32, s32, u32), TrackLoadSections(void);
+void TrackRefreshWindows(void)
 {
     s32 i;
-    for (i = 0; i < D_8006DA10; i++)
-        func_80048A50(D_80096A48[i], i, D_80105978[i]);
-    func_80048C14();
+    for (i = 0; i < gNumPlayers; i++)
+        TrackMarkWindow(gPlayerSection[i], i, gWindowForward[i]);
+    TrackLoadSections();
 }

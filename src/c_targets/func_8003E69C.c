@@ -22,28 +22,28 @@ typedef struct {
     float y;
 } Level;
 
-extern float D_8012C1F4[3];
+extern float gCollLocalProbe[3];
 extern float D_8012C1F8;
-extern s32 D_800949FC;
-extern float *D_80096990;
+extern s32 gCollNormalsOffset;
+extern float *gCollNormalOut;
 extern float *D_8007F87C;
-extern Surface *D_80096364;
-extern Level *D_80096A80;
+extern Surface *gCollHitFace;
+extern Level *gCollHitVertex;
 extern s8 *D_8015E5CC;
 extern float D_800D5414;
 extern float D_801001B4;
-extern float D_8010337C;
-extern float D_80097158;
-extern s32 func_80040498(float *);
-extern float func_80042A30(float);
+extern float gCollProbeX;
+extern float gCollProbeZ;
+extern s32 CollFindFace24(float *);
+extern float FloatRecipSafe(float);
 
 /* Ground height under (x, z) for a shape's surface: rejects points outside
-   the bounds p[1..6], selects the surface normal into D_80096990 (rotated by
+   the bounds p[1..6], selects the surface normal into gCollNormalOut (rotated by
    the cached cos/sin when the shape is not axis-aligned) and returns the
    plane height above the level base, or 1.1754942e-38f (FLT_MIN) on a miss.
    The retail source reuses a few float temporaries for every role; the
    register allocation depends on that reuse. */
-float func_8003E69C(float x, float z, s32 *record, s32 d, Shape *shape, float *p)
+float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, Shape *shape, float *p)
 {
     s32 outside;
     s32 n;
@@ -72,23 +72,23 @@ float func_8003E69C(float x, float z, s32 *record, s32 d, Shape *shape, float *p
                 outside = 1;
             }
             ny = shape->y;
-            D_8012C1F4[0] = x;
+            gCollLocalProbe[0] = x;
             D_8012C1F8 = ny;
             if (outside == 0) {
-                D_8012C1F4[2] = z;
+                gCollLocalProbe[2] = z;
                 n = ((s32 *)p)[7];
                 n++;
-                D_800949FC = n * 12;
-                if (func_80040498(p) != 0) {
-                    n = D_80096364->index;
+                gCollNormalsOffset = n * 12;
+                if (CollFindFace24(p) != 0) {
+                    n = gCollHitFace->index;
                     normal = D_8015E5CC;
-                    base = D_80096A80->y;
-                    p = D_80096990;
+                    base = gCollHitVertex->y;
+                    p = gCollNormalOut;
                     base += D_8012C1F8;
                     cam = D_8007F87C;
                     normal += n * 4;
                     n = shape->flags;
-                    normal += D_800949FC;
+                    normal += gCollNormalsOffset;
                     if (n & 1) {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;
@@ -116,9 +116,9 @@ float func_8003E69C(float x, float z, s32 *record, s32 d, Shape *shape, float *p
                         p[-1] = z;
                         p[1] = ny;
                         nx = cam[0];
-                        nx -= D_8012C1F4[0];
+                        nx -= gCollLocalProbe[0];
                         pz = cam[1];
-                        pz -= D_8012C1F4[2];
+                        pz -= gCollLocalProbe[2];
                         x = dx * nx;
                         z = dz * pz;
                         pz *= dx;
@@ -127,10 +127,10 @@ float func_8003E69C(float x, float z, s32 *record, s32 d, Shape *shape, float *p
                         dz = pz - dz;
                         dx += shape->x;
                         dz += shape->z;
-                        dx -= D_8010337C;
-                        dz -= D_80097158;
+                        dx -= gCollProbeX;
+                        dz -= gCollProbeZ;
                     }
-                    c = func_80042A30(p[0]);
+                    c = FloatRecipSafe(p[0]);
                     pz = p[-1] * dx;
                     x = p[1] * dz;
                     x += pz;

@@ -35,14 +35,14 @@ typedef struct {
     s32 frame;
 } Anim;
 
-extern s32 D_800969AC;
-extern Anim *D_80106000;
+extern s32 gFrameTicks;
+extern Anim *gCurrentTask;
 
 /* Advance the current keyframe animation by the frame time and write the
    interpolated position and rotation (degrees) to the object. Returns how
    many frames past the last usable key the animation is (0 while running).
    The third angle is wrapped using the second angle's test, as in retail. */
-s32 func_8002A788(s32 period, float scale, s32 flags)
+s32 ObjFollowKeyframes(s32 period, float scale, s32 flags)
 {
     Anim *c;
     Obj *o;
@@ -55,9 +55,9 @@ s32 func_8002A788(s32 period, float scale, s32 flags)
     float dz;
     s32 n;
 
-    c = D_80106000;
+    c = gCurrentTask;
     frame = c->frame;
-    t = c->timer + D_800969AC;
+    t = c->timer + gFrameTicks;
     c->timer = t;
     goto next;
     do {

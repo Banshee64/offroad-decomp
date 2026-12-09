@@ -1,5 +1,5 @@
 /* Matched 2026-12-03 (pass 48; parked draft history: git d3629fb,
- * src/nonmatching/parked/func_8002D2A0.c). Evidence-backed form, per the
+ * src/nonmatching/parked/ObjPathSpawnerStep.c). Evidence-backed form, per the
  * user's ruling: the launch step (scale v[6], set v[8], step the position by
  * f) is a do { } while (0) macro, OBJ_LAUNCH. Retail's registers require it:
  * flow.c counts references inside a loop note twice, so object reaches
@@ -8,51 +8,51 @@
  * 0.75 and the two pointers swap s0/s1 (16 words). Only this region works
  * (1 of 56 statement runs), and the wrapper fixes no other parked draft.
  * Earlier notes on the rest of the function (one-line statements for the
- * -g hazard nops, the shared `f = D_800969AC[0]` line) still apply. */
+ * -g hazard nops, the shared `f = gFrameTicks[0]` line) still apply. */
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern u32 D_8007F96C;
-extern s32 D_800969AC[];
-extern s32 *D_80082784;
+extern u32 *gCurrentTask; /* current scheduler context */
+extern u32 gObjFlagHasTask;
+extern s32 gFrameTicks[];
+extern s32 *gSectionObjCounts;
 extern s32 D_8006D464;
 extern s32 D_80096984;
 extern u8 D_801EC270[];
-extern s32 func_8002A788(s32, float, s32);
-extern float func_8003DE0C(float, float, u32 *, s32, u32 *, u32 *);
-extern s32 func_8003E38C(s32, s32, s32, s32);
-extern s32 func_80006C10(u32);
-extern u32 *func_8002A404(u8 *model, s32 slot);
-extern float func_8004239C(s32, float *);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern s32 ObjFollowKeyframes(s32, float, s32);
+extern float CollGroundHeightSkip(float, float, u32 *, s32, u32 *, u32 *);
+extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
+extern s32 CameraProgressDelta(u32);
+extern u32 *ObjCloneCurrent(u8 *model, s32 slot);
+extern float AngleSinCosLerp(s32, float *);
+extern void TaskSetNext(u32 callback, s32 delay);
 
-#define CTX D_80106000
-#define OBJ ((u32 *)D_80106000[5])
-#define OBJF ((float *)D_80106000[5])
+#define CTX gCurrentTask
+#define OBJ ((u32 *)gCurrentTask[5])
+#define OBJF ((float *)gCurrentTask[5])
 
 /* Scheduler task for an object that sheds pieces: two timetables (context
    words 16 and 14, compared with word 9) toggle shedding (word 15) and
    allow restarting its sound (word 13); it follows the ground, plays
    sound 84 louder when nearer (within 25600), and while shedding spawns
    D_801EC270 pieces thrown back along its heading. Stops when
-   func_8002A788 says so. */
+   ObjFollowKeyframes says so. */
 /* Scale the x velocity, set z, and step the position by f. */
 #define OBJ_LAUNCH(pos, vel, s, up, f, c) do { \
     c = (vel)[6] * -11.7333336f; \
     (vel)[6] = c; \
-    f = D_800969AC[0]; (vel)[8] = (s) * 11.7333336f; (pos)[12] += f * c; \
+    f = gFrameTicks[0]; (vel)[8] = (s) * 11.7333336f; (pos)[12] += f * c; \
     (pos)[13] += f * (up); \
     (pos)[14] += f * (vel)[8]; \
 } while (0)
 
-void func_8002D2A0(void)
+void ObjPathSpawnerStep(void)
 {
     float d;
 
-    if (func_8002A788(2, 0.5f, 0)) {
-        OBJ[5] &= ~D_8007F96C;
+    if (ObjFollowKeyframes(2, 0.5f, 0)) {
+        OBJ[5] &= ~gObjFlagHasTask;
         OBJ[22] = 0;
-        func_80043EBC(CTX[1], -1);
+        TaskSetNext(CTX[1], -1);
         return;
     }
     if (*(s32 *)CTX[16] < (s32)CTX[9]) {
@@ -63,15 +63,15 @@ void func_8002D2A0(void)
         CTX[14] += 4;
         CTX[13] = CTX[13] == 0;
     }
-    D_80082784[CTX[10]]--;
-    if (func_8003DE0C(OBJF[12], OBJF[14], &CTX[10], D_8006D464, &CTX[11], &CTX[12]) != 1.17549421e-38f) {
-        OBJ[2] = func_8003E38C(CTX[11], D_80096984, CTX[10], OBJ[2]);
+    gSectionObjCounts[CTX[10]]--;
+    if (CollGroundHeightSkip(OBJF[12], OBJF[14], &CTX[10], D_8006D464, &CTX[11], &CTX[12]) != 1.17549421e-38f) {
+        OBJ[2] = ObjFindTaggedInList(CTX[11], D_80096984, CTX[10], OBJ[2]);
         OBJ[8] = ((u32 *)CTX[11])[2];
     }
     OBJ[6] &= 0xFF00FFFF;
     OBJ[6] |= CTX[10] << 16;
-    D_80082784[CTX[10]]++;
-    d = func_80006C10(OBJ[8]);
+    gSectionObjCounts[CTX[10]]++;
+    d = CameraProgressDelta(OBJ[8]);
     if (CTX[13] == 0) {
         d = (d < 0.0f) ? -d : d;
         if (d < 25600.0f) {
@@ -81,7 +81,7 @@ void func_8002D2A0(void)
         }
     }
     if (CTX[15] != 0) {
-        u32 *object = func_8002A404(D_801EC270, CTX[10]);
+        u32 *object = ObjCloneCurrent(D_801EC270, CTX[10]);
         float *v;
 
         if (object != 0 && (v = (float *)object[22]) != 0) {
@@ -91,9 +91,9 @@ void func_8002D2A0(void)
             float c;
 
             v[7] = up;
-            s = func_8004239C(OBJ[16], &v[6]);
+            s = AngleSinCosLerp(OBJ[16], &v[6]);
             OBJ_LAUNCH((float *)object, v, s, up, f, c);
         }
     }
-    func_80043EBC(CTX[1], 1);
+    TaskSetNext(CTX[1], 1);
 }

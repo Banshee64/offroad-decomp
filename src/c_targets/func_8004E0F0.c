@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 /* Not a generic success flag: low space or sixteen successful file-state queries returns one. */
-extern u32 D_80000300, D_800839C4[];
-extern u8 D_800D5328[][104], D_800839C0[], D_800839B0[];
-extern s32 func_8004D5C0(void *, u32, u32, void *, void *, s32 *);
+extern u32 D_80000300, gPakReady[];
+extern u8 gPakFs[][104], gPakExtName[], gPakGameName[];
+extern s32 PakFindFile(void *, u32, u32, void *, void *, s32 *);
 extern s32 func_8005FD30(void *, u32 *), func_8005F960(void *, s32, void *);
-s32 func_8004E0F0(u32 port)
+s32 PakIsFull(u32 port)
 {
     u8 state[32];
     s32 file;
@@ -18,12 +18,12 @@ s32 func_8004E0F0(u32 port)
     u32 game = 0x4e4f4645U;
     s32 result;
     if (!D_80000300) game = 0x4e4f4650U;
-    if (!D_800839C4[port]) { result = 0; goto done; }
+    if (!gPakReady[port]) { result = 0; goto done; }
     result = port * 13;
     offset = (u32)result << 3;
-    base = (u8 *)D_800D5328;
+    base = (u8 *)gPakFs;
     device = (u8 *)(offset + (unsigned long)base);
-    if (!func_8004D5C0(device, 0x3544, game, D_800839B0, D_800839C0, &file)) {
+    if (!PakFindFile(device, 0x3544, game, gPakGameName, gPakExtName, &file)) {
         result = 0; goto done;
     }
     if (func_8005FD30(device, &free_bytes)) { result = 0; goto done; }

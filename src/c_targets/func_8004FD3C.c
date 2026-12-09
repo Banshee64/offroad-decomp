@@ -2,16 +2,16 @@
 #include "offroad_types.h"
 /* Copy the TV-type-specific display words for NTSC (1), MPAL (2) or PAL, then reset and restart the boot-time subsystems. */
 
-extern s32 D_80000300, D_800963D8, D_8006EC20, D_8012C208;
+extern s32 D_80000300, D_800963D8, gPausePlayer, gDmaStopped;
 extern u32 D_800971A0, D_8009698C, D_80097134, D_800928D0;
 extern u32 D_80084D60, D_80084D5C, D_80085620, D_8008561C;
 extern u32 D_800851C0, D_800851BC, D_800851CC, D_800851D0;
-extern u32 D_800839CC, D_800839D0;
+extern u32 gRumblePresent, D_800839D0;
 extern void func_8005E400(s32);
 extern void func_80052B18(void);
-extern void func_8004DB7C(s32);
+extern void RumbleStop(s32);
 
-void func_8004FD3C(void)
+void VideoOnPreNmi(void)
 {
     if (D_80000300 == 1) {
         D_80084D60 = D_800971A0;
@@ -27,13 +27,13 @@ void func_8004FD3C(void)
     }
     D_800963D8 = 0;
     func_8005E400(1);
-    D_8006EC20 = -1;
-    D_8012C208 = 1;
+    gPausePlayer = -1;
+    gDmaStopped = 1;
     func_80052B18();
-    func_8004DB7C(0);
-    func_8004DB7C(0);
-    func_8004DB7C(1);
-    func_8004DB7C(1);
-    D_800839CC = 0;
+    RumbleStop(0);
+    RumbleStop(0);
+    RumbleStop(1);
+    RumbleStop(1);
+    gRumblePresent = 0;
     D_800839D0 = 0;
 }

@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
 
-extern void func_80049B84(s32 mode);
+extern void ObjBounceRun(s32 mode);
 
-void func_80049B64(void)
+void ObjBounce75Task(void)
 {
-    func_80049B84(1);
+    ObjBounceRun(1);
 }

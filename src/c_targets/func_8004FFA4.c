@@ -6,7 +6,7 @@ extern u8 D_8012C508[];  /* audio heap (ALHeap) */
 extern u8 D_800971F0[];  /* its memory */
 extern u8 D_00C75030[], D_00C84340[], D_00C871C0[]; /* ROM: SN64, SSEQ, samples */
 extern s32 D_80000300;   /* osTvType; 0 is PAL */
-extern void func_8004FF9C(void); /* empty */
+extern void AudioErrorStub(void); /* empty */
 extern void alHeapInit(void *heap, void *base, u32 len);
 extern void *alHeapDBAlloc(void *file, s32 line, void *heap, s32 num, u32 size);
 extern void AudioSetErrorCallback(void (*callback)(void));
@@ -20,7 +20,7 @@ extern void func_80050128(void);
 
 /* Start the audio system: set up the heap and audio manager, then load the
    instruments, the sequence table and every sequence. */
-void func_8004FFA4(void)
+void AudioStartup(void)
 {
     AudioConfig config;
     SeqConfig unused; /* gives retail's stack frame; the limits stay at their defaults */
@@ -32,7 +32,7 @@ void func_8004FFA4(void)
     {
         typedef void (*Callback)(void);
         Callback callback;
-        callback = func_8004FF9C;
+        callback = AudioErrorStub;
         AudioSetErrorCallback(callback);
     }
     if (D_80000300 == 0) config.framesPerSecond = 50.0f;

@@ -14,20 +14,20 @@ typedef struct {
     u16 v2;
 } Face;
 
-extern s32 D_800949FC;
-extern float D_8012C1F4[3];
+extern s32 gCollNormalsOffset;
+extern float gCollLocalProbe[3];
 extern float *D_8007F87C;
-extern Face *D_80096364;
+extern Face *gCollHitFace;
 extern float *D_8015E5CC;
-extern float *D_80096A80;
+extern float *gCollHitVertex;
 
-/* Return whether the query point (-D_8012C1F4[0], -D_8012C1F4[2]) lies
+/* Return whether the query point (-gCollLocalProbe[0], -gCollLocalProbe[2]) lies
    inside the face's triangle or quad in the X/Z plane (even-odd rule).
    With a nonzero `facing`, faces whose normal Y points the other way are
    rejected. On a hit the face's corners are copied to D_8007F87C and the
    face is remembered. The normal address is built in two steps, as retail
-   adds D_800949FC to the vertex base before the normal offset. */
-s32 func_80040648(Face *face, float *points, float facing)
+   adds gCollNormalsOffset to the vertex base before the normal offset. */
+s32 CollPointInFace(Face *face, float *points, float facing)
 {
     s32 idx[4];
     s32 n;
@@ -42,7 +42,7 @@ s32 func_80040648(Face *face, float *points, float facing)
     float ny;
     s8 *nrm;
 
-    nrm = (s8 *)points + D_800949FC;
+    nrm = (s8 *)points + gCollNormalsOffset;
     nrm += face->normal * 4;
     ny = nrm[2] * 0.0078125f;
     if (facing != 0.0f && ny * facing <= 0.0f) {
@@ -53,8 +53,8 @@ s32 func_80040648(Face *face, float *points, float facing)
     idx[3] = face->v3;
     idx[2] = face->v2;
     n = 4;
-    qx = -D_8012C1F4[0];
-    qz = -D_8012C1F4[2];
+    qx = -gCollLocalProbe[0];
+    qz = -gCollLocalProbe[2];
     if (idx[2] == idx[3]) {
         n = 3;
     }
@@ -72,12 +72,12 @@ s32 func_80040648(Face *face, float *points, float facing)
     if (inside == 1) {
         out = D_8007F87C;
         for (i = 0; i < n; i++) {
-            out[i * 2] = D_8012C1F4[0] + points[idx[i]];
-            out[i * 2 + 1] = D_8012C1F4[2] + points[idx[i] + 2];
+            out[i * 2] = gCollLocalProbe[0] + points[idx[i]];
+            out[i * 2 + 1] = gCollLocalProbe[2] + points[idx[i] + 2];
         }
-        D_80096364 = face;
+        gCollHitFace = face;
         D_8015E5CC = points;
-        D_80096A80 = points + idx[0];
+        gCollHitVertex = points + idx[0];
     }
     return inside;
 }

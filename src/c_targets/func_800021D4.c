@@ -23,17 +23,17 @@ typedef struct Racer {
 } Racer; /* 0x2F4 bytes */
 
 extern s32 D_80088020[];
-extern Vec3f *D_8009040C;
-extern Vec3f *D_80095780;
-extern s32 D_80101B1C;
-extern Racer D_80103BF0[];
-extern float func_80042A30(float);
+extern Vec3f *gPathEdgeB;
+extern Vec3f *gPathEdgeA;
+extern s32 gNumRacers;
+extern Racer gRacers[];
+extern float FloatRecipSafe(float);
 
 /* Pick a target lane for `r`: split the road width at the racer's path
    point into lanes, mark the lanes of racers within 3200 progress units
    (only those ahead unless either flag allows), then aim for the nearest
    free run of lanes next to the current one. */
-void func_800021D4(Racer *r)
+void AiPickLane(Racer *r)
 {
     Racer *o;
     float dx;
@@ -49,8 +49,8 @@ void func_800021D4(Racer *r)
     s32 k;
     float lane;
 
-    dx = D_80095780[r->index].x - D_8009040C[r->index].x;
-    dz = D_80095780[r->index].z - D_8009040C[r->index].z;
+    dx = gPathEdgeA[r->index].x - gPathEdgeB[r->index].x;
+    dz = gPathEdgeA[r->index].z - gPathEdgeB[r->index].z;
     n = (dx * dx + dz * dz) * 1.695421e-6f;
     if (n >= 15) {
         n = 14;
@@ -63,8 +63,8 @@ void func_800021D4(Racer *r)
         for (i = 0; i < n; i++) {
             D_80088020[i] = 0;
         }
-        for (i = 0; i < D_80101B1C; i++) {
-            o = &D_80103BF0[i];
+        for (i = 0; i < gNumRacers; i++) {
+            o = &gRacers[i];
             if (o == r) {
                 continue;
             }
@@ -130,7 +130,7 @@ void func_800021D4(Racer *r)
         if (best >= 0) {
             last = (last - best) >> 1;
             best += last;
-            r->target = best * func_80042A30(m);
+            r->target = best * FloatRecipSafe(m);
         } else {
             r->target = lane;
         }

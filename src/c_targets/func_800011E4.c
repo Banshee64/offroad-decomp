@@ -51,36 +51,36 @@ typedef struct {
     s32 base;
 } Course;
 
-extern s32 D_800D52D4;
-extern Path **D_80103BB0;
-extern s32 D_801067A4;
-extern s32 D_80101B1C;
-extern s32 D_8012C348;
-extern Racer D_80103BF0[];
-extern u8 *D_8007F8C8;
-extern u8 *D_8007F8CC;
-extern u8 **D_8007F8D0;
-extern u8 **D_8007F8D4;
-extern Racer *D_80105FA8[];
+extern s32 gNumPaths;
+extern Path **gPaths;
+extern s32 gPathDirection;
+extern s32 gNumRacers;
+extern s32 gTrackStartSection;
+extern Racer gRacers[];
+extern u8 *gRacerMatrices;
+extern u8 *gRacerInvMtx;
+extern u8 **gRacerMtxPtrs;
+extern u8 **gRacerInvMtxPtrs;
+extern Racer *gRacersByPlace[];
 extern s16 D_8006BFC4;
 extern s16 D_8006BFC6;
 extern float D_8006BFF0[][4];
 extern float D_8006C06C[][2];
-extern s32 D_80102210;
-extern Course *D_801038B0;
+extern s32 gGameMode;
+extern Course *gCurPath;
 extern s32 D_80096A8C;
-extern s32 D_80101B04;
-extern s32 D_8012C120;
+extern s32 gNextCheckpoint;
+extern s32 gCheckpointBonusIdx;
 
-extern s32 func_800426E8(float, float);
-extern float func_800421A8(s32, float *);
-extern float func_80042A30(float);
-extern float func_8003DA6C(float, float, s32 *, s32 *, s32 *, s32 *);
-extern void func_80000F1C(Racer *);
-extern float func_800004C0(Racer *);
-extern void func_80042E70(void *, float *, void *, void *);
-extern void func_80000470(Racer *);
-extern void func_800371A8(Racer *);
+extern s32 AngleAtan2(float, float);
+extern float AngleSinCos(s32, float *);
+extern float FloatRecipSafe(float);
+extern float CollGroundHeight(float, float, s32 *, s32 *, s32 *, s32 *);
+extern void PathSnapNearest(Racer *);
+extern float PathRoadFraction(Racer *);
+extern void MtxEulerTransAndInv(void *, float *, void *, void *);
+extern void PathSelectCurrent(Racer *);
+extern void RacerCountLap(Racer *);
 
 /* Place the racers on the starting grid. Finds the track point nearest
  * pos, then lays the grid out backwards from it, two abreast, 2560 units
@@ -88,7 +88,7 @@ extern void func_800371A8(Racer *);
  * the fallback height interpolates with f after f was reused for the row
  * distance; retail does the same. The second pass assigns starting places
  * and the rank table. */
-void func_800011E4(s32 *pos)
+void RacerPlaceOnGrid(s32 *pos)
 {
     s32 hit[4];
     float dirZ;
@@ -111,9 +111,9 @@ void func_800011E4(s32 *pos)
     Racer *r;
 
     path = 0;
-    n = D_800D52D4;
+    n = gNumPaths;
     for (slot = 0; slot < n; slot++) {
-        Path *p = D_80103BB0[slot];
+        Path *p = gPaths[slot];
         for (j = 1; j < p->count - 2; j++) {
             dx = pos[0] - p->left[j].x;
             dz = pos[1] - p->left[j].z;
@@ -125,18 +125,18 @@ void func_800011E4(s32 *pos)
             }
         }
     }
-    if (D_801067A4 == 1) {
+    if (gPathDirection == 1) {
         k = near - 1;
     } else {
         k = near + 1;
     }
-    dirX = func_800421A8(func_800426E8(path->left[near].x - path->left[k].x,
+    dirX = AngleSinCos(AngleAtan2(path->left[near].x - path->left[k].x,
                                        path->left[near].z - path->left[k].z), &dirZ);
-    cell = D_8012C348;
-    for (i = D_80101B1C - 1; i >= 0; i--) {
-        r = &D_80103BF0[i];
-        slot = D_80101B1C - 1 - i;
-        dx = func_80042A30(2.0f);
+    cell = gTrackStartSection;
+    for (i = gNumRacers - 1; i >= 0; i--) {
+        r = &gRacers[i];
+        slot = gNumRacers - 1 - i;
+        dx = FloatRecipSafe(2.0f);
         row = slot / 2;
         f = (slot - row * 2) * dx;
         f += dx / 2.0f;
@@ -151,25 +151,25 @@ void func_800011E4(s32 *pos)
         dz = f * dirZ;
         r->x -= dx;
         r->z -= dz;
-        r->y = func_8003DA6C(r->x, r->z, &r->cell, hit, &found, &kind);
+        r->y = CollGroundHeight(r->x, r->z, &r->cell, hit, &found, &kind);
         if (r->y == 1.1754942e-38f) {
             r->y = path->right[near].y * f + path->left[near].y * (1.0f - f);
         }
         r->y -= r->model->dims[1] * 1.25f;
         r->y += r->model->height;
-        func_80000F1C(r);
-        r->unk5C = func_800004C0(r);
-        func_80042E70((u8 *)r->model + 0x3C, &r->x, D_8007F8C8 + r->slot * 0x30, D_8007F8CC + r->slot * 0x30);
-        D_8007F8D0[r->slot] = D_8007F8C8 + r->slot * 0x30;
-        D_8007F8D4[r->slot] = D_8007F8CC + r->slot * 0x30;
+        PathSnapNearest(r);
+        r->unk5C = PathRoadFraction(r);
+        MtxEulerTransAndInv((u8 *)r->model + 0x3C, &r->x, gRacerMatrices + r->slot * 0x30, gRacerInvMtx + r->slot * 0x30);
+        gRacerMtxPtrs[r->slot] = gRacerMatrices + r->slot * 0x30;
+        gRacerInvMtxPtrs[r->slot] = gRacerInvMtx + r->slot * 0x30;
         cell = r->cell;
     }
-    for (i = 0; i < D_80101B1C; i++) {
-        r = &D_80103BF0[i];
-        r->place = D_80101B1C - 1 - i;
+    for (i = 0; i < gNumRacers; i++) {
+        r = &gRacers[i];
+        r->place = gNumRacers - 1 - i;
         r->state = r->state | (r->place << 24) | 0xFF0000;
-        D_80105FA8[r->place] = r;
-        func_80000470(r);
+        gRacersByPlace[r->place] = r;
+        PathSelectCurrent(r);
         if (D_8006BFC6 != 0 && !(r->flags & 1)) {
             r->unk2E4 = D_8006BFF0[r->place][0] + D_8006C06C[D_8006BFC4][0];
             r->unk2D8 = D_8006BFF0[r->place][1] + D_8006C06C[D_8006BFC4][0];
@@ -177,7 +177,7 @@ void func_800011E4(s32 *pos)
                 r->unk2E4 += -0.02f;
                 r->unk2D8 += -0.02f;
             }
-            if (D_80102210 == 1) {
+            if (gGameMode == 1) {
                 if (r->place == 7) {
                     r->state &= 0xFF00FFFF;
                 }
@@ -185,10 +185,10 @@ void func_800011E4(s32 *pos)
                 r->unk2D8 = D_8006BFF0[0][1] + D_8006C06C[D_8006BFC4][0];
             }
         }
-        if (D_801038B0->splits[near] + D_801038B0->base >= D_80096A8C) {
-            func_800371A8(r);
+        if (gCurPath->splits[near] + gCurPath->base >= D_80096A8C) {
+            RacerCountLap(r);
         }
     }
-    D_80101B04 = 0;
-    D_8012C120 = 0;
+    gNextCheckpoint = 0;
+    gCheckpointBonusIdx = 0;
 }

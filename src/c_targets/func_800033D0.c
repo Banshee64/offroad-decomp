@@ -3,7 +3,7 @@
 
 /* Damp the float at +0x20 by 0.8 while word 12 is clear; once its magnitude
    drops below 0.1, zero it and clear word 6. */
-void func_800033D0(s32 *object)
+void RacerStopControlStep(s32 *object)
 {
     if (object[12] == 0) {
         float v = ((float *)object)[8] * 0.8f;

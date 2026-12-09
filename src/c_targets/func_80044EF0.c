@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 extern u32 D_800970B0[], D_8010223C[];
 
-void func_80044EF0(void)
+void ObjChildrenUnresolve(void)
 {
     u32 *previous = D_800970B0;
     u32 *destination = D_8010223C;

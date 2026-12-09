@@ -52,18 +52,18 @@ typedef struct {
 
 extern Vec3f D_80103360;
 extern u32 D_8006D068;
-extern u32 D_800903BC[];
-extern s32 func_8003142C(Racer *);
-extern s32 func_80042868(float, float);
-extern float func_80042A30(float);
+extern u32 gPadInputPressed[];
+extern s32 RacerPlayerIndex(Racer *);
+extern s32 AngleAtan2Lerp(float, float);
+extern float FloatRecipSafe(float);
 
 /* CPU steering toward the racing line: aims at the lane point three
  * nodes back on the left or right path (by lane), converts the heading
  * error to degrees, wraps it to +-180, scales by grip and blends it into the
  * steering value. Also resets throttle/brake and handles the respawn flags. */
-void func_80019C08(Racer *r)
+void RacerAutoSteer(Racer *r)
 {
-    s32 id = func_8003142C(r);
+    s32 id = RacerPlayerIndex(r);
     s32 i;
     s32 ang;
     float *pt;
@@ -94,7 +94,7 @@ void func_80019C08(Racer *r)
     pt = (float *)(i * 8 + base);
     D_80103360.x = pt[0] - r->x;
     D_80103360.z = pt[1] - r->z;
-    ang = func_80042868(D_80103360.x, D_80103360.z) - 0x80000000;
+    ang = AngleAtan2Lerp(D_80103360.x, D_80103360.z) - 0x80000000;
     a = r->model->rotY - ang;
     a *= 8.38190317e-08f;
     if (a > 180.0f) {
@@ -103,7 +103,7 @@ void func_80019C08(Racer *r)
         a += 360.0f;
     }
     a *= 11930465.0f;
-    s = a * func_80042A30(r->tire->grip);
+    s = a * FloatRecipSafe(r->tire->grip);
     if (s > 1.0f) {
         s = 1.0f;
     } else if (s < -1.0f) {
@@ -115,7 +115,7 @@ void func_80019C08(Racer *r)
         r->flags |= (r->flags & 0x80000000) >> 1;
         if (r->flags & 2) {
             D_8006D068 |= 0x40000000;
-            D_800903BC[id] &= ~0x40000000;
+            gPadInputPressed[id] &= ~0x40000000;
         }
     }
 }

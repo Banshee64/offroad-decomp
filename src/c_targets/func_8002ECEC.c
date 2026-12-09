@@ -46,26 +46,26 @@ typedef struct {
     u8 unk78[0x2F4 - 0x78];
 } Vehicle; /* 0x2F4 bytes */
 
-extern ZoneTask *D_80106000;
-extern Vehicle D_80103BF0[];
-extern s32 D_800D5310[];
+extern ZoneTask *gCurrentTask;
+extern Vehicle gRacers[];
+extern s32 gPlayerRacers[];
 extern s32 D_8006D708;
-extern s32 D_8006DA10;
+extern s32 gNumPlayers;
 extern float D_8007F94C;
 extern SoundSlot *gSoundSlotsPtr;
-extern s32 D_80102210;
+extern s32 gGameMode;
 extern u8 D_8002F2FC[];
 extern u8 D_8002F42C[];
-extern s32 func_80006C10(s32);
-extern void func_80043E28(void *, s32);
-extern void func_80043EBC(void *, s32);
-extern void func_8004407C(s32);
-extern s32 func_80044158(s32, s32);
-extern s32 func_8004424C(void *);
+extern s32 CameraProgressDelta(s32);
+extern void TaskCreate(void *, s32);
+extern void TaskSetNext(void *, s32);
+extern void TaskKill(s32);
+extern s32 TaskFindClass(s32, s32);
+extern s32 TaskFind(void *);
 
 /* Sound-zone step: fade the zone's sound with track position and
    distance. Zone flag 2 also turns the music down while the sound plays. */
-void func_8002ECEC(void)
+void ObjSoundZoneStep(void)
 {
     SoundZone *z;
     ZoneData *d;
@@ -76,30 +76,30 @@ void func_8002ECEC(void)
     float dist;
     float dist2;
 
-    z = &D_80106000->d.zones[D_80106000->d.zone];
-    d = &D_80106000->d;
+    z = &gCurrentTask->d.zones[gCurrentTask->d.zone];
+    d = &gCurrentTask->d;
     if (z->sound == 0x28B) {
         D_8006D708++;
     }
-    pos = D_80103BF0[D_800D5310[0]].flags & 8;
-    if (D_8006DA10 == 2) {
-        pos &= D_80103BF0[D_800D5310[1]].flags;
+    pos = gRacers[gPlayerRacers[0]].flags & 8;
+    if (gNumPlayers == 2) {
+        pos &= gRacers[gPlayerRacers[1]].flags;
     }
     pos |= z->sound == 0;
-    pos |= D_80102210 == 4;
+    pos |= gGameMode == 4;
     if (!pos) {
-        if (D_80106000->d.wait != 0 && func_80044158(D_80106000->d.wait, -1) == 0) {
+        if (gCurrentTask->d.wait != 0 && TaskFindClass(gCurrentTask->d.wait, -1) == 0) {
             pos = 1;
         }
     }
     if (pos) {
-        func_80043EBC(D_8002F2FC, 0);
+        TaskSetNext(D_8002F2FC, 0);
         return;
     }
     if (z->flags & 4) {
-        pos = func_80006C10(d->target);
+        pos = CameraProgressDelta(d->target);
     } else {
-        pos = func_80006C10(D_80106000->d.obj->id);
+        pos = CameraProgressDelta(gCurrentTask->d.obj->id);
     }
     if (pos < z->lo) {
         d->zone++;
@@ -124,12 +124,12 @@ void func_8002ECEC(void)
                         pos = 0;
                     }
                     if (z->flags & 1) {
-                        dist = D_80106000->d.obj->x - D_80103BF0[D_800D5310[0]].x;
+                        dist = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[0]].x;
                         if (dist < 0.0f) {
                             dist = -dist;
                         }
-                        if (D_8006DA10 == 2) {
-                            dist2 = D_80106000->d.obj->x - D_80103BF0[D_800D5310[1]].x;
+                        if (gNumPlayers == 2) {
+                            dist2 = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[1]].x;
                             if (dist2 < 0.0f) {
                                 dist2 = -dist2;
                             }
@@ -150,12 +150,12 @@ void func_8002ECEC(void)
                         pos = 0;
                     }
                     if (z->flags & 1) {
-                        dist = D_80106000->d.obj->x - D_80103BF0[D_800D5310[0]].x;
+                        dist = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[0]].x;
                         if (dist < 0.0f) {
                             dist = -dist;
                         }
-                        if (D_8006DA10 == 2) {
-                            dist2 = D_80106000->d.obj->x - D_80103BF0[D_800D5310[1]].x;
+                        if (gNumPlayers == 2) {
+                            dist2 = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[1]].x;
                             if (dist2 < 0.0f) {
                                 dist2 = -dist2;
                             }
@@ -176,9 +176,9 @@ void func_8002ECEC(void)
                 }
                 SoundSetVolume(d->handle, d->volume);
                 if (z->flags & 2) {
-                    h = func_8004424C(D_8002F42C);
+                    h = TaskFind(D_8002F42C);
                     if (h != 0) {
-                        func_8004407C(h);
+                        TaskKill(h);
                     }
                     v = d->volume - 0x10;
                     if (v <= 0) {
@@ -192,16 +192,16 @@ void func_8002ECEC(void)
                 }
             } else {
                 if (d->handle != 0 && (z->flags & 2) && gSoundSlotsPtr->volume < gMusicStartVolume &&
-                    func_8004424C(D_8002F42C) == 0) {
-                    func_80043E28(D_8002F42C, 0x2800);
+                    TaskFind(D_8002F42C) == 0) {
+                    TaskCreate(D_8002F42C, 0x2800);
                 }
                 d->handle = 0;
                 d->sound = 0;
                 d->volume = 0;
             }
         } else if (d->handle != 0) {
-            if ((z->flags & 2) && gSoundSlotsPtr->volume < gMusicStartVolume && func_8004424C(D_8002F42C) == 0) {
-                func_80043E28(D_8002F42C, 0x2800);
+            if ((z->flags & 2) && gSoundSlotsPtr->volume < gMusicStartVolume && TaskFind(D_8002F42C) == 0) {
+                TaskCreate(D_8002F42C, 0x2800);
             }
             if (d->sound == gSoundSlotsPtr[d->handle].id) {
                 SoundStopSlot(d->handle);
@@ -211,5 +211,5 @@ void func_8002ECEC(void)
             d->volume = 0;
         }
     }
-    func_80043EBC(D_80106000->next, 1);
+    TaskSetNext(gCurrentTask->next, 1);
 }

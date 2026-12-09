@@ -1,14 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern void func_80048410(u32), func_80046A50(u32 *, u32);
+extern void ArcadeStubCount(u32), RumbleRacerNitro(u32 *, u32);
 extern float func_8001A0E0(u32 *, float);
 extern u32 D_80094968;
 
 /* Start or extend a timed model state (180 or 360 frames). */
-void func_80019FBC(u32 *object)
+void RacerStartNitro(u32 *object)
 {
     u32 timer;
-    if (object[0] & 2) func_80048410(111);
+    if (object[0] & 2) ArcadeStubCount(111);
     object[0] = (object[0] | 0x1000) & ~0x10000000;
     object[178]--;
     timer = object[175];
@@ -26,6 +26,6 @@ void func_80019FBC(u32 *object)
     } else {
         object[175] = timer + ((object[0] & 0x1000000) ? 360 : 180);
     }
-    func_80046A50(object, object[175]);
+    RumbleRacerNitro(object, object[175]);
     D_80094968 = 15;
 }

@@ -38,17 +38,17 @@ typedef struct {
     s32 unk38;
 } DrawTri;
 
-extern Obj *D_80096350[];
+extern Obj *gMarkers[];
 extern Vec3f *D_8007F87C;
 extern u32 D_8007F954;
-extern DrawTri D_800969F0;
-extern void func_80015160(DrawTri *);
+extern DrawTri gBlitCmd;
+extern void GfxDrawSprite(DrawTri *);
 
-/* For each of the four objects in D_80096350 (skipping empty slots and flag
+/* For each of the four objects in gMarkers (skipping empty slots and flag
    4), project the model's vertices to x/y (pos + scale * vertex, scale
    0.8 - 0.4 * z) into D_8007F87C, then send each triangle through
-   D_800969F0 to the textured-quad renderer func_80015160. */
-void func_8003CABC(void)
+   gBlitCmd to the textured-quad renderer GfxDrawSprite. */
+void MarkerDraw(void)
 {
     s32 i;
     s32 j;
@@ -61,7 +61,7 @@ void func_8003CABC(void)
     float *p;
 
     for (i = 0; i < 4; i++) {
-        o = D_80096350[i];
+        o = gMarkers[i];
         if (o == 0 || (o->flags & 4)) {
             continue;
         }
@@ -77,7 +77,7 @@ void func_8003CABC(void)
         }
         v = D_8007F87C;
         t = m->tris;
-        d = &D_800969F0;
+        d = &gBlitCmd;
         for (j = 0; j <= m->ntris; j++) {
             d->unk0 = t->w[0] & D_8007F954;
             p = &((float *)v)[t->w[4] & D_8007F954];
@@ -98,7 +98,7 @@ void func_8003CABC(void)
             d->unk34 = *(s16 *)&t->w[2];
             d->unk38 = o->unk50 + t->w[3];
             d->unk4 = o->unk48[*(s16 *)&t->w[0]] + o->unk4C;
-            func_80015160(d);
+            GfxDrawSprite(d);
             t++;
         }
     }

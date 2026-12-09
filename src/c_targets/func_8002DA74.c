@@ -1,21 +1,21 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern void func_80043EBC(u32 callback, s32 delay);
+extern u32 *gCurrentTask; /* current scheduler context */
+extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 *D_8006D490;
-extern void func_8002DAD8(void);
+extern void ObjPathLeaderWaitRacer(void);
 
 /* Start walking the list at D_8006D490: word 0 is the count, entries follow. */
-void func_8002DA74(void)
+void ObjPathLeaderTask(void)
 {
     s32 *list = D_8006D490;
     s32 count = *list++;
 
-    D_80106000[7] = (u32)list;
-    D_80106000[8] = count;
-    D_80106000[10] = ((u8 *)D_80106000[5])[0x19];
-    D_80106000[11] = 0;
-    ((u32 *)D_80106000[5])[2] = 0;
-    D_80106000[13] = 0;
-    func_80043EBC((u32)func_8002DAD8, 1);
+    gCurrentTask[7] = (u32)list;
+    gCurrentTask[8] = count;
+    gCurrentTask[10] = ((u8 *)gCurrentTask[5])[0x19];
+    gCurrentTask[11] = 0;
+    ((u32 *)gCurrentTask[5])[2] = 0;
+    gCurrentTask[13] = 0;
+    TaskSetNext((u32)ObjPathLeaderWaitRacer, 1);
 }

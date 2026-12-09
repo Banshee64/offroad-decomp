@@ -27,18 +27,18 @@ typedef struct {
 
 extern s16 D_8006BFC6;
 extern s32 D_801021C4;
-extern s32 D_80102210;
+extern s32 gGameMode;
 extern s32 D_80102284;
-extern Racer *D_80105FA8[];
-extern float D_800D52E4;
-extern s32 func_80003EC4(Racer *);
-extern void func_80019F80(Racer *);
+extern Racer *gRacersByPlace[];
+extern float gAiThrottleScale;
+extern s32 AiPaceMode(Racer *);
+extern void RacerRequestNitro(Racer *);
 
 /* CPU racer throttle. Picks a mode from the race situation (1: push
  * harder, 2: ease off), moves the aggression byte (state bits 16-23) by
  * it, then scales the throttle by aggression, steering and grip. Retail
  * reads the freshly cleared brake field back as its 0.0 constant. */
-void func_800028EC(Racer *r)
+void AiThrottle(Racer *r)
 {
     s32 mode = 0;
     s32 i;
@@ -49,7 +49,7 @@ void func_800028EC(Racer *r)
     float f;
 
     if (D_8006BFC6 != 0) {
-        mode = func_80003EC4(r);
+        mode = AiPaceMode(r);
     } else if (r->state & 0x40000000) {
         if (r->speed > 136.888885f) {
             mode = 2;
@@ -60,7 +60,7 @@ void func_800028EC(Racer *r)
         if (r->place > 0) {
             found = 0;
             for (i = r->place - 1; i >= 0; i--) {
-                if (D_80105FA8[i]->flags & 1) {
+                if (gRacersByPlace[i]->flags & 1) {
                     found++;
                     break;
                 }
@@ -82,7 +82,7 @@ void func_800028EC(Racer *r)
             mode = 2;
         }
     } else if (r->place > 0) {
-        Racer *ahead = D_80105FA8[r->place - 1];
+        Racer *ahead = gRacersByPlace[r->place - 1];
         if (r->speed < ahead->speed * 0.98f) {
             mode = 1;
         } else if (r->speed > ahead->speed * 1.02f) {
@@ -144,17 +144,17 @@ void func_800028EC(Racer *r)
         }
     }
 done:
-    r->throttle = D_800D52E4 * scale * f;
+    r->throttle = gAiThrottleScale * scale * f;
     if (r->throttle > 1.0f) {
         r->throttle = 1.0f;
         if (r->unk2BC == 0) {
             if ((r->unk2C8 << 16) >= D_80102284 - r->progress
-                || (r->unk2C8 >= 3 && D_80105FA8[0]->progress - r->progress > 0xFFFF)) {
-                func_80019F80(r);
+                || (r->unk2C8 >= 3 && gRacersByPlace[0]->progress - r->progress > 0xFFFF)) {
+                RacerRequestNitro(r);
             }
         }
     }
-    if (D_80102210 == 1) {
+    if (gGameMode == 1) {
         r->throttle = 2.0f;
     }
 }

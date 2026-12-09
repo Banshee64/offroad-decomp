@@ -7,7 +7,7 @@
    The return value is the evidence: local-alloc gives the old head v0 only
    through the return-register suggestion; as a void function the two tail
    loads tie and node->nextSecondary takes v0 instead. Callers ignore it. */
-OffroadListObject *func_8004C468(OffroadListObject *object) {
+OffroadListObject *ObjListMoveToLinked(OffroadListObject *object) {
     OffroadListObject *node, *destination, *previous, *oldNext, *oldDest;
 
     node = D_8007F86C;

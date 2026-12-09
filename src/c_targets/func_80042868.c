@@ -4,16 +4,16 @@
 extern s32 D_8006EE00[];   /* results on the z axis, by octant >> 1 */
 extern s32 D_8006EE08[];   /* results on the x axis, by octant >> 2 */
 extern s32 D_8006EE10[];   /* per-octant scale/offset pairs */
-extern float D_8007F264[]; /* ratio table */
-extern float func_80042A30(float);
+extern float gAtanTable[]; /* ratio table */
+extern float FloatRecipSafe(float);
 
 /* atan2-like angle of (x, z): octant from the signs, then a linearly
    interpolated table lookup on the min/max magnitude ratio. The interpolating
-   sibling of func_800426E8. The retail source works on a local copy `w` of z
+   sibling of AngleAtan2. The retail source works on a local copy `w` of z
    made after the zero initialisers (the copy's place in the insn stream sets
    the prologue order), and reuses `zero` as the swap temporary, the ratio and
    the table value. */
-s32 func_80042868(float x, float z)
+s32 AngleAtan2Lerp(float x, float z)
 {
     float zero = 0.0f;
     s32 zq = 0;
@@ -49,9 +49,9 @@ s32 func_80042868(float x, float z)
         octant++;
     }
     octant <<= 1;
-    zero = func_80042A30(x) * w;
+    zero = FloatRecipSafe(x) * w;
     zero *= 256.0f;
-    p = D_8007F264;
+    p = gAtanTable;
     map = D_8006EE10;
     xq = (s32)zero;
     frac = (float)xq;

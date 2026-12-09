@@ -71,23 +71,23 @@ struct Ctx {
     s32 vol2;
 }; /* 0x34 bytes */
 
-extern Ctx *D_80106000; /* current scheduler context */
-extern Player D_80103BF0[];
-extern s32 D_800D5310[];
-extern s32 D_80102210, D_80103898, D_8006D9DC, D_800969AC;
+extern Ctx *gCurrentTask; /* current scheduler context */
+extern Player gRacers[];
+extern s32 gPlayerRacers[];
+extern s32 gGameMode, D_80103898, gAnnouncerEvents, gFrameTicks;
 extern u32 D_80103A60;
-extern s32 D_8006E960[]; /* surface priority */
+extern s32 gSurfaceSoundPriority[]; /* surface priority */
 extern signed char D_80087338[];
 extern s32 D_8006E928[], D_8006E8F0[], D_8006E880[], D_8006E8B8[];
-extern Cell *D_80103AFC;
+extern Cell *gTrackSections;
 extern Voice *gSoundSlotsPtr;
-extern u32 func_80046814(s32);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern u32 RandUpToA(s32);
+extern void TaskSetNext(u32 callback, s32 delay);
 
-void func_8003B138(void)
+void RacerSurfaceSoundTask(void)
 {
-    s32 i = D_80106000->player;
-    Player *p = &D_80103BF0[D_800D5310[i]];
+    s32 i = gCurrentTask->player;
+    Player *p = &gRacers[gPlayerRacers[i]];
     s32 snd1 = 0;
     s32 snd2 = 0;
     float vol1;
@@ -101,7 +101,7 @@ void func_8003B138(void)
     s32 k;
     s32 pb;
 
-    if (D_80102210 == 4) {
+    if (gGameMode == 4) {
         goto play;
     }
     if (!(p->flags & 0x20)) {
@@ -111,23 +111,23 @@ void func_8003B138(void)
                 D_80103898 = p->unk104;
             }
         } else if (D_80103A60 != 0) {
-            if (func_80046814(20) < D_80103A60) {
-                D_8006D9DC |= 8;
+            if (RandUpToA(20) < D_80103A60) {
+                gAnnouncerEvents |= 8;
             }
             D_80103A60 = 0;
         }
     }
     rear = p->wheel[2].surface;
     k = p->wheel[3].surface;
-    pa = D_8006E960[rear];
-    pb = D_8006E960[k];
+    pa = gSurfaceSoundPriority[rear];
+    pb = gSurfaceSoundPriority[k];
     if (pa < pb) {
         rear = k;
     }
     front = p->wheel[0].surface;
     k = p->wheel[1].surface;
-    pa = D_8006E960[front];
-    pb = D_8006E960[k];
+    pa = gSurfaceSoundPriority[front];
+    pb = gSurfaceSoundPriority[k];
     if (pa < pb) {
         front = k;
     }
@@ -164,7 +164,7 @@ void func_8003B138(void)
                 }
             }
         }
-        if (D_80103AFC[p->cell].flags & 2) {
+        if (gTrackSections[p->cell].flags & 2) {
             vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
             snd2 = 915;
             if (p->unkC8 == 0) {
@@ -211,78 +211,78 @@ void func_8003B138(void)
             snd1 = 75;
         }
     }
-    if ((D_80106000->timer -= D_800969AC) < 0) {
-        D_80106000->timer = 0;
+    if ((gCurrentTask->timer -= gFrameTicks) < 0) {
+        gCurrentTask->timer = 0;
     }
 play:
     if (snd1 != 0) {
-        if (snd1 != D_80106000->id1) {
-            if (D_80106000->voice1 != 0 && D_80106000->id1 == gSoundSlotsPtr[D_80106000->voice1].id) {
-                SoundStopSlot(D_80106000->voice1);
+        if (snd1 != gCurrentTask->id1) {
+            if (gCurrentTask->voice1 != 0 && gCurrentTask->id1 == gSoundSlotsPtr[gCurrentTask->voice1].id) {
+                SoundStopSlot(gCurrentTask->voice1);
             }
-            D_80106000->voice1 = SoundPlayForPlayer(snd1, i);
+            gCurrentTask->voice1 = SoundPlayForPlayer(snd1, i);
         }
-        if (D_80106000->voice1 != 0) {
-            D_80106000->id1 = gSoundSlotsPtr[D_80106000->voice1].id;
+        if (gCurrentTask->voice1 != 0) {
+            gCurrentTask->id1 = gSoundSlotsPtr[gCurrentTask->voice1].id;
         } else {
-            D_80106000->id1 = 0;
+            gCurrentTask->id1 = 0;
         }
-        if (snd1 == D_80106000->id1) {
-            D_80106000->timer = 10;
+        if (snd1 == gCurrentTask->id1) {
+            gCurrentTask->timer = 10;
             if (vol1 < 0.0f) {
                 vol1 = -vol1;
             }
             if (vol1 > 1.0f) {
                 vol1 = 1.0f;
             }
-            D_80106000->vol1 = vol1 * 128.0f + 64.0f;
-            SoundSetVolume(D_80106000->voice1, D_80106000->vol1);
+            gCurrentTask->vol1 = vol1 * 128.0f + 64.0f;
+            SoundSetVolume(gCurrentTask->voice1, gCurrentTask->vol1);
         } else {
-            D_80106000->voice1 = 0;
-            D_80106000->id1 = 0;
-            D_80106000->vol1 = 255;
+            gCurrentTask->voice1 = 0;
+            gCurrentTask->id1 = 0;
+            gCurrentTask->vol1 = 255;
         }
-    } else if (D_80106000->voice1 != 0 && D_80106000->timer == 0) {
-        if (D_80106000->id1 == gSoundSlotsPtr[D_80106000->voice1].id) {
-            SoundStopSlot(D_80106000->voice1);
+    } else if (gCurrentTask->voice1 != 0 && gCurrentTask->timer == 0) {
+        if (gCurrentTask->id1 == gSoundSlotsPtr[gCurrentTask->voice1].id) {
+            SoundStopSlot(gCurrentTask->voice1);
         }
-        D_80106000->voice1 = 0;
-        D_80106000->id1 = 0;
-        D_80106000->vol1 = 255;
+        gCurrentTask->voice1 = 0;
+        gCurrentTask->id1 = 0;
+        gCurrentTask->vol1 = 255;
     }
     if (snd2 != 0) {
-        if (snd2 != D_80106000->id2) {
-            if (D_80106000->voice2 != 0 && D_80106000->id2 == gSoundSlotsPtr[D_80106000->voice2].id) {
-                SoundStopSlot(D_80106000->voice2);
+        if (snd2 != gCurrentTask->id2) {
+            if (gCurrentTask->voice2 != 0 && gCurrentTask->id2 == gSoundSlotsPtr[gCurrentTask->voice2].id) {
+                SoundStopSlot(gCurrentTask->voice2);
             }
-            D_80106000->voice2 = SoundPlayInOwnSlot(snd2);
+            gCurrentTask->voice2 = SoundPlayInOwnSlot(snd2);
         }
-        if (D_80106000->voice2 != 0) {
-            D_80106000->id2 = gSoundSlotsPtr[D_80106000->voice2].id;
+        if (gCurrentTask->voice2 != 0) {
+            gCurrentTask->id2 = gSoundSlotsPtr[gCurrentTask->voice2].id;
         } else {
-            D_80106000->id2 = 0;
+            gCurrentTask->id2 = 0;
         }
-        if (snd2 == D_80106000->id2) {
+        if (snd2 == gCurrentTask->id2) {
             if (vol2 < 0.0f) {
                 vol2 = -vol1; /* sic: retail negates vol1 here */
             }
             if (vol2 > 1.0f) {
                 vol2 = 1.0f;
             }
-            D_80106000->vol2 = vol2 * 128.0f + 127.0f;
-            SoundSetVolume(D_80106000->voice2, D_80106000->vol2);
+            gCurrentTask->vol2 = vol2 * 128.0f + 127.0f;
+            SoundSetVolume(gCurrentTask->voice2, gCurrentTask->vol2);
         } else {
-            D_80106000->voice2 = 0;
-            D_80106000->id2 = 0;
-            D_80106000->vol2 = 255;
+            gCurrentTask->voice2 = 0;
+            gCurrentTask->id2 = 0;
+            gCurrentTask->vol2 = 255;
         }
-    } else if (D_80106000->voice2 != 0) {
-        if (D_80106000->id2 == gSoundSlotsPtr[D_80106000->voice2].id) {
-            SoundStopSlot(D_80106000->voice2);
+    } else if (gCurrentTask->voice2 != 0) {
+        if (gCurrentTask->id2 == gSoundSlotsPtr[gCurrentTask->voice2].id) {
+            SoundStopSlot(gCurrentTask->voice2);
         }
-        D_80106000->voice2 = 0;
-        D_80106000->id2 = 0;
-        D_80106000->vol2 = 255;
+        gCurrentTask->voice2 = 0;
+        gCurrentTask->id2 = 0;
+        gCurrentTask->vol2 = 255;
     }
-    func_80043EBC(D_80106000->callback, 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

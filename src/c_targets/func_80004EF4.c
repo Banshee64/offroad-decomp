@@ -10,28 +10,28 @@ typedef struct {
     float unk14[6];
 } Record80102288; /* 44 bytes */
 
-extern s32 D_801001F4;
-extern s32 D_8010227C[];
-extern Record80102288 D_80102288[];
-extern Record80102288 *D_8006C5B8[];
-extern void func_80006228(Record80102288 *);
-extern void func_80006078(Record80102288 *, s32);
-extern void func_80004644(Record80102288 *);
-extern void func_80005D58(void);
+extern s32 gCameraView;
+extern s32 gCameraMode[];
+extern Record80102288 gCameraTarget[];
+extern Record80102288 *gCameraPresets[];
+extern void CameraAdjustToRoad(Record80102288 *);
+extern void CameraLoadParams(Record80102288 *, s32);
+extern void CameraFollow(Record80102288 *);
+extern void CameraUpdateFollower(void);
 
-/* Apply the current player's mode: modes 1 and 2 use func_80006228, anything
-   else func_80006078(..., 1); then refresh the player's record. */
-void func_80004EF4(void)
+/* Apply the current player's mode: modes 1 and 2 use CameraAdjustToRoad, anything
+   else CameraLoadParams(..., 1); then refresh the player's record. */
+void CameraModeFollow(void)
 {
-    switch (D_8010227C[D_801001F4]) {
+    switch (gCameraMode[gCameraView]) {
     case 1:
     case 2:
-        func_80006228(D_8006C5B8[D_8010227C[D_801001F4]]);
+        CameraAdjustToRoad(gCameraPresets[gCameraMode[gCameraView]]);
         break;
     default:
-        func_80006078(D_8006C5B8[D_8010227C[D_801001F4]], 1);
+        CameraLoadParams(gCameraPresets[gCameraMode[gCameraView]], 1);
         break;
     }
-    func_80004644(&D_80102288[D_801001F4]);
-    func_80005D58();
+    CameraFollow(&gCameraTarget[gCameraView]);
+    CameraUpdateFollower();
 }

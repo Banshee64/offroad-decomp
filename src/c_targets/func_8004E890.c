@@ -3,7 +3,7 @@
 
 extern void *func_80069800(void *, int, u32);
 
-void func_8004E890(u8 *block) {
+void PakSaveClear(u8 *block) {
     int count;
     int enabled;
     unsigned long cursor;

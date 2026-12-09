@@ -1,35 +1,35 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern s32 D_800971C0;
+extern u32 *gCurrentTask; /* current scheduler context */
+extern s32 gPathLeaderDone;
 typedef struct {
     float x, y, z;
 } Vec3f;
 
-extern Vec3f D_80090468;
-extern s32 func_8003E2C8(s32, s32);
-extern void func_8004C468(u32 *);
-extern void func_80043EBC(u32 callback, s32 delay);
-extern void func_8002C894(void);
+extern Vec3f gPathLeaderEndPos;
+extern s32 ObjFindTagged(s32, s32);
+extern void ObjListMoveToLinked(u32 *);
+extern void TaskSetNext(u32 callback, s32 delay);
+extern void ObjEmitLaunchedPiece(void);
 
-void func_8002C780(void)
+void ObjPathEndEmitterWait(void)
 {
-    if (D_800971C0 != 0) {
+    if (gPathLeaderDone != 0) {
         register u32 mask = 0x80000000; /* kept in a register: retail tests with AND, not a sign branch */
         s32 unused[2]; /* unused; reproduces the retail 8-byte frame slot */
 
-        *(Vec3f *)((u32 *)D_80106000[5] + 12) = D_80090468;
-        ((u32 *)D_80106000[5])[2] = D_80106000[7];
-        ((u32 *)D_80106000[5])[4] = D_80106000[8];
-        if ((s32)((u32 *)D_80106000[5])[2] < 0
-            || (((u32 *)D_80106000[5])[2] = func_8003E2C8(((u32 *)D_80106000[5])[2], D_80106000[6]),
-                ((u32 *)D_80106000[5])[2] & mask)) {
-            func_8004C468((u32 *)D_80106000[5]);
+        *(Vec3f *)((u32 *)gCurrentTask[5] + 12) = gPathLeaderEndPos;
+        ((u32 *)gCurrentTask[5])[2] = gCurrentTask[7];
+        ((u32 *)gCurrentTask[5])[4] = gCurrentTask[8];
+        if ((s32)((u32 *)gCurrentTask[5])[2] < 0
+            || (((u32 *)gCurrentTask[5])[2] = ObjFindTagged(((u32 *)gCurrentTask[5])[2], gCurrentTask[6]),
+                ((u32 *)gCurrentTask[5])[2] & mask)) {
+            ObjListMoveToLinked((u32 *)gCurrentTask[5]);
         }
-        D_80106000[9] = ((u32 *)D_80106000[5])[16];
-        D_80106000[3] |= 1;
-        func_80043EBC((u32)func_8002C894, 1);
+        gCurrentTask[9] = ((u32 *)gCurrentTask[5])[16];
+        gCurrentTask[3] |= 1;
+        TaskSetNext((u32)ObjEmitLaunchedPiece, 1);
         return;
     }
-    func_80043EBC(D_80106000[1], 1);
+    TaskSetNext(gCurrentTask[1], 1);
 }

@@ -2,16 +2,16 @@
 #include "offroad_types.h"
 extern u32 D_8010011C;
 extern s32 D_8015E63C;
-extern s32 D_800969AC;
+extern s32 gFrameTicks;
 extern float D_8006EB58[];
 extern float D_800963D4;
 extern s32 D_80096180;
-extern void func_8003CEC0(s32, float, float);
+extern void HudDrawSpriteScaled(s32, float, float);
 
-void func_8003CDDC(void)
+void HudDrawTrackSprite(void)
 {
     u32 index = D_8010011C;
-    s32 remaining = D_8015E63C - D_800969AC;
+    s32 remaining = D_8015E63C - gFrameTicks;
 
     if (index < 8) {
         float from;
@@ -30,5 +30,5 @@ void func_8003CDDC(void)
         from -= to;
         D_800963D4 = to + from * scale + 10.0f;
     }
-    func_8003CEC0(D_80096180, 0.0f, 0.0f);
+    HudDrawSpriteScaled(D_80096180, 0.0f, 0.0f);
 }

@@ -10,7 +10,7 @@ typedef struct {
     s32 palette;
 } SpriteDef;
 
-extern s32 D_8006E75C[];
+extern s32 gCountdownSpriteIds[];
 extern SpriteDef D_801BE778[];
 extern s32 D_800928E0;
 extern s32 D_800CF618;
@@ -32,41 +32,41 @@ typedef struct {
     s32 palette;
 } Blit;
 
-extern Blit D_800969F0;
-extern s32 D_8010220C;
-extern s32 D_80096410;
-extern void func_80015160(Blit *);
+extern Blit gBlitCmd;
+extern s32 gTextX;
+extern s32 gTextY;
+extern void GfxDrawSprite(Blit *);
 
 /* Centre sprite id at 256x200 scaled by scale and fill the blit
-   descriptor at D_800969F0 (field names are guesses). It must be a struct:
+   descriptor at gBlitCmd (field names are guesses). It must be a struct:
    in-struct stores keep the sprite-table reloads in retail order. */
-void func_8003AC7C(s32 id, float scale)
+void HudDrawCentredSprite(s32 id, float scale)
 {
-    SpriteDef *def = &D_801BE778[D_8006E75C[id]];
+    SpriteDef *def = &D_801BE778[gCountdownSpriteIds[id]];
     float w = scale * def->width;
     float h = scale * def->height;
     s32 left, top, right, bottom;
 
-    D_800969F0.flags = def->flags | 0x200;
-    D_800969F0.image = D_800928E0 + def->texels * 2;
+    gBlitCmd.flags = def->flags | 0x200;
+    gBlitCmd.image = D_800928E0 + def->texels * 2;
     left = 256.0f - w * 0.5f;
-    D_800969F0.palette = D_800CF618 + (def->palette << 7);
+    gBlitCmd.palette = D_800CF618 + (def->palette << 7);
     top = 200.0f - h * 0.5f;
-    D_800969F0.x0 = left;
-    D_800969F0.sx1 = left;
-    D_800969F0.y0 = top;
-    D_800969F0.y1 = top;
+    gBlitCmd.x0 = left;
+    gBlitCmd.sx1 = left;
+    gBlitCmd.y0 = top;
+    gBlitCmd.y1 = top;
     right = left + w - 1.0f;
-    D_800969F0.x1 = right;
-    D_800969F0.sx0 = right;
+    gBlitCmd.x1 = right;
+    gBlitCmd.sx0 = right;
     bottom = top + h - 1.0f;
-    D_800969F0.sy0 = bottom;
-    D_800969F0.sy1 = bottom;
-    D_800969F0.u0 = def->u;
-    D_800969F0.u1 = def->u + def->width - 1;
-    D_800969F0.tile0 = ((def->height - 1) << 8) | (def->u + def->width - 1);
-    D_8010220C = left;
-    D_80096410 = top;
-    D_800969F0.tile1 = ((def->height - 1) << 8) | def->u;
-    func_80015160(&D_800969F0);
+    gBlitCmd.sy0 = bottom;
+    gBlitCmd.sy1 = bottom;
+    gBlitCmd.u0 = def->u;
+    gBlitCmd.u1 = def->u + def->width - 1;
+    gBlitCmd.tile0 = ((def->height - 1) << 8) | (def->u + def->width - 1);
+    gTextX = left;
+    gTextY = top;
+    gBlitCmd.tile1 = ((def->height - 1) << 8) | def->u;
+    GfxDrawSprite(&gBlitCmd);
 }

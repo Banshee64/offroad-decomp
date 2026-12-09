@@ -8,59 +8,59 @@ typedef struct {
     float z;
 } Record80094A70; /* 72 bytes */
 
-extern s32 D_8006DA10;
-extern u32 D_80103AAC[];
-extern u32 D_80105978[];
-extern u32 D_80096A48[];
+extern s32 gNumPlayers;
+extern u32 gWindowForwardPrev[];
+extern u32 gWindowForward[];
+extern u32 gPlayerSection[];
 typedef struct { float *p; } PtrSlot;
-extern PtrSlot D_80105F18[];
-extern Record80094A70 D_80094A70[];
+extern PtrSlot gCameraTargets[];
+extern Record80094A70 gCameras[];
 extern u32 D_8015E5CC;
-extern s32 func_8004904C(u32, s32, s32);
-extern void func_80048A50(u32, s32, u32);
-extern void func_80048B88(void);
-extern void func_80043FBC(s32, s32);
-extern void func_80048C14(void);
+extern s32 TrackSectionStep(u32, s32, s32);
+extern void TrackMarkWindow(u32, s32, u32);
+extern void TrackUnloadSections(void);
+extern void TaskWait(s32, s32);
+extern void TrackLoadSections(void);
 
-/* Task loop: each frame, for every player whose D_80105978 entry is
-   unchanged, check its D_80096A48 entry against the player's x/z
-   (D_80105F18 object, else the D_80094A70 record) with func_8004904C and
+/* Task loop: each frame, for every player whose gWindowForward entry is
+   unchanged, check its gPlayerSection entry against the player's x/z
+   (gCameraTargets object, else the gCameras record) with TrackSectionStep and
    reset it to D_8015E5CC when that reports a change. When anything changed
-   (including D_80105978 entries), refresh all players through
-   func_80048A50, then func_80048B88, wait a frame and func_80048C14.
-   Each position source makes its own func_8004904C call; jump2
+   (including gWindowForward entries), refresh all players through
+   TrackMarkWindow, then TrackUnloadSections, wait a frame and TrackLoadSections.
+   Each position source makes its own TrackSectionStep call; jump2
    cross-jumps the two calls into one. */
-void func_80048D54(void)
+void TrackStreamTask(void)
 {
     s32 changed;
     s32 i;
 
     while (1) {
         changed = 0;
-        for (i = 0; i < D_8006DA10; i++) {
-            if (D_80103AAC[i] != D_80105978[i]) {
+        for (i = 0; i < gNumPlayers; i++) {
+            if (gWindowForwardPrev[i] != gWindowForward[i]) {
                 changed++;
             } else {
-                if (D_80105F18[i].p != 0) {
-                    if (func_8004904C(D_80096A48[i], (s32)D_80105F18[i].p[12], (s32)D_80105F18[i].p[14])) {
+                if (gCameraTargets[i].p != 0) {
+                    if (TrackSectionStep(gPlayerSection[i], (s32)gCameraTargets[i].p[12], (s32)gCameraTargets[i].p[14])) {
                         changed++;
-                        D_80096A48[i] = D_8015E5CC;
+                        gPlayerSection[i] = D_8015E5CC;
                     }
-                } else if (func_8004904C(D_80096A48[i], (s32)D_80094A70[i].x, (s32)D_80094A70[i].z)) {
+                } else if (TrackSectionStep(gPlayerSection[i], (s32)gCameras[i].x, (s32)gCameras[i].z)) {
                     changed++;
-                    D_80096A48[i] = D_8015E5CC;
+                    gPlayerSection[i] = D_8015E5CC;
                 }
             }
-            D_80103AAC[i] = D_80105978[i];
+            gWindowForwardPrev[i] = gWindowForward[i];
         }
         if (changed > 0) {
-            for (i = 0; i < D_8006DA10; i++) {
-                func_80048A50(D_80096A48[i], i, D_80105978[i]);
+            for (i = 0; i < gNumPlayers; i++) {
+                TrackMarkWindow(gPlayerSection[i], i, gWindowForward[i]);
             }
-            func_80048B88();
-            func_80043FBC(0, 1);
-            func_80048C14();
+            TrackUnloadSections();
+            TaskWait(0, 1);
+            TrackLoadSections();
         }
-        func_80043FBC(0, 1);
+        TaskWait(0, 1);
     }
 }

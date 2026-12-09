@@ -4,7 +4,7 @@ extern OffroadSchedulerItem *activeSchedulerItemHead;
 extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 
-void func_800440E8(u32 value, u32 mask) {
+void TaskKillClass(u32 value, u32 mask) {
     OffroadSchedulerItem *cursor = (OffroadSchedulerItem *)&activeSchedulerItemHead;
     OffroadSchedulerItem *previous;
     value &= mask;

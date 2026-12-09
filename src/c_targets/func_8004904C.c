@@ -1,13 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80103AFC, *D_8015E5CC;
+extern u32 *gTrackSections, *D_8015E5CC;
 
 /* The record's edge list is {count, count x {x0, z0, x1, z1}} for the
    forward edges, then the same for the backward edges.  If (x, z) is on the
    inner side of an edge, D_8015E5CC moves to the neighbouring 16-byte record
-   (or the wrap record D_80103AFC when the record's flag says so) and the
+   (or the wrap record gTrackSections when the record's flag says so) and the
    direction is returned; otherwise D_8015E5CC = record and 0 is returned. */
-s32 func_8004904C(u32 *record, s32 x, s32 z)
+s32 TrackSectionStep(u32 *record, s32 x, s32 z)
 {
     s32 *cursor;
     u32 *selected;
@@ -95,7 +95,7 @@ forward:
     selected = record + 4;
     goto found;
 wrap:
-    selected = D_80103AFC;
+    selected = gTrackSections;
 found:
     D_8015E5CC = selected;
     return x0;

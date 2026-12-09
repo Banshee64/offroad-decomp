@@ -22,39 +22,39 @@ struct Record80103BF0 {
     u8 unk2E4[0x2F4 - 0x2E4];
 }; /* 0x2F4 bytes */
 
-extern u32 *D_80106000; /* current scheduler context */
-extern s32 D_800969AC;
-extern s32 D_80105FFC;
-extern float D_80105EA8;
-extern s32 D_80101B1C;
-extern s32 D_80101B28;
-extern Record80103BF0 D_80103BF0[];
-extern void func_80002E64(void);
-extern void func_80000470(Record80103BF0 *);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern u32 *gCurrentTask; /* current scheduler context */
+extern s32 gFrameTicks;
+extern s32 gPhysicsSubsteps;
+extern float gPhysicsStep;
+extern s32 gNumRacers;
+extern s32 gRaceStarted;
+extern Record80103BF0 gRacers[];
+extern void AiUpdateCatchUp(void);
+extern void PathSelectCurrent(Record80103BF0 *);
+extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Per-frame racer task: after func_80002E64, set the frame step
-   D_80105FFC (ticks, capped at 4) and D_80105EA8 = 1, then for every
-   record run down its timers (word 0x30 only once D_80101B28 is set,
+/* Per-frame racer task: after AiUpdateCatchUp, set the frame step
+   gPhysicsSubsteps (ticks, capped at 4) and gPhysicsStep = 1, then for every
+   record run down its timers (word 0x30 only once gRaceStarted is set,
    clearing flags 0xC00000 when it expires; word 0x2BC adjusts four
-   floats on expiry; word 0x2C0), clear flag 0x2000, call func_80000470
+   floats on expiry; word 0x2C0), clear flag 0x2000, call PathSelectCurrent
    and the record's callback (unless flag 0x40000000), and zero word 0x24
    for flag 0x200 records. */
-void func_80003470(void)
+void RacerControlTask(void)
 {
     s32 i;
     Record80103BF0 *rec;
 
-    func_80002E64();
-    D_80105FFC = D_800969AC;
-    D_80105EA8 = 1.0f;
-    if (D_800969AC > 4) {
-        D_80105FFC = 4;
+    AiUpdateCatchUp();
+    gPhysicsSubsteps = gFrameTicks;
+    gPhysicsStep = 1.0f;
+    if (gFrameTicks > 4) {
+        gPhysicsSubsteps = 4;
     }
-    for (i = 0; i < D_80101B1C; i++) {
-        rec = &D_80103BF0[i];
-        if (D_80101B28 != 0 && rec->timer30 != 0) {
-            rec->timer30 -= D_800969AC;
+    for (i = 0; i < gNumRacers; i++) {
+        rec = &gRacers[i];
+        if (gRaceStarted != 0 && rec->timer30 != 0) {
+            rec->timer30 -= gFrameTicks;
             if (rec->timer30 < 0) {
                 rec->timer30 = 0;
             }
@@ -64,7 +64,7 @@ void func_80003470(void)
         }
         rec->flags &= ~0x2000;
         if (rec->timer2BC != 0) {
-            rec->timer2BC -= D_800969AC;
+            rec->timer2BC -= gFrameTicks;
             if (rec->timer2BC <= 0) {
                 rec->timer2BC = 0;
                 rec->unk2D8 -= 0.67f;
@@ -74,12 +74,12 @@ void func_80003470(void)
             }
         }
         if (rec->timer2C0 != 0) {
-            rec->timer2C0 -= D_800969AC;
+            rec->timer2C0 -= gFrameTicks;
             if (rec->timer2C0 < 0) {
                 rec->timer2C0 = 0;
             }
         }
-        func_80000470(rec);
+        PathSelectCurrent(rec);
         if (!(rec->flags & 0x40000000) && rec->callback != 0) {
             rec->callback(rec);
         }
@@ -87,5 +87,5 @@ void func_80003470(void)
             rec->unk24 = 0;
         }
     }
-    func_80043EBC(D_80106000[1], 1);
+    TaskSetNext(gCurrentTask[1], 1);
 }

@@ -30,49 +30,49 @@ typedef struct {
     u8 unkA0[0x2F4 - 0xA0];
 } Record80096AA0; /* 0x2F4 bytes */
 
-extern s32 D_801001F4;
-extern Camera *D_80100100;
-extern Record80096AA0 D_80096AA0[];
-extern Vec3f D_80105F00[];
+extern s32 gCameraView;
+extern Camera *gCamera;
+extern Record80096AA0 gCameraFollower[];
+extern Vec3f gCameraPrevPos[];
 extern s32 D_800971D4[];
 extern s32 D_800970BC[];
-extern s32 D_801001A0[];
-extern s32 D_80105978[];
-extern s32 D_801067A4;
-extern void func_80000470(Record80096AA0 *);
-extern void func_80000A94(Record80096AA0 *);
-extern float func_800004C0(Record80096AA0 *);
-extern float func_8000067C(Record80096AA0 *, s32 *, s32 *);
-extern s32 func_80048CA4(float, float, s32);
-extern void func_80005B9C(void);
+extern s32 gCameraTrackDist[];
+extern s32 gWindowForward[];
+extern s32 gPathDirection;
+extern void PathSelectCurrent(Record80096AA0 *);
+extern void PathUpdateProgress(Record80096AA0 *);
+extern float PathRoadFraction(Record80096AA0 *);
+extern float PathRoadFractionEx(Record80096AA0 *, s32 *, s32 *);
+extern s32 TrackSectionAt(float, float, s32);
+extern void CameraUpdateRoadClear(void);
 
 /* Refresh the current player's camera record from the camera: position,
-   velocity since last frame (D_80105F00), angles, path state (via
-   func_80000470/80000A94/800004C0/8000067C), distance and lookup key,
+   velocity since last frame (gCameraPrevPos), angles, path state (via
+   PathSelectCurrent/80000A94/800004C0/8000067C), distance and lookup key,
    then remember the camera position for the next frame. */
-void func_80005D58(void)
+void CameraUpdateFollower(void)
 {
-    D_80096AA0[D_801001F4].flags = 12;
-    D_80096AA0[D_801001F4].unk8 = -1;
-    D_80096AA0[D_801001F4].pos = D_80100100->pos;
-    D_80096AA0[D_801001F4].vel.x = D_80100100->pos.x - D_80105F00[D_801001F4].x;
-    D_80096AA0[D_801001F4].vel.y = D_80100100->pos.y - D_80105F00[D_801001F4].y;
-    D_80096AA0[D_801001F4].vel.z = D_80100100->pos.z - D_80105F00[D_801001F4].z;
-    D_80096AA0[D_801001F4].angle[0] = D_80100100->angle[0];
-    D_80096AA0[D_801001F4].angle[1] = D_80100100->angle[1];
-    D_80096AA0[D_801001F4].angle[2] = D_80100100->angle[2];
-    func_80000470(&D_80096AA0[D_801001F4]);
-    func_80000A94(&D_80096AA0[D_801001F4]);
-    D_80096AA0[D_801001F4].unk5C = func_800004C0(&D_80096AA0[D_801001F4]);
-    D_80096AA0[D_801001F4].unk58 = func_8000067C(&D_80096AA0[D_801001F4], &D_800971D4[D_801001F4], &D_800970BC[D_801001F4]);
-    D_801001A0[D_801001F4] = D_80096AA0[D_801001F4].distance;
-    D_80096AA0[D_801001F4].key = func_80048CA4(D_80100100->pos.x, D_80100100->pos.z,
-                                               D_80096AA0[D_801001F4].key);
-    if (D_80096AA0[D_801001F4].flags & 0x100) {
-        D_80105978[D_801001F4] = D_801067A4 ^ 1;
+    gCameraFollower[gCameraView].flags = 12;
+    gCameraFollower[gCameraView].unk8 = -1;
+    gCameraFollower[gCameraView].pos = gCamera->pos;
+    gCameraFollower[gCameraView].vel.x = gCamera->pos.x - gCameraPrevPos[gCameraView].x;
+    gCameraFollower[gCameraView].vel.y = gCamera->pos.y - gCameraPrevPos[gCameraView].y;
+    gCameraFollower[gCameraView].vel.z = gCamera->pos.z - gCameraPrevPos[gCameraView].z;
+    gCameraFollower[gCameraView].angle[0] = gCamera->angle[0];
+    gCameraFollower[gCameraView].angle[1] = gCamera->angle[1];
+    gCameraFollower[gCameraView].angle[2] = gCamera->angle[2];
+    PathSelectCurrent(&gCameraFollower[gCameraView]);
+    PathUpdateProgress(&gCameraFollower[gCameraView]);
+    gCameraFollower[gCameraView].unk5C = PathRoadFraction(&gCameraFollower[gCameraView]);
+    gCameraFollower[gCameraView].unk58 = PathRoadFractionEx(&gCameraFollower[gCameraView], &D_800971D4[gCameraView], &D_800970BC[gCameraView]);
+    gCameraTrackDist[gCameraView] = gCameraFollower[gCameraView].distance;
+    gCameraFollower[gCameraView].key = TrackSectionAt(gCamera->pos.x, gCamera->pos.z,
+                                               gCameraFollower[gCameraView].key);
+    if (gCameraFollower[gCameraView].flags & 0x100) {
+        gWindowForward[gCameraView] = gPathDirection ^ 1;
     } else {
-        D_80105978[D_801001F4] = D_801067A4;
+        gWindowForward[gCameraView] = gPathDirection;
     }
-    func_80005B9C();
-    D_80105F00[D_801001F4] = D_80100100->pos;
+    CameraUpdateRoadClear();
+    gCameraPrevPos[gCameraView] = gCamera->pos;
 }

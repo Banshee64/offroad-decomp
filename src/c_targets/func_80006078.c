@@ -20,41 +20,41 @@ typedef struct {
     s32 unk1C;
 } Record80105F18;
 
-extern s32 D_801001F4;
-extern s32 D_8010227C[];
-extern Record80102288 D_80102288[];
-extern Record80105F18 *D_80105F18[];
+extern s32 gCameraView;
+extern s32 gCameraMode[];
+extern Record80102288 gCameraTarget[];
+extern Record80105F18 *gCameraTargets[];
 extern s32 *D_8006C160[];
 extern s32 *D_8006C1B0[];
 
-/* Copy src into the current player's record (D_801001F4), adding the
+/* Copy src into the current player's record (gCameraView), adding the
    per-variant offsets from D_8006C160 (to field 0xC) and, when `withValue`
-   is set, D_8006C1B0 (to the value word) for the player's D_8010227C entry. */
-void func_80006078(Record80102288 *src, s32 withValue)
+   is set, D_8006C1B0 (to the value word) for the player's gCameraMode entry. */
+void CameraLoadParams(Record80102288 *src, s32 withValue)
 {
     s32 *table;
     float c;
     s32 value;
 
-    D_80102288[D_801001F4].unk10 = src->unk10;
-    D_80102288[D_801001F4].unk8 = src->unk8;
-    D_80102288[D_801001F4].unk14 = src->unk14;
-    D_80102288[D_801001F4].unk18 = src->unk18;
-    D_80102288[D_801001F4].unk1C = src->unk1C;
-    D_80102288[D_801001F4].unk20 = src->unk20;
-    D_80102288[D_801001F4].unk24 = src->unk24;
-    D_80102288[D_801001F4].unk28 = src->unk28;
-    D_80102288[D_801001F4].unkC = c = src->unkC;
-    table = D_8006C160[D_8010227C[D_801001F4]];
+    gCameraTarget[gCameraView].unk10 = src->unk10;
+    gCameraTarget[gCameraView].unk8 = src->unk8;
+    gCameraTarget[gCameraView].unk14 = src->unk14;
+    gCameraTarget[gCameraView].unk18 = src->unk18;
+    gCameraTarget[gCameraView].unk1C = src->unk1C;
+    gCameraTarget[gCameraView].unk20 = src->unk20;
+    gCameraTarget[gCameraView].unk24 = src->unk24;
+    gCameraTarget[gCameraView].unk28 = src->unk28;
+    gCameraTarget[gCameraView].unkC = c = src->unkC;
+    table = D_8006C160[gCameraMode[gCameraView]];
     if (table != 0) {
-        D_80102288[D_801001F4].unkC = c + (float)table[D_80105F18[D_801001F4]->unk1C];
+        gCameraTarget[gCameraView].unkC = c + (float)table[gCameraTargets[gCameraView]->unk1C];
     }
     if (withValue) {
-        D_80102288[D_801001F4].unk4 = src->unk4;
-        D_80102288[D_801001F4].value = value = src->value;
-        table = D_8006C1B0[D_8010227C[D_801001F4]];
+        gCameraTarget[gCameraView].unk4 = src->unk4;
+        gCameraTarget[gCameraView].value = value = src->value;
+        table = D_8006C1B0[gCameraMode[gCameraView]];
         if (table != 0) {
-            D_80102288[D_801001F4].value = value + table[D_80105F18[D_801001F4]->unk1C];
+            gCameraTarget[gCameraView].value = value + table[gCameraTargets[gCameraView]->unk1C];
         }
     }
 }

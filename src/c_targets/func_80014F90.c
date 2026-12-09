@@ -3,7 +3,7 @@
 #include "offroad_types.h"
 
 /* Reject only when all four projected vertices are beyond one screen edge. */
-int func_80014F90(int *a, int *b, int *c, int *d) {
+int GfxQuadOffscreen(int *a, int *b, int *c, int *d) {
     int maxX = d[3], x = a[3], minX = maxX;
     int maxY, minY, y, yB, yC;
     if (x < minX) minX = x;

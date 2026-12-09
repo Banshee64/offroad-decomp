@@ -1,39 +1,39 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 
-extern void func_8004F148(void), func_80041918(void);
-extern void func_8004FBC0(void (*callback)(void));
-extern volatile s32 D_801001CC;
+extern void VideoInit(void), RetraceCallback(void);
+extern void VideoSetTickCallback(void (*callback)(void));
+extern volatile s32 gRetraceCount;
 extern u8 D_8006D710[];
-extern void func_8004DFD0(void *, s32);
-extern void func_80041004(void), func_80010FB0(void), func_80043C50(void);
+extern void AssetTableSet(void *, s32);
+extern void func_80041004(void), PadInit(void), TaskInit(void);
 extern void func_80048350(void), func_80045940(void);
-extern void func_80030E50(void), func_80044450(void);
-extern void func_800078D4(void), func_8004D700(void), func_80032630(void);
-extern void func_80043E28(void (*callback)(void), u32 flags);
-extern void func_80041118(void);
-extern s32 D_8006DA10, D_8006EC14, D_8012C350;
+extern void GameStateInit(void), func_80044450(void);
+extern void ClockClear(void), PadStartRead(void), GameModeStartTask(void);
+extern void TaskCreate(void (*callback)(void), u32 flags);
+extern void GameLoop(void);
+extern s32 gNumPlayers, gFrameFuncDefault, gFrameFunc;
 
-void func_80041030(void)
+void GameMain(void)
 {
-    func_8004F148();
-    func_8004FBC0(func_80041918);
-    while (D_801001CC < 5) {}
-    D_801001CC = 0;
-    func_8004DFD0(D_8006D710, 41);
+    VideoInit();
+    VideoSetTickCallback(RetraceCallback);
+    while (gRetraceCount < 5) {}
+    gRetraceCount = 0;
+    AssetTableSet(D_8006D710, 41);
     func_80041004();
-    func_80010FB0();
-    func_80043C50();
+    PadInit();
+    TaskInit();
     func_80048350();
     func_80045940();
     SoundInit();
     MasterVolumeInit();
-    func_80030E50();
-    D_8006DA10 = 1;
+    GameStateInit();
+    gNumPlayers = 1;
     func_80044450();
-    func_800078D4();
-    func_8004D700();
-    func_80043E28(func_80032630, 0xD000);
-    D_8012C350 = D_8006EC14;
-    func_80041118();
+    ClockClear();
+    PadStartRead();
+    TaskCreate(GameModeStartTask, 0xD000);
+    gFrameFunc = gFrameFuncDefault;
+    GameLoop();
 }

@@ -62,21 +62,21 @@ typedef struct Self {
     float bounce;
 } Self;
 
-extern s32 func_8002837C(float *);
-extern s32 func_8003249C(s32, s32);
-extern float func_8003DE0C(float, float, s32 *, void *, Tri **, s32 *);
-extern s32 func_8003E38C(Tri *, s32, s32, s32);
-extern float func_8004212C(s32);
-extern float func_80042150(s32);
-extern void func_80043FBC(s32, s32);
-extern float func_80046888(void);
-extern float *func_8004A238(Obj *);
+extern s32 MathAngleFromFloat(float *);
+extern s32 RaceAnyPlayerBetween(s32, s32);
+extern float CollGroundHeightSkip(float, float, s32 *, void *, Tri **, s32 *);
+extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
+extern float AngleCos(s32);
+extern float AngleSin(s32);
+extern void TaskWait(s32, s32);
+extern float RandSigned(void);
+extern float *ObjBoxLowestCorner(Obj *);
 extern float D_8006D17C;
-extern s32 *D_80082784;
+extern s32 *gSectionObjCounts;
 extern s32 D_80096984[];
-extern s32 D_800969AC;
-extern Cell *D_80103AFC;
-extern Self *D_80106000;
+extern s32 gFrameTicks;
+extern Cell *gTrackSections;
+extern Self *gCurrentTask;
 typedef struct {
     float x;
     float y;
@@ -86,7 +86,7 @@ typedef struct {
 extern Vec3 D_8012C354;
 extern s32 D_8015E5DC;
 
-void func_8004B7D8(void)
+void ObjHopTask(void)
 {
     Self *self;
     Obj *o;
@@ -101,23 +101,23 @@ void func_8004B7D8(void)
     s32 k;
     float *bounce;
 
-    self = D_80106000;
+    self = gCurrentTask;
     o = self->obj;
     o->self = self;
-    f = (func_80046888() * 0.5f + 1.0f) * 24.9f;
+    f = (RandSigned() * 0.5f + 1.0f) * 24.9f;
     speed = f;
-    f = func_8004212C(o->ry) * speed;
+    f = AngleCos(o->ry) * speed;
     self->vx = f;
-    f = func_80042150(-o->ry) * speed;
+    f = AngleSin(-o->ry) * speed;
     self->vz = f;
-    f = (func_80046888() * 0.5f + 1.0f) * 8.0f;
+    f = (RandSigned() * 0.5f + 1.0f) * 8.0f;
     self->spiny = 0.0f;
     speed = 6.0f;
     self->spinz = 71582792.0f;
     f = f * D_8006D17C;
     self->vy = f;
     f = 71582792.0f;
-    self->spinx = func_80046888() * speed;
+    self->spinx = RandSigned() * speed;
     id = *(u16 *)&o->id;
     f = self->spinx;
     o->flags |= 0x20000;
@@ -134,18 +134,18 @@ reset:
         self->ground = 1.1754942e-38f;
 wait:
         n = 0x8980;
-        if (!func_8003249C(o->node - n, o->node + 0x1130)) {
-            func_80043FBC(0, 1);
+        if (!RaceAnyPlayerBetween(o->node - n, o->node + 0x1130)) {
+            TaskWait(0, 1);
             goto wait;
         }
 fall:
-            dt = D_800969AC;
+            dt = gFrameTicks;
             f = dt * self->spinx;
-            o->rx += func_8002837C(&f);
+            o->rx += MathAngleFromFloat(&f);
             f = dt * self->spiny;
-            o->ry += func_8002837C(&f);
+            o->ry += MathAngleFromFloat(&f);
             f = dt * self->spinz;
-            o->rz += func_8002837C(&f);
+            o->rz += MathAngleFromFloat(&f);
             o->x += dt * self->vx;
             f = dt * self->vy;
             o->y += f;
@@ -153,21 +153,21 @@ fall:
             f = dt * (f * 0.8f);
             self->vy += f;
             o->z += dt * self->vz;
-            self->pos = pos = func_8004A238(o);
+            self->pos = pos = ObjBoxLowestCorner(o);
             D_8012C354.x = pos[0];
             D_8012C354.y = pos[1];
             D_8012C354.z = pos[2];
-            D_80082784[self->cell]--;
-            f = func_8003DE0C(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
+            gSectionObjCounts[self->cell]--;
+            f = CollGroundHeightSkip(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
             if (f != 1.1754942e-38f) {
                 self->ground = f;
-                o->unk8 = func_8003E38C(self->tri, D_80096984[0], self->cell, o->unk8);
+                o->unk8 = ObjFindTaggedInList(self->tri, D_80096984[0], self->cell, o->unk8);
             } else {
                 self->tri = 0;
                 self->surface = -1;
             }
             id = self->cell;
-            D_80082784[id]++;
+            gSectionObjCounts[id]++;
             id |= hi;
             id <<= 16;
             id |= 0x8000;
@@ -186,7 +186,7 @@ fall:
                 o->y = f;
                 if (!(self->vy >= 0.0f)) {
                     bounce = &self->bounce;
-                    f = func_80046888() * 0.5f + 1.0f;
+                    f = RandSigned() * 0.5f + 1.0f;
                     f = f * *bounce;
                     self->vy = f;
                     if (self->tri == 0) {
@@ -194,18 +194,18 @@ fall:
                     }
                 }
             }
-            func_80043FBC(0, 1);
+            TaskWait(0, 1);
             goto fall;
 land:
-        D_80082784[self->cell]--;
+        gSectionObjCounts[self->cell]--;
         self->cell = self->home;
-        D_80082784[self->cell]++;
+        gSectionObjCounts[self->cell]++;
         id = self->cell;
         id |= hi;
         id <<= 16;
         id |= 0x8000;
         o->id = id;
-        p = D_80103AFC[self->cell].block;
+        p = gTrackSections[self->cell].block;
         n = *p++;
         p += n * 4;
         n = *p++;
@@ -220,6 +220,6 @@ land:
         o->x = ((Tri *)p)->x;
         o->y = ((Tri *)p)->y;
         o->z = ((Tri *)p)->z;
-        func_80043FBC(0, 1);
+        TaskWait(0, 1);
         goto reset;
 }

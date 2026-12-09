@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *func_80044510(u32 *);
+extern u32 *ObjAlloc(u32 *);
 extern u32 D_801001D8, D_8012C200, D_80090430;
-u32 *func_80049568(u32 *description)
+u32 *TrackObjCreate(u32 *description)
 {
-    u32 *object = func_80044510(description);
+    u32 *object = ObjAlloc(description);
     u32 a, b, c, f;
     b = D_8012C200;
     f = object[5];

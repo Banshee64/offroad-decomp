@@ -1,7 +1,7 @@
 #include "offroad_types.h"
 
 /* Reset a model instance without releasing its mesh or free-list linkage. */
-void func_8004471C(u32 *object)
+void VehObjReset(u32 *object)
 {
     u32 flags = object[0x14 / 4];
     float *auxiliary = (float *)object[0x60 / 4];

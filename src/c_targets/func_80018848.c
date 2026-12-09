@@ -70,20 +70,20 @@ struct Body {
     u8 padEC[0x14];
 }; /* 0x100 bytes */
 
-extern Params *D_80095994;
-extern Wheel *D_800920C4;
+extern Params *gCurRacerParams;
+extern Wheel *gCurWheel;
 extern float D_8006D1D0;
 extern Vec3f D_8009631C, D_8009614C, D_8012C328, D_801032E0, D_80103360;
-extern s32 func_80018750(u32, float, Body *, s32);
-extern s32 func_80042868(float, float);
+extern s32 BodyAngleStep(u32, float, Body *, s32);
+extern s32 AngleAtan2Lerp(float, float);
 
-/* Copy a racer's state into its body record (called from func_80002FEC):
-   position, wheel z offsets, two func_80018750 adjustments (front and rear
+/* Copy a racer's state into its body record (called from RacerUpdateWheels):
+   position, wheel z offsets, two BodyAngleStep adjustments (front and rear
    wheel pairs), the four wheel world positions (into D_8009631C,
    D_8009614C, D_8012C328 and D_801032E0), pitch and roll angles via
-   func_80042868 using D_80103360 as scratch, and the wheel centroid.
+   AngleAtan2Lerp using D_80103360 as scratch, and the wheel centroid.
    pitch/yaw/roll are probable names. */
-void func_80018848(Racer *r, Body *b)
+void RacerSyncBody(Racer *r, Body *b)
 {
     Params *p = r->params;
     float f;
@@ -97,9 +97,9 @@ void func_80018848(Racer *r, Body *b)
     b->wheelZ2 = r->wheel[2].z;
     b->wheelZ3 = r->wheel[3].z;
     b->flags &= ~0x300000;
-    D_80095994 = p;
+    gCurRacerParams = p;
     f = (r->wheel[0].load + r->wheel[1].load) * 0.5f;
-    b->unk68 -= func_80018750(0x200000, f, b, b->unk70);
+    b->unk68 -= BodyAngleStep(0x200000, f, b, b->unk70);
     f = (r->wheel[2].load + r->wheel[3].load) * 0.5f;
     if ((r->wheel[2].flags | r->wheel[3].flags) & 0x10) {
         if (r->flags & 2) {
@@ -114,37 +114,37 @@ void func_80018848(Racer *r, Body *b)
         }
         f *= D_8006D1D0;
     }
-    b->unk74 -= func_80018750(0x100000, f, b, b->unk7C);
-    D_800920C4 = &r->wheel[0];
-    D_8009631C.x = D_800920C4->wx;
-    D_8009631C.y = D_800920C4->wy;
-    D_8009631C.z = D_800920C4->wz;
-    D_800920C4 = &r->wheel[1];
-    D_8009614C.x = D_800920C4->wx;
-    D_8009614C.y = D_800920C4->wy;
-    D_8009614C.z = D_800920C4->wz;
-    D_800920C4 = &r->wheel[2];
-    D_8012C328.x = D_800920C4->wx;
-    D_8012C328.y = D_800920C4->wy;
-    D_8012C328.z = D_800920C4->wz;
-    D_800920C4 = &r->wheel[3];
-    D_801032E0.x = D_800920C4->wx;
-    D_801032E0.y = D_800920C4->wy;
-    D_801032E0.z = D_800920C4->wz;
+    b->unk74 -= BodyAngleStep(0x100000, f, b, b->unk7C);
+    gCurWheel = &r->wheel[0];
+    D_8009631C.x = gCurWheel->wx;
+    D_8009631C.y = gCurWheel->wy;
+    D_8009631C.z = gCurWheel->wz;
+    gCurWheel = &r->wheel[1];
+    D_8009614C.x = gCurWheel->wx;
+    D_8009614C.y = gCurWheel->wy;
+    D_8009614C.z = gCurWheel->wz;
+    gCurWheel = &r->wheel[2];
+    D_8012C328.x = gCurWheel->wx;
+    D_8012C328.y = gCurWheel->wy;
+    D_8012C328.z = gCurWheel->wz;
+    gCurWheel = &r->wheel[3];
+    D_801032E0.x = gCurWheel->wx;
+    D_801032E0.y = gCurWheel->wy;
+    D_801032E0.z = gCurWheel->wz;
     D_80103360.x = ((D_8009631C.x + D_8009614C.x) - (D_8012C328.x + D_801032E0.x)) * 0.5f;
     D_80103360.y = ((D_8009631C.y + D_8009614C.y) - (D_8012C328.y + D_801032E0.y)) * 0.5f;
     D_80103360.z = ((D_8009631C.z + D_8009614C.z) - (D_8012C328.z + D_801032E0.z)) * 0.5f;
     D_80103360.x = D_80103360.x * D_80103360.x;
     D_80103360.z = D_80103360.z * D_80103360.z;
     D_80103360.x = sqrtf(D_80103360.x + D_80103360.z);
-    b->pitch = func_80042868(D_80103360.y, D_80103360.x);
+    b->pitch = AngleAtan2Lerp(D_80103360.y, D_80103360.x);
     D_80103360.x = D_8009614C.x - D_8009631C.x;
     D_80103360.y = D_8009614C.y - D_8009631C.y;
     D_80103360.z = D_8009614C.z - D_8009631C.z;
     D_80103360.x = D_80103360.x * D_80103360.x;
     D_80103360.z = D_80103360.z * D_80103360.z;
     D_80103360.x = sqrtf(D_80103360.x + D_80103360.z);
-    b->roll = func_80042868(D_80103360.y, D_80103360.x);
+    b->roll = AngleAtan2Lerp(D_80103360.y, D_80103360.x);
     b->yaw = b->heading;
     b->center[0] = (D_8009631C.x + D_8009614C.x + D_8012C328.x + D_801032E0.x) * 0.25f;
     b->center[1] = (D_8009631C.y + D_8009614C.y + D_8012C328.y + D_801032E0.y) * 0.25f;

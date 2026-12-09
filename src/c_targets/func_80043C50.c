@@ -7,9 +7,9 @@ extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerContext rootSchedulerContext;
 extern int D_800FDC60;
 extern void func_800698A0(void *, int, int);
-extern void func_8004D3F4(OffroadSchedulerContext *);
+extern void TaskSaveContext(OffroadSchedulerContext *);
 
-void func_80043C50(void) {
+void TaskInit(void) {
     int i;
     activeSchedulerItemHead = 0;
     freeSchedulerItemHead = schedulerItemPool;
@@ -19,5 +19,5 @@ void func_80043C50(void) {
     }
     D_800FDC60 = 0;
     currentSchedulerItem = (OffroadSchedulerItem *)&activeSchedulerItemHead;
-    func_8004D3F4(&rootSchedulerContext);
+    TaskSaveContext(&rootSchedulerContext);
 }

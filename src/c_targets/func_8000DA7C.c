@@ -103,27 +103,27 @@ typedef struct {
     s32 boosted;
 } Racer;
 
-extern Obj *D_8015E68C;
-extern s32 *D_80082784;
-extern s32 D_80101F5C;
-extern float D_80095F9C;
-extern float *D_8007F8A8;
+extern Obj *gTrackObjList;
+extern s32 *gSectionObjCounts;
+extern s32 gCollSection;
+extern float gCollRadius;
+extern float *gScratchMtx;
 extern Vec3f *D_8007F87C;
 extern Vec3f *D_8007F880;
-extern float *D_80103AF0;
+extern float *gCollRacerMtx;
 extern const float D_800871F8[];
 extern const float D_80087228[];
 extern const float D_80087138[];
 extern const float D_80087168[];
 extern u32 D_8007F988;
 extern u32 D_8007F954;
-extern u32 D_8007F95C;
-extern u32 D_8007F96C;
+extern u32 gObjFlagActive;
+extern u32 gObjFlagHasTask;
 extern u32 D_8007F970;
-extern Bounds *D_8012C264;
-extern Camera *D_8012C2D4;
-extern float D_80103948;
-extern float D_8010010C;
+extern Bounds *gCollBounds;
+extern Camera *gCollObj;
+extern float gCollYawCos;
+extern float gCollYawSin;
 extern Vec3f D_80088130[4];
 extern Vec3f D_800880BC;
 extern float D_800880F0, D_800880F4;
@@ -146,43 +146,43 @@ extern s32 D_801EC91C;
 extern s32 D_801EC9C4;
 extern Vec3f *D_8006D460;
 extern s32 D_8009042C;
-extern s32 D_800969AC;
-extern void func_800433A4(Rot *, float *);
-extern void func_80045808(Vec3f *, float *, Vec3f *, s32);
-extern float func_8004C3A0(Vec3f *, s32);
-extern float func_8004C33C(Vec3f *, s32);
-extern float func_8004C404(Vec3f *, s32);
-extern float func_80042A30(float);
-extern Skid *func_800408D0(Obj *);
-extern void func_8004094C(Racer *, s32);
-extern void func_80017F10(s32, Racer *, s32);
-extern Obj *func_8002A558(s32 *, s32, Obj *);
-extern void func_80004278(Obj *);
-extern void func_80043ED0(Task *, void (*)(void));
-extern Task *func_80043CF0(void (*)(void), s32);
-extern void func_80046B78(Racer *);
-extern float func_800421A8(s32, float *);
-extern float func_80046888(void);
-extern float func_80046738(void);
-extern float func_8000D924(float *, float, float, float, float);
+extern s32 gFrameTicks;
+extern void MtxEuler(Rot *, float *);
+extern void MtxRotateVecs(Vec3f *, float *, Vec3f *, s32);
+extern float VecArrayMaxAbsY(Vec3f *, s32);
+extern float VecArrayMaxAbsX(Vec3f *, s32);
+extern float VecArrayMaxAbsZ(Vec3f *, s32);
+extern float FloatRecipSafe(float);
+extern Skid *ObjCloneAttached(Obj *);
+extern void RacerAttachWheelObj(Racer *, s32);
+extern void SoundPlayAtRacer(s32, Racer *, s32);
+extern Obj *ObjCloneFrom(s32 *, s32, Obj *);
+extern void AnimStop(Obj *);
+extern void TaskRestartRaw(Task *, void (*)(void));
+extern Task *TaskCreateRaw(void (*)(void), s32);
+extern void RumbleRacerShort(Racer *);
+extern float AngleSinCos(s32, float *);
+extern float RandSigned(void);
+extern float RandSignedA(void);
+extern float ObjKnockSpinRate(float *, float, float, float, float);
 extern void func_80007AB0(Obj *, Racer *);
-extern void func_80007AB8(Racer *, s32);
-extern void func_8001A604(Racer *, s32, s32);
-extern s32 func_80042868(float, float);
-extern float func_8004239C(s32, float *);
-extern Obj *func_80044510(s32);
-extern void func_80044894(Obj *);
-extern void func_8004C658(Obj *);
-extern s32 func_8003142C(Racer *);
-extern void func_8004AC8C(void);
-extern void func_80049B64(void);
-extern void func_80049B44(void);
+extern void RacerStartRecovery(Racer *, s32);
+extern void RacerStartFlip(Racer *, s32, s32);
+extern s32 AngleAtan2Lerp(float, float);
+extern float AngleSinCosLerp(s32, float *);
+extern Obj *ObjAlloc(s32);
+extern void ObjAdd(Obj *);
+extern void ObjFree(Obj *);
+extern s32 RacerPlayerIndex(Racer *);
+extern void ObjTumbleTask(void);
+extern void ObjBounce75Task(void);
+extern void ObjBounce50Task(void);
 
 /* Collide the racer at `pos` with the trackside objects of this lap: boxed
    objects are tested in their own frame, the others against the car's
    footprint. A hit knocks the object away (or breaks it into pieces) and
    slows the racer. Returns 0x20 or 0x10 for the last hit, else 0. */
-s32 func_8000DA7C(Racer *r, Vec3f *pos)
+s32 RacerCollideObjects(Racer *r, Vec3f *pos)
 {
     s32 count;
     s32 ready;
@@ -202,14 +202,14 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
     float hx;
     float rad;
 
-    obj = D_8015E68C;
-    count = D_80082784[D_80101F5C];
+    obj = gTrackObjList;
+    count = gSectionObjCounts[gCollSection];
     ready = 0;
     result = 0;
     for (; count != 0 && obj != NULL; obj = next) {
         next = obj->next;
         kind = (obj->tag >> 16) & 0xFF;
-        if (kind != D_80101F5C) {
+        if (kind != gCollSection) {
             continue;
         }
         count--;
@@ -218,39 +218,39 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
         }
         dz = obj->pos.z - pos->z;
         dx = obj->pos.x - pos->x;
-        rad = D_80095F9C + obj->model->radius;
+        rad = gCollRadius + obj->model->radius;
         if (dz * dz + dx * dx >= rad * rad) {
             continue;
         }
-        func_800433A4(&obj->rot, D_8007F8A8);
+        MtxEuler(&obj->rot, gScratchMtx);
         if (obj->flags & D_8007F988) {
-            D_8007F87C->x = pos->x - obj->pos.x + D_800871F8[r->kind] * D_80103AF0[2];
-            D_8007F87C->y = pos->y - obj->pos.y + D_800871F8[r->kind] * D_80103AF0[6];
-            D_8007F87C->z = pos->z - obj->pos.z + D_800871F8[r->kind] * D_80103AF0[10];
+            D_8007F87C->x = pos->x - obj->pos.x + D_800871F8[r->kind] * gCollRacerMtx[2];
+            D_8007F87C->y = pos->y - obj->pos.y + D_800871F8[r->kind] * gCollRacerMtx[6];
+            D_8007F87C->z = pos->z - obj->pos.z + D_800871F8[r->kind] * gCollRacerMtx[10];
             e = D_80087138[r->kind];
-            D_800880F0 = D_8007F87C->x * D_8007F8A8[0] + D_8007F87C->y * D_8007F8A8[4] + D_8007F87C->z * D_8007F8A8[8];
+            D_800880F0 = D_8007F87C->x * gScratchMtx[0] + D_8007F87C->y * gScratchMtx[4] + D_8007F87C->z * gScratchMtx[8];
             if (!(D_800880F0 > obj->model->x1 + e || D_800880F0 < obj->model->x0 - e)) {
-                D_800880F0 = D_8007F87C->x * D_8007F8A8[1] + D_8007F87C->y * D_8007F8A8[5] + D_8007F87C->z * D_8007F8A8[9];
+                D_800880F0 = D_8007F87C->x * gScratchMtx[1] + D_8007F87C->y * gScratchMtx[5] + D_8007F87C->z * gScratchMtx[9];
                 if (!(D_800880F0 > obj->model->y1 + e || D_800880F0 < obj->model->y0 - e)) {
-                    D_800880F0 = D_8007F87C->x * D_8007F8A8[2] + D_8007F87C->y * D_8007F8A8[6] + D_8007F87C->z * D_8007F8A8[10];
+                    D_800880F0 = D_8007F87C->x * gScratchMtx[2] + D_8007F87C->y * gScratchMtx[6] + D_8007F87C->z * gScratchMtx[10];
                     if (D_800880F0 <= obj->model->z1 + e && D_800880F0 >= obj->model->z0 - e) {
                         goto hit;
                     }
                 }
             }
-            D_8007F87C->x = pos->x - obj->pos.x + D_80087228[r->kind] * D_80103AF0[2];
-            D_8007F87C->y = pos->y - obj->pos.y + D_80087228[r->kind] * D_80103AF0[6];
-            D_8007F87C->z = pos->z - obj->pos.z + D_80087228[r->kind] * D_80103AF0[10];
+            D_8007F87C->x = pos->x - obj->pos.x + D_80087228[r->kind] * gCollRacerMtx[2];
+            D_8007F87C->y = pos->y - obj->pos.y + D_80087228[r->kind] * gCollRacerMtx[6];
+            D_8007F87C->z = pos->z - obj->pos.z + D_80087228[r->kind] * gCollRacerMtx[10];
             e = D_80087168[r->kind];
-            D_800880F0 = D_8007F87C->x * D_8007F8A8[0] + D_8007F87C->y * D_8007F8A8[4] + D_8007F87C->z * D_8007F8A8[8];
+            D_800880F0 = D_8007F87C->x * gScratchMtx[0] + D_8007F87C->y * gScratchMtx[4] + D_8007F87C->z * gScratchMtx[8];
             if (D_800880F0 > obj->model->x1 + e || D_800880F0 < obj->model->x0 - e) {
                 continue;
             }
-            D_800880F0 = D_8007F87C->x * D_8007F8A8[1] + D_8007F87C->y * D_8007F8A8[5] + D_8007F87C->z * D_8007F8A8[9];
+            D_800880F0 = D_8007F87C->x * gScratchMtx[1] + D_8007F87C->y * gScratchMtx[5] + D_8007F87C->z * gScratchMtx[9];
             if (D_800880F0 > obj->model->y1 + e || D_800880F0 < obj->model->y0 - e) {
                 continue;
             }
-            D_800880F0 = D_8007F87C->x * D_8007F8A8[2] + D_8007F87C->y * D_8007F8A8[6] + D_8007F87C->z * D_8007F8A8[10];
+            D_800880F0 = D_8007F87C->x * gScratchMtx[2] + D_8007F87C->y * gScratchMtx[6] + D_8007F87C->z * gScratchMtx[10];
             if (D_800880F0 > obj->model->z1 + e || D_800880F0 < obj->model->z0 - e) {
                 continue;
             }
@@ -279,26 +279,26 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
             D_8007F87C[7].x = obj->model->x0;
             D_8007F87C[7].y = obj->model->y1;
             D_8007F87C[7].z = obj->model->z1;
-            func_80045808(D_8007F87C, D_8007F8A8, D_8007F880, 8);
-            hx = func_8004C3A0(D_8007F880, 8);
-            if (pos->y + D_8012C264->y0 > obj->pos.y + hx) {
+            MtxRotateVecs(D_8007F87C, gScratchMtx, D_8007F880, 8);
+            hx = VecArrayMaxAbsY(D_8007F880, 8);
+            if (pos->y + gCollBounds->y0 > obj->pos.y + hx) {
                 continue;
             }
-            if (obj->pos.y - hx > pos->y + D_8012C264->y1) {
+            if (obj->pos.y - hx > pos->y + gCollBounds->y1) {
                 continue;
             }
-            hx = func_8004C33C(D_8007F880, 8);
-            e = func_8004C404(D_8007F880, 8);
+            hx = VecArrayMaxAbsX(D_8007F880, 8);
+            e = VecArrayMaxAbsZ(D_8007F880, 8);
             if (!ready) {
-                D_80088130[0].x = D_8012C264->x1 * 1.25f * D_80103948 + D_8012C264->z1 * 1.1f * D_8010010C;
-                D_80088130[0].z = D_8012C264->x1 * 1.25f * -D_8010010C + D_8012C264->z1 * 1.1f * D_80103948;
-                D_80088130[1].x = D_8012C264->x0 * 1.25f * D_80103948 + D_8012C264->z1 * 1.1f * D_8010010C;
-                D_80088130[1].z = D_8012C264->x0 * 1.25f * -D_8010010C + D_8012C264->z1 * 1.1f * D_80103948;
-                D_80088130[2].x = D_8012C264->x0 * 1.25f * D_80103948 + D_8012C264->z0 * 1.1f * D_8010010C;
-                D_80088130[2].z = D_8012C264->x0 * 1.25f * -D_8010010C + D_8012C264->z0 * 1.1f * D_80103948;
-                D_80088130[3].x = D_8012C264->x1 * 1.25f * D_80103948 + D_8012C264->z0 * 1.1f * D_8010010C;
+                D_80088130[0].x = gCollBounds->x1 * 1.25f * gCollYawCos + gCollBounds->z1 * 1.1f * gCollYawSin;
+                D_80088130[0].z = gCollBounds->x1 * 1.25f * -gCollYawSin + gCollBounds->z1 * 1.1f * gCollYawCos;
+                D_80088130[1].x = gCollBounds->x0 * 1.25f * gCollYawCos + gCollBounds->z1 * 1.1f * gCollYawSin;
+                D_80088130[1].z = gCollBounds->x0 * 1.25f * -gCollYawSin + gCollBounds->z1 * 1.1f * gCollYawCos;
+                D_80088130[2].x = gCollBounds->x0 * 1.25f * gCollYawCos + gCollBounds->z0 * 1.1f * gCollYawSin;
+                D_80088130[2].z = gCollBounds->x0 * 1.25f * -gCollYawSin + gCollBounds->z0 * 1.1f * gCollYawCos;
+                D_80088130[3].x = gCollBounds->x1 * 1.25f * gCollYawCos + gCollBounds->z0 * 1.1f * gCollYawSin;
                 ready = 1;
-                D_80088130[3].z = D_8012C264->x1 * 1.25f * -D_8010010C + D_8012C264->z0 * 1.1f * D_80103948;
+                D_80088130[3].z = gCollBounds->x1 * 1.25f * -gCollYawSin + gCollBounds->z0 * 1.1f * gCollYawCos;
             }
             D_800880F0 = dx - D_80088130[0].x;
             D_800880F4 = dz - D_80088130[0].z;
@@ -306,7 +306,7 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
             D_800880FC = D_80088130[1].z - D_80088130[0].z;
             D_80088100 = D_80088130[3].x - D_80088130[0].x;
             D_80088104 = D_80088130[3].z - D_80088130[0].z;
-            switch ((u32)(D_8012C2D4->yaw + 0x20000000) >> 30) {
+            switch ((u32)(gCollObj->yaw + 0x20000000) >> 30) {
             case 0:
                 D_800880F0 += hx;
                 D_800880F4 -= e;
@@ -332,7 +332,7 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                 D_80088100 += 2.0f * hx;
                 break;
             }
-            D_80088118 = func_80042A30(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
+            D_80088118 = FloatRecipSafe(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
             D_8008811C = (D_800880F4 * D_800880F8 - D_800880F0 * D_800880FC) * D_80088118;
             D_80088118 = D_80088118 * (D_80088104 * D_800880F0 - D_80088100 * D_800880F4);
             if (D_8008811C < 0.0f || D_80088118 < 0.0f || D_8008811C > 1.0f || D_80088118 > 1.0f) {
@@ -342,7 +342,7 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                 D_800880FC = D_80088130[3].z - D_80088130[2].z;
                 D_80088100 = D_80088130[1].x - D_80088130[2].x;
                 D_80088104 = D_80088130[1].z - D_80088130[2].z;
-                switch ((u32)(D_8012C2D4->yaw + 0x20000000) >> 30) {
+                switch ((u32)(gCollObj->yaw + 0x20000000) >> 30) {
                 case 0:
                     D_800880F0 -= hx;
                     D_800880F4 += e;
@@ -368,7 +368,7 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                     D_80088100 -= 2.0f * hx;
                     break;
                 }
-                D_80088118 = func_80042A30(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
+                D_80088118 = FloatRecipSafe(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
                 D_8008811C = (D_800880F4 * D_800880F8 - D_800880F0 * D_800880FC) * D_80088118;
                 D_80088118 = D_80088118 * (D_80088104 * D_800880F0 - D_80088100 * D_800880F4);
                 if (D_8008811C < 0.0f || D_80088118 < 0.0f || D_8008811C > 1.0f || D_80088118 > 1.0f) {
@@ -380,19 +380,19 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
         kind = obj->kind & D_8007F954;
         if (obj->flags & D_8007F988) {
             if ((r->flags & 0x100000) && D_80086B08[kind] != 0) {
-                r->skid = func_800408D0(obj);
+                r->skid = ObjCloneAttached(obj);
                 if (r->skid != NULL) {
                     r->skid->kind = 2;
-                    func_8004094C(r, 2);
+                    RacerAttachWheelObj(r, 2);
                     continue;
                 }
             }
-            func_80017F10(D_80086AD0[kind], r, 0xFF);
+            SoundPlayAtRacer(D_80086AD0[kind], r, 0xFF);
             result = 0x20;
             if (r->flags & 2) {
-                o = func_8002A558(&D_801EC9C4, D_80101F5C, obj);
+                o = ObjCloneFrom(&D_801EC9C4, gCollSection, obj);
                 if (o != NULL) {
-                    o->tag = (D_80101F5C << 16) | 0x8000;
+                    o->tag = (gCollSection << 16) | 0x8000;
                     o->pos.x = r->pos.x + dx * 0.25f;
                     o->pos.y = r->pos.y;
                     o->pos.z = r->pos.z + dz * 0.25f;
@@ -406,23 +406,23 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
             }
             if (obj->flags & 0x400000) {
                 if (obj->flags & D_8007F970) {
-                    func_80004278(obj);
+                    AnimStop(obj);
                     obj->flags &= ~D_8007F970;
                 }
-                if ((obj->flags & D_8007F96C) && (task = obj->task) != NULL) {
-                    func_80043ED0(task, func_8004AC8C);
+                if ((obj->flags & gObjFlagHasTask) && (task = obj->task) != NULL) {
+                    TaskRestartRaw(task, ObjTumbleTask);
                     task->timer = 0x2800;
                 } else {
-                    task = func_80043CF0(func_8004AC8C, 0x2800);
-                    func_80046B78(r);
+                    task = TaskCreateRaw(ObjTumbleTask, 0x2800);
+                    RumbleRacerShort(r);
                 }
                 if (task != NULL) {
                     obj->task = task;
-                    obj->flags |= D_8007F96C;
+                    obj->flags |= gObjFlagHasTask;
                     task->obj = obj;
                     m = task->motion;
-                    D_800880F4 = func_800421A8(r->heading, &D_800880F0);
-                    D_80088118 = func_80046888() * 0.5f;
+                    D_800880F4 = AngleSinCos(r->heading, &D_800880F0);
+                    D_80088118 = RandSigned() * 0.5f;
                     if (D_80088118 < 0.0f) {
                         D_80088118 -= 0.5f;
                     } else {
@@ -439,16 +439,16 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                         D_8006D460->z = r->vel.z * 0.5f + D_800880F0 * 15.644444f;
                         D_8009042C = kind;
                     }
-                    m[3] = func_80046888() * 47721860.0f;
+                    m[3] = RandSigned() * 47721860.0f;
                     m[5] = 0.0f;
                     D_800880F8 = obj->pos.y - pos->y;
-                    m[4] = 2.0f * func_8000D924(m, dx, D_800880F8, dz, obj->model->radius);
+                    m[4] = 2.0f * ObjKnockSpinRate(m, dx, D_800880F8, dz, obj->model->radius);
                     task->color = D_80086AEC[kind];
                     task->alpha = 0xFF;
-                    obj->pos.x += D_800969AC * m[0];
-                    obj->pos.y += D_800969AC * m[1];
-                    obj->pos.z += D_800969AC * m[2];
-                    func_80046B78(r);
+                    obj->pos.x += gFrameTicks * m[0];
+                    obj->pos.y += gFrameTicks * m[1];
+                    obj->pos.z += gFrameTicks * m[2];
+                    RumbleRacerShort(r);
                 }
             } else {
                 func_80007AB0(obj, r);
@@ -469,10 +469,10 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                     } else if (kind <= 0) {
                         kind = 1;
                     }
-                    func_8001A604(r, -kind, 2);
+                    RacerStartFlip(r, -kind, 2);
                 }
             } else {
-                kind = func_80042868(dx, dz);
+                kind = AngleAtan2Lerp(dx, dz);
                 if (r->boosted != 0) {
                     D_80088118 = 0.15f;
                 } else {
@@ -480,7 +480,7 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                 }
                 D_80088118 -= (r->tyre->grip - 1.0f) * 0.15f;
                 D_800880BC.y = -(D_80088118 * r->speed + 31.288889f);
-                D_800880BC.x = D_800880BC.y * func_8004239C(kind, &D_800880BC.z);
+                D_800880BC.x = D_800880BC.y * AngleSinCosLerp(kind, &D_800880BC.z);
                 D_800880BC.z *= D_800880BC.y;
             }
             D_800880BC.x -= r->vel.x;
@@ -492,20 +492,20 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
             if (!(obj->flags & 0x400000)) {
                 D_80088118 = r->vel.x * r->vel.x + r->vel.z * r->vel.z;
                 if (D_80088118 < 978.99457f) {
-                    func_80007AB8(r, 30);
+                    RacerStartRecovery(r, 30);
                 }
             }
         } else if (obj->flags & 0x400000) {
-            if (kind == 11 && (obj->flags & D_8007F95C)) {
+            if (kind == 11 && (obj->flags & gObjFlagActive)) {
                 SoundPlay(0x93);
             } else {
-                func_80017F10(D_80086F34[kind], r, 0xFF);
+                SoundPlayAtRacer(D_80086F34[kind], r, 0xFF);
             }
             p = D_8006CF50[kind];
             n = *p++;
             for (i = 0; i < n; i++) {
                 tmpl = (s32 *)*p++;
-                o = func_8002A558(tmpl, D_80101F5C, obj);
+                o = ObjCloneFrom(tmpl, gCollSection, obj);
                 if (o == NULL) {
                     continue;
                 }
@@ -530,16 +530,16 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                 task->motion[1] = 7.822222f;
                 task->motion[2] = r->vel.z;
                 if (i != 0) {
-                    task->motion[0] += 2.0f * func_80046738() * 7.822222f;
-                    task->motion[1] += func_80046738() * 7.822222f;
-                    task->motion[2] += 2.0f * func_80046738() * 7.822222f;
+                    task->motion[0] += 2.0f * RandSignedA() * 7.822222f;
+                    task->motion[1] += RandSignedA() * 7.822222f;
+                    task->motion[2] += 2.0f * RandSignedA() * 7.822222f;
                 }
-                o->pos.x += D_800969AC * 1.5f * task->motion[0];
-                o->pos.y += D_800969AC * task->motion[1];
-                o->pos.z += D_800969AC * 1.5f * task->motion[2];
+                o->pos.x += gFrameTicks * 1.5f * task->motion[0];
+                o->pos.y += gFrameTicks * task->motion[1];
+                o->pos.z += gFrameTicks * 1.5f * task->motion[2];
             }
             for (i = *p++, n = *p++; i != 0; i--) {
-                o = func_80044510(*p++);
+                o = ObjAlloc(*p++);
                 if (o == NULL) {
                     continue;
                 }
@@ -555,19 +555,19 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                     o->unk4C += 0x20;
                 }
                 o->flags |= 0x01001000;
-                func_80044894(o);
-                D_80082784[D_80101F5C]++;
-                task = func_80043CF0(func_80049B64, 0x2800);
-                func_80046B78(r);
+                ObjAdd(o);
+                gSectionObjCounts[gCollSection]++;
+                task = TaskCreateRaw(ObjBounce75Task, 0x2800);
+                RumbleRacerShort(r);
                 if (task == NULL) {
                     continue;
                 }
                 o->task = task;
-                o->flags |= D_8007F96C;
+                o->flags |= gObjFlagHasTask;
                 task->obj = o;
                 m = task->motion;
-                D_800880F4 = func_800421A8(r->heading, &D_800880F0);
-                D_80088118 = func_80046888();
+                D_800880F4 = AngleSinCos(r->heading, &D_800880F0);
+                D_80088118 = RandSigned();
                 if (D_80088118 < 0.0f) {
                     D_80088118 = (D_80088118 * D_80088118 - 1.5f) * 7.822222f;
                 } else {
@@ -579,9 +579,9 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                     m[1] = r->vel.y + 33.0f;
                 }
                 m[2] = r->vel.z + D_800880F0 * 15.644444f + D_80088118 * D_800880F4;
-                m[3] = func_80046888() * 59652324.0f;
-                m[4] = func_80046888() * 59652324.0f;
-                m[5] = func_80046888() * 59652324.0f;
+                m[3] = RandSigned() * 59652324.0f;
+                m[4] = RandSigned() * 59652324.0f;
+                m[5] = RandSigned() * 59652324.0f;
                 if (i == 1) {
                     task->color = D_80086FE0[kind];
                     task->alpha = 0xFF;
@@ -589,9 +589,9 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                     task->color = 0;
                     task->alpha = 0;
                 }
-                o->pos.x += D_800969AC * m[0];
-                o->pos.y += D_800969AC * m[1];
-                o->pos.z += D_800969AC * m[2];
+                o->pos.x += gFrameTicks * m[0];
+                o->pos.y += gFrameTicks * m[1];
+                o->pos.z += gFrameTicks * m[2];
             }
             D_80088118 = D_80086E88[kind] * (2.25f - r->tyre->grip);
             result = 0x10;
@@ -607,13 +607,13 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
             r->bump.x = D_800880BC.x;
             r->bump.y = D_800880BC.y;
             r->bump.z = D_800880BC.z;
-            func_8004C658(obj);
+            ObjFree(obj);
         } else {
             if (r->flags & 2) {
                 if (obj->flags & 0x800000) {
-                    o = func_8002A558(&D_801EC9C4, D_80101F5C, obj);
+                    o = ObjCloneFrom(&D_801EC9C4, gCollSection, obj);
                     if (o != NULL) {
-                        o->tag = (D_80101F5C << 16) | 0x8000;
+                        o->tag = (gCollSection << 16) | 0x8000;
                         task = o->task;
                         if (task != NULL) {
                             task->motion[0] = r->vel.x * 0.9f;
@@ -622,20 +622,20 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                         }
                     }
                 }
-                SoundPlayScaledForPlayer(D_80086A88[kind], 0xFF, 1.0f, func_8003142C(r));
+                SoundPlayScaledForPlayer(D_80086A88[kind], 0xFF, 1.0f, RacerPlayerIndex(r));
             }
-            if ((obj->flags & D_8007F96C) && (task = obj->task) != NULL) {
-                func_80043ED0(task, func_80049B44);
+            if ((obj->flags & gObjFlagHasTask) && (task = obj->task) != NULL) {
+                TaskRestartRaw(task, ObjBounce50Task);
                 task->timer = 0x2800;
             } else {
-                task = func_80043CF0(func_80049B44, 0x2800);
+                task = TaskCreateRaw(ObjBounce50Task, 0x2800);
             }
             if (task != NULL) {
                 obj->task = task;
-                obj->flags |= D_8007F96C;
+                obj->flags |= gObjFlagHasTask;
                 task->obj = obj;
                 m = task->motion;
-                D_800880F4 = func_800421A8(r->heading, &D_800880F0);
+                D_800880F4 = AngleSinCos(r->heading, &D_800880F0);
                 m[0] = r->vel.x + D_800880F4 * 7.822222f;
                 m[1] = r->speed * 0.25f + 11.0f;
                 if (m[1] > 66.0f) {
@@ -646,26 +646,26 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                     m[0] *= 0.6f;
                     m[1] *= 0.6f;
                     m[2] *= 0.6f;
-                    if ((D_80088118 = func_80046888()) < 0.0f) {
+                    if ((D_80088118 = RandSigned()) < 0.0f) {
                         D_80088118 -= 0.5f;
                     } else {
                         D_80088118 += 0.5f;
                     }
                     D_80088118 = D_80088118 * 31.288889f;
                 } else {
-                    D_80088118 = func_80046888() * 7.822222f;
+                    D_80088118 = RandSigned() * 7.822222f;
                 }
                 m[0] += D_80088118 * D_800880F0;
                 m[2] += D_80088118 * D_800880F4;
-                m[3] = func_80046888() * 35791396.0f;
-                m[5] = func_80046888() * 35791396.0f;
+                m[3] = RandSigned() * 35791396.0f;
+                m[5] = RandSigned() * 35791396.0f;
                 D_800880F8 = (obj->pos.y - pos->y) * 0.25f;
-                m[4] = func_8000D924(m, dx * 0.25f, D_800880F8, dz * 0.25f, obj->model->radius);
+                m[4] = ObjKnockSpinRate(m, dx * 0.25f, D_800880F8, dz * 0.25f, obj->model->radius);
                 task->color = D_80086AAC[kind];
                 task->alpha = 0xFF;
-                obj->pos.x += D_800969AC * m[0];
-                obj->pos.y += D_800969AC * m[1];
-                obj->pos.z += D_800969AC * m[2];
+                obj->pos.x += gFrameTicks * m[0];
+                obj->pos.y += gFrameTicks * m[1];
+                obj->pos.z += gFrameTicks * m[2];
             }
             D_80088118 = D_80086A64[kind] * (2.25f - r->tyre->grip);
             result = 0x10;

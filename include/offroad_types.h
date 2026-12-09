@@ -118,4 +118,6 @@ struct OffroadSchedulerItem {
     /* 0x0C8 */ u8 unkC8[0x3E8];
 };
 
+#include "offroad_names.h"
+
 #endif

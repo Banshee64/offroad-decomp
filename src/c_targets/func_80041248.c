@@ -1,70 +1,70 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern volatile s32 D_801001CC, D_800969AC, D_8006D0A0, D_8006EC20;
-extern volatile s32 D_8012C1F0, D_8015E5B0, D_8009639C;
-extern volatile u32 D_8009599C, D_80102210, D_8012C500;
-extern u32 D_800CF60C[];
-extern u32 *D_80103AFC;
-extern void (*volatile D_8012C350)(void);
-extern void func_80016A28(s32), func_800111EC(void), func_800110B0(void);
-extern s32 func_8004197C(s32), func_80045020(s32);
-extern void func_80043EFC(void), func_8004D700(void);
-extern void func_80044C14(s32, s32), func_8001856C(s32);
-extern void func_8004D160(void), func_8001775C(s32), func_800451D0(s32);
-extern void func_80011BD0(void), func_80044F68(s32), func_80044EF0(void);
-extern void func_800380E0(u32), func_80030C50(void), func_80041D4C(s32);
-extern s32 func_8004F6CC(s32);
-extern void func_8004F600(void), func_80048358(void);
+extern volatile s32 gRetraceCount, gFrameTicks, gViewIndex, gPausePlayer;
+extern volatile s32 gFrameTicksMax, gMinRetraces, D_8009639C;
+extern volatile u32 gFrameParity, gGameMode, gFrameCount;
+extern u32 gPlayerSectionId[];
+extern u32 *gTrackSections;
+extern void (*volatile gFrameFunc)(void);
+extern void GfxBeginFrame(s32), PadUpdateControls(void), PadRaceViewRadioButtons(void);
+extern s32 PauseUpdate(s32), ObjActivateInside(s32);
+extern void TaskRunAll(void), PadStartRead(void);
+extern void ObjResolveLinks(s32, s32), RacerUpdateCells(s32);
+extern void SpriteDrawFullScreen(void), SkyDraw(s32), ObjSortAll(s32);
+extern void ObjDrawAll(void), ObjDeactivateOutside(s32), ObjChildrenUnresolve(void);
+extern void HudDrawRace1P(u32), TextFlushBatch(void), PauseMenuDraw(s32);
+extern s32 GfxWaitIdle(s32);
+extern void GfxEndList(void), func_80048358(void);
 
-void func_80041248(void)
+void FrameOnePlayer(void)
 {
-    s32 elapsed = D_801001CC;
-    D_801001CC = 0;
-    D_8006D0A0 = 0;
-    D_800969AC = elapsed;
-    func_80016A28(0);
-    func_800111EC();
-    if (!func_8004197C(0)) {
-        func_800110B0();
-        func_80043EFC();
+    s32 elapsed = gRetraceCount;
+    gRetraceCount = 0;
+    gViewIndex = 0;
+    gFrameTicks = elapsed;
+    GfxBeginFrame(0);
+    PadUpdateControls();
+    if (!PauseUpdate(0)) {
+        PadRaceViewRadioButtons();
+        TaskRunAll();
     }
-    func_8004D700();
-    if (D_8012C350 == func_80041248) {
-        if (!D_8009599C) {
-            func_80044F68(0);
-            func_80044EF0();
+    PadStartRead();
+    if (gFrameFunc == FrameOnePlayer) {
+        if (!gFrameParity) {
+            ObjDeactivateOutside(0);
+            ObjChildrenUnresolve();
         } else {
-            func_80044C14(func_80045020(0), 0);
+            ObjResolveLinks(ObjActivateInside(0), 0);
         }
-        func_8001856C(0);
+        RacerUpdateCells(0);
         {
-            s32 current = D_800969AC;
-            s32 maximum = D_8012C1F0;
-            if ((s32)((u32)current - (u32)maximum) > 0) D_8012C1F0 = current;
+            s32 current = gFrameTicks;
+            s32 maximum = gFrameTicksMax;
+            if ((s32)((u32)current - (u32)maximum) > 0) gFrameTicksMax = current;
         }
-        if (D_80103AFC[D_800CF60C[0] * 4] & 4) func_8004D160();
-        else func_8001775C(0);
-        func_800451D0(0);
-        func_80011BD0();
-        if (!D_8006EC20 && D_80102210 - 3 < 2) func_800380E0(0);
-        func_80030C50();
-        func_80041D4C(0);
-        func_8004F6CC(0);
+        if (gTrackSections[gPlayerSectionId[0] * 4] & 4) SpriteDrawFullScreen();
+        else SkyDraw(0);
+        ObjSortAll(0);
+        ObjDrawAll();
+        if (!gPausePlayer && gGameMode - 3 < 2) HudDrawRace1P(0);
+        TextFlushBatch();
+        PauseMenuDraw(0);
+        GfxWaitIdle(0);
         {
-            s32 now = D_801001CC;
-            s32 limit = D_8015E5B0;
+            s32 now = gRetraceCount;
+            s32 limit = gMinRetraces;
             if (now < limit) {
-                do { now = D_801001CC; } while (now < limit);
+                do { now = gRetraceCount; } while (now < limit);
             }
         }
-        func_8004F600();
+        GfxEndList();
         D_8009639C = 1;
         func_80048358();
         {
-            u32 frames = D_8012C500;
-            u32 display = D_8009599C;
-            D_8012C500 = frames + 1;
-            D_8009599C = display ^ 1;
+            u32 frames = gFrameCount;
+            u32 display = gFrameParity;
+            gFrameCount = frames + 1;
+            gFrameParity = display ^ 1;
         }
     }
 }

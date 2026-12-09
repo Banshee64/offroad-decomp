@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_object_lifecycle.h"
-void func_8004C658(OffroadListObject *object) {
+void ObjFree(OffroadListObject *object) {
     OffroadListObject *node, *previous, *selected;
-    if (object->flags & D_8007F95C) {
-        node = D_8007F848;
+    if (object->flags & gObjFlagActive) {
+        node = gObjActiveSentinel;
     }
-    else node = D_8007F84C;
+    else node = gObjDormantSentinel;
     if (!(object->flags & 0x5400)) {
         if (!(object->flags & 0x800)) {
             do {
@@ -13,24 +13,24 @@ void func_8004C658(OffroadListObject *object) {
                 node = node->next;
                 if (!node) goto done;
             } while (node != object);
-            if (object->flags & D_8007F970) func_80004278(object);
-            if (object->flags & D_8007F96C) func_800284F0(object);
-            if (object->flags & 0x300) func_8004CC7C(object);
+            if (object->flags & D_8007F970) AnimStop(object);
+            if (object->flags & gObjFlagHasTask) ObjKillTask(object);
+            if (object->flags & 0x300) ObjDListUnlink(object);
             previous->next = object->next;
-            object->next = D_8007F834;
-            D_8007F834 = object;
+            object->next = gObjFreeList;
+            gObjFreeList = object;
         } else {
-            func_8004C524(object, D_8007F868);
+            ObjFreeFromList(object, D_8007F868);
             selected = D_8007F86C;
-            func_8004C524(object, selected);
+            ObjFreeFromList(object, selected);
         }
     } else if (object->flags & 0x400) {
         selected = D_8007F864;
-        func_8004C524(object, selected);
+        ObjFreeFromList(object, selected);
     } else if (object->flags & 0x1000) {
         selected = D_8007F870;
-        func_8004C524(object, selected);
+        ObjFreeFromList(object, selected);
     }
-    else func_8004C524(object, D_8007F878);
+    else ObjFreeFromList(object, D_8007F878);
 done:
 }

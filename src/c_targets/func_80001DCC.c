@@ -42,19 +42,19 @@ extern float D_80088004;
 extern Vec3f *D_80088008;
 extern Vec3f *D_8008800C;
 extern Vec3f D_80088010;
-extern Vec3f *D_8009040C;
-extern Vec3f *D_80095780;
-extern Course *D_801038B0;
-extern float func_80042A30(float);
-extern s32 func_80042868(float, float);
-extern s32 func_8002837C(float *);
+extern Vec3f *gPathEdgeB;
+extern Vec3f *gPathEdgeA;
+extern Course *gCurPath;
+extern float FloatRecipSafe(float);
+extern s32 AngleAtan2Lerp(float, float);
+extern s32 MathAngleFromFloat(float *);
 
 /* AI steering: averages the offset to the racing line over a speed-dependent
-   number of path points ahead (D_80095780/D_8009040C blended by r->lane),
+   number of path points ahead (gPathEdgeA/gPathEdgeB blended by r->lane),
    then eases r->steer toward the signed square of the heading error.
    The two named locals (right, start) are what reproduce retail's register
    choice in the loop setup. */
-void func_80001DCC(Racer *r)
+void AiSteer(Racer *r)
 {
     s32 i;
     s32 k;
@@ -74,33 +74,33 @@ void func_80001DCC(Racer *r)
     D_80087FE8++;
     D_80088000 = 1.0f - r->lane;
     D_80088004 = r->lane;
-    right = D_8009040C;
+    right = gPathEdgeB;
     sum = &D_80088010;
     sum->x = 0.0f;
     sum->z = 0.0f;
     D_8008800C = right;
-    D_80088008 = D_80095780;
+    D_80088008 = gPathEdgeA;
     for (i = 0; i < D_80087FE8; i++) {
         k = r->index + i + D_80087FEC;
         D_80088010.x += (D_80088000 * D_80088008[k].x + D_80088004 * D_8008800C[k].x) - r->x;
         D_80088010.z += (D_80088000 * D_80088008[k].z + D_80088004 * D_8008800C[k].z) - r->z;
         D_80087FE4 = k;
-        D_80087FF4 = D_801038B0->dist[k];
+        D_80087FF4 = gCurPath->dist[k];
         if (i == 0) {
             D_80087FF8 = D_80087FF4;
         } else {
             D_80087FF0 += D_80087FF4 - D_80087FF8;
         }
     }
-    scale = func_80042A30(D_80087FE8);
+    scale = FloatRecipSafe(D_80087FE8);
     D_80088010.x *= scale;
     D_80088010.z *= scale;
     r->unk60 = D_80087FF0 * scale;
-    D_80088008 = &D_80095780[r->index] + 1;
-    D_8008800C = &D_8009040C[r->index] + 1;
+    D_80088008 = &gPathEdgeA[r->index] + 1;
+    D_8008800C = &gPathEdgeB[r->index] + 1;
     D_80088010.x = D_80088010.x * 0.55f + ((D_80088000 * D_80088008->x + D_80088004 * D_8008800C->x) - r->x) * 0.45f;
     D_80088010.z = D_80088010.z * 0.55f + ((D_80088000 * D_80088008->z + D_80088004 * D_8008800C->z) - r->z) * 0.45f;
-    D_80087FFC = func_80042868(D_80088010.x, D_80088010.z) - func_8002837C(&r->heading);
+    D_80087FFC = AngleAtan2Lerp(D_80088010.x, D_80088010.z) - MathAngleFromFloat(&r->heading);
     scale = D_80087FFC * 8.679926e-9f;
     sq = (scale < 0.0f) ? scale * -scale : scale * scale;
     r->steer += (sq - r->steer) * 0.33f;

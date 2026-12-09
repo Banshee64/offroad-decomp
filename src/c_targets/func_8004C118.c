@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 
 /* Move three floats 0.1 toward zero (values within 0.1 are left alone). */
-void func_8004C118(float *v)
+void Vec3StepToZero(float *v)
 {
     u32 i;
 

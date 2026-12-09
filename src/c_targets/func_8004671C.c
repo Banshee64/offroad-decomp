@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern u32 D_80102238;
+extern u32 gRandIndex;
 
 /* Advance the shared frame identifier. */
-void func_8004671C(void)
+void RandSkip(void)
 {
-    D_80102238++;
+    gRandIndex++;
 }

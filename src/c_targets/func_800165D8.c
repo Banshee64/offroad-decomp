@@ -30,16 +30,16 @@ typedef struct {
 } Quad;
 
 extern s32 D_8015E5B4;
-extern float D_8006D090;
-extern u16 D_8006D09C;
-extern Vtx *D_800971C4;
-extern Gfx *D_80103894;
-extern u8 D_8012C170;
-extern u8 D_800971CC;
-extern u8 D_80102328;
+extern float gFocalLength;
+extern u16 gDefaultQuadColor;
+extern Vtx *gVtxHead;
+extern Gfx *gDisplayListHead;
+extern u8 gPrimColorR;
+extern u8 gPrimColorG;
+extern u8 gPrimColorB;
 
 /* Draw a flat-coloured screen quad, skipped when fully off screen. */
-void func_800165D8(Quad *q)
+void GfxDrawFlatQuad(Quad *q)
 {
     u16 *color;
     s32 minx, maxx, miny, maxy;
@@ -53,7 +53,7 @@ void func_800165D8(Quad *q)
     }
     color = q->colors + q->u.bytes[3];
     if ((u32)color - 0x80000000 > 0x400000) {
-        color = &D_8006D09C;
+        color = &gDefaultQuadColor;
     }
     minx = maxx = q->pt[0][0];
     if (q->pt[1][0] < minx) minx = q->pt[1][0];
@@ -91,48 +91,48 @@ void func_800165D8(Quad *q)
     r = (c >> 11) << 3;
     g = ((c >> 6) & 0x1F) << 3;
     b = ((c >> 1) & 0x1F) << 3;
-    D_800971C4[0].v.ob[0] = x0;
-    D_800971C4[0].v.ob[1] = 200 - y0;
-    D_800971C4[0].v.ob[2] = (s32)D_8006D090;
-    D_800971C4[0].v.tc[0] = 0;
-    D_800971C4[0].v.tc[1] = 0;
-    D_800971C4[0].v.cn[3] = alpha;
-    z1 = D_8006D090;
-    D_800971C4[1].v.ob[0] = x1;
-    D_800971C4[1].v.ob[1] = 200 - y1;
-    D_800971C4[1].v.ob[2] = (s32)z1;
-    D_800971C4[1].v.tc[0] = 0;
-    D_800971C4[1].v.tc[1] = 0;
-    D_800971C4[1].v.cn[3] = alpha;
-    z2 = D_8006D090;
-    D_800971C4[2].v.ob[0] = x2;
-    D_800971C4[2].v.ob[1] = 200 - y2;
-    D_800971C4[2].v.ob[2] = (s32)z2;
-    D_800971C4[2].v.tc[0] = 0;
-    D_800971C4[2].v.tc[1] = 0;
-    D_800971C4[2].v.cn[3] = alpha;
-    z3 = D_8006D090;
-    D_800971C4[3].v.ob[0] = x3 - 256;
-    D_800971C4[3].v.ob[1] = 200 - y3;
-    D_800971C4[3].v.ob[2] = (s32)z3;
-    D_800971C4[3].v.tc[0] = 0;
-    D_800971C4[3].v.tc[1] = 0;
-    D_800971C4[3].v.cn[3] = alpha;
-    gDPPipeSync(D_80103894++);
-    gDPSetPrimColor(D_80103894++, 0xFF, 0xFF, r, g, b, alpha);
-    gDPSetCombineMode(D_80103894++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
+    gVtxHead[0].v.ob[0] = x0;
+    gVtxHead[0].v.ob[1] = 200 - y0;
+    gVtxHead[0].v.ob[2] = (s32)gFocalLength;
+    gVtxHead[0].v.tc[0] = 0;
+    gVtxHead[0].v.tc[1] = 0;
+    gVtxHead[0].v.cn[3] = alpha;
+    z1 = gFocalLength;
+    gVtxHead[1].v.ob[0] = x1;
+    gVtxHead[1].v.ob[1] = 200 - y1;
+    gVtxHead[1].v.ob[2] = (s32)z1;
+    gVtxHead[1].v.tc[0] = 0;
+    gVtxHead[1].v.tc[1] = 0;
+    gVtxHead[1].v.cn[3] = alpha;
+    z2 = gFocalLength;
+    gVtxHead[2].v.ob[0] = x2;
+    gVtxHead[2].v.ob[1] = 200 - y2;
+    gVtxHead[2].v.ob[2] = (s32)z2;
+    gVtxHead[2].v.tc[0] = 0;
+    gVtxHead[2].v.tc[1] = 0;
+    gVtxHead[2].v.cn[3] = alpha;
+    z3 = gFocalLength;
+    gVtxHead[3].v.ob[0] = x3 - 256;
+    gVtxHead[3].v.ob[1] = 200 - y3;
+    gVtxHead[3].v.ob[2] = (s32)z3;
+    gVtxHead[3].v.tc[0] = 0;
+    gVtxHead[3].v.tc[1] = 0;
+    gVtxHead[3].v.cn[3] = alpha;
+    gDPPipeSync(gDisplayListHead++);
+    gDPSetPrimColor(gDisplayListHead++, 0xFF, 0xFF, r, g, b, alpha);
+    gDPSetCombineMode(gDisplayListHead++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
     if (q->u.flags & 0x2000) {
-        gDPSetRenderMode(D_80103894++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+        gDPSetRenderMode(gDisplayListHead++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     }
-    gSPTexture(D_80103894++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_OFF);
-    gSPVertex(D_80103894++, D_800971C4, 4, 0);
-    gSP2Triangles(D_80103894++, 1, 0, 3, 0, 1, 3, 2, 0);
-    gDPPipeSync(D_80103894++);
-    gDPSetCombineMode(D_80103894++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
-    gDPSetPrimColor(D_80103894++, 0xFF, 0xFF, D_8012C170, D_800971CC, D_80102328, 0xFF);
+    gSPTexture(gDisplayListHead++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_OFF);
+    gSPVertex(gDisplayListHead++, gVtxHead, 4, 0);
+    gSP2Triangles(gDisplayListHead++, 1, 0, 3, 0, 1, 3, 2, 0);
+    gDPPipeSync(gDisplayListHead++);
+    gDPSetCombineMode(gDisplayListHead++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
+    gDPSetPrimColor(gDisplayListHead++, 0xFF, 0xFF, gPrimColorR, gPrimColorG, gPrimColorB, 0xFF);
     if (q->u.flags & 0x2000) {
-        gDPSetRenderMode(D_80103894++, G_RM_TEX_EDGE, G_RM_TEX_EDGE2);
+        gDPSetRenderMode(gDisplayListHead++, G_RM_TEX_EDGE, G_RM_TEX_EDGE2);
     }
-    gSPTexture(D_80103894++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
-    D_800971C4 += 4;
+    gSPTexture(gDisplayListHead++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
+    gVtxHead += 4;
 }

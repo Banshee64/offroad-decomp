@@ -1,16 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
 
-extern void **D_8007F834;
-extern s32 D_8007FDE8;
-extern s32 func_800458DC(void **node);
+extern void **gObjFreeList;
+extern s32 gObjFreeLowWater;
+extern s32 ListCount(void **node);
 
 /* Retain the lowest observed count for the shared linked-list head. */
-void func_800458F8(void)
+void ObjTrackFreeLow(void)
 {
-    s32 count = func_800458DC(D_8007F834);
+    s32 count = ListCount(gObjFreeList);
 
-    if (count < D_8007FDE8) {
-        D_8007FDE8 = count;
+    if (count < gObjFreeLowWater) {
+        gObjFreeLowWater = count;
     }
 }

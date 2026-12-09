@@ -38,24 +38,24 @@ struct Ctx {
     s32 unk5C;
 }; /* 0x60 bytes */
 
-extern Ctx *D_80106000;
-extern s32 D_800969AC;
-extern s32 D_8006DA10;
+extern Ctx *gCurrentTask;
+extern s32 gFrameTicks;
+extern s32 gNumPlayers;
 extern float D_8006D17C;
-extern u32 D_8007F95C, D_8007F96C;
-extern s32 *D_80082784;
+extern u32 gObjFlagActive, gObjFlagHasTask;
+extern s32 *gSectionObjCounts;
 extern s32 D_80096984[]; /* read as [0]: an array access keeps the height
                               store ahead of it, as in retail */
 extern s32 D_8015E5DC;
-extern void func_80043FBC(s32, s32);
-extern void func_80043FF0(void);
-extern void func_8004C658(Obj *);
-extern float func_8003DE0C(float, float, s32 *, s32 *, s32 *, s32 *);
-extern s32 func_8003E38C(s32, s32, s32, s32);
+extern void TaskWait(s32, s32);
+extern void TaskExit(void);
+extern void ObjFree(Obj *);
+extern float CollGroundHeightSkip(float, float, s32 *, s32 *, s32 *, s32 *);
+extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
 
-void func_8004B50C(void)
+void ObjDropTask(void)
 {
-    Ctx *ctx = D_80106000;
+    Ctx *ctx = gCurrentTask;
     Obj *obj = ctx->obj;
     u32 hi;
     u32 v;
@@ -77,7 +77,7 @@ void func_8004B50C(void)
     ctx->unk4C = h;
     goto step;
 loop:
-    func_80043FBC(0, 1);
+    TaskWait(0, 1);
     v = obj->unk5C;
     if ((v & 0x60000000) == 0x60000000) {
         u32 n = (s32)(v & 0xFF00) >> 8;
@@ -87,18 +87,18 @@ loop:
             obj->unk5C = (v & ~0xFF) | (n & 0xFF);
         }
     }
-    if (!(obj->flags & D_8007F95C)) {
-        if (D_8006DA10 == 1) {
+    if (!(obj->flags & gObjFlagActive)) {
+        if (gNumPlayers == 1) {
             obj->ctx = 0;
-            obj->flags &= ~D_8007F96C;
-            func_8004C658(obj);
-            func_80043FF0();
+            obj->flags &= ~gObjFlagHasTask;
+            ObjFree(obj);
+            TaskExit();
         } else {
             if (ctx->unk5C == 1) {
                 obj->ctx = 0;
-                obj->flags &= ~D_8007F96C;
-                func_8004C658(obj);
-                func_80043FF0();
+                obj->flags &= ~gObjFlagHasTask;
+                ObjFree(obj);
+                TaskExit();
             }
             ctx->unk5C = 1;
         }
@@ -106,7 +106,7 @@ loop:
         ctx->unk5C = 0;
     }
 step:
-    dt = D_800969AC;
+    dt = gFrameTicks;
     obj->x += dt * ctx->vx;
     h = dt * ctx->vy;
     obj->y += h;
@@ -115,17 +115,17 @@ step:
     h *= 0.33f;
     obj->y += h;
     obj->z += dt * ctx->vz;
-    D_80082784[ctx->cell]--;
-    h = func_8003DE0C(obj->x, obj->z, &ctx->cell, &D_8015E5DC, &ctx->unk3C, &ctx->unk40);
+    gSectionObjCounts[ctx->cell]--;
+    h = CollGroundHeightSkip(obj->x, obj->z, &ctx->cell, &D_8015E5DC, &ctx->unk3C, &ctx->unk40);
     if (h != 1.1754942e-38f) {
         ctx->height = h;
-        obj->unk8 = func_8003E38C(ctx->unk3C, D_80096984[0], ctx->cell, obj->unk8);
+        obj->unk8 = ObjFindTaggedInList(ctx->unk3C, D_80096984[0], ctx->cell, obj->unk8);
     } else {
         ctx->unk3C = 0;
         ctx->unk40 = -1;
     }
     v = ctx->cell;
-    D_80082784[v]++;
+    gSectionObjCounts[v]++;
     v |= hi;
     v <<= 16;
     v |= 0x8000;

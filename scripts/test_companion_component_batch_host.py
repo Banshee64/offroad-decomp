@@ -305,9 +305,9 @@ def main():
                               ("component", COMPONENT), ("event", EVENT)):
             run(name, harness)
         run("child_kind", COMPANIONS, ("8002851C", "child[24] = 2", "child[24] = 3"))
-        run("slot_priority", WAITER, ("8004CE80", "if (D_8010227C[index])", "if (!D_8010227C[index])"))
+        run("slot_priority", WAITER, ("8004CE80", "if (gCameraMode[index])", "if (!D_8010227C[index])"))
         run("capacity", COMPONENT, ("8003BAE8", ">= 90", "> 90"))
-        run("serial_variant", COMPONENT, ("8003BAE8", "D_80102208 & 3", "D_80102208 & 1"))
+        run("serial_variant", COMPONENT, ("8003BAE8", "gObjSerial & 3", "D_80102208 & 1"))
         run("event_mask", EVENT, ("80007760", "object[0] & 9", "object[0] & 1"))
         print("30720 cases passed; all 5 deliberate mutations rejected")
 

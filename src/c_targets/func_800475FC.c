@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 
-extern s32 D_8006DA10; /* number of players */
+extern s32 gNumPlayers; /* number of players */
 
 /* Play an effect in one of the player's slots, or in any effect slot in a
    one-player game. */
@@ -9,7 +9,7 @@ s32 SoundPlayScaledForPlayer(u32 id, u8 volume, float priorityScale, s32 player)
 {
     s16 *slots;
 
-    if (D_8006DA10 == 1) {
+    if (gNumPlayers == 1) {
         slots = gEffectSlots;
     } else {
         slots = gPlayer1Slots;

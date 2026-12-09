@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern s32 D_800CF614;
+extern s32 gClockRunning;
 
-/* Set the flag that func_800078D4 clears. No callers or pointers found. */
-void func_80007880(void)
+/* Set the flag that ClockClear clears. No callers or pointers found. */
+void ClockStart(void)
 {
-    D_800CF614 = 1;
+    gClockRunning = 1;
 }

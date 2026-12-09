@@ -1,24 +1,24 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern s32 D_80096A34;
+extern s32 gNumParticles;
 extern u32 D_801EC970[], D_800971BC, D_800903EC, D_80102118;
-extern u32 *func_80044510(u32 *);
-extern u32 *func_8003BDAC(u32 *, u32 *, u32);
-extern void func_800448E8(u32 *);
-u32 *func_8003C1D4(u32 *owner, float *velocity)
+extern u32 *ObjAlloc(u32 *);
+extern u32 *ParticleAlloc(u32 *, u32 *, u32);
+extern void ObjLink(u32 *);
+u32 *ParticleSpawnAt(u32 *owner, float *velocity)
 {
     u32 * object;
     u32 * entry;
     u32 * result;
-    if (D_80096A34 < 100) {
+    if (gNumParticles < 100) {
         u32 *template = D_801EC970;
         float bias, first, last;
-        object = func_80044510(template);
-        entry = func_8003BDAC(object, owner, 12);
+        object = ObjAlloc(template);
+        entry = ParticleAlloc(object, owner, 12);
         object[18] = D_800971BC;
         object[19] = D_800903EC;
         object[20] = D_80102118;
-        func_800448E8(object);
+        ObjLink(object);
         first = velocity[0];
         bias = 9.68f;
         ((float *)entry)[6] = first;

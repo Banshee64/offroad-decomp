@@ -4,7 +4,7 @@ extern OffroadSchedulerItem *activeSchedulerItemHead;
 extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 
-void func_8004407C(OffroadSchedulerItem *item) {
+void TaskKill(OffroadSchedulerItem *item) {
     OffroadSchedulerItem *cursor;
     OffroadSchedulerItem *next;
     if (item != 0 && item != currentSchedulerItem) {

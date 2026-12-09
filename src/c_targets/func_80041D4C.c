@@ -1,54 +1,54 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_dma_matching.h"
-extern s32 D_8006EC20;
-extern s32 D_8006D0A0, D_80102278, D_801033E0;
-extern u32 D_80100130;
+extern s32 gPausePlayer;
+extern s32 gViewIndex, gPauseSelection, gTextPalette;
+extern u32 gTextFlags;
 extern char D_80087970[], D_80087978[], D_80087984[];
 extern char D_8008798C[], D_80087994[], D_80087998[];
-extern void func_8002FB10(s32), func_8002FDD0(s32, s32, const char *);
+extern void TextSetFont(s32), TextDraw(s32, s32, const char *);
 
-void func_80041D4C(s32 mode)
+void PauseMenuDraw(s32 mode)
 {
-    s32 pause = D_8006EC20;
+    s32 pause = gPausePlayer;
     if ((pause == 0) | (pause < 0)) goto done;
-    func_8002FB10(0);
+    TextSetFont(0);
     {
-        u32 flags = D_80100130;
-        D_801033E0 = 0;
-        D_80100130 = flags | 4;
+        u32 flags = gTextFlags;
+        gTextPalette = 0;
+        gTextFlags = flags | 4;
     }
     if (mode) {
-        if (D_8006D0A0 == D_8006EC20 - 1) goto done;
+        if (gViewIndex == gPausePlayer - 1) goto done;
     }
-    switch (D_80102278) {
+    switch (gPauseSelection) {
     case 0:
-        func_8002FDD0(256, 170, D_80087970);
-        D_801033E0 = 32;
-        func_8002FDD0(256, 200, D_80087978);
-        D_801033E0 = 0;
-        func_8002FDD0(256, 230, D_80087984);
+        TextDraw(256, 170, D_80087970);
+        gTextPalette = 32;
+        TextDraw(256, 200, D_80087978);
+        gTextPalette = 0;
+        TextDraw(256, 230, D_80087984);
         break;
     case 1:
-        func_8002FDD0(256, 170, D_80087970);
-        D_801033E0 = 0;
-        func_8002FDD0(256, 200, D_80087978);
-        D_801033E0 = 32;
-        func_8002FDD0(256, 230, D_80087984);
+        TextDraw(256, 170, D_80087970);
+        gTextPalette = 0;
+        TextDraw(256, 200, D_80087978);
+        gTextPalette = 32;
+        TextDraw(256, 230, D_80087984);
         break;
     case 2:
-        func_8002FDD0(256, 170, D_8008798C);
-        D_801033E0 = 32;
-        func_8002FDD0(256, 200, D_80087994);
-        D_801033E0 = 0;
-        func_8002FDD0(256, 230, D_80087998);
+        TextDraw(256, 170, D_8008798C);
+        gTextPalette = 32;
+        TextDraw(256, 200, D_80087994);
+        gTextPalette = 0;
+        TextDraw(256, 230, D_80087998);
         break;
     case 3:
-        func_8002FDD0(256, 170, D_8008798C);
-        D_801033E0 = 0;
-        func_8002FDD0(256, 200, D_80087994);
-        D_801033E0 = 32;
-        func_8002FDD0(256, 230, D_80087998);
+        TextDraw(256, 170, D_8008798C);
+        gTextPalette = 0;
+        TextDraw(256, 200, D_80087994);
+        gTextPalette = 32;
+        TextDraw(256, 230, D_80087998);
         break;
     }
 done:

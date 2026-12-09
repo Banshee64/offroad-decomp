@@ -315,7 +315,7 @@ def main():
         mutations = (
             ("slot_stride", STATE, "80040A78", "u8 pad1C[0x68 - 0x1C];", "u8 pad1C[0x64 - 0x1C];"),
             ("pool_link", POOL, "80038040", "+ 0xF78;", "+ 0xF50;"),
-            ("queue_reread", DRAW, "80030C50", "while (--D_800D52E0 != (u32)-1) {",
+            ("queue_reread", DRAW, "80030C50", "while (--gTextQuadCount != (u32)-1) {",
              "u32 cached = D_800D52E0;\n    while ((D_800D52E0 = --cached) != (u32)-1) {"),
         )
         for name, harness, function, old, new in mutations:

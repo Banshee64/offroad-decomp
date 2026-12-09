@@ -1,16 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern void func_80001CB0(u8 *, u8 *);
-extern void func_80001DCC(u8 *);
-extern void func_800021D4(u8 *);
-extern void func_800024FC(u8 *);
-extern void func_800028EC(u8 *);
+extern void AiAutoShift(u8 *, u8 *);
+extern void AiSteer(u8 *);
+extern void AiPickLane(u8 *);
+extern void AiUpdatePlaceBits(u8 *);
+extern void AiThrottle(u8 *);
 
-void func_80002DA4(u8 *arg0)
+void AiControl(u8 *arg0)
 {
-    func_80001CB0(arg0, arg0 + 0x20);
-    func_80001DCC(arg0);
-    func_800021D4(arg0);
-    func_800024FC(arg0);
-    func_800028EC(arg0);
+    AiAutoShift(arg0, arg0 + 0x20);
+    AiSteer(arg0);
+    AiPickLane(arg0);
+    AiUpdatePlaceBits(arg0);
+    AiThrottle(arg0);
 }

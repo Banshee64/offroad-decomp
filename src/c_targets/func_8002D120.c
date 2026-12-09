@@ -1,22 +1,22 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern void func_80043EBC(u32 callback, s32 delay);
-extern u32 D_8007F96C;
-extern s32 D_80101B1C;
+extern u32 *gCurrentTask; /* current scheduler context */
+extern void TaskSetNext(u32 callback, s32 delay);
+extern u32 gObjFlagHasTask;
+extern s32 gNumRacers;
 extern s32 *D_80105FA4[];
-extern void func_8004C658(u32 *);
+extern void ObjFree(u32 *);
 
-void func_8002D120(void)
+void ObjFreeWhenAllPassed(void)
 {
-    if ((s32)D_80106000[9] < D_80105FA4[D_80101B1C][13] - 1) {
-        u32 *object = (u32 *)D_80106000[5];
+    if ((s32)gCurrentTask[9] < D_80105FA4[gNumRacers][13] - 1) {
+        u32 *object = (u32 *)gCurrentTask[5];
 
-        object[5] &= ~D_8007F96C;
-        ((u32 *)D_80106000[5])[22] = 0;
-        func_8004C658((u32 *)D_80106000[5]);
-        func_80043EBC(D_80106000[1], -1);
+        object[5] &= ~gObjFlagHasTask;
+        ((u32 *)gCurrentTask[5])[22] = 0;
+        ObjFree((u32 *)gCurrentTask[5]);
+        TaskSetNext(gCurrentTask[1], -1);
         return;
     }
-    func_80043EBC(D_80106000[1], 1);
+    TaskSetNext(gCurrentTask[1], 1);
 }

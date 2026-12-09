@@ -1,16 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern float D_80090474;
-extern float func_8004239C(s32, float *);
+extern float gSinCosTmp;
+extern float AngleSinCosLerp(s32, float *);
 
 /* Fill a 3x4 matrix: rotation by angle about the second axis (components from
-   func_8004239C, the second returned through D_80090474) plus translation.
+   AngleSinCosLerp, the second returned through gSinCosTmp) plus translation.
    One float carries position[0], 1.0 and position[2], and a is negated in
    place, as retail allocates them. */
-void func_80041F50(float *position, s32 angle, float *m)
+void MtxSetRotYTrans(float *position, s32 angle, float *m)
 {
-    float a = func_8004239C(angle, &D_80090474);
-    float b = D_80090474;
+    float a = AngleSinCosLerp(angle, &gSinCosTmp);
+    float b = gSinCosTmp;
     float zero = 0.0f;
     float x;
     float y;

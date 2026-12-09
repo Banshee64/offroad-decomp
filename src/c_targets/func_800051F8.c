@@ -10,51 +10,51 @@ typedef struct {
     float unk14[6];
 } Record80102288; /* 44 bytes */
 
-extern s32 D_801001F4;
-extern u32 D_800963B8;
-extern s32 D_80096288;
-extern s32 D_801067C4[];
+extern s32 gCameraView;
+extern u32 gRaceTimeLeft;
+extern s32 gStartTime;
+extern s32 gCameraEasing[];
 extern Record80102288 D_8006C264;
 extern Record80102288 D_8006C20C;
-extern Record80102288 D_80094A08[];
-extern Record80102288 D_80102288[];
+extern Record80102288 gCameraKeyParams[];
+extern Record80102288 gCameraTarget[];
 extern s32 D_80082750;
-extern s32 D_8008274C;
+extern s32 gLinkSlot;
 extern u32 D_8012C204;
-extern void func_80004FB8(Record80102288 *);
-extern void func_80006228(Record80102288 *, s32);
-extern void func_80006078(Record80102288 *, s32);
-extern void func_80004644(Record80102288 *);
-extern void func_80005D58(void);
+extern void CameraEaseKeyParams(Record80102288 *);
+extern void CameraAdjustToRoad(Record80102288 *, s32);
+extern void CameraLoadParams(Record80102288 *, s32);
+extern void CameraFollow(Record80102288 *);
+extern void CameraUpdateFollower(void);
 
-/* Camera setup by race progress: in the first half (D_800963B8 below
-   half of D_80096288) ease towards the D_8006C264 preset (tracking via
-   func_80006228 in the first quarter, else func_80006078); afterwards
+/* Camera setup by race progress: in the first half (gRaceTimeLeft below
+   half of gStartTime) ease towards the D_8006C264 preset (tracking via
+   CameraAdjustToRoad in the first quarter, else CameraLoadParams); afterwards
    use the D_8006C20C preset, rotated by a fixed angle depending on the
-   track's D_8012C204 bit, and copy it to the D_80094A08 target. */
-void func_800051F8(void)
+   track's D_8012C204 bit, and copy it to the gCameraKeyParams target. */
+void CameraModeTimeSplit(void)
 {
-    if (D_800963B8 < D_80096288 / 2) {
-        D_801067C4[D_801001F4] = 1;
-        func_80004FB8(&D_8006C264);
-        if (D_800963B8 < D_80096288 / 4) {
-            func_80006228(&D_80094A08[D_801001F4], 1);
+    if (gRaceTimeLeft < gStartTime / 2) {
+        gCameraEasing[gCameraView] = 1;
+        CameraEaseKeyParams(&D_8006C264);
+        if (gRaceTimeLeft < gStartTime / 4) {
+            CameraAdjustToRoad(&gCameraKeyParams[gCameraView], 1);
         } else {
-            func_80006078(&D_80094A08[D_801001F4], 1);
+            CameraLoadParams(&gCameraKeyParams[gCameraView], 1);
         }
     } else {
-        D_80102288[D_801001F4] = D_8006C20C;
+        gCameraTarget[gCameraView] = D_8006C20C;
         if (D_80082750 == 0) {
-            if (D_8008274C & 1) {
-                if (D_8012C204 & (1 << (D_8008274C - 1))) {
-                    D_80102288[D_801001F4].unk4 += 0xEFA4FA49;
+            if (gLinkSlot & 1) {
+                if (D_8012C204 & (1 << (gLinkSlot - 1))) {
+                    gCameraTarget[gCameraView].unk4 += 0xEFA4FA49;
                 }
-            } else if (D_8012C204 & (1 << (D_8008274C + 1))) {
-                D_80102288[D_801001F4].unk4 += 0x105B05B7;
+            } else if (D_8012C204 & (1 << (gLinkSlot + 1))) {
+                gCameraTarget[gCameraView].unk4 += 0x105B05B7;
             }
         }
-        D_80094A08[D_801001F4] = D_80102288[D_801001F4];
+        gCameraKeyParams[gCameraView] = gCameraTarget[gCameraView];
     }
-    func_80004644(&D_80102288[D_801001F4]);
-    func_80005D58();
+    CameraFollow(&gCameraTarget[gCameraView]);
+    CameraUpdateFollower();
 }

@@ -1,14 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern u32 *D_80106000;
-extern u32 D_8007F96C;
+extern u32 *gCurrentTask;
+extern u32 gObjFlagHasTask;
 extern s16 *gSoundSlotsPtr;
 /* 36-byte schedule records; context[7]/[8] and state[2]/[3] name a table and index. */
 typedef struct { u32 id; u32 flags; u32 data[7]; } Record;
-extern void func_80043EBC(u32,s32),func_8002F42C(void);
-void func_8002F2FC(void)
+extern void TaskSetNext(u32,s32),MusicVolumeRestoreTask(void);
+void ObjSoundZoneEnd(void)
 {
-    u32 *context=D_80106000;
+    u32 *context=gCurrentTask;
     /* Retain this state block even if a callback replaces the live context. */
     u32 *state=context+5;
     u32 handle;
@@ -19,17 +19,17 @@ void func_8002F2FC(void)
             u32 *owner;
             object[22]=0;
             owner=(u32 *)(unsigned long)linked[5];
-            owner[5]&=~D_8007F96C;
+            owner[5]&=~gObjFlagHasTask;
         }
     }
     handle=state[5];
     if(handle){
         if(state[6]==(u32)(s32)gSoundSlotsPtr[handle*8+1])SoundStopSlot(handle);
         if((((Record *)(unsigned long)state[2])[state[3]].flags&2) && gSoundSlotsPtr[0]<gMusicStartVolume){
-            D_80106000[3]|=1;
-            func_80043EBC((u32)(unsigned long)func_8002F42C,0);
+            gCurrentTask[3]|=1;
+            TaskSetNext((u32)(unsigned long)MusicVolumeRestoreTask,0);
             return;
         }
     }
-    func_80043EBC(D_80106000[1],-1);
+    TaskSetNext(gCurrentTask[1],-1);
 }

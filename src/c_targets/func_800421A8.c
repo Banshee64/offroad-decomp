@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-/* Sine and cosine of a 16.16 angle from the quarter-wave table D_8007F668,
+/* Sine and cosine of a 16.16 angle from the quarter-wave table gSinTablePtr,
    by quadrant. The abs forms differ per quadrant as in retail (abs() where
    the result goes to a second index, a ternary where i is updated in place),
    and the sine load comes before the 16383 - i update in the first quadrant,
@@ -7,9 +7,9 @@
 #include "offroad_types.h"
 
 extern int abs(int);
-extern float *D_8007F668; /* quarter-wave sine table, 16384 entries */
+extern float *gSinTablePtr; /* quarter-wave sine table, 16384 entries */
 
-float func_800421A8(s32 angle, float *cosOut)
+float AngleSinCos(s32 angle, float *cosOut)
 {
     s32 i = angle << 1;
     s32 j;
@@ -20,27 +20,27 @@ float func_800421A8(s32 angle, float *cosOut)
     if (angle < 0) {
         if (i > 0) {
             j = abs(i);
-            s = D_8007F668[j];
+            s = gSinTablePtr[j];
             i = 16383 - i;
-            c = -D_8007F668[i];
+            c = -gSinTablePtr[i];
             s = -s;
         } else {
             i = (i < 0) ? -i : i;
-            s = D_8007F668[i];
+            s = gSinTablePtr[i];
             s = -s;
             i = 16383 - i;
-            c = D_8007F668[i];
+            c = gSinTablePtr[i];
         }
     } else if (i >= 0) {
         j = abs(i);
         i = 16383 - i;
-        s = D_8007F668[j];
-        c = D_8007F668[i];
+        s = gSinTablePtr[j];
+        c = gSinTablePtr[i];
     } else {
         i = (i < 0) ? -i : i;
-        s = D_8007F668[i];
+        s = gSinTablePtr[i];
         i = 16383 - i;
-        c = -D_8007F668[i];
+        c = -gSinTablePtr[i];
     }
     *cosOut = c;
     return s;

@@ -1,16 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern float D_8006D9A8;
-extern s32 D_80100130;
-extern s32 D_801033E0;
-extern void func_80030864(s32, s32, s32);
+extern float gTextScale;
+extern s32 gTextFlags;
+extern s32 gTextPalette;
+extern void TextDrawMoney(s32, s32, s32);
 
-void func_80030914(s32 value)
+void TextDrawMoneyCentered(s32 value)
 {
-    D_801033E0 = 0x40;
-    D_8006D9A8 = 1.0f;
-    D_80100130 |= 0xC;
-    func_80030864(0x16E, 0x117, value);
-    D_801033E0 = 0;
-    D_80100130 &= ~0xC;
+    gTextPalette = 0x40;
+    gTextScale = 1.0f;
+    gTextFlags |= 0xC;
+    TextDrawMoney(0x16E, 0x117, value);
+    gTextPalette = 0;
+    gTextFlags &= ~0xC;
 }

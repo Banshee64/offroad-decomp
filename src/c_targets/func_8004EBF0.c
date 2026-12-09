@@ -9,33 +9,33 @@ typedef struct {
     s32 size;
     u32 flags;
 } DmaTransfer;
-extern OffroadDmaRequest D_80106020[];
-extern DmaTransfer D_80088368;
-extern OffroadDmaRequest *func_8004ECF8(OffroadDmaRequest *);
+extern OffroadDmaRequest gDmaRequests[];
+extern DmaTransfer gDmaReadState;
+extern OffroadDmaRequest *DmaSubmit(OffroadDmaRequest *);
 
-s32 func_8004EBF0(u32 romAddr, u32 dramAddr, s32 size, u32 flags)
+s32 DmaRead(u32 romAddr, u32 dramAddr, s32 size, u32 flags)
 {
-    OffroadDmaRequest *request = D_80106020;
+    OffroadDmaRequest *request = gDmaRequests;
     s32 chunk;
     s32 result;
 
-    D_80088368.romAddr = romAddr;
-    D_80088368.dramAddr = dramAddr;
-    D_80088368.size = size;
-    D_80088368.flags = flags & ~0x20;
+    gDmaReadState.romAddr = romAddr;
+    gDmaReadState.dramAddr = dramAddr;
+    gDmaReadState.size = size;
+    gDmaReadState.flags = flags & ~0x20;
     for (;;) {
-        chunk = D_80088368.size;
+        chunk = gDmaReadState.size;
         if (chunk > 0x6000) chunk = 0x6000;
-        request->romAddr = D_80088368.romAddr;
-        request->dramAddr = (void *)D_80088368.dramAddr;
+        request->romAddr = gDmaReadState.romAddr;
+        request->dramAddr = (void *)gDmaReadState.dramAddr;
         request->size = chunk;
-        request->flags = D_80088368.flags;
-        func_8004ECF8(request);
-        D_80088368.size -= chunk;
-        if (D_80088368.size == 0) break;
+        request->flags = gDmaReadState.flags;
+        DmaSubmit(request);
+        gDmaReadState.size -= chunk;
+        if (gDmaReadState.size == 0) break;
         request++;
-        D_80088368.romAddr += chunk;
-        D_80088368.dramAddr += chunk;
+        gDmaReadState.romAddr += chunk;
+        gDmaReadState.dramAddr += chunk;
     }
     result = flags & 0x20;
     if (!result) {

@@ -5,45 +5,45 @@ typedef struct {
     float x, y, z;
 } Vec3f;
 
-extern u32 *D_80106000; /* current scheduler context */
-extern s32 D_800971C0;
-extern Vec3f D_80090468;
-extern u32 D_8007F96C;
-extern s32 func_8003E2C8(s32, s32);
-extern void func_8004C468(u32 *);
-extern u32 *func_80004248(u32 *);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern u32 *gCurrentTask; /* current scheduler context */
+extern s32 gPathLeaderDone;
+extern Vec3f gPathLeaderEndPos;
+extern u32 gObjFlagHasTask;
+extern s32 ObjFindTagged(s32, s32);
+extern void ObjListMoveToLinked(u32 *);
+extern u32 *AnimFind(u32 *);
+extern void TaskSetNext(u32 callback, s32 delay);
 
-void func_8002C558(void)
+void ObjPathEndAppearStep(void)
 {
-    if (D_800971C0 != 0) {
+    if (gPathLeaderDone != 0) {
         register u32 mask = 0x80000000; /* kept in a register: retail tests with AND, not a sign branch */
         s32 unused[2]; /* unused; reproduces the retail 8-byte frame slot */
         u32 *node;
 
-        *(Vec3f *)((u32 *)D_80106000[5] + 12) = D_80090468;
-        ((u32 *)D_80106000[5])[2] = D_80106000[7];
-        ((u32 *)D_80106000[5])[4] = D_80106000[8];
-        if ((s32)((u32 *)D_80106000[5])[2] < 0
-            || (((u32 *)D_80106000[5])[2] = func_8003E2C8(((u32 *)D_80106000[5])[2], D_80106000[6]),
-                ((u32 *)D_80106000[5])[2] & mask)) {
-            func_8004C468((u32 *)D_80106000[5]);
+        *(Vec3f *)((u32 *)gCurrentTask[5] + 12) = gPathLeaderEndPos;
+        ((u32 *)gCurrentTask[5])[2] = gCurrentTask[7];
+        ((u32 *)gCurrentTask[5])[4] = gCurrentTask[8];
+        if ((s32)((u32 *)gCurrentTask[5])[2] < 0
+            || (((u32 *)gCurrentTask[5])[2] = ObjFindTagged(((u32 *)gCurrentTask[5])[2], gCurrentTask[6]),
+                ((u32 *)gCurrentTask[5])[2] & mask)) {
+            ObjListMoveToLinked((u32 *)gCurrentTask[5]);
             if (SoundFindSlot(147) == -1) {
                 SoundPlayScaled(147, 255, 1.0f);
             }
         }
-        node = func_80004248((u32 *)D_80106000[5]);
+        node = AnimFind((u32 *)gCurrentTask[5]);
         if (node != 0) {
             node[2] &= 0x7FFFFFFF;
         }
-        if (((u32 *)D_80106000[5])[22] == (u32)D_80106000) {
-            u32 *task = (u32 *)((u32 *)D_80106000[5])[22];
+        if (((u32 *)gCurrentTask[5])[22] == (u32)gCurrentTask) {
+            u32 *task = (u32 *)((u32 *)gCurrentTask[5])[22];
 
-            ((u32 *)D_80106000[5])[22] = 0;
-            ((u32 *)task[5])[5] &= ~D_8007F96C;
+            ((u32 *)gCurrentTask[5])[22] = 0;
+            ((u32 *)task[5])[5] &= ~gObjFlagHasTask;
         }
-        func_80043EBC(D_80106000[1], -1);
+        TaskSetNext(gCurrentTask[1], -1);
         return;
     }
-    func_80043EBC(D_80106000[1], 1);
+    TaskSetNext(gCurrentTask[1], 1);
 }

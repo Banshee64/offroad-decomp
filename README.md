@@ -37,8 +37,11 @@ match shows the code compiles identically, not that a name is the original.
   (`80057DB0` sequence player, `80059758` synth voices).
 - Readability work: the audio code and the game's sound module now have shared
   types and readable names in `include/offroad_sequencer.h`,
-  `offroad_synth.h`, `offroad_audio.h` and `offroad_sound.h`. The names are
-  aliases of the address-based symbols that the build scripts use.
+  `offroad_synth.h`, `offroad_audio.h` and `offroad_sound.h`. The rest of
+  the game code has about 980 function and global names in
+  `include/offroad_names.h`, each with a short note on the evidence (names
+  marked "(medium)" rest on less of it). The names are aliases of the
+  address-based symbols that the build scripts use.
 
 ## Layout
 

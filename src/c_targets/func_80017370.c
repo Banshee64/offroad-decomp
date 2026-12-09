@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_projection.h"
 
-extern float D_8006D090;
+extern float gFocalLength;
 extern double fabs(double);
 
 /* The count argument is an inclusive last index; the sixth output word is untouched. */
-void func_80017370(float matrix[][4], float **sourceCursor, int last,
+void VecTransformProject(float matrix[][4], float **sourceCursor, int last,
                    OffroadProjectedRecord **destinationCursor) {
     float *source = *sourceCursor;
     OffroadProjectedRecord *destination = *destinationCursor;
@@ -33,7 +33,7 @@ void func_80017370(float matrix[][4], float **sourceCursor, int last,
     x = matrix[0][3];
     y = matrix[1][3];
     z = matrix[2][3];
-    scale = D_8006D090;
+    scale = gFocalLength;
     for (; last >= 0; last--) {
         float depth = destination->f[2] + z;
         float screenX = destination->f[0] + x;

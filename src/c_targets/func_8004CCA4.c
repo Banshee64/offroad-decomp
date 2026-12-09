@@ -1,6 +1,6 @@
 /* Squared view-space distance of an object's position, signed by the side
  * of the view plane, stored in object word slot + 10 and returned (caller
- * func_80045020 uses the result). Matching notes:
+ * ObjActivateInside uses the result). Matching notes:
  * - The y row and the sign share one variable: `y` is live across the
  *   branch, so it is not local, and local-alloc cannot tie the partial sum
  *   to it; (P + Q) + R then lands in R's register as in retail.
@@ -13,10 +13,10 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
-extern float *D_80100100;
+extern float *gCamera;
 extern float D_8007F94C;
 
-s32 func_8004CCA4(u32 *object, s32 slot)
+s32 ObjViewDistSq(u32 *object, s32 slot)
 {
     float *m;
     float px;
@@ -29,7 +29,7 @@ s32 func_8004CCA4(u32 *object, s32 slot)
 
     py = ((float *)object)[13];
     pz = ((float *)object)[14];
-    m = D_80100100;
+    m = gCamera;
     px = ((float *)object)[12];
     y = px * m[3] + py * m[4] + pz * m[5];
     y += m[6];

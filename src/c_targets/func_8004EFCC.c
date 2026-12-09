@@ -12,11 +12,11 @@ extern u8 D_800886C8[];             /* idle thread */
 extern void func_8005DB70(s32), func_8005DF00(void *), func_8005E400(s32);
 extern void func_8005DF50(u32), func_800609F0(s32, void *, void *, s32);
 extern void func_80061F20(void *, s32, void (*)(void *), void *, void *, s32);
-extern void func_800628B0(void *), func_8004F0CC(void *);
+extern void func_800628B0(void *), MainThread(void *);
 
 /* Boot thread: pick the VI mode for the TV type, start the PI manager and
    the idle thread, then spin. */
-void func_8004EFCC(void *argument)
+void IdleThread(void *argument)
 {
     void *mode;
     s32 region;
@@ -38,7 +38,7 @@ void func_8004EFCC(void *argument)
     D_80100138 = 1;
     func_8005DF50(features);
     func_800609F0(150, D_8008A000, D_80089880, 480);
-    func_80061F20(D_800886C8, 2, func_8004F0CC, 0, D_80088880 + 0x1000, 10);
+    func_80061F20(D_800886C8, 2, MainThread, 0, D_80088880 + 0x1000, 10);
     func_800628B0(D_800886C8);
     for (;;) {
     }

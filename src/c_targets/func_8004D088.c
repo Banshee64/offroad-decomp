@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80106000;
-extern void func_8004CFA4(u32, u32);
-void func_8004D088(void)
+extern u32 *gCurrentTask;
+extern void CameraSetMode(u32, u32);
+void CameraMode2Task(void)
 {
-    func_8004CFA4(2, D_80106000[5]);
+    CameraSetMode(2, gCurrentTask[5]);
 }

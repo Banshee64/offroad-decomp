@@ -19,14 +19,14 @@ extern float D_800880F4;
 extern float D_800880F8;
 extern float D_800880FC;
 extern float D_80088100;
-extern s32 func_800426E8(float, float);
-extern float func_800421A8(s32, float *);
+extern s32 AngleAtan2(float, float);
+extern float AngleSinCos(s32, float *);
 
 /* Compare the direction from b to a with b's heading and return 1 when
    they are within ~22.5 degrees (|cos| > 0.9239, ahead or behind), else 0.
    Returns 0 when a's word 0x2C0 is set, or when b faces away from a and
    their field 0xF0 values are less than 39.1 apart. */
-s32 func_800098E0(Racer800098E0 *a, Racer800098E0 *b)
+s32 RacerHitInline(Racer800098E0 *a, Racer800098E0 *b)
 {
     s32 n = 0;
 
@@ -34,8 +34,8 @@ s32 func_800098E0(Racer800098E0 *a, Racer800098E0 *b)
         goto fail;
     }
     D_80088100 = a->unkF0 - b->unkF0;
-    D_800880F0 = func_800421A8(func_800426E8(a->x - b->x, a->z - b->z), &D_800880F4);
-    D_800880F8 = func_800421A8(b->angle, &D_800880FC);
+    D_800880F0 = AngleSinCos(AngleAtan2(a->x - b->x, a->z - b->z), &D_800880F4);
+    D_800880F8 = AngleSinCos(b->angle, &D_800880FC);
     D_800880F0 = D_800880F0 * D_800880F8 + D_800880F4 * D_800880FC;
     if (D_800880F0 < 0.0f) {
         if ((D_80088100 = (D_80088100 < 0.0f) ? -D_80088100 : D_80088100) < 39.1111107f) {

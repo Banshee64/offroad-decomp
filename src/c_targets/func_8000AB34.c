@@ -2,7 +2,7 @@
  * computes prop from it before the total is read in place (`left = *p -
  * left`), which is how retail allocates and schedules them. D_800880BC/C4 are
  * one struct global (stores through r alias them), the task selection calls
- * func_80043CF0 in both arms, and the tag is written lap | 0x8000 | left << 24. */
+ * TaskCreateRaw in both arms, and the tag is written lap | 0x8000 | left << 24. */
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
@@ -77,12 +77,12 @@ typedef struct {
     s32 boosted;
 } Racer;
 
-extern s32 *D_80090490;
-extern u32 D_80101F90[];
-extern float D_8015E5D8;
-extern Bounds *D_8012C264;
-extern float D_80103948;
-extern float D_8010010C;
+extern s32 *gCollSectionProps;
+extern u32 gPropKnockedBits[];
+extern float gCollRadiusSq;
+extern Bounds *gCollBounds;
+extern float gCollYawCos;
+extern float gCollYawSin;
 extern Vec3f D_80088130[4];
 extern Vec3f D_800880BC; /* push-back velocity */
 extern float D_800880F0, D_800880F4;
@@ -90,24 +90,24 @@ extern float D_800880F8, D_800880FC, D_80088100, D_80088104;
 extern float D_80088108, D_8008810C, D_80088110, D_80088114;
 extern float D_80088118, D_8008811C;
 extern float D_80088120, D_80088124, D_80088128, D_8008812C;
-extern s32 D_80101F5C;
-extern s32 D_8006DA10;
+extern s32 gCollSection;
+extern s32 gNumPlayers;
 extern s32 D_80102058;
-extern s32 D_8010389C[];
-extern s32 D_801001AC[];
-extern s32 D_801001BC[];
+extern s32 gWindowBackEndId[];
+extern s32 gWindowBackCount[];
+extern s32 gWindowAheadCount[];
 extern Sound *D_800970B4;
-extern u32 D_8007F96C;
+extern u32 gObjFlagHasTask;
 extern u32 D_8007F954;
 extern s32 D_80086A30[];
-extern s32 D_8012C2D4;
-extern float func_80042A30(float);
-extern Task *func_80043CF0(void (*)(void), u32);
-extern void func_80049910(void);
-extern void func_8004976C(void);
-extern void func_800495D0(u32, u32);
-extern void func_80046B78(Racer *);
-extern s32 func_80018160(s32, s32, s32);
+extern s32 gCollObj;
+extern float FloatRecipSafe(float);
+extern Task *TaskCreateRaw(void (*)(void), u32);
+extern void PropFallAngledTask(void);
+extern void PropFallTask(void);
+extern void PropMarkKnocked(u32, u32);
+extern void RumbleRacerShort(Racer *);
+extern s32 SoundPlayAtPlayerBody(s32, s32, s32);
 
 /* Test the racer at `pos` against the track props: a prop whose collision
    bit is clear, within reach and not below the car, inside the car's
@@ -115,7 +115,7 @@ extern s32 func_80018160(s32, s32, s32);
    A hit pushes the racer back, starts the prop's sound task (or marks the
    prop) and plays the prop's crash sound for the player. Returns 4 on a
    hit, else 0. */
-s32 func_8000AB34(Racer *r, Vec3f *pos)
+s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
 {
     s32 *p;
     Prop *prop;
@@ -139,7 +139,7 @@ s32 func_8000AB34(Racer *r, Vec3f *pos)
 
     result = 0;
     ready = 0;
-    p = D_80090490;
+    p = gCollSectionProps;
     left = *p++;
     n1 = *p++;
     n2 = *p++;
@@ -160,54 +160,54 @@ s32 func_8000AB34(Racer *r, Vec3f *pos)
         }
         id = (s16)(prop->ident >> 16);
         left--;
-        if (D_80101F90[(u32)id >> 5] & (1 << (id & 0x1F))) {
+        if (gPropKnockedBits[(u32)id >> 5] & (1 << (id & 0x1F))) {
             continue;
         }
         dz = prop->z - pos->z;
         dx = prop->x - pos->x;
-        if (dz * dz + dx * dx >= D_8015E5D8) {
+        if (dz * dz + dx * dx >= gCollRadiusSq) {
             continue;
         }
         if (prop->y + model->height < pos->y) {
             continue;
         }
         if (!ready) {
-            D_80088130[0].x = D_8012C264->x1 * 1.25f * D_80103948 + D_8012C264->z1 * 1.1f * D_8010010C;
-            D_80088130[0].z = D_8012C264->x1 * 1.25f * -D_8010010C + D_8012C264->z1 * 1.1f * D_80103948;
-            D_80088130[1].x = D_8012C264->x0 * 1.25f * D_80103948 + D_8012C264->z1 * 1.1f * D_8010010C;
-            D_80088130[1].z = D_8012C264->x0 * 1.25f * -D_8010010C + D_8012C264->z1 * 1.1f * D_80103948;
-            D_80088130[2].x = D_8012C264->x0 * 1.25f * D_80103948 + D_8012C264->z0 * 1.1f * D_8010010C;
-            D_80088130[2].z = D_8012C264->x0 * 1.25f * -D_8010010C + D_8012C264->z0 * 1.1f * D_80103948;
-            D_80088130[3].x = D_8012C264->x1 * 1.25f * D_80103948 + D_8012C264->z0 * 1.1f * D_8010010C;
-            D_80088130[3].z = D_8012C264->x1 * 1.25f * -D_8010010C + D_8012C264->z0 * 1.1f * D_80103948;
+            D_80088130[0].x = gCollBounds->x1 * 1.25f * gCollYawCos + gCollBounds->z1 * 1.1f * gCollYawSin;
+            D_80088130[0].z = gCollBounds->x1 * 1.25f * -gCollYawSin + gCollBounds->z1 * 1.1f * gCollYawCos;
+            D_80088130[1].x = gCollBounds->x0 * 1.25f * gCollYawCos + gCollBounds->z1 * 1.1f * gCollYawSin;
+            D_80088130[1].z = gCollBounds->x0 * 1.25f * -gCollYawSin + gCollBounds->z1 * 1.1f * gCollYawCos;
+            D_80088130[2].x = gCollBounds->x0 * 1.25f * gCollYawCos + gCollBounds->z0 * 1.1f * gCollYawSin;
+            D_80088130[2].z = gCollBounds->x0 * 1.25f * -gCollYawSin + gCollBounds->z0 * 1.1f * gCollYawCos;
+            D_80088130[3].x = gCollBounds->x1 * 1.25f * gCollYawCos + gCollBounds->z0 * 1.1f * gCollYawSin;
+            D_80088130[3].z = gCollBounds->x1 * 1.25f * -gCollYawSin + gCollBounds->z0 * 1.1f * gCollYawCos;
             D_800880F8 = D_80088130[1].x - D_80088130[0].x;
             D_800880FC = D_80088130[1].z - D_80088130[0].z;
             ready = 1;
             D_80088100 = D_80088130[3].x - D_80088130[0].x;
             D_80088104 = D_80088130[3].z - D_80088130[0].z;
             if (D_800880F8 != 0.0f) {
-                D_80088124 = func_80042A30(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
+                D_80088124 = FloatRecipSafe(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
             } else {
-                D_80088124 = func_80042A30(D_80088100);
+                D_80088124 = FloatRecipSafe(D_80088100);
             }
             if (D_80088100 == 0.0f) {
-                D_80088120 = func_80042A30(D_800880F8);
+                D_80088120 = FloatRecipSafe(D_800880F8);
             } else {
-                D_80088120 = func_80042A30(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
+                D_80088120 = FloatRecipSafe(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
             }
             D_80088108 = D_80088130[3].x - D_80088130[2].x;
             D_8008810C = D_80088130[3].z - D_80088130[2].z;
             D_80088110 = D_80088130[1].x - D_80088130[2].x;
             D_80088114 = D_80088130[1].z - D_80088130[2].z;
             if (D_80088108 != 0.0f) {
-                D_8008812C = func_80042A30(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
+                D_8008812C = FloatRecipSafe(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
             } else {
-                D_8008812C = func_80042A30(D_80088110);
+                D_8008812C = FloatRecipSafe(D_80088110);
             }
             if (D_80088110 == 0.0f) {
-                D_80088128 = func_80042A30(D_80088108);
+                D_80088128 = FloatRecipSafe(D_80088108);
             } else {
-                D_80088128 = func_80042A30(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
+                D_80088128 = FloatRecipSafe(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
             }
         }
         D_800880F0 = dx - D_80088130[0].x;
@@ -249,14 +249,14 @@ s32 func_8000AB34(Racer *r, Vec3f *pos)
         D_800880BC.z = r->vz * D_80088118;
         r->vx += D_800880BC.x;
         r->vz += D_800880BC.z;
-        tag = (D_80101F5C << 16) | 0x8000 | (left << 24);
+        tag = (gCollSection << 16) | 0x8000 | (left << 24);
         left = 0;
         r->bx = D_800880BC.x;
         r->bz = D_800880BC.z;
-        for (j = 0; j < D_8006DA10; j++) {
-            d = D_80101F5C - D_8010389C[j];
+        for (j = 0; j < gNumPlayers; j++) {
+            d = gCollSection - gWindowBackEndId[j];
             d = (d < 0) ? d + D_80102058 : d;
-            if (D_801001BC[j] + D_801001AC[j] >= d) {
+            if (gWindowAheadCount[j] + gWindowBackCount[j] >= d) {
                 left = j + 1;
                 break;
             }
@@ -269,30 +269,30 @@ s32 func_8000AB34(Racer *r, Vec3f *pos)
             }
             if (snd != 0) {
                 if (snd->flags & 4) {
-                    task = func_80043CF0(func_8004976C, 0x2800);
+                    task = TaskCreateRaw(PropFallTask, 0x2800);
                 } else {
-                    task = func_80043CF0(func_80049910, 0x2800);
+                    task = TaskCreateRaw(PropFallAngledTask, 0x2800);
                 }
                 if (task != 0) {
-                    D_80101F90[(u32)id >> 5] |= 1 << (id & 0x1F);
+                    gPropKnockedBits[(u32)id >> 5] |= 1 << (id & 0x1F);
                     task->sound = snd;
                     task->owner = r->id;
                     snd->task = task;
-                    snd->flags |= D_8007F96C;
+                    snd->flags |= gObjFlagHasTask;
                 } else {
-                    func_800495D0(prop->ident, r->id);
+                    PropMarkKnocked(prop->ident, r->id);
                 }
                 if (r->flags & 2) {
                     id = snd->kind & D_8007F954;
                     if ((u32)id < 13) {
-                        func_80046B78(r);
-                        func_80018160(D_80086A30[id], D_8012C2D4, 0xFF);
+                        RumbleRacerShort(r);
+                        SoundPlayAtPlayerBody(D_80086A30[id], gCollObj, 0xFF);
                     }
                 }
                 continue;
             }
         }
-        func_800495D0(prop->ident, r->id);
+        PropMarkKnocked(prop->ident, r->id);
     }
     return result;
 }

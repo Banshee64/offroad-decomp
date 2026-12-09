@@ -26,21 +26,21 @@ typedef struct {
     u8 unk20[0x2F4 - 0x20];
 } Record80096AD4;
 
-extern s32 D_801001F4;
-extern s32 D_800D52D4;
-extern Path **D_80103BB0;
-extern u8 *D_80100100;
+extern s32 gCameraView;
+extern s32 gNumPaths;
+extern Path **gPaths;
+extern u8 *gCamera;
 extern Record80096AD4 D_80096AD4[];
-extern s32 D_801067A4;
-extern s32 D_801001A0[];
-extern u32 D_800CF60C[];
+extern s32 gPathDirection;
+extern s32 gCameraTrackDist[];
+extern u32 gPlayerSectionId[];
 
-/* Find the path node (1 .. count - 3, over all D_800D52D4 paths) nearest
-   to D_80100100's x/z and make it the current player's `to` node, with
-   `from` one step back (or forward when D_801067A4 is not 1). Then set
+/* Find the path node (1 .. count - 3, over all gNumPaths paths) nearest
+   to gCamera's x/z and make it the current player's `to` node, with
+   `from` one step back (or forward when gPathDirection is not 1). Then set
    the player's distance from the path's table and copy it to
-   D_801001A0. */
-void func_800059BC(void)
+   gCameraTrackDist. */
+void CameraSnapFollower(void)
 {
     float best = 99999997952.0f;
     s32 k;
@@ -50,28 +50,28 @@ void func_800059BC(void)
     float dz;
     float d;
     Path *path;
-    s32 count = D_800D52D4;
+    s32 count = gNumPaths;
 
     for (k = 0; k < count; k++) {
-        path = D_80103BB0[k];
+        path = gPaths[k];
         for (j = 1; j < path->count - 2; j++) {
-            dx = *(float *)(D_80100100 + 0x3C) - path->points[j].x;
-            dz = *(float *)(D_80100100 + 0x44) - path->points[j].z;
+            dx = *(float *)(gCamera + 0x3C) - path->points[j].x;
+            dz = *(float *)(gCamera + 0x44) - path->points[j].z;
             d = dx * dx + dz * dz;
             if (d < best) {
-                D_80096AD4[D_801001F4].to = j;
+                D_80096AD4[gCameraView].to = j;
                 best = d;
                 bestPath = path;
             }
         }
     }
-    D_80096AD4[D_801001F4].path = bestPath;
-    if (D_801067A4 == 1) {
-        D_80096AD4[D_801001F4].from = D_80096AD4[D_801001F4].to - 1;
+    D_80096AD4[gCameraView].path = bestPath;
+    if (gPathDirection == 1) {
+        D_80096AD4[gCameraView].from = D_80096AD4[gCameraView].to - 1;
     } else {
-        D_80096AD4[D_801001F4].from = D_80096AD4[D_801001F4].to + 1;
+        D_80096AD4[gCameraView].from = D_80096AD4[gCameraView].to + 1;
     }
-    D_801001A0[D_801001F4] = D_80096AD4[D_801001F4].distance =
-        bestPath->distances[D_80096AD4[D_801001F4].from] + bestPath->base;
-    D_80096AD4[D_801001F4].unk0 = D_800CF60C[D_801001F4];
+    gCameraTrackDist[gCameraView] = D_80096AD4[gCameraView].distance =
+        bestPath->distances[D_80096AD4[gCameraView].from] + bestPath->base;
+    D_80096AD4[gCameraView].unk0 = gPlayerSectionId[gCameraView];
 }

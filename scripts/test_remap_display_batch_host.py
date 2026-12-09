@@ -290,8 +290,8 @@ def main():
             run(name, harness)
         run("strict_timer", DISPLAY, ("80033438", "[5] > 0", "[5] >= 0"))
         run("signed_glyph", GLYPH, ("80030DC0", "character >> 22", "((character >> 22) & 0x1FC)"))
-        run("selected_flag", REMAP, ("8003149C", "D_80105D98[i] == 1", "D_80105D98[i] != 0"))
-        run("serial_increment", CONSTRUCTOR, ("8003BDAC", "(D_80102208++ << 16)", "(++D_80102208 << 16)"))
+        run("selected_flag", REMAP, ("8003149C", "gManualShift[i] == 1", "gManualShift[i] != 0"))
+        run("serial_increment", CONSTRUCTOR, ("8003BDAC", "(gObjSerial++ << 16)", "(++D_80102208 << 16)"))
         print("20480 cases passed; all 4 deliberate mutations rejected")
 
 

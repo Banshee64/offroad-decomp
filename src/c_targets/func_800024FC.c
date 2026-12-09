@@ -24,17 +24,17 @@ typedef struct {
     u8 unk68[0x2F4 - 0x68];
 } Racer; /* 0x2F4 bytes */
 
-extern Racer D_80103BF0[];
-extern s32 D_800D5310;
+extern Racer gRacers[];
+extern s32 gPlayerRacers;
 extern s32 D_800D5314;
 extern s16 D_8006BFC6;
-extern s32 D_8006DA10;
+extern s32 gNumPlayers;
 typedef struct {
     s32 mode;
 } GameMode;
-extern GameMode D_80102210;
+extern GameMode gGameMode;
 extern s32 D_80105D84;
-extern s32 D_80101B1C;
+extern s32 gNumRacers;
 extern s32 D_801021C4;
 extern Racer *D_80105FA4[];
 extern Racer *D_80105FAC[];
@@ -42,7 +42,7 @@ extern Racer *D_80105FAC[];
 /* Update the AI racer's position flags in `bits`: bit 31 when it gained a
    place, bits 30/29/28 for near-leader, near-ahead and near-behind tests,
    bits 24-27 its last place, bits 8-15 and 0-7 hold-off counters. */
-void func_800024FC(Racer *r)
+void AiUpdatePlaceBits(Racer *r)
 {
     Racer *o;
     u32 b;
@@ -57,7 +57,7 @@ void func_800024FC(Racer *r)
     s32 k;
     s32 c;
 
-    o = &D_80103BF0[D_800D5310];
+    o = &gRacers[gPlayerRacers];
     old = r->bits;
     place = (old >> 24) & 0xF;
     if (D_8006BFC6 != 0) {
@@ -66,17 +66,17 @@ void func_800024FC(Racer *r)
         } else {
             r->bits = old | 0x10000000;
         }
-        if (D_80102210.mode == 1) {
+        if (gGameMode.mode == 1) {
             r->bits |= 0x10000000;
         }
         return;
     }
-    if (D_8006DA10 == 2 && D_80103BF0[D_800D5314].place > o->place) {
-        o = &D_80103BF0[D_800D5314];
+    if (gNumPlayers == 2 && gRacers[D_800D5314].place > o->place) {
+        o = &gRacers[D_800D5314];
     }
-    if (D_80102210.mode == 3 && D_80105D84 == 0) {
+    if (gGameMode.mode == 3 && D_80105D84 == 0) {
         n = o->place;
-        if (n >= D_80101B1C - 1 && (n - 1 == r->place || n - 2 == r->place)) {
+        if (n >= gNumRacers - 1 && (n - 1 == r->place || n - 2 == r->place)) {
             b = r->bits & ~0x40000000;
             r->bits = b;
             place = 0x2580;
@@ -136,7 +136,7 @@ void func_800024FC(Racer *r)
             r->bits = b & ~0x10000000;
         }
     }
-    if (r->place < D_80101B1C - 1) {
+    if (r->place < gNumRacers - 1) {
         o = D_80105FAC[r->place];
         k = r->progress - o->progress;
         if (k >= 0x3201 && k <= 0x4E1FF && r->lap < D_801021C4 - 2) {

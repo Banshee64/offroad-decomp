@@ -4,7 +4,7 @@ extern OffroadSchedulerItem *activeSchedulerItemHead;
 extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 
-OffroadSchedulerItem *func_80044158(u32 value, u32 mask) {
+OffroadSchedulerItem *TaskFindClass(u32 value, u32 mask) {
     OffroadSchedulerItem *cursor = (OffroadSchedulerItem *)&activeSchedulerItemHead;
     value &= mask;
     while (cursor->next != 0) {

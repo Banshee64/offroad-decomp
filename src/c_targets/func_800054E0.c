@@ -41,58 +41,58 @@ typedef struct {
     u8 unk24[0x2F4 - 0x24];
 } Record80096AD4;
 
-extern s32 D_801001F4;
-extern s32 D_8010227C[];
-extern Object *D_80105F18[];
-extern Camera *D_80100100;
-extern s32 D_800D5310[];
-extern Record80103BF0 D_80103BF0[];
+extern s32 gCameraView;
+extern s32 gCameraMode[];
+extern Object *gCameraTargets[];
+extern Camera *gCamera;
+extern s32 gPlayerRacers[];
+extern Record80103BF0 gRacers[];
 extern Record80096AD4 D_80096AD4[];
-extern s32 D_801067C4[];
-extern Record80102288 D_80094A08[];
-extern Record80102288 D_80102288[];
+extern s32 gCameraEasing[];
+extern Record80102288 gCameraKeyParams[];
+extern Record80102288 gCameraTarget[];
 extern float D_8006C2A4[];
-extern Record80102288 *D_8006C5B8[];
-extern s32 func_80042868(float, float);
-extern void func_80004FB8(Record80102288 *);
-extern void func_80006228(Record80102288 *);
-extern void func_80004644(Record80102288 *);
-extern void func_80005D58(void);
+extern Record80102288 *gCameraPresets[];
+extern s32 AngleAtan2Lerp(float, float);
+extern void CameraEaseKeyParams(Record80102288 *);
+extern void CameraAdjustToRoad(Record80102288 *);
+extern void CameraFollow(Record80102288 *);
+extern void CameraUpdateFollower(void);
 
 /* Camera modes 10 and 11 for the current player: mode 10 aims at the
    player's object and switches to mode 11 once the leader is more than
-   1280 ahead, seeding the D_80094A08 target; mode 11 eases towards the
-   mode's preset. Then func_80005D58. */
-void func_800054E0(void)
+   1280 ahead, seeding the gCameraKeyParams target; mode 11 eases towards the
+   mode's preset. Then CameraUpdateFollower. */
+void CameraModeWaitChase(void)
 {
     s32 d;
 
-    switch (D_8010227C[D_801001F4]) {
+    switch (gCameraMode[gCameraView]) {
     case 10:
-        D_80100100->angle = func_80042868(D_80105F18[D_801001F4]->x - D_80100100->x,
-                                          D_80105F18[D_801001F4]->z - D_80100100->z);
-        d = D_80103BF0[D_800D5310[0]].progress - D_80096AD4[D_801001F4].progress;
+        gCamera->angle = AngleAtan2Lerp(gCameraTargets[gCameraView]->x - gCamera->x,
+                                          gCameraTargets[gCameraView]->z - gCamera->z);
+        d = gRacers[gPlayerRacers[0]].progress - D_80096AD4[gCameraView].progress;
         if (d <= 1280) {
             break;
         }
-        D_801067C4[D_801001F4] = 1;
-        D_8010227C[D_801001F4] = 11;
-        D_80094A08[D_801001F4].value = D_80100100->unk0;
-        D_80094A08[D_801001F4].unk4 = D_80105F18[D_801001F4]->unk40 - D_80100100->angle;
-        D_80094A08[D_801001F4].unk8 = 0;
-        D_80094A08[D_801001F4].unk10 = 0.0f;
-        D_80094A08[D_801001F4].unkC = d;
-        D_80094A08[D_801001F4].unk14[0] = D_8006C2A4[0];
-        D_80094A08[D_801001F4].unk14[1] = D_8006C2A4[1];
-        D_80094A08[D_801001F4].unk14[2] = D_8006C2A4[2];
-        D_80094A08[D_801001F4].unk14[3] = D_8006C2A4[3];
-        D_80094A08[D_801001F4].unk14[4] = D_8006C2A4[4];
-        D_80094A08[D_801001F4].unk14[5] = D_8006C2A4[5];
+        gCameraEasing[gCameraView] = 1;
+        gCameraMode[gCameraView] = 11;
+        gCameraKeyParams[gCameraView].value = gCamera->unk0;
+        gCameraKeyParams[gCameraView].unk4 = gCameraTargets[gCameraView]->unk40 - gCamera->angle;
+        gCameraKeyParams[gCameraView].unk8 = 0;
+        gCameraKeyParams[gCameraView].unk10 = 0.0f;
+        gCameraKeyParams[gCameraView].unkC = d;
+        gCameraKeyParams[gCameraView].unk14[0] = D_8006C2A4[0];
+        gCameraKeyParams[gCameraView].unk14[1] = D_8006C2A4[1];
+        gCameraKeyParams[gCameraView].unk14[2] = D_8006C2A4[2];
+        gCameraKeyParams[gCameraView].unk14[3] = D_8006C2A4[3];
+        gCameraKeyParams[gCameraView].unk14[4] = D_8006C2A4[4];
+        gCameraKeyParams[gCameraView].unk14[5] = D_8006C2A4[5];
     case 11:
-        func_80004FB8(D_8006C5B8[D_8010227C[D_801001F4]]);
-        func_80006228(&D_80094A08[D_801001F4]);
-        func_80004644(&D_80102288[D_801001F4]);
+        CameraEaseKeyParams(gCameraPresets[gCameraMode[gCameraView]]);
+        CameraAdjustToRoad(&gCameraKeyParams[gCameraView]);
+        CameraFollow(&gCameraTarget[gCameraView]);
         break;
     }
-    func_80005D58();
+    CameraUpdateFollower();
 }

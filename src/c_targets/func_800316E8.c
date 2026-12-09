@@ -22,28 +22,28 @@ typedef struct {
 
 extern s32 D_8010394C;
 extern u32 D_80105F20[6];
-extern s32 D_80102210;
-extern s32 D_80101B1C;
+extern s32 gGameMode;
+extern s32 gNumRacers;
 extern s32 D_8009632C;
-extern float D_8006EDC0[];
+extern float gReciprocals[];
 extern u32 D_800959B0[];
-extern Entry12C498 D_8012C498[];
-extern s32 D_80096A50[];
-extern Racer D_80103BF0[];
+extern Entry12C498 gPlayerTuning[];
+extern s32 gRacerObjs[];
+extern Racer gRacers[];
 extern s32 D_80105D84;
-extern void func_80031F10(Racer *, s32, s32);
-extern void func_80031B08(Racer *, Entry12C498 *);
-extern void func_80031C9C(Racer *, u32 *, float);
+extern void RacerInit(Racer *, s32, s32);
+extern void RacerApplyTuning(Racer *, Entry12C498 *);
+extern void RacerTuneByDifficulty(Racer *, u32 *, float);
 extern float func_8001A0E0(Racer *, float);
-extern void func_8003C6DC(s32, Racer *);
-extern void func_80044894(s32);
+extern void MarkerCreate(s32, Racer *);
+extern void ObjAdd(s32);
 
-/* Race-start setup for every racer record. In mode 3 (D_80102210) it first
-   collects the best per-slot times from D_8012C498 and counts flagged
+/* Race-start setup for every racer record. In mode 3 (gGameMode) it first
+   collects the best per-slot times from gPlayerTuning and counts flagged
    entries; racers then get flags and a start gap from D_800959B0, and
-   func_80031B08 or func_80031C9C places them. limit is reused as the
+   RacerApplyTuning or RacerTuneByDifficulty places them. limit is reused as the
    table index in the first loop (retail shares the register). */
-void func_800316E8(void)
+void RacerInitAll(void)
 {
     s32 i;
     s32 n;
@@ -59,15 +59,15 @@ void func_800316E8(void)
         D_80105F20[i] = 0;
     }
     n = 0;
-    if (D_80102210 == 3) {
-        gap = D_8006EDC0[D_80101B1C - D_8009632C];
+    if (gGameMode == 3) {
+        gap = gReciprocals[gNumRacers - D_8009632C];
         count = 0;
-        for (i = 0; i < D_80101B1C; i++) {
+        for (i = 0; i < gNumRacers; i++) {
             if (D_800959B0[i] & 0x80000000) {
                 u32 t;
 
                 limit = D_800959B0[i] & 0xFFFF;
-                t = D_8012C498[limit].time[i];
+                t = gPlayerTuning[limit].time[i];
 
                 if (D_80105F20[i] < t) {
                     D_80105F20[i] = t;
@@ -77,17 +77,17 @@ void func_800316E8(void)
                 }
             }
         }
-        scale = count * D_8006EDC0[D_8009632C];
+        scale = count * gReciprocals[D_8009632C];
     } else {
         gap = 0.0f;
         scale = gap;
     }
-    limit = scale * (D_80101B1C - D_8009632C);
-    for (i = 0; i < D_80101B1C; i++) {
-        obj = D_80096A50[i];
-        r = &D_80103BF0[i];
-        func_80031F10(r, obj, i);
-        if (D_80102210 == 3) {
+    limit = scale * (gNumRacers - D_8009632C);
+    for (i = 0; i < gNumRacers; i++) {
+        obj = gRacerObjs[i];
+        r = &gRacers[i];
+        RacerInit(r, obj, i);
+        if (gGameMode == 3) {
             if (D_800959B0[i] & 0x08000000) {
                 r->flags |= 4;
             }
@@ -107,9 +107,9 @@ void func_800316E8(void)
             }
             r->entry = (u16)D_800959B0[i];
             if (r->flags & 1) {
-                func_80031B08(r, &D_8012C498[r->entry]);
+                RacerApplyTuning(r, &gPlayerTuning[r->entry]);
             } else {
-                func_80031C9C(r, D_80105F20, n * gap);
+                RacerTuneByDifficulty(r, D_80105F20, n * gap);
             }
             if (r->flags & 0x20000000) {
                 r->unk2D8 += 0.1f;
@@ -121,9 +121,9 @@ void func_800316E8(void)
                 r->unk2DC -= 0.24f;
             }
             if (D_80105D84 != 0 && (r->flags & 3) == 1) {
-                func_8003C6DC(r->entry, r);
+                MarkerCreate(r->entry, r);
             }
         }
-        func_80044894(obj);
+        ObjAdd(obj);
     }
 }

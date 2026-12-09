@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern float *D_8007F668; /* quarter-wave table */
+extern float *gSinTablePtr; /* quarter-wave table */
 
 /* Table lookup on bits 16..30 of `angle` (magnitude), negated for
    negative angles. */
-float func_80042150(s32 angle)
+float AngleSin(s32 angle)
 {
     s32 i = angle << 1;
     float f;
@@ -13,9 +13,9 @@ float func_80042150(s32 angle)
     i >>= 17;
     i = (i < 0) ? -i : i;
     if (angle >= 0) {
-        f = D_8007F668[i];
+        f = gSinTablePtr[i];
     } else {
-        f = -D_8007F668[i];
+        f = -gSinTablePtr[i];
     }
     return f;
 }

@@ -30,11 +30,11 @@ typedef struct {
     u8 *textureBase;
 } FaceModel;
 
-extern Gfx *D_80103894;
-extern Vtx *D_800971C4;
-extern s32 func_80014F90(Point *, Point *, Point *, Point *);
-extern s32 func_80015084(Point *, Point *, Point *, Point *);
-extern void func_80016FC8(u8 *, s32, s32, s32, s32, u8 *);
+extern Gfx *gDisplayListHead;
+extern Vtx *gVtxHead;
+extern s32 GfxQuadOffscreen(Point *, Point *, Point *, Point *);
+extern s32 GfxQuadBackfacing(Point *, Point *, Point *, Point *);
+extern void GfxLoadTileCI4(u8 *, s32, s32, s32, s32, u8 *);
 
 /* Fill one vertex: position, texture coordinates and alpha. The values are
  * evaluated before the vertex pointer is read. */
@@ -50,7 +50,7 @@ extern void func_80016FC8(u8 *, s32, s32, s32, s32, u8 *);
     }
 
 /* Draw one textured quad (or triangle when its first and last corners match). */
-void func_80014384(FaceModel *model, Face *face, s32 *verts)
+void GfxDrawFaceFixedAlpha(FaceModel *model, Face *face, s32 *verts)
 {
     Point *p0;
     Point *p1;
@@ -81,14 +81,14 @@ void func_80014384(FaceModel *model, Face *face, s32 *verts)
     if (p0 == p3) {
         n = 3;
     }
-    if (func_80014F90(p0, p1, p2, p3) != 0 || func_80015084(p0, p1, p2, p3) != 0) {
+    if (GfxQuadOffscreen(p0, p1, p2, p3) != 0 || GfxQuadBackfacing(p0, p1, p2, p3) != 0) {
         return;
     }
-    SET_VTX(&D_800971C4[0], p0->x, p0->y, p0->z, (face->uv01 & 0xFF) << 5, (face->uv01 >> 3) & 0x1FE0, shade);
-    SET_VTX(&D_800971C4[1], p1->x, p1->y, p1->z, ((face->uv01 >> 16) & 0xFF) << 5, ((face->uv01 >> 24) & 0xFF) << 5, shade);
-    SET_VTX(&D_800971C4[2], p2->x, p2->y, p2->z, (face->uv23 & 0xFF) << 5, (face->uv23 >> 3) & 0x1FE0, shade);
+    SET_VTX(&gVtxHead[0], p0->x, p0->y, p0->z, (face->uv01 & 0xFF) << 5, (face->uv01 >> 3) & 0x1FE0, shade);
+    SET_VTX(&gVtxHead[1], p1->x, p1->y, p1->z, ((face->uv01 >> 16) & 0xFF) << 5, ((face->uv01 >> 24) & 0xFF) << 5, shade);
+    SET_VTX(&gVtxHead[2], p2->x, p2->y, p2->z, (face->uv23 & 0xFF) << 5, (face->uv23 >> 3) & 0x1FE0, shade);
     if (n == 4) {
-        SET_VTX(&D_800971C4[3], p3->x, p3->y, p3->z, ((face->uv23 >> 16) & 0xFF) << 5, ((face->uv23 >> 24) & 0xFF) << 5, shade);
+        SET_VTX(&gVtxHead[3], p3->x, p3->y, p3->z, ((face->uv23 >> 16) & 0xFF) << 5, ((face->uv23 >> 24) & 0xFF) << 5, shade);
     }
     o = ((s8 *)face)[0] & 0xFF;
     if (o == 0) {
@@ -98,8 +98,8 @@ void func_80014384(FaceModel *model, Face *face, s32 *verts)
         i = 0;
         maxS = 0;
         for (; i < n; i++) {
-            t = D_800971C4[i].v.tc[1];
-            us = D_800971C4[i].v.tc[0];
+            t = gVtxHead[i].v.tc[1];
+            us = gVtxHead[i].v.tc[0];
             if (t < minT) {
                 minT = t;
                 o &= ~0xC0;
@@ -123,30 +123,30 @@ void func_80014384(FaceModel *model, Face *face, s32 *verts)
         }
         face->flags |= o << 24;
     } else {
-        maxS = D_800971C4[o & 3].v.tc[0];
+        maxS = gVtxHead[o & 3].v.tc[0];
         o >>= 2;
-        maxT = D_800971C4[o & 3].v.tc[1];
+        maxT = gVtxHead[o & 3].v.tc[1];
         o >>= 2;
-        minS = D_800971C4[o & 3].v.tc[0];
+        minS = gVtxHead[o & 3].v.tc[0];
         o >>= 2;
-        minT = D_800971C4[o & 3].v.tc[1];
+        minT = gVtxHead[o & 3].v.tc[1];
     }
     tex = model->textureBase;
     pal = model->paletteBase;
     tex += (face->tile << 7);
     pal += model->palettes[((u8 *)face)[1]] * 2;
-    func_80016FC8(tex, minT >> 5, minS >> 5, maxT >> 5, maxS >> 5, pal);
-    gDPSetCombine(D_80103894++, 0x119823, 0xFF33FFFF);
-    gDPSetRenderMode(D_80103894++, 0x504240, 0);
+    GfxLoadTileCI4(tex, minT >> 5, minS >> 5, maxT >> 5, maxS >> 5, pal);
+    gDPSetCombine(gDisplayListHead++, 0x119823, 0xFF33FFFF);
+    gDPSetRenderMode(gDisplayListHead++, 0x504240, 0);
     if (n == 3) {
-        gSPVertex(D_80103894++, D_800971C4, 3, 0);
-        gSP1Triangle(D_80103894++, 1, 0, 2, 0);
-        D_800971C4 += 3;
+        gSPVertex(gDisplayListHead++, gVtxHead, 3, 0);
+        gSP1Triangle(gDisplayListHead++, 1, 0, 2, 0);
+        gVtxHead += 3;
     } else {
-        gSPVertex(D_80103894++, D_800971C4, 4, 0);
-        gSP2Triangles(D_80103894++, 1, 0, 3, 0, 1, 3, 2, 0);
-        D_800971C4 += 4;
+        gSPVertex(gDisplayListHead++, gVtxHead, 4, 0);
+        gSP2Triangles(gDisplayListHead++, 1, 0, 3, 0, 1, 3, 2, 0);
+        gVtxHead += 4;
     }
-    gDPSetCombine(D_80103894++, 0x119623, 0xFF2FFFFF);
-    gDPSetRenderMode(D_80103894++, 0xF0A7008, 0);
+    gDPSetCombine(gDisplayListHead++, 0x119623, 0xFF2FFFFF);
+    gDPSetRenderMode(gDisplayListHead++, 0xF0A7008, 0);
 }

@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern u32 D_8007F95C, D_8007F964;
+extern u32 gObjFlagActive, D_8007F964;
 
 /* Resolve the two link fields of each record after record (skipping records
    whose flags hit skip_mask). A link with bit 31 set is a pointer to a node;
@@ -9,7 +9,7 @@ extern u32 D_8007F95C, D_8007F964;
    D_8007F964 bit allows it). The record is then linked into the first active
    node's chain and marked active, or marked inactive. When both nodes are
    active, the one nearer on axis comes first. */
-void func_800454B4(u32 skip_mask, u32 *record, s32 axis)
+void ObjListRelink(u32 skip_mask, u32 *record, s32 axis)
 {
     u32 value;
     u32 *first;
@@ -29,7 +29,7 @@ again:
     if (!(value & 0x80000000)) goto only_second;
     first = (u32 *)(unsigned long)value;
     value = first[5];
-    active_mask = D_8007F95C;
+    active_mask = gObjFlagActive;
     if (value & active_mask) goto first_active;
     value = first[6] >> 16;
     if (flags & D_8007F964) record[2] = value;
@@ -37,11 +37,11 @@ again:
     if (!(value & 0x80000000)) goto deactivate;
     first = (u32 *)(unsigned long)value;
     value = first[5];
-    if (value & D_8007F95C) goto link_first;
+    if (value & gObjFlagActive) goto link_first;
     value = first[6] >> 16;
     if (record[5] & D_8007F964) record[4] = value;
 deactivate:
-    mask = D_8007F95C;
+    mask = gObjFlagActive;
     value = record[5];
     value &= ~mask;
     record[5] = value;
@@ -55,7 +55,7 @@ first_active:
     value = second[6] >> 16;
     if (flags & D_8007F964) record[4] = value;
 link_first:
-    mask = D_8007F95C;
+    mask = gObjFlagActive;
     value = first[0];
     record[0] = value;
     first[0] = (u32)(unsigned long)record;
@@ -68,7 +68,7 @@ only_second:
     if (!(value & 0x80000000)) goto deactivate;
     first = (u32 *)(unsigned long)value;
     value = first[5];
-    if (value & D_8007F95C) goto link_first;
+    if (value & gObjFlagActive) goto link_first;
     if (!(flags & D_8007F964)) goto deactivate;
     value = first[6] >> 16;
     record[4] = value;

@@ -1,18 +1,18 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern void func_80043EBC(u32 callback, s32 delay);
-extern void func_8002E4EC(void);
+extern u32 *gCurrentTask; /* current scheduler context */
+extern void TaskSetNext(u32 callback, s32 delay);
+extern void ObjSlideLoopWait(void);
 
-void func_8002E44C(void)
+void ObjSlideLoopReset(void)
 {
-    ((float *)D_80106000[5])[12] = ((float *)(D_80106000[8] + D_80106000[7] * 0x24))[5];
-    ((float *)D_80106000[5])[14] = ((float *)(D_80106000[8] + D_80106000[7] * 0x24))[7];
-    D_80106000[12] = 0;
-    D_80106000[14] = -1;
-    D_80106000[13] = D_80106000[11];
-    D_80106000[10] = D_80106000[6];
-    ((u32 *)D_80106000[5])[2] = 0;
-    D_80106000[9] = 0;
-    func_80043EBC((u32)func_8002E4EC, 0);
+    ((float *)gCurrentTask[5])[12] = ((float *)(gCurrentTask[8] + gCurrentTask[7] * 0x24))[5];
+    ((float *)gCurrentTask[5])[14] = ((float *)(gCurrentTask[8] + gCurrentTask[7] * 0x24))[7];
+    gCurrentTask[12] = 0;
+    gCurrentTask[14] = -1;
+    gCurrentTask[13] = gCurrentTask[11];
+    gCurrentTask[10] = gCurrentTask[6];
+    ((u32 *)gCurrentTask[5])[2] = 0;
+    gCurrentTask[9] = 0;
+    TaskSetNext((u32)ObjSlideLoopWait, 0);
 }

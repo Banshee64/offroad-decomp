@@ -1,15 +1,15 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80106000; /* current scheduler context */
+extern u32 *gCurrentTask; /* current scheduler context */
 extern u8 D_80094960;
 extern s32 D_800D52D8[];
-extern void func_8004CE2C(void);
-extern void func_80043FF0(void);
+extern void CameraMode0Task(void);
+extern void TaskExit(void);
 
-void func_8004CDD0(void)
+void CameraPickMode0Task(void)
 {
     D_80094960 = (D_80094960 & 0xF1) | 2;
-    D_800D52D8[D_80106000[5]] = 0;
-    func_8004CE2C();
-    func_80043FF0();
+    D_800D52D8[gCurrentTask[5]] = 0;
+    CameraMode0Task();
+    TaskExit();
 }

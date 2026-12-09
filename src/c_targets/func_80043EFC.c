@@ -6,9 +6,9 @@ extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerContext rootSchedulerContext;
 extern u32 D_800D4270[16];
 extern u32 D_8012C25C;
-extern void func_8004D4B8(OffroadSchedulerContext *, OffroadSchedulerContext *);
+extern void TaskSwitchContext(OffroadSchedulerContext *, OffroadSchedulerContext *);
 
-void func_80043EFC(void) {
+void TaskRunAll(void) {
     int i;
 
     currentSchedulerItem = (OffroadSchedulerItem *)&activeSchedulerItemHead;
@@ -19,7 +19,7 @@ void func_80043EFC(void) {
             D_8012C25C = 0;
             for (i = 15; i >= 0; i--)
                 D_800D4270[i] = 0;
-            func_8004D4B8(&currentSchedulerItem->context, &rootSchedulerContext);
+            TaskSwitchContext(&currentSchedulerItem->context, &rootSchedulerContext);
         }
     }
     currentSchedulerItem = 0;

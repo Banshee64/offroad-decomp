@@ -1,14 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 D_8006E658, D_80103B78, D_80097088, D_8006EA20[], D_8006EA58[], D_8007F9B0;
-extern u32 *func_8003BDAC(u32 *, u32 *, u32);
-extern void func_800448E8(u32 *);
-extern float func_8004239C(s32, float *);
-u32 *func_8003BE78(u32 *object, u32 *model, u32 *owner, s32 slot, u32 flags)
+extern u32 *ParticleAlloc(u32 *, u32 *, u32);
+extern void ObjLink(u32 *);
+extern float AngleSinCosLerp(s32, float *);
+u32 *ParticleInitWheel(u32 *object, u32 *model, u32 *owner, s32 slot, u32 flags)
 {
     u32 offset = slot * 104 + 280;
     u32 *part = (u32 *)((u8 *)model + offset);
-    u32 *entry = func_8003BDAC(object, owner, flags);
+    u32 *entry = ParticleAlloc(object, owner, flags);
     u32 mode;
 
     object[18] = D_8006E658;
@@ -33,13 +33,13 @@ u32 *func_8003BE78(u32 *object, u32 *model, u32 *owner, s32 slot, u32 flags)
     entry[9] = 0;
     if (owner[5] & D_8007F9B0) {
         object[6] |= 4;
-        func_800448E8(object);
+        ObjLink(object);
     } else {
         u32 offset = slot * 20 + 128;
 
         object[4] = (u32)(unsigned long)owner + offset;
     }
-    ((float *)entry)[6] = func_8004239C(model[62], &((float *)entry)[8]);
+    ((float *)entry)[6] = AngleSinCosLerp(model[62], &((float *)entry)[8]);
     if (object[6] & 1) {
         ((float *)entry)[6] *= -10.56f;
         ((float *)entry)[8] *= -10.56f;

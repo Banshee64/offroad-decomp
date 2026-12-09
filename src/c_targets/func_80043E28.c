@@ -2,14 +2,14 @@
 #include "offroad_types.h"
 /* Allocate a scheduler item for callback; null when none is free. */
 
-extern OffroadSchedulerItem *func_80043CF0(OffroadSchedulerCallback, u32);
-extern void func_80043DBC(void);
+extern OffroadSchedulerItem *TaskCreateRaw(OffroadSchedulerCallback, u32);
+extern void TaskMain(void);
 
-OffroadSchedulerItem *func_80043E28(OffroadSchedulerCallback callback, u32 mask) {
-    OffroadSchedulerItem *item = func_80043CF0(callback, mask);
+OffroadSchedulerItem *TaskCreate(OffroadSchedulerCallback callback, u32 mask) {
+    OffroadSchedulerItem *item = TaskCreateRaw(callback, mask);
     if (item != 0) {
         item->callback = callback;
-        item->context.ra = func_80043DBC;
+        item->context.ra = TaskMain;
         return item;
     }
     return 0;

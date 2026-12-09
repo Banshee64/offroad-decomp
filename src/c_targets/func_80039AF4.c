@@ -20,28 +20,28 @@ typedef struct {
     s32 palette;
 } Blit;
 
-extern Blit D_800969F0;
-extern void func_80015160(Blit *);
+extern Blit gBlitCmd;
+extern void GfxDrawSprite(Blit *);
 
 /* Blit the fixed rectangle 228..284 x 21..74 (mode 0x2000). */
-void func_80039AF4(void)
+void HudClearSpeedoBg(void)
 {
-    Blit *blit = &D_800969F0;
+    Blit *blit = &gBlitCmd;
 
     blit->flags = 0x2000;
-    D_800969F0.image = 0;
-    D_800969F0.palette = 0;
-    D_800969F0.x0 = 228;
-    D_800969F0.x1 = 284;
-    D_800969F0.x2 = 284;
-    D_800969F0.x3 = 228;
-    D_800969F0.y0 = 21;
-    D_800969F0.y1 = 21;
-    D_800969F0.y2 = 74;
-    D_800969F0.y3 = 74;
-    D_800969F0.u0 = 0;
-    D_800969F0.u1 = 0;
-    D_800969F0.tile0 = 0;
-    D_800969F0.tile1 = 0;
-    func_80015160(blit);
+    gBlitCmd.image = 0;
+    gBlitCmd.palette = 0;
+    gBlitCmd.x0 = 228;
+    gBlitCmd.x1 = 284;
+    gBlitCmd.x2 = 284;
+    gBlitCmd.x3 = 228;
+    gBlitCmd.y0 = 21;
+    gBlitCmd.y1 = 21;
+    gBlitCmd.y2 = 74;
+    gBlitCmd.y3 = 74;
+    gBlitCmd.u0 = 0;
+    gBlitCmd.u1 = 0;
+    gBlitCmd.tile0 = 0;
+    gBlitCmd.tile1 = 0;
+    GfxDrawSprite(blit);
 }

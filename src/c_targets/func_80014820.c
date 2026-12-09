@@ -39,19 +39,19 @@ typedef struct {
     u8 *textureBase;
 } FaceModel;
 
-extern Gfx *D_80103894;
-extern Vtx *D_800971C4;
-extern u8 D_800D5500;
-extern u8 D_8012C170;
-extern u8 D_800971CC;
-extern u8 D_80102328;
-extern s32 func_80014F90(Point *, Point *, Point *, Point *);
-extern s32 func_80015084(Point *, Point *, Point *, Point *);
-extern void func_80016FC8(u8 *, s32, s32, s32, s32, u8 *);
+extern Gfx *gDisplayListHead;
+extern Vtx *gVtxHead;
+extern u8 gDrawAlpha;
+extern u8 gPrimColorR;
+extern u8 gPrimColorG;
+extern u8 gPrimColorB;
+extern s32 GfxQuadOffscreen(Point *, Point *, Point *, Point *);
+extern s32 GfxQuadBackfacing(Point *, Point *, Point *, Point *);
+extern void GfxLoadTileCI4(u8 *, s32, s32, s32, s32, u8 *);
 
 /* Draw a whole mesh: upload its vertices in batches of 32, then set each
  * visible face's texture coordinates and draw it. */
-void func_80014820(FaceModel *model, Mesh *mesh, Point *pts)
+void GfxDrawMesh(FaceModel *model, Mesh *mesh, Point *pts)
 {
     s32 alpha;
     s32 i;
@@ -83,7 +83,7 @@ void func_80014820(FaceModel *model, Mesh *mesh, Point *pts)
 
     base = 0;
     n = mesh->lastVert + 1;
-    alpha = D_800D5500;
+    alpha = gDrawAlpha;
     while (n != 0) {
         cnt = 32;
         if (n < 33) {
@@ -93,22 +93,22 @@ void func_80014820(FaceModel *model, Mesh *mesh, Point *pts)
             x = pts[j + base].x;
             y = pts[j + base].y;
             z = pts[j + base].z;
-            D_800971C4[j].v.tc[0] = 0;
-            D_800971C4[j].v.tc[1] = 0;
-            D_800971C4[j].v.ob[0] = x;
-            D_800971C4[j].v.ob[1] = y;
-            D_800971C4[j].v.ob[2] = z;
-            D_800971C4[j].v.cn[3] = alpha;
+            gVtxHead[j].v.tc[0] = 0;
+            gVtxHead[j].v.tc[1] = 0;
+            gVtxHead[j].v.ob[0] = x;
+            gVtxHead[j].v.ob[1] = y;
+            gVtxHead[j].v.ob[2] = z;
+            gVtxHead[j].v.cn[3] = alpha;
         }
         n -= cnt;
-        gSPVertex(D_80103894++, D_800971C4, cnt, base);
-        D_800971C4 += cnt;
+        gSPVertex(gDisplayListHead++, gVtxHead, cnt, base);
+        gVtxHead += cnt;
         base += cnt;
     }
     if (alpha != 0xFF) {
-        gDPPipeSync(D_80103894++);
-        gDPSetPrimColor(D_80103894++, 0xFF, 0xFF, D_8012C170, D_800971CC, D_80102328, alpha);
-        gDPSetRenderMode(D_80103894++, 0x504240, 0);
+        gDPPipeSync(gDisplayListHead++);
+        gDPSetPrimColor(gDisplayListHead++, 0xFF, 0xFF, gPrimColorR, gPrimColorG, gPrimColorB, alpha);
+        gDPSetRenderMode(gDisplayListHead++, 0x504240, 0);
     }
     i = 0;
     face = mesh->faces;
@@ -128,22 +128,22 @@ void func_80014820(FaceModel *model, Mesh *mesh, Point *pts)
         if (p0 == p3) {
             n = 3;
         }
-        if (func_80014F90(p0, p1, p2, p3) != 0 || func_80015084(p0, p1, p2, p3) != 0) {
+        if (GfxQuadOffscreen(p0, p1, p2, p3) != 0 || GfxQuadBackfacing(p0, p1, p2, p3) != 0) {
             continue;
         }
         s[0] = (face->uv01 & 0xFF) << 5;
         t[0] = ((face->uv01 >> 8) & 0xFF) << 5;
-        gSPModifyVertex(D_80103894++, i0, G_MWO_POINT_ST, (s[0] << 16) | t[0]);
+        gSPModifyVertex(gDisplayListHead++, i0, G_MWO_POINT_ST, (s[0] << 16) | t[0]);
         s[1] = ((face->uv01 >> 16) & 0xFF) << 5;
         t[1] = ((face->uv01 >> 24) & 0xFF) << 5;
-        gSPModifyVertex(D_80103894++, i1, G_MWO_POINT_ST, (s[1] << 16) | t[1]);
+        gSPModifyVertex(gDisplayListHead++, i1, G_MWO_POINT_ST, (s[1] << 16) | t[1]);
         s[2] = (face->uv23 & 0xFF) << 5;
         t[2] = ((face->uv23 >> 8) & 0xFF) << 5;
-        gSPModifyVertex(D_80103894++, i2, G_MWO_POINT_ST, (s[2] << 16) | t[2]);
+        gSPModifyVertex(gDisplayListHead++, i2, G_MWO_POINT_ST, (s[2] << 16) | t[2]);
         if (n == 4) {
             s[3] = ((face->uv23 >> 16) & 0xFF) << 5;
             t[3] = ((face->uv23 >> 24) & 0xFF) << 5;
-            gSPModifyVertex(D_80103894++, i3, G_MWO_POINT_ST, (s[3] << 16) | t[3]);
+            gSPModifyVertex(gDisplayListHead++, i3, G_MWO_POINT_ST, (s[3] << 16) | t[3]);
         }
         o = (face->flags >> 24) & 0xFF;
         if (o == 0) {
@@ -188,16 +188,16 @@ void func_80014820(FaceModel *model, Mesh *mesh, Point *pts)
         pal = model->paletteBase;
         tex += (face->tile & 0xFFFF) << 7;
         pal += model->palettes[(face->flags >> 16) & 0xFF] * 2;
-        func_80016FC8(tex, minT >> 5, minS >> 5, maxT >> 5, maxS >> 5, pal);
+        GfxLoadTileCI4(tex, minT >> 5, minS >> 5, maxT >> 5, maxS >> 5, pal);
         if (n == 3) {
-            gSP1Triangle(D_80103894++, i1, i0, i2, 0);
+            gSP1Triangle(gDisplayListHead++, i1, i0, i2, 0);
         } else {
-            gSP2Triangles(D_80103894++, i1, i0, i3, 0, i1, i3, i2, 0);
+            gSP2Triangles(gDisplayListHead++, i1, i0, i3, 0, i1, i3, i2, 0);
         }
     }
     if (alpha != 0xFF) {
-        gDPPipeSync(D_80103894++);
-        gDPSetPrimColor(D_80103894++, 0xFF, 0xFF, D_8012C170, D_800971CC, D_80102328, 0xFF);
-        gDPSetRenderMode(D_80103894++, 0xF0A7008, 0);
+        gDPPipeSync(gDisplayListHead++);
+        gDPSetPrimColor(gDisplayListHead++, 0xFF, 0xFF, gPrimColorR, gPrimColorG, gPrimColorB, 0xFF);
+        gDPSetRenderMode(gDisplayListHead++, 0xF0A7008, 0);
     }
 }

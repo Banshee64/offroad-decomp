@@ -2,8 +2,8 @@
 /* Retain a referenced companion while an associated slot is active; otherwise
  * release it and clear all matching slot references. */
 #include "offroad_types.h"
-extern void func_8004C4AC(u32 *);
-void func_80040990(u32 *object)
+extern void ObjRelease(u32 *);
+void RacerUpdateWheelObj(u32 *object)
 {
     u32 *companion = (u32 *)object[19];
     u32 *parent = (u32 *)companion[2];
@@ -22,7 +22,7 @@ void func_80040990(u32 *object)
         }
     }
     object[0] &= 0xFDFFFFFF;
-    func_8004C4AC(companion);
+    ObjRelease(companion);
     object[19] = 0;
     for (i = 0; i < 4; i++) {
         slot = &object[i * 26];

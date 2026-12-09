@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 /* BSP walk + leaf draw. Matched 2026-10-29 (pass 47; parked draft history in
-   src/nonmatching/parked/func_8001364C.c). Evidence-backed forms, each one
+   src/nonmatching/parked/ModelDrawBsp.c). Evidence-backed forms, each one
    proven by retail's instructions:
    - `stride` holds 7 in a variable: retail hoists `li t5,7` and multiplies
      with `mult` (GCC 2.7 synthesises any CONST_INT multiplier into shifts,
@@ -17,7 +17,7 @@
      sll v0,v1,2 into a fresh register).
    - `seen` holds the loaded flag and then the 1 stored back (retail v0 for
      both, and the 1 is not hoisted out of the draw loop).
-   - func_80013E7C takes three arguments (see its source).
+   - GfxDrawFace takes three arguments (see its source).
    The draw loop is a do-while (loop notes weight its references, which
    orders node before n in global-alloc). */
 #include "offroad_types.h"
@@ -47,25 +47,25 @@ typedef struct {
     Slot slots[4];
 } Ctx;
 
-extern void func_80013908(float, s32, void *, s32 *, Ctx *);
-extern void func_80013E7C(Ctx *, Node *, s32 *);
+extern void ObjDrawWheel(float, s32, void *, s32 *, Ctx *);
+extern void GfxDrawFace(Ctx *, Node *, s32 *);
 extern float *D_8007F7C8;
 extern s8 *D_8007F7D4;
 extern s32 D_8007F814;
 extern s32 D_8007F818;
-extern Ctx *D_800903F8;
+extern Ctx *gDrawObj;
 extern s32 D_800959E0[];
 extern Node *D_80096420[];
-extern s32 D_800FE110[];
-extern float D_80101F20[3];
-extern s32 D_801021C8[];
-extern s32 D_80103AC8[];
-extern s32 D_80105F70[];
+extern s32 gXformVerts[];
+extern float gEyeObjSpace[3];
+extern s32 gRearWheelMtx[];
+extern s32 gWheelDrawn[];
+extern s32 gFrontWheelMtx[];
 
-/* Walk the BSP tree in `nodes` from the camera position D_80101F20, list
+/* Walk the BSP tree in `nodes` from the camera position gEyeObjSpace, list
    the leaves back to front in D_80096420 and draw them. Special leaves
    (type -1..-4) draw their shared group once per frame instead. */
-void func_8001364C(Ctx *ctx, s32 *nodes)
+void ModelDrawBsp(Ctx *ctx, s32 *nodes)
 {
     s32 *sp;
     Node **out;
@@ -91,7 +91,7 @@ void func_8001364C(Ctx *ctx, s32 *nodes)
     idx = 0;
     depth = 0;
     sp = D_800959E0;
-    eye = D_80101F20;
+    eye = gEyeObjSpace;
     node = nodes;
     stride = 7;
     goto visit;
@@ -151,11 +151,11 @@ pop:
             node = (s32 *)*nodes++;
             other = ((Node *)node)->type;
             if ((u32)(other + 4) >= 4) {
-                func_80013E7C(ctx, (Node *)node, D_800FE110);
+                GfxDrawFace(ctx, (Node *)node, gXformVerts);
             } else {
                 other = ~other;
-                ctx = D_800903F8;
-                node = D_80103AC8;
+                ctx = gDrawObj;
+                node = gWheelDrawn;
                 seen = node[other];
                 if (seen == 0) {
                     node[other] = seen = 1;
@@ -165,16 +165,16 @@ pop:
                         v += 0x20;
                         cnt = D_8007F814;
                         y = ctx->scale0;
-                        n = (s8 *)D_80105F70;
+                        n = (s8 *)gFrontWheelMtx;
                     } else {
                         other *= 5;
                         v = (float *)ctx + other;
                         v += 0x20;
                         cnt = D_8007F818;
                         y = ctx->scale1;
-                        n = (s8 *)D_801021C8;
+                        n = (s8 *)gRearWheelMtx;
                     }
-                    func_80013908(y, cnt, v, (s32 *)n, ctx);
+                    ObjDrawWheel(y, cnt, v, (s32 *)n, ctx);
                 }
             }
             idx--;

@@ -5,7 +5,7 @@
  *
  * Matching notes (pass 44, evidence from retail's registers):
  * - The triangle-cache parameter `t` is reused as the scratch integer (hit
- *   word, cell offset/quotient/index, D_8012C4FC copies, -1), all in v1.
+ *   word, cell offset/quotient/index, gCollHitFaceOffset copies, -1), all in v1.
  * - `e` carries &D_80101B0C into all three calls (set more than once, so the
  *   la is scheduled early in the cached block as in retail).
  * - loop2's skip count: `count` keeps the count for the test while skip is
@@ -35,25 +35,25 @@ typedef struct {
     s32 block;
 } Cell;
 
-extern float func_8003EDAC(float, float, Tri *, s32, s32 *);
-extern void func_8004904C(Cell *, s32, s32);
-extern s32 D_800963BC; /* address of the hit word */
+extern float CollContactHeight(float, float, Tri *, s32, s32 *);
+extern void TrackSectionStep(Cell *, s32, s32);
+extern s32 gCollFaceCache; /* address of the hit word */
 extern s32 D_80096984;
-extern s32 D_80096990;
+extern s32 gCollNormalOut;
 extern Tri **D_80097150;
-extern float D_80097158;
+extern float gCollProbeZ;
 extern s32 D_80101B0C;
-extern float D_8010337C;
-extern u32 D_80103AFC; /* address of the cell table */
+extern float gCollProbeX;
+extern u32 gTrackSections; /* address of the cell table */
 extern s32 D_8012C128; /* address of the hit word */
 extern s32 D_8012C21C; /* address of the cell index */
-extern s32 D_8012C4FC;
+extern s32 gCollHitFaceOffset;
 extern u32 D_8015E5CC; /* address of the current grid */
-extern s32 D_8015E5D4;
+extern s32 gCollFaceCacheCount;
 
 #define T ((Tri *)p)
 
-float func_8003DE0C(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
+float CollGroundHeightSkip(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
 {
     s32 saved;
     Tri *c;
@@ -77,7 +77,7 @@ float func_8003DE0C(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
     z = az;
     saved = D_8015E5CC;
     D_8012C21C = cell;
-    D_80096990 = d;
+    gCollNormalOut = d;
     D_80097150 = (Tri **)t;
     c = *(Tri **)t;
     D_8012C128 = out;
@@ -90,19 +90,19 @@ float func_8003DE0C(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
         r = *(float *)h;
         r *= r;
         h = out;
-        D_800963BC = h;
+        gCollFaceCache = h;
         t = *(s32 *)h;
         ax += az;
         if (!(r < ax)) {
             if (t >= 0) {
-                D_8015E5D4 = 1;
+                gCollFaceCacheCount = 1;
             } else {
-                D_8015E5D4 = 0;
+                gCollFaceCacheCount = 0;
             }
             n = D_8012C21C;
             n = *(s32 *)n;
             n <<= 4;
-            n += D_80103AFC;
+            n += gTrackSections;
             n = ((Cell *)n)->block;
             n += 0x44;
             t = (s32)c - n;
@@ -112,8 +112,8 @@ float func_8003DE0C(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
                 t--;
                 D_80096984 = t;
                 e = &D_80101B0C;
-                res = func_8003EDAC(x, z, c, d, e);
-                t = D_8012C4FC;
+                res = CollContactHeight(x, z, c, d, e);
+                t = gCollHitFaceOffset;
                 *(s32 *)D_8012C128 = t;
                 if (res != 1.1754942e-38f) {
                     goto hit;
@@ -121,13 +121,13 @@ float func_8003DE0C(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
             }
         }
     }
-    D_8015E5D4 = 0;
-    D_8010337C = x;
-    D_80097158 = z;
+    gCollFaceCacheCount = 0;
+    gCollProbeX = x;
+    gCollProbeZ = z;
     n = D_8012C21C;
     n = *(s32 *)n;
     n <<= 4;
-    func_8004904C((Cell *)(n + D_80103AFC), x, z);
+    TrackSectionStep((Cell *)(n + gTrackSections), x, z);
     n = D_8015E5CC;
     p = ((Grid *)n)->block;
     t = ((Grid *)n)->cell;
@@ -141,8 +141,8 @@ float func_8003DE0C(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
     skip += *p++;
     skip += *p++;
     total = *p++;
-    x = D_8010337C;
-    z = D_80097158;
+    x = gCollProbeX;
+    z = gCollProbeZ;
     n--;
 loop1:
     total--;
@@ -158,8 +158,8 @@ loop1:
         ax = x;
         if (!(r < dz)) {
             e = &D_80101B0C;
-            res = func_8003EDAC(ax, az, T, D_80096990, e);
-            t = D_8012C4FC;
+            res = CollContactHeight(ax, az, T, gCollNormalOut, e);
+            t = gCollHitFaceOffset;
             *(s32 *)D_8012C128 = t;
             if (res != 1.1754942e-38f) {
                 goto found;
@@ -193,8 +193,8 @@ loop2:
             ax = x;
             if (!(r < dist)) {
                 e = &D_80101B0C;
-                res = func_8003EDAC(ax, az, T, D_80096990, e);
-                t = D_8012C4FC;
+                res = CollContactHeight(ax, az, T, gCollNormalOut, e);
+                t = gCollHitFaceOffset;
                 *(s32 *)D_8012C128 = t;
                 if (res != 1.1754942e-38f) {
                     goto found;

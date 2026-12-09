@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
+#include "offroad_names.h"
 
 /* Empty stub. */
-void func_800059B4(void)
+void CameraModeNone(void)
 {
 }

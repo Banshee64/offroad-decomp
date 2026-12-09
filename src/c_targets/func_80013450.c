@@ -3,7 +3,7 @@
 
 extern float *D_8007F89C;
 extern OffroadProjectedRecord *D_8007F87C;
-extern float D_8006D090;
+extern float gFocalLength;
 
 /* Full 0x1FC-byte retail span. The stream starts with an inclusive last index;
  * retail enters the loop once even for header -1. Output records are selected
@@ -14,7 +14,7 @@ extern float D_8006D090;
  * index: retail keeps the 8-byte offset in a register (li 8 hoisted before
  * the loop, addu at the load), which a constant subscript would fold. */
 
-void func_80013450(float y, float vertices[][3], const s32 **streamCursor) {
+void ObjXformVertsOffsetY(float y, float vertices[][3], const s32 **streamCursor) {
     const s32 *stream = *streamCursor;
     float height = y;
     s32 last = *stream++;
@@ -62,7 +62,7 @@ void func_80013450(float y, float vertices[][3], const s32 **streamCursor) {
         *(s32 *)(p - 1) = (s32)b >> 1;
         c = p[0];
         *(s32 *)p = (s32)c >> 1;
-        scale = D_8006D090 / a; px = b * scale;
+        scale = gFocalLength / a; px = b * scale;
         last--;
         py = c * scale;
         index = (s32)a;

@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 
 /* Prepend the decimal digits of value at *cursor (writing backwards). */
-void func_80030718(char **cursor, u32 value)
+void TextPrependDigits(char **cursor, u32 value)
 {
     if (value != 0) {
         do {

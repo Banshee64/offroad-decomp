@@ -20,113 +20,113 @@ typedef struct {
     u8 unk9;
 } ButtonMap; /* 10 bytes */
 
-extern u32 D_800903D0[];
+extern u32 gPadButtons[];
 extern u8 D_800903D4[];
-extern volatile u32 D_801021FC[];
-extern volatile u32 D_800903BC[];
-extern volatile u32 D_8006D000[];
-extern u32 D_8006D06C[];
-extern u32 D_80097120[];
-extern s32 D_80105D98[];
-extern volatile Controls D_80103A68[];
+extern volatile u32 gPadInput[];
+extern volatile u32 gPadInputPressed[];
+extern volatile u32 gPadInputPrev[];
+extern u32 gGearInputFlags[];
+extern u32 gPadViewFlag[];
+extern s32 gManualShift[];
+extern volatile Controls gPadControls[];
 extern ButtonMap D_8010334C[];
-extern ButtonMap D_80103338[];
-extern s32 D_80102210;
+extern ButtonMap gPadButtonMaps[];
+extern s32 gGameMode;
 extern s32 D_8006D008;
-extern s32 D_8006EC20;
-extern s32 D_80101B28;
-extern s32 func_8004D910(u8 *);
-extern void func_80011748(u32 *, s32, ButtonMap *);
-extern void func_80019EF0(s32);
+extern s32 gPausePlayer;
+extern s32 gRaceStarted;
+extern s32 PadRead(u8 *);
+extern void PadReadSteering(u32 *, s32, ButtonMap *);
+extern void PlayerNitroButton(s32);
 
 /* Per-frame controller mapping for both players: reads the pads, maps the
-   configured buttons (map[i], two layouts) to the input flags D_801021FC and
-   the analog throttle/brake in D_80103A68, cycles the gear flag, records
-   newly pressed flags in D_800903BC and steps the selected item. */
-void func_800111EC(void)
+   configured buttons (map[i], two layouts) to the input flags gPadInput and
+   the analog throttle/brake in gPadControls, cycles the gear flag, records
+   newly pressed flags in gPadInputPressed and steps the selected item. */
+void PadUpdateControls(void)
 {
     ButtonMap *map;
     s32 i;
 
-    D_800903D0[0] = func_8004D910(D_800903D4);
-    D_801021FC[0] = D_801021FC[1] = 0;
-    if (D_80102210 != 3 || !(D_8006D008 & 1) || D_8006EC20 != 0) {
+    gPadButtons[0] = PadRead(D_800903D4);
+    gPadInput[0] = gPadInput[1] = 0;
+    if (gGameMode != 3 || !(D_8006D008 & 1) || gPausePlayer != 0) {
         map = D_8010334C;
     } else {
-        map = D_80103338;
+        map = gPadButtonMaps;
     }
     for (i = 0; i < 2; i++) {
-        func_80011748(D_800903D0, i, map);
-        if (D_800903D0[i] & (1 << map[i].accel)) {
-            D_801021FC[i] |= 0x20;
-            D_80103A68[i].throttle = 1.0f;
+        PadReadSteering(gPadButtons, i, map);
+        if (gPadButtons[i] & (1 << map[i].accel)) {
+            gPadInput[i] |= 0x20;
+            gPadControls[i].throttle = 1.0f;
         } else {
-            D_80103A68[i].throttle = 0.0f;
+            gPadControls[i].throttle = 0.0f;
         }
-        if (D_800903D0[i] & (1 << map[i].brake)) {
-            D_801021FC[i] |= 0x10000;
-            D_80103A68[i].brake = 1.0f;
+        if (gPadButtons[i] & (1 << map[i].brake)) {
+            gPadInput[i] |= 0x10000;
+            gPadControls[i].brake = 1.0f;
         } else {
-            D_80103A68[i].brake = 0.0f;
+            gPadControls[i].brake = 0.0f;
         }
-        if (D_800903D0[i] & (1 << map[i].itemUp)) {
-            D_801021FC[i] |= 0x08000000;
-        } else if (D_800903D0[i] & (1 << map[i].itemDown)) {
-            D_801021FC[i] |= 0x10000000;
+        if (gPadButtons[i] & (1 << map[i].itemUp)) {
+            gPadInput[i] |= 0x08000000;
+        } else if (gPadButtons[i] & (1 << map[i].itemDown)) {
+            gPadInput[i] |= 0x10000000;
         }
-        if (D_800903D0[i] & (1 << map[i].gear)) {
-            if (!(D_8006D000[i] & 0x700000)) {
-                switch (D_80097120[i]) {
+        if (gPadButtons[i] & (1 << map[i].gear)) {
+            if (!(gPadInputPrev[i] & 0x700000)) {
+                switch (gPadViewFlag[i]) {
                 case 0x100000:
-                    D_80097120[i] = 0x200000;
+                    gPadViewFlag[i] = 0x200000;
                     break;
                 case 0x200000:
-                    D_80097120[i] = 0x400000;
+                    gPadViewFlag[i] = 0x400000;
                     break;
                 case 0x400000:
-                    D_80097120[i] = 0x100000;
+                    gPadViewFlag[i] = 0x100000;
                     break;
                 default:
-                    D_80097120[i] = 0x100000;
+                    gPadViewFlag[i] = 0x100000;
                     break;
                 }
             }
-            D_801021FC[i] |= D_80097120[i];
+            gPadInput[i] |= gPadViewFlag[i];
         }
-        if (D_800903D0[i] & 0x800) {
-            D_801021FC[i] |= 4;
+        if (gPadButtons[i] & 0x800) {
+            gPadInput[i] |= 4;
         }
-        if (D_800903D0[i] & (1 << map[i].use)) {
-            D_801021FC[i] |= 0x40000000;
+        if (gPadButtons[i] & (1 << map[i].use)) {
+            gPadInput[i] |= 0x40000000;
         }
-        if (D_800903D0[i] & (1 << map[i].unk8)) {
-            D_801021FC[i] |= 0x20000;
+        if (gPadButtons[i] & (1 << map[i].unk8)) {
+            gPadInput[i] |= 0x20000;
         }
-        if (D_800903D0[i] & (1 << map[i].unk9)) {
-            D_801021FC[i] |= 0x20000000;
+        if (gPadButtons[i] & (1 << map[i].unk9)) {
+            gPadInput[i] |= 0x20000000;
         }
-        D_800903BC[i] = D_801021FC[i] ^ (D_8006D000[i] & D_801021FC[i]);
-        D_8006D000[i] = D_801021FC[i];
-        if (D_8006EC20 == 0) {
-            if ((D_800903BC[i] & 0x40000000) && D_80102210 == 3 && (D_8006D008 & 1) && D_80101B28 != 0) {
-                func_80019EF0(i);
+        gPadInputPressed[i] = gPadInput[i] ^ (gPadInputPrev[i] & gPadInput[i]);
+        gPadInputPrev[i] = gPadInput[i];
+        if (gPausePlayer == 0) {
+            if ((gPadInputPressed[i] & 0x40000000) && gGameMode == 3 && (D_8006D008 & 1) && gRaceStarted != 0) {
+                PlayerNitroButton(i);
             }
-            if (D_80105D98[i] != 0) {
-                if (D_800903BC[i] & 0x08000000) {
-                    if (D_80103A68[i].item < 4) {
-                        D_80103A68[i].item++;
+            if (gManualShift[i] != 0) {
+                if (gPadInputPressed[i] & 0x08000000) {
+                    if (gPadControls[i].item < 4) {
+                        gPadControls[i].item++;
                     }
-                } else if (D_800903BC[i] & 0x10000000) {
-                    if (D_80103A68[i].item >= 2) {
-                        D_80103A68[i].item--;
+                } else if (gPadInputPressed[i] & 0x10000000) {
+                    if (gPadControls[i].item >= 2) {
+                        gPadControls[i].item--;
                     }
-                } else if (D_80103A68[i].item == 0) {
-                    D_80103A68[i].item = 1;
+                } else if (gPadControls[i].item == 0) {
+                    gPadControls[i].item = 1;
                 }
             }
         }
-        if (D_80105D98[i] != 0 && D_80103A68[i].item >= 0) {
-            D_801021FC[i] |= D_8006D06C[D_80103A68[i].item];
+        if (gManualShift[i] != 0 && gPadControls[i].item >= 0) {
+            gPadInput[i] |= gGearInputFlags[gPadControls[i].item];
         }
     }
 }

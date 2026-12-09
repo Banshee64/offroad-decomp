@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 
 /* Set flag 0x01000000 in word 0 when the floats at 0x20/0x24/0x28 all exceed 0.95. */
-void func_8001AD40(u32 *record)
+void RacerCheckFullInput(u32 *record)
 {
     float *value = (float *)record;
 

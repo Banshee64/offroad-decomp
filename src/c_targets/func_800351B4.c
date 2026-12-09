@@ -6,54 +6,54 @@ typedef struct {
     u8 unk4[0x2F4 - 4];
 } Record80103BF0; /* 0x2F4 bytes */
 
-extern u32 *D_80106000; /* current scheduler context */
+extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 D_8015E5B4;
-extern s32 D_80102210;
+extern s32 gGameMode;
 extern s32 D_8015E5D0;
 extern s32 D_80105D84;
 extern s32 D_800903F4;
-extern Record80103BF0 D_80103BF0[];
-extern s32 D_800D5310[];
-extern s32 D_8006DA10;
-extern u32 D_800963B8;   /* countdown */
-extern u32 D_8006D9DC;
+extern Record80103BF0 gRacers[];
+extern s32 gPlayerRacers[];
+extern s32 gNumPlayers;
+extern u32 gRaceTimeLeft;   /* countdown */
+extern u32 gAnnouncerEvents;
 extern s32 D_80094970;
 extern s32 D_800D541C;
-extern void func_80043EBC(u32 callback, s32 delay);
-extern void func_80035358(void);
+extern void TaskSetNext(u32 callback, s32 delay);
+extern void RaceFinishTask(void);
 
-void func_800351B4(void)
+void RaceTimerStep(void)
 {
     u32 hidden;
     u32 count;
 
     D_8015E5B4 = 0;
-    if (D_80102210 != 4) {
-        hidden = D_80103BF0[D_800D5310[0]].flags & 8;
-        if (D_8006DA10 == 2) {
-            hidden |= D_80103BF0[D_800D5310[1]].flags & 8;
+    if (gGameMode != 4) {
+        hidden = gRacers[gPlayerRacers[0]].flags & 8;
+        if (gNumPlayers == 2) {
+            hidden |= gRacers[gPlayerRacers[1]].flags & 8;
         }
-        count = D_800963B8;
-        if (count < D_80106000[5] && ((count < 11) & (hidden == 0))) {
+        count = gRaceTimeLeft;
+        if (count < gCurrentTask[5] && ((count < 11) & (hidden == 0))) {
             if (count == 10) {
-                D_8006D9DC |= 1;
-            } else if (count < 4 && D_8006DA10 == 1) {
+                gAnnouncerEvents |= 1;
+            } else if (count < 4 && gNumPlayers == 1) {
                 SoundPlayInOwnSlot(960);
             }
-            if (D_800963B8 == 0 && D_8006DA10 == 1) {
+            if (gRaceTimeLeft == 0 && gNumPlayers == 1) {
                 D_80094970 = 1;
                 if (D_80105D84 == 0) {
                     D_800D541C = 1;
                 }
             }
         }
-        D_80106000[5] = D_800963B8;
-        func_80043EBC(D_80106000[1], 1);
+        gCurrentTask[5] = gRaceTimeLeft;
+        TaskSetNext(gCurrentTask[1], 1);
     } else {
         D_8015E5D0 = 1;
         if (D_80105D84 == 0) {
             D_800903F4 = 1;
         }
-        func_80043EBC((u32)func_80035358, 1);
+        TaskSetNext((u32)RaceFinishTask, 1);
     }
 }

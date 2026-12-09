@@ -19,23 +19,23 @@ typedef struct {
     s32 progress;
 } Emitter;
 
-extern Record80103BF0 D_80103BF0[];
-extern s32 D_800D5310[];
-extern s32 D_80102210;
-extern s32 D_8006DA10;
-extern u32 D_8007F95C;
-extern u32 *D_80105F18[];
-extern s32 D_8010227C[];
+extern Record80103BF0 gRacers[];
+extern s32 gPlayerRacers[];
+extern s32 gGameMode;
+extern s32 gNumPlayers;
+extern u32 gObjFlagActive;
+extern u32 *gCameraTargets[];
+extern s32 gCameraMode[];
 extern void func_800475FC(s32, u8, float);
 extern void func_800475D4(s32, u8, float);
 
-/* In mode 3, for an emitter whose target is flagged in D_8007F95C: if the
+/* In mode 3, for an emitter whose target is flagged in gObjFlagActive: if the
    target is a player's object, play sound `a` at full volume (level lowered
-   by 8 or 16 for D_8010227C kinds 1 and 2); otherwise play it when the
+   by 8 or 16 for gCameraMode kinds 1 and 2); otherwise play it when the
    emitter's progress (0x50) is within reach of the nearest player
    (distances behind count double, plus 1920, up to 9600), fading with
    distance. Returns 1 when a sound was started. */
-s32 func_80017F10(s32 a, Emitter *e, s32 level)
+s32 SoundPlayAtRacer(s32 a, Emitter *e, s32 level)
 {
     u32 *target = e->target;
     s32 found;
@@ -44,28 +44,28 @@ s32 func_80017F10(s32 a, Emitter *e, s32 level)
     float d2;
     float t;
 
-    if (D_80102210 != 3 || !(target[5] & D_8007F95C)) {
+    if (gGameMode != 3 || !(target[5] & gObjFlagActive)) {
         return 0;
     }
     found = -1;
-    for (i = 0; i < D_8006DA10; i++) {
-        if (target == D_80105F18[i]) {
+    for (i = 0; i < gNumPlayers; i++) {
+        if (target == gCameraTargets[i]) {
             found = i;
             break;
         }
     }
     if (found != -1) {
-        if (D_8010227C[found] == 2) {
+        if (gCameraMode[found] == 2) {
             level -= 16;
-        } else if (D_8010227C[found] == 1) {
+        } else if (gCameraMode[found] == 1) {
             level -= 8;
         }
         func_800475FC(a, level, 1.0f);
         return 1;
     }
-    d = (float)(e->progress - D_80103BF0[D_800D5310[0]].progress);
-    if (D_8006DA10 == 2) {
-        d2 = (float)(e->progress - D_80103BF0[D_800D5310[1]].progress);
+    d = (float)(e->progress - gRacers[gPlayerRacers[0]].progress);
+    if (gNumPlayers == 2) {
+        d2 = (float)(e->progress - gRacers[gPlayerRacers[1]].progress);
         if (d < d2) {
             d2 = d;
         }

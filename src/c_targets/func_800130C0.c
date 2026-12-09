@@ -1,7 +1,7 @@
 #include "offroad_scheduler_matching.h"
 
 /* Snapshot the right operand before writing the three-column product. */
-void func_800130C0(float left[][4], float right[][4], float output[][4]) {
+void MtxMulRot33(float left[][4], float right[][4], float output[][4]) {
     float saved[3][3];
     int row, column;
     for (row = 0; row < 3; row++)

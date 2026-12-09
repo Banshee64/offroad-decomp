@@ -1,18 +1,18 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern float *D_8007F668; /* quarter-wave sine table, 16384 entries */
+extern float *gSinTablePtr; /* quarter-wave sine table, 16384 entries */
 
-/* Interpolated quarter-wave lookup, like func_800422D8, that also stores the
+/* Interpolated quarter-wave lookup, like AngleSinLerp, that also stores the
    companion (mirrored-index) value through `companion`. The low 17 bits of
    the phase are the fraction and bits 16..30 the table index (retail overlaps
    them at bit 16); the sign bit selects the half. Each arm advances `table`
-   before re-reading D_8007F668 for the mirrored entry, so CSE cannot reuse
+   before re-reading gSinTablePtr for the mirrored entry, so CSE cannot reuse
    the top load (retail reloads it in every arm). */
 
-float func_8004239C(s32 index, float *companion) {
+float AngleSinCosLerp(s32 index, float *companion) {
     float fraction = index & 0x1ffff;
-    float *table = D_8007F668;
+    float *table = gSinTablePtr;
     u32 sign = index & 0x80000000;
     float *reverse;
     float first, next;
@@ -21,7 +21,7 @@ float func_8004239C(s32 index, float *companion) {
     if (sign) {
         if (index >= 0) {
             table += index;
-            reverse = D_8007F668;
+            reverse = gSinTablePtr;
             index = 0x3fff - index;
             reverse += index;
             first = reverse[0];
@@ -34,7 +34,7 @@ float func_8004239C(s32 index, float *companion) {
         } else {
             index = -index;
             table += index;
-            reverse = D_8007F668;
+            reverse = gSinTablePtr;
             index = 0x3fff - index;
             reverse += index;
             first = reverse[0];
@@ -49,7 +49,7 @@ float func_8004239C(s32 index, float *companion) {
     } else {
         if (index >= 0) {
             table += index;
-            reverse = D_8007F668;
+            reverse = gSinTablePtr;
             index = 0x3fff - index;
             reverse += index;
             first = reverse[0];
@@ -62,7 +62,7 @@ float func_8004239C(s32 index, float *companion) {
         } else {
             index = -index;
             table += index;
-            reverse = D_8007F668;
+            reverse = gSinTablePtr;
             index = 0x3fff - index;
             reverse += index;
             first = reverse[0];

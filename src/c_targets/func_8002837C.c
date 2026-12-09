@@ -4,7 +4,7 @@
 
 /* Wrap *value into (-2^32, 2^32) (reset beyond +-2^33), then return it as an
    even integer, or -1 when half of it exceeds 2^31. */
-s32 func_8002837C(float *value)
+s32 MathAngleFromFloat(float *value)
 {
     float v = *value;
     float half;

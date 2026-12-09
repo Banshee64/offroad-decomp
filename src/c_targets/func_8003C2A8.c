@@ -66,26 +66,26 @@ typedef struct Particle {
     s32 age;
 } Particle;
 
-extern void func_80043EBC(s32, s32);
-extern float func_80046738(void);
-extern void func_8004C4AC(Sprite *);
-extern void func_8004C658(Sprite *);
-extern s32 D_8006DA10;
-extern u32 D_8007F95C;
-extern Particle *D_800928E4;
-extern s32 D_800969AC;
-extern s32 D_80096A34;
-extern s32 D_80101B1C;
+extern void TaskSetNext(s32, s32);
+extern float RandSignedA(void);
+extern void ObjRelease(Sprite *);
+extern void ObjFree(Sprite *);
+extern s32 gNumPlayers;
+extern u32 gObjFlagActive;
+extern Particle *gParticleFree;
+extern s32 gFrameTicks;
+extern s32 gNumParticles;
+extern s32 gNumRacers;
 extern Racer D_80103C00[];
-extern s32 *D_80106000;
-extern Particle *D_80106720;
+extern s32 *gCurrentTask;
+extern Particle *gParticleList;
 
 /* Clear the per-racer slot flags, then advance every live particle by the
    frame time and free the ones whose sprite animation finished or whose
    timers ran out. Retail shares one register between the slot counter and
    `kill`, and another between `slot` and the sprite's group; the source
    reuses those variables to reproduce that. */
-void func_8003C2A8(void)
+void ParticleUpdateTask(void)
 {
     float dt;
     s32 i;
@@ -99,21 +99,21 @@ void func_8003C2A8(void)
     Particle *free;
     Particle *next;
 
-    dt = D_800969AC;
-    for (i = 0; i < D_80101B1C; i++) {
+    dt = gFrameTicks;
+    for (i = 0; i < gNumRacers; i++) {
         slot = (Slot *)(D_80103C00[i].data + 0x80);
         for (kill = 3; kill >= 0; kill--) {
             slot->used = 0;
             slot++;
         }
     }
-    prev = (Particle *)&D_80106720;
+    prev = (Particle *)&gParticleList;
     while ((p = prev->next) != 0) {
         s = p->sprite;
         anim = s->anim;
         kill = 0;
-        if (D_8006DA10 == 1) {
-            if (s->timer0 < 0 || !(s->owner->flags & D_8007F95C)) {
+        if (gNumPlayers == 1) {
+            if (s->timer0 < 0 || !(s->owner->flags & gObjFlagActive)) {
                 kill = 1;
             }
         } else if (s->timer0 < 0 && s->timer1 < 0) {
@@ -126,16 +126,16 @@ void func_8003C2A8(void)
         }
         if (anim->frame >= *anim->frames - 1 || kill == 1) {
             if (s->flags & 4) {
-                func_8004C658(s);
+                ObjFree(s);
             } else {
-                func_8004C4AC(s);
+                ObjRelease(s);
             }
             next = p->next;
-            free = D_800928E4;
-            D_800928E4 = p;
+            free = gParticleFree;
+            gParticleFree = p;
             prev->next = next;
             p->next = free;
-            D_80096A34--;
+            gNumParticles--;
             continue;
         }
         if (kill == 0) {
@@ -146,16 +146,16 @@ void func_8003C2A8(void)
         if (!(s->flags & 8)) {
             base = p->base;
             if (s->flags & 1) {
-                p->x += dt * (func_80046738() * 4.8f);
-                p->z += dt * (func_80046738() * 4.8f);
+                p->x += dt * (RandSignedA() * 4.8f);
+                p->z += dt * (RandSignedA() * 4.8f);
             } else if (!(s->flags & 0x20)) {
-                p->x += dt * (func_80046738() * 1.6f);
-                p->z += dt * (func_80046738() * 1.6f);
+                p->x += dt * (RandSignedA() * 1.6f);
+                p->z += dt * (RandSignedA() * 1.6f);
                 if (s->flags & 2) {
                     p->vy -= dt * 0.66f;
                 } else {
                     p->vy -= dt * 0.22000001f;
-                    p->y += dt * (func_80046738() * 3.2f);
+                    p->y += dt * (RandSignedA() * 3.2f);
                 }
             }
             p->x += dt * p->vx;
@@ -179,5 +179,5 @@ void func_8003C2A8(void)
             ((struct Group *)slot)->head = s;
         }
     }
-    func_80043EBC(D_80106000[1], 1);
+    TaskSetNext(gCurrentTask[1], 1);
 }

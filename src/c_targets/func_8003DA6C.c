@@ -4,9 +4,9 @@
  *
  * Matching notes (pass 44, evidence from retail's registers):
  * - The cell-cache parameter is reused as the function's scratch integer
- *   (hit word, cell offset/quotient/index, D_8012C4FC copies, -1): retail
+ *   (hit word, cell offset/quotient/index, gCollHitFaceOffset copies, -1): retail
  *   loads it into v1 at entry and keeps all of those values in v1.
- * - `key` is reused for the reloaded D_80096990 argument (retail loads it
+ * - `key` is reused for the reloaded gCollNormalOut argument (retail loads it
  *   straight into a3, early, which needs a multiply-set variable).
  * - `e` carries &D_80101B0C into both calls; being set twice keeps the
  *   la early in the cached block, as in retail.
@@ -14,7 +14,7 @@
  *   two tails, so the back edge jumps to the shared load (retail's
  *   `lw a0,4(s0); j` back edge) and r stays live through the loop body.
  * - Address-holding globals and fields are s32, as elsewhere for
- *   D_80103AFC. */
+ *   gTrackSections. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -45,24 +45,24 @@ typedef struct {
 } Area;
 
 extern Area *D_8015E5CC;
-extern Area *D_80103AFC;
+extern Area *gTrackSections;
 extern s32 D_8012C21C; /* address of the area index */
-extern s32 D_80096990;
+extern s32 gCollNormalOut;
 extern s32 D_80097150; /* address of the cell word */
 extern s32 D_8012C128; /* address of the hit word */
-extern s32 D_800963BC; /* address of the hit word */
-extern s32 D_8015E5D4;
+extern s32 gCollFaceCache; /* address of the hit word */
+extern s32 gCollFaceCacheCount;
 extern s32 D_80096984;
-extern s32 D_8012C4FC;
-extern float D_8010337C;
-extern float D_80097158;
+extern s32 gCollHitFaceOffset;
+extern float gCollProbeX;
+extern float gCollProbeZ;
 extern s32 D_80101B0C;
-extern float func_8003EDAC(float, float, Cell *, s32, s32 *);
-extern s32 func_8004904C(Area *, s32, s32);
+extern float CollContactHeight(float, float, Cell *, s32, s32 *);
+extern s32 TrackSectionStep(Area *, s32, s32);
 
 /* Ground height at (x, z): try the cached cell first, then every cell of the
    area containing the point. Returns 1.1754942e-38f (FLT_MIN) on a miss. */
-float func_8003DA6C(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
+float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
 {
     Area *saved = D_8015E5CC;
     float r;
@@ -80,7 +80,7 @@ float func_8003DA6C(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
     ax = x;
     az = z;
     D_8012C21C = area;
-    D_80096990 = key;
+    gCollNormalOut = key;
     D_80097150 = cell;
     cur = *(Cell **)cell;
     D_8012C128 = hit;
@@ -92,18 +92,18 @@ float func_8003DA6C(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
         q = cur->radius;
         r = *(float *)q;
         r *= r;
-        D_800963BC = hit;
-        cell = *(s32 *)D_800963BC;
+        gCollFaceCache = hit;
+        cell = *(s32 *)gCollFaceCache;
         x += z;
         if (!(r < x)) {
             if (cell >= 0) {
-                D_8015E5D4 = 1;
+                gCollFaceCacheCount = 1;
             } else {
-                D_8015E5D4 = 0;
+                gCollFaceCacheCount = 0;
             }
             i = D_8012C21C;
             i = *(s32 *)i;
-            i = (s32)&D_80103AFC[i];
+            i = (s32)&gTrackSections[i];
             i = ((Area *)i)->grid;
             i = (s32)((Grid *)i)->cells;
             cell = (s32)cur - i;
@@ -112,19 +112,19 @@ float func_8003DA6C(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
             cell--;
             D_80096984 = cell;
             e = &D_80101B0C;
-            key = D_80096990;
-            r = func_8003EDAC(ax, az, cur, key, e);
-            cell = D_8012C4FC;
+            key = gCollNormalOut;
+            r = CollContactHeight(ax, az, cur, key, e);
+            cell = gCollHitFaceOffset;
             *(s32 *)D_8012C128 = cell;
             if (r != 1.1754942e-38f) {
                 goto cached;
             }
         }
     }
-    D_8015E5D4 = 0;
-    D_8010337C = ax;
-    D_80097158 = az;
-    func_8004904C(&D_80103AFC[*(s32 *)D_8012C21C], ax, az);
+    gCollFaceCacheCount = 0;
+    gCollProbeX = ax;
+    gCollProbeZ = az;
+    TrackSectionStep(&gTrackSections[*(s32 *)D_8012C21C], ax, az);
     p = (s32 *)D_8015E5CC->grid;
     p += 10;
     cell = D_8015E5CC->id;
@@ -139,8 +139,8 @@ float func_8003DA6C(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
     p++;
     i--;
     q = ((Cell *)p)->radius;
-    ax = D_8010337C;
-    az = D_80097158;
+    ax = gCollProbeX;
+    az = gCollProbeZ;
     r = *(float *)q;
 next:
     dx = ax - ((Cell *)p)->x;
@@ -154,9 +154,9 @@ next:
     x = ax;
     if (!(r < dz)) {
         e = &D_80101B0C;
-        key = D_80096990;
-        r = func_8003EDAC(x, z, (Cell *)p, key, e);
-        cell = D_8012C4FC;
+        key = gCollNormalOut;
+        r = CollContactHeight(x, z, (Cell *)p, key, e);
+        cell = gCollHitFaceOffset;
         q = D_8012C128;
         *(s32 *)q = cell;
         if (r != 1.1754942e-38f) {

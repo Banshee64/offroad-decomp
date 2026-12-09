@@ -9,7 +9,7 @@ extern s32 D_8012C494;
 extern s32 D_80103A18;
 extern s32 D_8012C504;
 
-void func_80043C08(s32 screenX, s32 screenY, s32 phaseOffset, s32 transformState,
+void SpriteQuadSetView(s32 screenX, s32 screenY, s32 phaseOffset, s32 transformState,
                    s32 originX, s32 originY) {
     D_801038AC = screenX;
     D_800969B4 = screenY;

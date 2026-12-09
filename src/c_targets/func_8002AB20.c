@@ -5,20 +5,20 @@ typedef struct {
     float x, y, z;
 } Vec3f;
 
-extern u32 *D_80106000; /* current scheduler context */
+extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 *D_8006D480; /* point list: count, then 4-float points */
 extern Vec3f *D_8007F87C;
-extern s32 func_800323F4(s32);
-extern s32 func_80042868(float, float);
-extern float func_80042A30(float);
-extern s32 func_80042600(float);
-extern void func_80043EBC(u32 callback, s32 delay);
-extern void func_8002ACC8(void);
+extern s32 RaceAnyPlayerPast(s32);
+extern s32 AngleAtan2Lerp(float, float);
+extern float FloatRecipSafe(float);
+extern s32 AngleAsinLerp(float);
+extern void TaskSetNext(u32 callback, s32 delay);
+extern void ObjFlyPathStep(void);
 
-void func_8002AB20(void)
+void ObjFlyPathStartTask(void)
 {
-    if (func_800323F4(((s32 *)D_80106000[5])[8] - 0x10680) != 0) {
-        u32 *context = D_80106000;
+    if (RaceAnyPlayerPast(((s32 *)gCurrentTask[5])[8] - 0x10680) != 0) {
+        u32 *context = gCurrentTask;
         u32 value = ((u8 *)context[5])[0x19];
         s32 *list;
         s32 count;
@@ -44,12 +44,12 @@ void func_8002AB20(void)
         D_8007F87C->y = p[5] - p[1];
         D_8007F87C->z = p[6] - p[2];
         w = p[7] - p[3];
-        ((s32 *)D_80106000[5])[16] = func_80042868(D_8007F87C->x, D_8007F87C->z);
-        ((s32 *)D_80106000[5])[15] = func_80042600(D_8007F87C->y * func_80042A30(w));
-        ((s32 *)D_80106000[5])[17] = 0x1C71C728;
-        ((u32 *)D_80106000[5])[5] &= ~0x11;
-        func_80043EBC((u32)func_8002ACC8, 0);
+        ((s32 *)gCurrentTask[5])[16] = AngleAtan2Lerp(D_8007F87C->x, D_8007F87C->z);
+        ((s32 *)gCurrentTask[5])[15] = AngleAsinLerp(D_8007F87C->y * FloatRecipSafe(w));
+        ((s32 *)gCurrentTask[5])[17] = 0x1C71C728;
+        ((u32 *)gCurrentTask[5])[5] &= ~0x11;
+        TaskSetNext((u32)ObjFlyPathStep, 0);
         return;
     }
-    func_80043EBC(D_80106000[1], 1);
+    TaskSetNext(gCurrentTask[1], 1);
 }

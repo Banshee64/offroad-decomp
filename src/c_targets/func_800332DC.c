@@ -13,7 +13,7 @@ extern u32 D_80087734[];
    natural source found that gives an SImode pseudo a second set. */
 typedef union { u32 v; } Word;
 
-void func_800332DC(void)
+void CreditsLayoutInit(void)
 {
     Word m = {4};
     Word x = {256};

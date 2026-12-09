@@ -2,7 +2,7 @@
 /* Move an eligible object one slot earlier in the ordered object table. */
 #include "offroad_dma_matching.h"
 extern u32 *D_80105FA4[];
-void func_80000874(u32 *object)
+void RacerCheckOvertake(u32 *object)
 {
     u32 index=object[25];
     u32 *previous;

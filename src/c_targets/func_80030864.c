@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern char D_80106797; /* last byte of a small text buffer */
-extern void func_8002FDD0(s32, s32, char *);
+extern void TextDraw(s32, s32, char *);
 
 /* Draw "$<value>" at (x, y); non-positive values print as "$0". */
-void func_80030864(s32 x, s32 y, s32 value)
+void TextDrawMoney(s32 x, s32 y, s32 value)
 {
     char *p = &D_80106797;
 
@@ -21,5 +21,5 @@ void func_80030864(s32 x, s32 y, s32 value)
         } while (value != 0);
     }
     *--p = '$';
-    func_8002FDD0(x, y, p);
+    TextDraw(x, y, p);
 }

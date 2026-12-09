@@ -1,13 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern u32 *D_8012C270;
+extern u32 *gObjActiveList;
 
-/* Bubble-sort the list behind D_8012C270 by descending key on axis, walked
-   as u32 words like the twin func_800451D0 (next at word 0, backup at word 3,
+/* Bubble-sort the list behind gObjActiveList by descending key on axis, walked
+   as u32 words like the twin ObjSortAll (next at word 0, backup at word 3,
    keys at word 10), then refresh every node's backup link. The retail routine
    reads the head node before testing it. All three loops are goto loops. */
-void func_80045124(s32 axis)
+void ObjSortActive(s32 axis)
 {
     u32 *previous;
     u32 *current, *next, *head;
@@ -16,7 +16,7 @@ void func_80045124(s32 axis)
     s32 b;
 
 restart:
-    previous = (u32 *)&D_8012C270;
+    previous = (u32 *)&gObjActiveList;
     value = previous[0];
     head = (u32 *)(unsigned long)value;
     current = (u32 *)(unsigned long)value;
@@ -46,7 +46,7 @@ again:
         if (value) goto again;
         if (changed) goto restart;
     }
-    previous = D_8012C270;
+    previous = gObjActiveList;
 backup:
     value = previous[0];
     previous[3] = value;

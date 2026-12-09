@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern float D_8007EE5C[]; /* 257-entry table for [0, 1] */
+extern float gAsinTable[]; /* 257-entry table for [0, 1] */
 
 /* Odd-symmetric table lookup with linear interpolation; x is clamped to
    [-1, 1] and scaled by 256. Returns the interpolated value as an int. */
-s32 func_80042600(float x)
+s32 AngleAsinLerp(float x)
 {
     float t;
     float whole;
@@ -18,7 +18,7 @@ s32 func_80042600(float x)
     } else if (x < -1.0f) {
         x = -1.0f;
     }
-    p = D_8007EE5C;
+    p = gAsinTable;
     t = x * 256.0f;
     i = (s32)t;
     whole = (float)i;

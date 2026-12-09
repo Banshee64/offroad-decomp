@@ -1,7 +1,7 @@
 #include "offroad_types.h"
 
-extern void *D_800969A4;
+extern void *gSoundZoneFindKey;
 
-int func_80028854(OffroadSchedulerItem *item) {
-    return D_800969A4 == (void *)item->unk1C;
+int SoundZoneTaskMatch(OffroadSchedulerItem *item) {
+    return gSoundZoneFindKey == (void *)item->unk1C;
 }

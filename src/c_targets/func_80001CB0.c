@@ -6,7 +6,7 @@ extern float D_8006C10C[]; /* shift-down thresholds by gear */
 /* Appears to be automatic gear selection: state[3] acts as a gear (1..4)
    stepped by two threshold tables against object float 53;
    flags 0x2000/0x400 mark up/down steps. */
-void func_80001CB0(u32 *object, s32 *state)
+void AiAutoShift(u32 *object, s32 *state)
 {
     u32 flags = object[122] | object[148];
 

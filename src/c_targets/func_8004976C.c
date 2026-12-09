@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 /* Thread that swings an object's angle through 90 degrees (9 per tick of
-   D_800969AC), first recording the start angle in D_80100200 and the bit
-   in D_80101F90, then clears the thread. Same shape as func_80049910; the
+   gFrameTicks), first recording the start angle in gPropKnockedAngle and the bit
+   in gPropKnockedBits, then clears the thread. Same shape as PropFallAngledTask; the
    angle-unit factor sits in its own local k, whose line break gives the
    extra hazard nop after its mtc1. */
 #include "offroad_types.h"
@@ -30,19 +30,19 @@ typedef struct {
     } u18;
 } Ctx;
 
-extern Ctx *D_80106000;
-extern u32 D_8007F9A8, D_8007F970, D_8007F9AC, D_8007F96C;
-extern s32 D_80100200[];
-extern u32 D_80101F90[];
-extern s32 D_800969AC;
-extern s32 func_8002837C(float *);
-extern void func_80043FBC(s32, s32);
-extern void func_80043FF0(void);
-extern void func_80004278(Obj *);
+extern Ctx *gCurrentTask;
+extern u32 D_8007F9A8, D_8007F970, D_8007F9AC, gObjFlagHasTask;
+extern s32 gPropKnockedAngle[];
+extern u32 gPropKnockedBits[];
+extern s32 gFrameTicks;
+extern s32 MathAngleFromFloat(float *);
+extern void TaskWait(s32, s32);
+extern void TaskExit(void);
+extern void AnimStop(Obj *);
 
-void func_8004976C(void)
+void PropFallTask(void)
 {
-    Ctx *ctx = D_80106000;
+    Ctx *ctx = gCurrentTask;
     Obj *obj = ctx->obj;
     u32 id;
     s32 bit;
@@ -53,7 +53,7 @@ void func_8004976C(void)
 
     obj->flags &= ~D_8007F9A8;
     id = obj->id;
-    obj->angle = D_80100200[id] = ctx->u18.angle;
+    obj->angle = gPropKnockedAngle[id] = ctx->u18.angle;
     bit = id & 0x1F;
     if (bit > 0) {
         bit = 1 << bit;
@@ -61,26 +61,26 @@ void func_8004976C(void)
         bit = 1 >> bit;
     }
     id >>= 5;
-    D_80101F90[id] |= bit;
+    gPropKnockedBits[id] |= bit;
     x = obj->x;
-    D_80106000->u18.dist = 0;
+    gCurrentTask->u18.dist = 0;
 loop:
-    step[0] = D_800969AC;
+    step[0] = gFrameTicks;
     step[0] *= 9.0f;
     k = 11930465.0f;
-    d = D_80106000->u18.dist += step[0];
+    d = gCurrentTask->u18.dist += step[0];
     step[0] = d * k;
-    bit = x - func_8002837C(step);
+    bit = x - MathAngleFromFloat(step);
     obj->x = bit;
     if (!(d >= 90.0f)) {
-        func_80043FBC(0, 1);
+        TaskWait(0, 1);
         goto loop;
     }
     if (obj->flags & D_8007F970) {
-        func_80004278(obj);
+        AnimStop(obj);
     }
     obj->ctx = 0;
     obj->flags &= ~D_8007F9AC;
-    obj->flags &= ~D_8007F96C;
-    func_80043FF0();
+    obj->flags &= ~gObjFlagHasTask;
+    TaskExit();
 }

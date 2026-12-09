@@ -49,9 +49,9 @@ typedef struct {
     u8 unk4[0xC];
 } Cell;
 
-extern float (*D_8007F8C8)[3][4];
-extern Bounds *D_8012C264;
-extern Cell *D_80103AFC;
+extern float (*gRacerMatrices)[3][4];
+extern Bounds *gCollBounds;
+extern Cell *gTrackSections;
 typedef struct {
     Vec3f pos;
     Vec3f normal;
@@ -59,17 +59,17 @@ typedef struct {
 
 extern Probe D_80088130;
 extern float D_80088118;
-extern float D_80105EA8;
-extern float func_80040AF0(float, float, s32 *, Vec3f *, s32 *);
-extern s32 func_80017F10(s32, Racer *, s32);
-extern void func_8001A604(Racer *, s32, s32);
+extern float gPhysicsStep;
+extern float CollSectionItemsHeight(float, float, s32 *, Vec3f *, s32 *);
+extern s32 SoundPlayAtRacer(s32, Racer *, s32);
+extern void RacerStartFlip(Racer *, s32, s32);
 
 /* Keeps the body's front or rear corners (by pitch, else by r->unk5C) out of
    the ground: for the corner over each of two wheel cells flagged 2, the
-   car-type matrix rotates the bounds corner (D_8012C264) to a world point;
-   if func_80040AF0 finds ground above it, the racer is pushed up, its
+   car-type matrix rotates the bounds corner (gCollBounds) to a world point;
+   if CollSectionItemsHeight finds ground above it, the racer is pushed up, its
    vertical speed is bounced and damped and 0x40 is returned. */
-s32 func_8000FC1C(Racer *r, Vec3f *pos)
+s32 RacerCollideCeiling(Racer *r, Vec3f *pos)
 {
     float (*m)[4];
     s32 side;
@@ -81,7 +81,7 @@ s32 func_8000FC1C(Racer *r, Vec3f *pos)
     if (r->unkC8 != 0) {
         return 0;
     }
-    m = D_8007F8C8[r->index];
+    m = gRacerMatrices[r->index];
     if (r->pitch < -59652324.0f) {
         side = 0;
     } else if (r->pitch > 59652324.0f) {
@@ -92,22 +92,22 @@ s32 func_8000FC1C(Racer *r, Vec3f *pos)
         side = 1;
     }
     cell = r->wheel[side].cell;
-    if (D_80103AFC[cell].flags & 2) {
+    if (gTrackSections[cell].flags & 2) {
         if (side) {
-            D_80088130.pos.x = D_8012C264->x1 * m[0][0] + D_8012C264->y * m[0][1] + D_8012C264->z1 * m[0][2] + pos->x;
-            D_80088130.pos.y = D_8012C264->x1 * m[1][0] + D_8012C264->y * m[1][1] + D_8012C264->z1 * m[1][2] + pos->y;
-            D_80088130.pos.z = D_8012C264->x1 * m[2][0] + D_8012C264->y * m[2][1] + D_8012C264->z1 * m[2][2] + pos->z;
+            D_80088130.pos.x = gCollBounds->x1 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z1 * m[0][2] + pos->x;
+            D_80088130.pos.y = gCollBounds->x1 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z1 * m[1][2] + pos->y;
+            D_80088130.pos.z = gCollBounds->x1 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z1 * m[2][2] + pos->z;
         } else {
-            D_80088130.pos.x = D_8012C264->x0 * m[0][0] + D_8012C264->y * m[0][1] + D_8012C264->z1 * m[0][2] + pos->x;
-            D_80088130.pos.y = D_8012C264->x0 * m[1][0] + D_8012C264->y * m[1][1] + D_8012C264->z1 * m[1][2] + pos->y;
-            D_80088130.pos.z = D_8012C264->x0 * m[2][0] + D_8012C264->y * m[2][1] + D_8012C264->z1 * m[2][2] + pos->z;
+            D_80088130.pos.x = gCollBounds->x0 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z1 * m[0][2] + pos->x;
+            D_80088130.pos.y = gCollBounds->x0 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z1 * m[1][2] + pos->y;
+            D_80088130.pos.z = gCollBounds->x0 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z1 * m[2][2] + pos->z;
         }
-        d = func_80040AF0(D_80088130.pos.x, D_80088130.pos.z, &cell, &D_80088130.normal, &unk);
+        d = CollSectionItemsHeight(D_80088130.pos.x, D_80088130.pos.z, &cell, &D_80088130.normal, &unk);
         if (d != 1.1754942e-38f) {
             d -= D_80088130.pos.y;
             if (d < 0.0f) {
-                func_80017F10(0x2EE, r, 0xFF);
-                r->y += D_80105EA8 * r->vy + d;
+                SoundPlayAtRacer(0x2EE, r, 0xFF);
+                r->y += gPhysicsStep * r->vy + d;
                 pos->y += d;
                 if (r->vy > 0.0f) {
                     r->vy *= -0.25f;
@@ -120,7 +120,7 @@ s32 func_8000FC1C(Racer *r, Vec3f *pos)
                 r->vx *= D_80088118;
                 r->vz *= D_80088118;
                 if (r->flags & 0x20) {
-                    func_8001A604(r, 1, 0);
+                    RacerStartFlip(r, 1, 0);
                 } else if (r->unkA0 > -0.05235988f) {
                     r->unkA0 = -0.05235988f;
                 }
@@ -129,22 +129,22 @@ s32 func_8000FC1C(Racer *r, Vec3f *pos)
         }
     }
     cell = r->wheel[side + 2].cell;
-    if (D_80103AFC[cell].flags & 2) {
+    if (gTrackSections[cell].flags & 2) {
         if (side) {
-            D_80088130.pos.x = D_8012C264->x1 * m[0][0] + D_8012C264->y * m[0][1] + D_8012C264->z0 * m[0][2] + pos->x;
-            D_80088130.pos.y = D_8012C264->x1 * m[1][0] + D_8012C264->y * m[1][1] + D_8012C264->z0 * m[1][2] + pos->y;
-            D_80088130.pos.z = D_8012C264->x1 * m[2][0] + D_8012C264->y * m[2][1] + D_8012C264->z0 * m[2][2] + pos->z;
+            D_80088130.pos.x = gCollBounds->x1 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z0 * m[0][2] + pos->x;
+            D_80088130.pos.y = gCollBounds->x1 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z0 * m[1][2] + pos->y;
+            D_80088130.pos.z = gCollBounds->x1 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z0 * m[2][2] + pos->z;
         } else {
-            D_80088130.pos.x = D_8012C264->x0 * m[0][0] + D_8012C264->y * m[0][1] + D_8012C264->z0 * m[0][2] + pos->x;
-            D_80088130.pos.y = D_8012C264->x0 * m[1][0] + D_8012C264->y * m[1][1] + D_8012C264->z0 * m[1][2] + pos->y;
-            D_80088130.pos.z = D_8012C264->x0 * m[2][0] + D_8012C264->y * m[2][1] + D_8012C264->z0 * m[2][2] + pos->z;
+            D_80088130.pos.x = gCollBounds->x0 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z0 * m[0][2] + pos->x;
+            D_80088130.pos.y = gCollBounds->x0 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z0 * m[1][2] + pos->y;
+            D_80088130.pos.z = gCollBounds->x0 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z0 * m[2][2] + pos->z;
         }
-        d = func_80040AF0(D_80088130.pos.x, D_80088130.pos.z, &cell, &D_80088130.normal, &unk);
+        d = CollSectionItemsHeight(D_80088130.pos.x, D_80088130.pos.z, &cell, &D_80088130.normal, &unk);
         if (d != 1.1754942e-38f) {
             d -= D_80088130.pos.y;
             if (d < 0.0f) {
-                func_80017F10(0x2EE, r, 0xFF);
-                r->y += D_80105EA8 * r->vy + d;
+                SoundPlayAtRacer(0x2EE, r, 0xFF);
+                r->y += gPhysicsStep * r->vy + d;
                 pos->y += d;
                 if (r->vy > 0.0f) {
                     r->vy *= -0.25f;
@@ -157,7 +157,7 @@ s32 func_8000FC1C(Racer *r, Vec3f *pos)
                 r->vx *= D_80088118;
                 r->vz *= D_80088118;
                 if (r->flags & 0x20) {
-                    func_8001A604(r, 1, 0);
+                    RacerStartFlip(r, 1, 0);
                 } else if (r->unkA0 > -0.05235988f) {
                     r->unkA0 = -0.05235988f;
                 }

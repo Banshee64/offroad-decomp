@@ -2,35 +2,35 @@
 #include "offroad_dma_matching.h"
 /* Only the observed 44-byte copy extent is described here, not field meanings. */
 typedef struct {u32 words[11];} RuntimeViewRecord;
-extern u32 D_80097128,D_80096178,D_80096A50[],D_801001F4,D_8006D0A0;
-extern u32 D_80094A70[],D_80105F18;
-extern volatile u32 D_80100100,D_801067C4;
-extern u32 D_80096170,D_80097174,D_8010227C;
-extern RuntimeViewRecord D_80094A08,D_8006C398,D_80102288,D_8006C20C,D_8015E698;
-extern void func_80004644(RuntimeViewRecord *),func_80048F2C(void),func_800059BC(void),func_80005D58(void),func_80004420(void);
-extern u32 *func_80043E28(u32,u32);
-void func_80007088(void)
+extern u32 D_80097128,D_80096178,gRacerObjs[],gCameraView,gViewIndex;
+extern u32 gCameras[],gCameraTargets;
+extern volatile u32 gCamera,gCameraEasing;
+extern u32 gCameraKeyIndex,gCameraKeyClock,gCameraMode;
+extern RuntimeViewRecord gCameraKeyParams,D_8006C398,gCameraTarget,D_8006C20C,gCameraSmoothed;
+extern void CameraFollow(RuntimeViewRecord *),TrackSettleSections(void),CameraSnapFollower(void),CameraUpdateFollower(void),CameraTask(void);
+extern u32 *TaskCreate(u32,u32);
+void CameraStartDemo(void)
 {
-    u32 selected=D_80096A50[D_80097128];
+    u32 selected=gRacerObjs[D_80097128];
     u32 mode=D_80096178;
     u32 *task;
     u32 address;
-    D_801001F4=0;D_8006D0A0=0;
-    address=(u32)(unsigned long)D_80094A70;
-    D_80100100=address;
-    D_801067C4=0;D_80105F18=selected;
+    gCameraView=0;gViewIndex=0;
+    address=(u32)(unsigned long)gCameras;
+    gCamera=address;
+    gCameraEasing=0;gCameraTargets=selected;
     switch((s32)(mode-1)){
     case 0:
-        D_80096170=0;D_80097174=0;D_8010227C=6;
-        D_80094A08=D_8006C398;D_80102288=D_8006C398;
+        gCameraKeyIndex=0;gCameraKeyClock=0;gCameraMode=6;
+        gCameraKeyParams=D_8006C398;gCameraTarget=D_8006C398;
         break;
     case 1:case 2:
-        D_8010227C=9;D_80102288=D_8006C20C;
+        gCameraMode=9;gCameraTarget=D_8006C20C;
         break;
     }
-    D_8015E698=D_80102288;
-    func_80004644(&D_80102288);
-    func_80048F2C();func_800059BC();func_80005D58();
-    task=func_80043E28((u32)(unsigned long)func_80004420,0x8C00);
+    gCameraSmoothed=gCameraTarget;
+    CameraFollow(&gCameraTarget);
+    TrackSettleSections();CameraSnapFollower();CameraUpdateFollower();
+    task=TaskCreate((u32)(unsigned long)CameraTask,0x8C00);
     task[5]=0;
 }

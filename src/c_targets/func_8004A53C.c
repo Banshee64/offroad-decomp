@@ -1,22 +1,22 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern void func_8004A4A8(u32 *, float *, float *, float *);
-extern s32 func_8002837C(float *);
-extern float func_80042A30(float);
+extern void ObjGroundTiltAngles(u32 *, float *, float *, float *);
+extern s32 MathAngleFromFloat(float *);
+extern float FloatRecipSafe(float);
 
 /* Convert the two relative projections into the object's output components. */
-s32 func_8004A53C(u32 *object, float *vector)
+s32 ObjSettleSpin(u32 *object, float *vector)
 {
     float first, second;
     s32 a, b, value;
     float f, scale;
 
-    func_8004A4A8(object, vector, &first, &second);
+    ObjGroundTiltAngles(object, vector, &first, &second);
     first *= 0.000000000931322574615478515625f;
     second *= 0.000000000931322574615478515625f;
-    a = func_8002837C(&first);
-    b = func_8002837C(&second);
+    a = MathAngleFromFloat(&first);
+    b = MathAngleFromFloat(&second);
     scale = 0.000000000931322574615478515625f;
     f = a;
     first -= f;
@@ -26,7 +26,7 @@ s32 func_8004A53C(u32 *object, float *vector)
     scale *= second;
     first = f;
     second = scale;
-    f = func_80042A30(value);
+    f = FloatRecipSafe(value);
     first *= f;
     second *= f;
     vector[0x24 / 4] = first;

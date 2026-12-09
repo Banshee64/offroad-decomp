@@ -15,22 +15,22 @@ typedef struct {
     float unk28;
 } Record80102288; /* 44 bytes */
 
-extern s32 D_801001F4;
-extern Record80102288 D_80094A08[];
+extern s32 gCameraView;
+extern Record80102288 gCameraKeyParams[];
 
-/* Ease the current player's D_80094A08 record 5% of the way towards
+/* Ease the current player's gCameraKeyParams record 5% of the way towards
    `target`, field by field. */
-void func_80004FB8(Record80102288 *target)
+void CameraEaseKeyParams(Record80102288 *target)
 {
-    D_80094A08[D_801001F4].value += (target->value - D_80094A08[D_801001F4].value) * 0.05f;
-    D_80094A08[D_801001F4].unk4 += (target->unk4 - D_80094A08[D_801001F4].unk4) * 0.05f;
-    D_80094A08[D_801001F4].unk8 += (target->unk8 - D_80094A08[D_801001F4].unk8) * 0.05f;
-    D_80094A08[D_801001F4].unk10 += (target->unk10 - D_80094A08[D_801001F4].unk10) * 0.05f;
-    D_80094A08[D_801001F4].unkC += (target->unkC - D_80094A08[D_801001F4].unkC) * 0.05f;
-    D_80094A08[D_801001F4].unk14 += (target->unk14 - D_80094A08[D_801001F4].unk14) * 0.05f;
-    D_80094A08[D_801001F4].unk18 += (target->unk18 - D_80094A08[D_801001F4].unk18) * 0.05f;
-    D_80094A08[D_801001F4].unk1C += (target->unk1C - D_80094A08[D_801001F4].unk1C) * 0.05f;
-    D_80094A08[D_801001F4].unk20 += (target->unk20 - D_80094A08[D_801001F4].unk20) * 0.05f;
-    D_80094A08[D_801001F4].unk24 += (target->unk24 - D_80094A08[D_801001F4].unk24) * 0.05f;
-    D_80094A08[D_801001F4].unk28 += (target->unk28 - D_80094A08[D_801001F4].unk28) * 0.05f;
+    gCameraKeyParams[gCameraView].value += (target->value - gCameraKeyParams[gCameraView].value) * 0.05f;
+    gCameraKeyParams[gCameraView].unk4 += (target->unk4 - gCameraKeyParams[gCameraView].unk4) * 0.05f;
+    gCameraKeyParams[gCameraView].unk8 += (target->unk8 - gCameraKeyParams[gCameraView].unk8) * 0.05f;
+    gCameraKeyParams[gCameraView].unk10 += (target->unk10 - gCameraKeyParams[gCameraView].unk10) * 0.05f;
+    gCameraKeyParams[gCameraView].unkC += (target->unkC - gCameraKeyParams[gCameraView].unkC) * 0.05f;
+    gCameraKeyParams[gCameraView].unk14 += (target->unk14 - gCameraKeyParams[gCameraView].unk14) * 0.05f;
+    gCameraKeyParams[gCameraView].unk18 += (target->unk18 - gCameraKeyParams[gCameraView].unk18) * 0.05f;
+    gCameraKeyParams[gCameraView].unk1C += (target->unk1C - gCameraKeyParams[gCameraView].unk1C) * 0.05f;
+    gCameraKeyParams[gCameraView].unk20 += (target->unk20 - gCameraKeyParams[gCameraView].unk20) * 0.05f;
+    gCameraKeyParams[gCameraView].unk24 += (target->unk24 - gCameraKeyParams[gCameraView].unk24) * 0.05f;
+    gCameraKeyParams[gCameraView].unk28 += (target->unk28 - gCameraKeyParams[gCameraView].unk28) * 0.05f;
 }

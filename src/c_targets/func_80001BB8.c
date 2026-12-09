@@ -16,32 +16,32 @@ typedef struct {
     u8 unk34[0x2F4 - 0x34];
 } Record80103BF0; /* 0x2F4 bytes */
 
-extern Record80103BF0 D_80103BF0[];
-extern s32 D_80101B1C;
+extern Record80103BF0 gRacers[];
+extern s32 gNumRacers;
 extern s32 D_80101D54;
-extern float D_800903E0;
-extern void func_80002DF0(void);
-extern void func_8001ADA4(void);
-extern void func_80001830(void);
-extern void func_80019A00(void);
+extern float gDifficulty;
+extern void AiInitCatchUp(void);
+extern void RacerPhysicsPreRace(void);
+extern void AiStartControl(void);
+extern void RacerControlFromLink(void);
 
-void func_80001BB8(void)
+void RacerInitRaceControls(void)
 {
     s32 i;
 
-    func_80002DF0();
+    AiInitCatchUp();
     D_80101D54 = 300;
-    for (i = 0; i < D_80101B1C; i++) {
-        Record80103BF0 *record = &D_80103BF0[i];
+    for (i = 0; i < gNumRacers; i++) {
+        Record80103BF0 *record = &gRacers[i];
 
-        record->unk14 = (u32)func_8001ADA4;
+        record->unk14 = (u32)RacerPhysicsPreRace;
         if (!(record->flags & 1)) {
-            record->unk1C = (u32)func_80001830;
+            record->unk1C = (u32)AiStartControl;
             record->unk18 = 0;
-            record->unk30 = (D_800903E0 + 1.0f) * 0.5f * (float)(record->unk8 * 60 + 180);
+            record->unk30 = (gDifficulty + 1.0f) * 0.5f * (float)(record->unk8 * 60 + 180);
         } else {
-            record->unk1C = (u32)func_80019A00;
-            record->unk18 = (u32)func_80019A00;
+            record->unk1C = (u32)RacerControlFromLink;
+            record->unk18 = (u32)RacerControlFromLink;
             record->unk30 = 300;
         }
         record->unk28 = 1.0f;

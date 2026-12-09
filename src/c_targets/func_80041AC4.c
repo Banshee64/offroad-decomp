@@ -1,66 +1,66 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern s32 D_8006EC20, D_80102210;
-extern s32 D_80102278;
+extern s32 gPausePlayer, gGameMode;
+extern s32 gPauseSelection;
 extern volatile u32 D_800903B8[];
-extern void (*D_8006EC14)(void);
-extern void (*D_8012C350)(void);
-extern void func_80046C68(void);
-extern void func_80030E50(void), func_80016A28(s32), func_8004F600(void);
-extern s32 func_8004F6CC(s32);
-extern void func_80043C50(void), func_80043E28(void (*)(void), u32);
-extern void func_80032630(void), func_80053DA4(s32);
+extern void (*gFrameFuncDefault)(void);
+extern void (*gFrameFunc)(void);
+extern void GfxFullScreenQuad(void);
+extern void GameStateInit(void), GfxBeginFrame(s32), GfxEndList(void);
+extern s32 GfxWaitIdle(s32);
+extern void TaskInit(void), TaskCreate(void (*)(void), u32);
+extern void GameModeStartTask(void), func_80053DA4(s32);
 
-s32 func_80041AC4(void)
+s32 PauseMenuUpdate(void)
 {
     s32 selection;
-    s32 result = D_8006EC20;
+    s32 result = gPausePlayer;
     if (result >= 0) {
-        if ((D_800903B8[D_8006EC20] & 4) || (D_800903B8[D_8006EC20] & 0x20)) {
-            selection = D_80102278;
+        if ((D_800903B8[gPausePlayer] & 4) || (D_800903B8[gPausePlayer] & 0x20)) {
+            selection = gPauseSelection;
             if (selection == 1) {
-                D_80102278 = 2;
+                gPauseSelection = 2;
                 SoundPlay(0x43B);
             } else if (selection == 2) {
-                D_80102278 = 0;
+                gPauseSelection = 0;
                 SoundPlay(0x43B);
             } else if (selection == 3) {
                 SoundStopAll();
-                func_80046C68();
-                func_80030E50();
-                func_80016A28(0);
-                func_8004F6CC(0);
-                func_8004F600();
-                func_80016A28(0);
-                func_8004F6CC(0);
-                func_8004F600();
-                func_80043C50();
-                func_80043E28(func_80032630, 0xD000);
-                D_80102210 = 2;
-                D_8006EC20 = 0;
-                D_8012C350 = D_8006EC14;
+                GfxFullScreenQuad();
+                GameStateInit();
+                GfxBeginFrame(0);
+                GfxWaitIdle(0);
+                GfxEndList();
+                GfxBeginFrame(0);
+                GfxWaitIdle(0);
+                GfxEndList();
+                TaskInit();
+                TaskCreate(GameModeStartTask, 0xD000);
+                gGameMode = 2;
+                gPausePlayer = 0;
+                gFrameFunc = gFrameFuncDefault;
             } else {
                 func_80053DA4(1);
-                D_8006EC20 = 0;
+                gPausePlayer = 0;
             }
         }
-        if ((D_800903B8[D_8006EC20] & 0x02000000) && D_80102278 == 0) {
+        if ((D_800903B8[gPausePlayer] & 0x02000000) && gPauseSelection == 0) {
             SoundPlay(0x42F);
-            D_80102278 = 1;
+            gPauseSelection = 1;
         }
-        if ((D_800903B8[D_8006EC20] & 0x04000000) && D_80102278 == 1) {
+        if ((D_800903B8[gPausePlayer] & 0x04000000) && gPauseSelection == 1) {
             SoundPlay(0x42F);
-            D_80102278 = 0;
+            gPauseSelection = 0;
         }
-        if ((D_800903B8[D_8006EC20] & 0x02000000) && D_80102278 == 2) {
+        if ((D_800903B8[gPausePlayer] & 0x02000000) && gPauseSelection == 2) {
             SoundPlay(0x42F);
-            D_80102278 = 3;
+            gPauseSelection = 3;
         }
-        if ((D_800903B8[D_8006EC20] & 0x04000000) && D_80102278 == 3) {
+        if ((D_800903B8[gPausePlayer] & 0x04000000) && gPauseSelection == 3) {
             SoundPlay(0x42F);
-            D_80102278 = 2;
+            gPauseSelection = 2;
         }
-        result = D_8006EC20;
+        result = gPausePlayer;
     }
     return result;
 }

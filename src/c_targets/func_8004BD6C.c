@@ -3,7 +3,7 @@
    spawning trail objects on flagged triangles. Retail's variable reuse: v
    carries the ground pointer, the spawn slot and the saved node; h the
    height and the 4x vx product; node holds obj->unk20 for both
-   func_8003249C range tests, which keeps it in a1 as in retail. The
+   RaceAnyPlayerBetween range tests, which keeps it in a1 as in retail. The
    spawned test reads the object spawned on an earlier frame (s3), as
    retail does. */
 #include "offroad_types.h"
@@ -49,26 +49,26 @@ struct Ctx {
     u8 pad50[0x10];
 }; /* 0x60 bytes */
 
-extern Ctx *D_80106000;
-extern s32 D_800969AC;
-extern u32 D_8007F96C, D_8007F998, D_8007F9A0;
+extern Ctx *gCurrentTask;
+extern s32 gFrameTicks;
+extern u32 gObjFlagHasTask, D_8007F998, D_8007F9A0;
 extern s32 D_80096984[];
 extern s32 D_8015E5DC;
 extern s32 D_800827D0[];
-extern void func_80043FBC(s32, s32);
-extern void func_80043FF0(void);
-extern void func_8004C658(Obj *);
-extern float func_800421A8(s32, float *);
-extern s32 func_8003249C(s32, s32);
-extern float func_8003DE0C(float, float, s32 *, s32 *, Obj **, s32 *);
-extern s32 func_8003E38C(Obj *, s32, s32, s32);
-extern void func_80018238(s32, Obj *, s32);
-extern Obj *func_80044510(s32);
-extern void func_80044894(Obj *);
+extern void TaskWait(s32, s32);
+extern void TaskExit(void);
+extern void ObjFree(Obj *);
+extern float AngleSinCos(s32, float *);
+extern s32 RaceAnyPlayerBetween(s32, s32);
+extern float CollGroundHeightSkip(float, float, s32 *, s32 *, Obj **, s32 *);
+extern s32 ObjFindTaggedInList(Obj *, s32, s32, s32);
+extern void SoundPlayAtObject(s32, Obj *, s32);
+extern Obj *ObjAlloc(s32);
+extern void ObjAdd(Obj *);
 
-void func_8004BD6C(void)
+void ObjSlideTask(void)
 {
-    Ctx *ctx = D_80106000;
+    Ctx *ctx = gCurrentTask;
     Obj *obj = ctx->obj;
     Obj *ground;
     Obj *spawned;
@@ -81,7 +81,7 @@ void func_8004BD6C(void)
     float h;
 
     obj->ctx = ctx;
-    h = func_800421A8(obj->rotY, &ctx->vx) * 26.0f;
+    h = AngleSinCos(obj->rotY, &ctx->vx) * 26.0f;
     ctx->vz = h;
     ctx->misses = 0;
     h = ctx->vx;
@@ -100,21 +100,21 @@ void func_8004BD6C(void)
     h = ctx->vy;
     ctx->unk4C = h;
 wait:
-    func_80043FBC(0, 1);
+    TaskWait(0, 1);
     v = 0x8980;
     node = obj->unk20;
-    if (func_8003249C(node - v, node + 0x1130) == 0) {
+    if (RaceAnyPlayerBetween(node - v, node + 0x1130) == 0) {
         goto wait;
     }
 loop:
     {
-        dt = D_800969AC;
+        dt = gFrameTicks;
         obj->x += dt * ctx->vx;
         obj->z += dt * ctx->vz;
-        h = func_8003DE0C(obj->x, obj->z, &ctx->cell, &D_8015E5DC, &ctx->ground, &ctx->unk40);
+        h = CollGroundHeightSkip(obj->x, obj->z, &ctx->cell, &D_8015E5DC, &ctx->ground, &ctx->unk40);
         if (h != 1.1754942e-38f) {
             ctx->height = h;
-            obj->unk8 = func_8003E38C(ctx->ground, D_80096984[0], ctx->cell, obj->unk8);
+            obj->unk8 = ObjFindTaggedInList(ctx->ground, D_80096984[0], ctx->cell, obj->unk8);
         } else {
             ctx->ground = 0;
             ctx->unk40 = -1;
@@ -134,13 +134,13 @@ loop:
             node = obj->unk20;
             v = ctx->spawn;
             if (v < 0) {
-                if ((ground->type & D_8007F998) && func_8003249C(node - 0x1900, node) != 0) {
+                if ((ground->type & D_8007F998) && RaceAnyPlayerBetween(node - 0x1900, node) != 0) {
                     h = ctx->vx * 4.0f;
                     ctx->vx = h;
                     ctx->vz *= 4.0f;
                     v = obj->unk20;
                     obj->unk20 = v - 0x1900;
-                    func_80018238(0xC9, obj, 0xFF);
+                    SoundPlayAtObject(0xC9, obj, 0xFF);
                     obj->unk20 = v;
                 }
             } else if (spawned->type & D_8007F9A0) {
@@ -150,7 +150,7 @@ loop:
                 v++;
                 v &= 3;
                 ctx->spawn = v;
-                spawned = func_80044510(n);
+                spawned = ObjAlloc(n);
                 spawned->unk8 = obj->unk8;
                 spawned->cell = obj->cell;
                 spawned->unk20 = obj->unk20;
@@ -160,17 +160,17 @@ loop:
                 spawned->unk3C = 0;
                 spawned->rotY = 0;
                 spawned->unk44 = 0;
-                func_80044894(spawned);
+                ObjAdd(spawned);
             }
         }
         h = ctx->height;
         obj->y = h;
-        func_80043FBC(0, 1);
+        TaskWait(0, 1);
         goto loop;
     }
 done:
     obj->ctx = 0;
-    obj->flags &= ~D_8007F96C;
-    func_8004C658(obj);
-    func_80043FF0();
+    obj->flags &= ~gObjFlagHasTask;
+    ObjFree(obj);
+    TaskExit();
 }

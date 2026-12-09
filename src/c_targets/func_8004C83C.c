@@ -1,13 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_8007F848;
-extern u32 D_8007F834, D_8007F964, D_8007F970, D_8007F96C, D_8007F95C;
-extern void func_80004278(u32 *), func_800284F0(u32 *), func_8004CC7C(u32 *);
+extern u32 *gObjActiveSentinel;
+extern u32 gObjFreeList, D_8007F964, D_8007F970, gObjFlagHasTask, gObjFlagActive;
+extern void AnimStop(u32 *), ObjKillTask(u32 *), ObjDListUnlink(u32 *);
 
 /* Release every listed object whose masked id matches, unless it is pinned. */
-void func_8004C83C(u32 id, u32 mask)
+void ObjFreeTaggedDrawn(u32 id, u32 mask)
 {
-    u32 *current = D_8007F848;
+    u32 *current = gObjActiveSentinel;
     u32 *previous;
     u32 *retired;
 
@@ -29,13 +29,13 @@ void func_8004C83C(u32 id, u32 mask)
             if (flags & D_8007F964) {
                 break;
             }
-            if (flags & D_8007F970) func_80004278(current);
-            if (current[5] & D_8007F96C) func_800284F0(current);
-            if (current[5] & 0x300) func_8004CC7C(current);
-            current[5] &= ~D_8007F95C;
+            if (flags & D_8007F970) AnimStop(current);
+            if (current[5] & gObjFlagHasTask) ObjKillTask(current);
+            if (current[5] & 0x300) ObjDListUnlink(current);
+            current[5] &= ~gObjFlagActive;
             current = (u32 *)(unsigned long)current[0];
-            old_free = D_8007F834;
-            D_8007F834 = (u32)(unsigned long)retired;
+            old_free = gObjFreeList;
+            gObjFreeList = (u32)(unsigned long)retired;
             previous[3] = (u32)(unsigned long)current;
             previous[0] = (u32)(unsigned long)current;
             retired[0] = old_free;

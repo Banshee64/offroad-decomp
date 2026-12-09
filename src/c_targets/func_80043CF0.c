@@ -4,7 +4,7 @@ extern OffroadSchedulerItem *activeSchedulerItemHead;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 extern void *D_80094B58;
 
-OffroadSchedulerItem *func_80043CF0(OffroadSchedulerCallback entry, u32 mask) {
+OffroadSchedulerItem *TaskCreateRaw(OffroadSchedulerCallback entry, u32 mask) {
     OffroadSchedulerItem *item;
     if (freeSchedulerItemHead != 0) {
         item = freeSchedulerItemHead;

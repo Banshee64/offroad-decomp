@@ -3,10 +3,10 @@
 /* Take a free item, make its successor the active head and link it after the current item. */
 
 extern OffroadSchedulerItem *activeSchedulerItemHead, *currentSchedulerItem;
-extern OffroadSchedulerItem *func_80043E28(OffroadSchedulerCallback, u32);
+extern OffroadSchedulerItem *TaskCreate(OffroadSchedulerCallback, u32);
 
-OffroadSchedulerItem *func_80043E6C(OffroadSchedulerCallback callback, u32 mask) {
-    OffroadSchedulerItem *item = func_80043E28(callback, mask);
+OffroadSchedulerItem *TaskCreateAfter(OffroadSchedulerCallback callback, u32 mask) {
+    OffroadSchedulerItem *item = TaskCreate(callback, mask);
     if (item != 0) {
         activeSchedulerItemHead = item->next;
         item->next = currentSchedulerItem->next;

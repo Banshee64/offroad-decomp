@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern float func_80042A30(float);
+extern float FloatRecipSafe(float);
 
 /* For four 104-byte records: count flag bit 0 into word 25 and recompute the
    float at +0x40 from the combination of fields below it. */
-void func_8003D9B4(s32 *record)
+void WheelReprojectPlane(s32 *record)
 {
     s32 i;
 
@@ -20,7 +20,7 @@ void func_8003D9B4(s32 *record)
             bit = 1;
         }
         record[25] += bit;
-        scale = func_80042A30(f[11]);
+        scale = FloatRecipSafe(f[11]);
         a = f[13] - f[7];
         a *= f[10];
         b = f[15];

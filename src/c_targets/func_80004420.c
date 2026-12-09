@@ -1,25 +1,25 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern s32 D_801001F4;
-extern s32 D_8010227C[];
-extern void (*D_8006C5E8[])(void);
-extern u8 D_80094A70[]; /* 0x48-byte records */
-extern u8 *D_80100100;
-extern float D_80106798[];
-extern s32 D_8012C210[];
-extern void func_80042BD8(void *, void *, void *);
-extern float func_800421A8(s32, s32 *);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern u32 *gCurrentTask; /* current scheduler context */
+extern s32 gCameraView;
+extern s32 gCameraMode[];
+extern void (*gCameraModeFuncs[])(void);
+extern u8 gCameras[]; /* 0x48-byte records */
+extern u8 *gCamera;
+extern float gCameraYawSin[];
+extern s32 gCameraYawCos[];
+extern void MtxEulerTransInv(void *, void *, void *);
+extern float AngleSinCos(s32, s32 *);
+extern void TaskSetNext(u32 callback, s32 delay);
 
-void func_80004420(void)
+void CameraTask(void)
 {
-    s32 i = D_80106000[5];
+    s32 i = gCurrentTask[5];
 
-    D_801001F4 = i;
-    D_80100100 = D_80094A70 + i * 0x48;
-    D_8006C5E8[D_8010227C[i]]();
-    func_80042BD8(D_80100100, D_80100100 + 0x3C, D_80100100 + 0xC);
-    D_80106798[D_801001F4] = func_800421A8(*(s32 *)(D_80100100 + 4), &D_8012C210[D_801001F4]);
-    func_80043EBC(D_80106000[1], 1);
+    gCameraView = i;
+    gCamera = gCameras + i * 0x48;
+    gCameraModeFuncs[gCameraMode[i]]();
+    MtxEulerTransInv(gCamera, gCamera + 0x3C, gCamera + 0xC);
+    gCameraYawSin[gCameraView] = AngleSinCos(*(s32 *)(gCamera + 4), &gCameraYawCos[gCameraView]);
+    TaskSetNext(gCurrentTask[1], 1);
 }

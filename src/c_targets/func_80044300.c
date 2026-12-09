@@ -7,19 +7,19 @@ typedef struct PoolRecord {
     u32 flags;
     u8 tail[72];
 } PoolRecord;
-extern PoolRecord *D_8007F840, *D_8007F848, *D_8007F7A0;
+extern PoolRecord *gObjPool, *gObjActiveSentinel, *D_8007F7A0;
 extern PoolRecord **D_8007F850;
-extern u32 D_8007F830, D_8012C270, D_801020B0, D_80096144;
+extern u32 D_8007F830, gObjActiveList, gObjDormantHead, D_80096144;
 extern u32 D_80101F68, D_80103AC0, D_801067BC, D_800970B4;
-extern u32 D_80102240, D_8015E68C, D_8009598C, D_800970C8, D_80103AEC;
+extern u32 D_80102240, gTrackObjList, D_8009598C, D_800970C8, D_80103AEC;
 extern u32 D_800949B8[16], D_801032F0[16];
 extern float D_8007F8F8, D_8007F8F0, D_8007F82C;
 extern s32 D_8007F824;
 
-void func_80044300(void)
+void ObjPoolInit(void)
 {
     PoolRecord **link = D_8007F850;
-    PoolRecord *record = D_8007F840;
+    PoolRecord *record = gObjPool;
     int i;
     u32 clearFlags;
     PoolRecord *active;
@@ -36,15 +36,15 @@ void func_80044300(void)
     record->flags = clearFlags;
     record->next = 0;
     D_8007F830 = clearFlags;
-    D_8012C270 = 0;
-    D_801020B0 = 0;
+    gObjActiveList = 0;
+    gObjDormantHead = 0;
     D_80096144 = 0;
     D_80101F68 = 0;
     D_80103AC0 = 0;
     D_801067BC = 0;
     D_800970B4 = 0;
     D_80102240 = 0;
-    D_8015E68C = 0;
+    gTrackObjList = 0;
     D_8009598C = 0;
     D_800970C8 = 0;
     D_80103AEC = 0;
@@ -52,7 +52,7 @@ void func_80044300(void)
         D_801032F0[i] = 0;
         D_800949B8[i] = 0;
     }
-    active = D_8007F848;
+    active = gObjActiveSentinel;
     initialValue = D_8007F8F0;
     D_8007F824 = (s32)D_8007F8F8;
     D_8007F7A0 = active;

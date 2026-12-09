@@ -37,21 +37,21 @@ typedef struct {
     s32 base;
 } Course;
 
-extern s32 D_8006BFC0;
-extern s32 D_800D52D4;
-extern Course *D_801038B0;
-extern Path **D_80103BB0;
-extern s32 D_801067A4;
-extern void func_80000470(Racer *);
-extern void func_80000A94(Racer *);
-extern s32 func_80042868(float, float);
+extern s32 gPathBranchCounter;
+extern s32 gNumPaths;
+extern Course *gCurPath;
+extern Path **gPaths;
+extern s32 gPathDirection;
+extern void PathSelectCurrent(Racer *);
+extern void PathUpdateProgress(Racer *);
+extern s32 AngleAtan2Lerp(float, float);
 
 /* Find the path point nearest the racer (midpoint of the left/right edge
    points), set the neighbour index for the travel direction, step the racer
    along the path until the index settles, then set its heading from the
    path. The heading's second term pairs left[prev] with right[index], as in
    retail. */
-void func_80000F1C(Racer *r)
+void PathSnapNearest(Racer *r)
 {
     float best;
     float dx;
@@ -64,12 +64,12 @@ void func_80000F1C(Racer *r)
     s32 unused[2]; /* retail frame is 8 bytes larger */
 
     best = 1e11f;
-    n = D_800D52D4;
+    n = gNumPaths;
     i = 0;
     r->path = 0;
     if (n > 0) {
         do {
-            path = D_80103BB0[i];
+            path = gPaths[i];
             for (j = 1; j < path->count - 2; j++) {
                 dx = r->x - (path->left[j].x + path->right[j].x) * 0.5f;
                 dz = r->z - (path->left[j].z + path->right[j].z) * 0.5f;
@@ -83,27 +83,27 @@ void func_80000F1C(Racer *r)
             i++;
         } while (i < n);
     }
-    if (D_801067A4 == 1) {
+    if (gPathDirection == 1) {
         Path *p = r->path;
 
         r->prev = r->index - 1;
         if (r->index >= p->count - 10) {
-            r->unk44 = D_8006BFC0++ % p->unk20;
+            r->unk44 = gPathBranchCounter++ % p->unk20;
         }
     } else {
         r->prev = r->index + 1;
         if (r->index < 11) {
-            r->unk44 = D_8006BFC0++ % r->path->unk10;
+            r->unk44 = gPathBranchCounter++ % r->path->unk10;
         }
     }
     i = -1;
     while (i != r->index) {
         i = r->index;
-        func_80000470(r);
-        r->unk50 = D_801038B0->table[r->prev] + D_801038B0->base;
-        func_80000A94(r);
+        PathSelectCurrent(r);
+        r->unk50 = gCurPath->table[r->prev] + gCurPath->base;
+        PathUpdateProgress(r);
     }
     dx = ((r->path->left[r->index].x + r->path->right[r->index].x) - (r->path->left[r->prev].x + r->path->right[r->index].x)) * 0.5f;
     dz = ((r->path->left[r->index].z + r->path->right[r->index].z) - (r->path->left[r->prev].z + r->path->right[r->index].z)) * 0.5f;
-    r->heading = func_80042868(dx, dz);
+    r->heading = AngleAtan2Lerp(dx, dz);
 }

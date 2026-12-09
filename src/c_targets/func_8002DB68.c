@@ -53,30 +53,30 @@ struct Ctx {
     s32 sound;
 }; /* 0x38 bytes */
 
-extern Ctx *D_80106000; /* current scheduler context */
-extern s32 D_800969AC;
-extern Vec3f D_80090468;
-extern u32 D_8007F96C, D_8007F95C;
-extern s32 D_800971C0;
+extern Ctx *gCurrentTask; /* current scheduler context */
+extern s32 gFrameTicks;
+extern Vec3f gPathLeaderEndPos;
+extern u32 gObjFlagHasTask, gObjFlagActive;
+extern s32 gPathLeaderDone;
 extern Vec3f *D_8007F87C;
 extern s32 D_8006D464, D_80096984;
 extern u8 D_801EC91C[], D_801E44C0[];
 extern void *D_800903EC, *D_80102118;
-extern void func_8004C658(Obj *);
-extern void func_8004C468(Obj *);
-extern float func_8003DE0C(float, float, s32 *, s32, Thing **, s32 *);
-extern s32 func_8003E38C(Thing *, s32, s32, s32);
-extern s32 func_80006C10(s32);
-extern Obj *func_8002A404(void *, s32);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern void ObjFree(Obj *);
+extern void ObjListMoveToLinked(Obj *);
+extern float CollGroundHeightSkip(float, float, s32 *, s32, Thing **, s32 *);
+extern s32 ObjFindTaggedInList(Thing *, s32, s32, s32);
+extern s32 CameraProgressDelta(s32);
+extern Obj *ObjCloneCurrent(void *, s32);
+extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Path-follower object task: advances along a 24-byte node path at half a
    node per tick, interpolating the object's position and wrapped rotation
    (degrees -> binary angle) between nodes, snaps it to the ground/surface
-   (func_8003DE0C/func_8003E38C), plays a sound while near, and spawns a
-   marker object (func_8002A404) every 32 nodes. At the last node it stores
-   the final position in D_80090468, frees the object and ends the task. */
-void func_8002DB68(void)
+   (CollGroundHeightSkip/ObjFindTaggedInList), plays a sound while near, and spawns a
+   marker object (ObjCloneCurrent) every 32 nodes. At the last node it stores
+   the final position in gPathLeaderEndPos, frees the object and ends the task. */
+void ObjPathLeaderStep(void)
 {
     s32 step = 0;
     PathNode *n;
@@ -86,37 +86,37 @@ void func_8002DB68(void)
     register u32 mask;
     s32 unused[2];
 
-    D_80106000->timer += D_800969AC;
-    while (D_80106000->timer >= 2) {
-        D_80106000->timer -= 2;
-        D_80106000->idx++;
-        if (step == 0 && D_80106000->idx >= 97) {
+    gCurrentTask->timer += gFrameTicks;
+    while (gCurrentTask->timer >= 2) {
+        gCurrentTask->timer -= 2;
+        gCurrentTask->idx++;
+        if (step == 0 && gCurrentTask->idx >= 97) {
             step = -1;
-        } else if (!(D_80106000->idx & 0x1F)) {
+        } else if (!(gCurrentTask->idx & 0x1F)) {
             step = 1;
         }
     }
-    n = D_80106000->path;
-    if (D_80106000->idx >= D_80106000->count - 1) {
-        n += D_80106000->count - 1;
-        D_80090468.x = n->pos.x;
-        D_80090468.y = n->pos.y;
-        D_80090468.z = n->pos.z;
-        D_80106000->obj->unk14 &= ~D_8007F96C;
-        D_80106000->obj->unk58 = 0;
-        D_800971C0 = 1;
-        func_8004C658(D_80106000->obj);
-        func_80043EBC(D_80106000->callback, -1);
+    n = gCurrentTask->path;
+    if (gCurrentTask->idx >= gCurrentTask->count - 1) {
+        n += gCurrentTask->count - 1;
+        gPathLeaderEndPos.x = n->pos.x;
+        gPathLeaderEndPos.y = n->pos.y;
+        gPathLeaderEndPos.z = n->pos.z;
+        gCurrentTask->obj->unk14 &= ~gObjFlagHasTask;
+        gCurrentTask->obj->unk58 = 0;
+        gPathLeaderDone = 1;
+        ObjFree(gCurrentTask->obj);
+        TaskSetNext(gCurrentTask->callback, -1);
         return;
     }
-    n += D_80106000->idx;
+    n += gCurrentTask->idx;
     D_8007F87C->x = n[1].pos.x - n->pos.x;
     D_8007F87C->y = n[1].pos.y - n->pos.y;
     D_8007F87C->z = n[1].pos.z - n->pos.z;
-    t = D_80106000->timer * 0.5f;
-    D_80106000->obj->pos.x = n->pos.x + t * D_8007F87C->x;
-    D_80106000->obj->pos.y = n->pos.y + t * D_8007F87C->y;
-    D_80106000->obj->pos.z = n->pos.z + t * D_8007F87C->z;
+    t = gCurrentTask->timer * 0.5f;
+    gCurrentTask->obj->pos.x = n->pos.x + t * D_8007F87C->x;
+    gCurrentTask->obj->pos.y = n->pos.y + t * D_8007F87C->y;
+    gCurrentTask->obj->pos.z = n->pos.z + t * D_8007F87C->z;
     D_8007F87C->x = n[1].rot.x - n->rot.x;
     D_8007F87C->z = n[1].rot.z - n->rot.z;
     while (D_8007F87C->x > 180.0f) {
@@ -133,39 +133,39 @@ void func_8002DB68(void)
     }
     D_8007F87C->x = n->rot.x + t * D_8007F87C->x;
     D_8007F87C->z = n->rot.z + t * D_8007F87C->z;
-    D_80106000->obj->rotX = D_8007F87C->x * 11930465.0f;
-    D_80106000->obj->rotZ = D_8007F87C->z * 11930465.0f;
-    t = D_800969AC * 71582792.0f;
-    D_80106000->obj->rotY += (s32)t;
-    if (func_8003DE0C(D_80106000->obj->pos.x, D_80106000->obj->pos.z, &D_80106000->unk28, D_8006D464, &D_80106000->unk2C, &D_80106000->unk30) != 1.1754942e-38f) {
-        type = func_8003E38C(D_80106000->unk2C, D_80096984, D_80106000->unk28, D_80106000->obj->unk10);
+    gCurrentTask->obj->rotX = D_8007F87C->x * 11930465.0f;
+    gCurrentTask->obj->rotZ = D_8007F87C->z * 11930465.0f;
+    t = gFrameTicks * 71582792.0f;
+    gCurrentTask->obj->rotY += (s32)t;
+    if (CollGroundHeightSkip(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->unk28, D_8006D464, &gCurrentTask->unk2C, &gCurrentTask->unk30) != 1.1754942e-38f) {
+        type = ObjFindTaggedInList(gCurrentTask->unk2C, D_80096984, gCurrentTask->unk28, gCurrentTask->obj->unk10);
         mask = 0x80000000;
-        if (type < 0 && !(D_80106000->obj->unk10 & mask)) {
-            func_8004C468(D_80106000->obj);
+        if (type < 0 && !(gCurrentTask->obj->unk10 & mask)) {
+            ObjListMoveToLinked(gCurrentTask->obj);
         }
-        if (D_80106000->obj->unk10 & mask) {
-            if (D_80106000->obj->unk10 != type) {
-                D_80106000->obj->unk8 = D_80106000->obj->unk10;
+        if (gCurrentTask->obj->unk10 & mask) {
+            if (gCurrentTask->obj->unk10 != type) {
+                gCurrentTask->obj->unk8 = gCurrentTask->obj->unk10;
             }
         }
-        D_80106000->obj->unk10 = type;
-        D_80106000->obj->unk20 = D_80106000->unk2C->unk8;
+        gCurrentTask->obj->unk10 = type;
+        gCurrentTask->obj->unk20 = gCurrentTask->unk2C->unk8;
     }
-    t = func_80006C10(D_80106000->obj->unk20);
+    t = CameraProgressDelta(gCurrentTask->obj->unk20);
     if (t > 0.0f) {
         t *= 0.5f;
     }
-    if (D_80106000->sound == 0) {
+    if (gCurrentTask->sound == 0) {
         if (t < 0.0f ? -t < 25600.0f : t < 25600.0f) {
-            D_80106000->sound = SoundPlayScaled(156, 255, 1.0f);
+            gCurrentTask->sound = SoundPlayScaled(156, 255, 1.0f);
         }
     }
-    D_80106000->obj->unk18 &= 0xFF00FFFF;
-    D_80106000->obj->unk18 |= D_80106000->unk28 << 16;
+    gCurrentTask->obj->unk18 &= 0xFF00FFFF;
+    gCurrentTask->obj->unk18 |= gCurrentTask->unk28 << 16;
     if (step > 0) {
-        o = func_8002A404(D_801EC91C, D_80106000->unk28);
+        o = ObjCloneCurrent(D_801EC91C, gCurrentTask->unk28);
         if (o != 0) {
-            if (D_80106000->obj->unk14 & D_8007F95C) {
+            if (gCurrentTask->obj->unk14 & gObjFlagActive) {
                 SoundPlayScaled(48, 255, 1.0f);
             }
             n -= 2;
@@ -177,7 +177,7 @@ void func_8002DB68(void)
             o->unk50 = D_80102118;
         }
     } else if (step < 0) {
-        o = func_8002A404(D_801EC91C, D_80106000->unk28);
+        o = ObjCloneCurrent(D_801EC91C, gCurrentTask->unk28);
         if (o != 0) {
             n -= 1;
             o->pos.x = n->pos.x;
@@ -188,5 +188,5 @@ void func_8002DB68(void)
             o->unk50 = D_80102118;
         }
     }
-    func_80043EBC(D_80106000->callback, 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

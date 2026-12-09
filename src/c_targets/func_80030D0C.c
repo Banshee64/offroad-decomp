@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-void func_80030D0C(char *destination, char *source, u32 count)
+void StrCopyN(char *destination, char *source, u32 count)
 {
     char c;
 

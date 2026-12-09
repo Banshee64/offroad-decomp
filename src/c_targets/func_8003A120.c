@@ -20,23 +20,23 @@ typedef struct {
     s32 palette;
 } Blit;
 
-extern Blit D_800969F0;
-extern void func_80015160(Blit *);
+extern Blit gBlitCmd;
+extern void GfxDrawSprite(Blit *);
 
 /* Blit a solid rectangle (flags 0 selects mode 0x2000). */
-void func_8003A120(s32 flags, s32 x, s32 y, s32 width, s32 height)
+void HudFillRect(s32 flags, s32 x, s32 y, s32 width, s32 height)
 {
-    Blit *blit = &D_800969F0;
+    Blit *blit = &gBlitCmd;
 
     blit->flags = flags;
     if (!flags) blit->flags = 0x2000;
-    D_800969F0.x2 = x + width;
-    D_800969F0.x1 = x + width;
-    D_800969F0.x3 = x;
-    D_800969F0.x0 = x;
-    D_800969F0.y1 = y;
-    D_800969F0.y0 = y;
-    D_800969F0.y3 = y + height;
-    D_800969F0.y2 = y + height;
-    func_80015160(blit);
+    gBlitCmd.x2 = x + width;
+    gBlitCmd.x1 = x + width;
+    gBlitCmd.x3 = x;
+    gBlitCmd.x0 = x;
+    gBlitCmd.y1 = y;
+    gBlitCmd.y0 = y;
+    gBlitCmd.y3 = y + height;
+    gBlitCmd.y2 = y + height;
+    GfxDrawSprite(blit);
 }

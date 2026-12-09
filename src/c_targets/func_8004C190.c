@@ -2,13 +2,13 @@
 typedef struct { float x, y, z; } Vec3f;
 extern float *D_8007F87C;
 extern Vec3f *D_8007F880;
-extern float D_8006EDC0;
+extern float gReciprocals;
 
 /* Expand six bounds to eight corners, transform them, and select lowest Y. */
-Vec3f *func_8004C190(float *bounds, float *matrix)
+Vec3f *BoxLowestCorner(float *bounds, float *matrix)
 {
     float *corners = D_8007F87C;
-    float minimum = D_8006EDC0;
+    float minimum = gReciprocals;
     Vec3f *lowest;
     Vec3f *out;
     Vec3f *point;

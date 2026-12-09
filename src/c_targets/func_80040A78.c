@@ -17,14 +17,14 @@ typedef struct {
     u8 pad50[0x160 - 0x50];
     CompanionSlot slots[4];
 } CompanionOwner;
-extern void func_8004C4AC(u32);
-void func_80040A78(CompanionOwner *object)
+extern void ObjRelease(u32);
+void RacerDetachWheelObj(CompanionOwner *object)
 {
     u32 detached = object->companion;
     s32 i;
 
     object->flags &= ~0x02000000u;
-    func_8004C4AC(detached);
+    ObjRelease(detached);
     object->companion = 0;
     for (i = 0; i < 4; i++) {
         if (object->slots[i].companion == detached) {

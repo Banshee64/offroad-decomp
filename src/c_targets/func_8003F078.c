@@ -4,7 +4,7 @@
  *   increments into the store offsets, but `out` is then set more than once,
  *   so sched1 no longer sinks its load to the end of the block
  *   (birthing_insn_p); out then conflicts with surf and gets a2, surf a3.
- * - `hit = surf->index;` before `p = D_80096990;`; in the else-branch
+ * - `hit = surf->index;` before `p = gCollNormalOut;`; in the else-branch
  *   out[2] is stored and dz adjusted before out[1].
  */
 /* kmc-flags: -g */
@@ -48,24 +48,24 @@ typedef struct {
     float z;
 } Vec3f;
 
-extern float D_8012C1F4[3];
+extern float gCollLocalProbe[3];
 extern float D_8012C1F8;
-extern s32 D_800949FC;
+extern s32 gCollNormalsOffset;
 extern Surface *D_80094B40;
-extern float *D_8012C340;
-extern float *D_80096990;
+extern float *gCollPointOut;
+extern float *gCollNormalOut;
 extern float *D_8007F87C;
-extern Surface *D_80096364;
-extern Level *D_80096A80;
+extern Surface *gCollHitFace;
+extern Level *gCollHitVertex;
 extern s8 *D_8015E5CC;
 extern float D_800D5414;
 extern float D_801001B4;
-extern float D_8010337C;
-extern float D_80097158;
-extern s32 func_80040438(float *);
-extern float func_80042A30(float);
+extern float gCollProbeX;
+extern float gCollProbeZ;
+extern s32 CollFindFace24Cached(float *);
+extern float FloatRecipSafe(float);
 
-float func_8003F078(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *p)
+float CollContactHeightLocal(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *p)
 {
     s32 outside;
     s32 hit;
@@ -101,28 +101,28 @@ float func_8003F078(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *
                 outside = 1;
             }
             ny = shape->y;
-            D_8012C1F4[0] = x;
+            gCollLocalProbe[0] = x;
             D_8012C1F8 = ny;
             if (outside == 0) {
-                D_8012C1F4[2] = z;
+                gCollLocalProbe[2] = z;
                 hit = ((s32 *)p)[7];
                 hit++;
-                D_800949FC = hit * 12;
-                hit = func_80040438(p);
+                gCollNormalsOffset = hit * 12;
+                hit = CollFindFace24Cached(p);
                 normal = D_8015E5CC;
-                lvl = D_80096A80;
-                surf = D_80096364;
+                lvl = gCollHitVertex;
+                surf = gCollHitFace;
                 if (hit != 0) {
                     base = lvl->y;
                     hit = surf->index;
-                    p = D_80096990;
+                    p = gCollNormalOut;
                     cam = D_8007F87C;
                     base += D_8012C1F8;
                     D_80094B40 = surf;
-                    hit = D_800949FC + hit * 4;
+                    hit = gCollNormalsOffset + hit * 4;
                     normal += hit;
                     hit = shape->flags;
-                    out = D_8012C340;
+                    out = gCollPointOut;
                     if (hit & 1) {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;
@@ -133,8 +133,8 @@ float func_8003F078(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *
                         p[1] = nx;
                         dx = cam[0];
                         dz = cam[1];
-                        dx += D_8010337C;
-                        dz += D_80097158;
+                        dx += gCollProbeX;
+                        dz += gCollProbeZ;
                         out[0] = dx;
                         out[1] = base;
                         out += 2;
@@ -158,9 +158,9 @@ float func_8003F078(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *
                         p[-1] = z;
                         p[1] = ny;
                         nx = cam[0];
-                        nx -= D_8012C1F4[0];
+                        nx -= gCollLocalProbe[0];
                         ny = cam[1];
-                        ny -= D_8012C1F4[2];
+                        ny -= gCollLocalProbe[2];
                         x = dx * nx;
                         z = dz * ny;
                         ny *= dx;
@@ -170,13 +170,13 @@ float func_8003F078(float x, float z, s32 a, s32 b, s32 d, Shape *shape, float *
                         dx += shape->x;
                         dz += shape->z;
                         out[0] = dx;
-                        dx -= D_8010337C;
+                        dx -= gCollProbeX;
                         out[2] = dz;
-                        dz -= D_80097158;
+                        dz -= gCollProbeZ;
                         out++;
                         *out = base;
                     }
-                    c = func_80042A30(p[0]);
+                    c = FloatRecipSafe(p[0]);
                     ny = p[-1] * dx;
                     x = p[1] * dz;
                     x += ny;

@@ -1,10 +1,11 @@
 /* kmc-flags: -g */
-extern float func_80046738(void);
+#include "offroad_names.h"
+extern float RandSignedA(void);
 
-/* |func_80046738()|, like func_800468B8 for func_80046888. */
-float func_80046768(void)
+/* |RandSignedA()|, like RandAbs for RandSigned. */
+float RandAbsA(void)
 {
-    float value = func_80046738();
+    float value = RandSignedA();
 
     return __builtin_fabsf(value);
 }

@@ -6,7 +6,7 @@ typedef struct {
 } Matrix34;
 
 /* Copy a 3x4 matrix. */
-void func_800420EC(Matrix34 *dst, Matrix34 *src)
+void MtxCopy34(Matrix34 *dst, Matrix34 *src)
 {
     *dst = *src;
 }

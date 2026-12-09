@@ -6,16 +6,16 @@ typedef struct {
     s32 progress;
     u8 pad58[756 - 0x58];
 } RaceEntry;
-extern s32 D_80102210, D_800D5310, D_80101B1C;
-extern RaceEntry D_80103BF0[];
-s32 func_800323F4(s32 threshold)
+extern s32 gGameMode, gPlayerRacers, gNumRacers;
+extern RaceEntry gRacers[];
+s32 RaceAnyPlayerPast(s32 threshold)
 {
     s32 i;
-    if (D_80102210 == 1) {
-        return threshold < D_80103BF0[D_800D5310].progress;
+    if (gGameMode == 1) {
+        return threshold < gRacers[gPlayerRacers].progress;
     }
-    for (i = 0; i < D_80101B1C; i++) {
-        if ((D_80103BF0[i].flags & 1) && threshold < D_80103BF0[i].progress) {
+    for (i = 0; i < gNumRacers; i++) {
+        if ((gRacers[i].flags & 1) && threshold < gRacers[i].progress) {
             return 1;
         }
     }

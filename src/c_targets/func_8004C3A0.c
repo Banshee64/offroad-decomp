@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 /* Largest absolute Y coordinate in a packed XYZ array; empty input returns zero. */
 #include "offroad_dma_matching.h"
-float func_8004C3A0(float *points, s32 count)
+float VecArrayMaxAbsY(float *points, s32 count)
 {
     float maximum = 0.0f;
     s32 i;

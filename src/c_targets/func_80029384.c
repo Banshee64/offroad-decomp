@@ -1,6 +1,6 @@
 /* Object-thread task that cycles four states (two timed spins, a rise and
  * a fall with a spawned child that follows it) (752 bytes). Matching notes:
- * - The child position uses `func_800421A8(r, &c)` (sine returned, cosine
+ * - The child position uses `AngleSinCos(r, &c)` (sine returned, cosine
  *   through c). The first read of c goes into x, which is then reassigned
  *   (`x = c; x *= K; x += ...`): CSE drops the c equivalence when x changes,
  *   so `c *= -20.761f` reloads c from the stack as retail does.
@@ -43,19 +43,19 @@ struct Ctx {
     s32 height;
 }; /* 0x28 bytes */
 
-extern Ctx *D_80106000; /* current scheduler context */
-extern s32 D_800969AC;
+extern Ctx *gCurrentTask; /* current scheduler context */
+extern s32 gFrameTicks;
 extern u8 D_801F1AD8[];
 extern s32 D_800907F0[2], D_80105F64[2], D_8009697C[2];
-extern Obj *func_80044510(void *);
-extern void func_80044894(Obj *);
-extern void func_8004C658(Obj *);
-extern float func_800421A8(s32, float *);
-extern void func_80043FBC(s32, s32);
+extern Obj *ObjAlloc(void *);
+extern void ObjAdd(Obj *);
+extern void ObjFree(Obj *);
+extern float AngleSinCos(s32, float *);
+extern void TaskWait(s32, s32);
 
-void func_80029384(void)
+void ObjSpinWithChildTask(void)
 {
-    Ctx *ctx = D_80106000;
+    Ctx *ctx = gCurrentTask;
     Obj *obj = ctx->obj;
     s32 state;
     s32 t;
@@ -74,11 +74,11 @@ void func_80029384(void)
     ctx->state = state;
     obj->rotY += 0xBE93E93E;
 loop:
-    func_80043FBC(0, 1);
+    TaskWait(0, 1);
     t = ctx->timer;
     if (t > 0) {
-        t -= D_800969AC;
-        f = D_800969AC;
+        t -= gFrameTicks;
+        f = gFrameTicks;
         ctx->timer = t;
     } else {
         state++;
@@ -86,7 +86,7 @@ loop:
         ctx->state = state;
         switch (state) {
         case 0:
-            n = func_80044510(D_801F1AD8);
+            n = ObjAlloc(D_801F1AD8);
             if (n != 0) {
                 ctx->child = n;
                 n->unk8 = obj->unk8;
@@ -98,7 +98,7 @@ loop:
                 n->flags = 0x800;
                 n->rotX = 0;
                 n->rotZ = 0;
-                func_80044894(n);
+                ObjAdd(n);
             }
             t += 30;
             ctx->height = -2372;
@@ -118,11 +118,11 @@ loop:
             ctx->timer = t;
             if (n != 0) {
                 ctx->child = 0;
-                func_8004C658(n);
+                ObjFree(n);
             }
             break;
         }
-        f = D_800969AC;
+        f = gFrameTicks;
     }
     f *= -36586760.0f;
     step = f;
@@ -150,7 +150,7 @@ loop:
     o->pos.y = f;
     r = obj->rotY;
     o->rotY = r;
-    f = func_800421A8(r, &c);
+    f = AngleSinCos(r, &c);
     x = c;
     x *= 1474.29602f;
     x += obj->pos.x;

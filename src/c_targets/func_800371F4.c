@@ -33,52 +33,52 @@ extern s32 D_800348B0;
 extern s32 D_800362A8;
 extern s32 D_80037954;
 extern u32 D_8006D068;
-extern u32 D_8006D9DC;
-extern s32 D_8006DA10;
-extern s32 D_80082734;
+extern u32 gAnnouncerEvents;
+extern s32 gNumPlayers;
+extern s32 gFreePlay;
 extern s32 D_800903D8;
-extern u16 D_800907F8;
-extern RaceTime D_80092944;
+extern u16 gNumFinished;
+extern RaceTime gFinishTime;
 extern s32 D_80096178;
-extern RaceTime D_800962F8;
-extern s32 D_80096370;
-extern u32 D_800963B8;
-extern s32 D_80097148;
-extern s32 D_80097184;
+extern RaceTime gRaceTime;
+extern s32 gRecordTrack;
+extern u32 gRaceTimeLeft;
+extern s32 gFinishedBeforePlayer;
+extern s32 gNewRecordRank;
 extern s32 D_800D52D8[];
-extern s32 D_800D5310;
-extern Racer *D_800D5420;
+extern s32 gPlayerRacers;
+extern Racer *gRaceWinner;
 extern s32 D_801001D0;
-extern RaceTime D_80101F70;
-extern s32 D_80102210;
-extern Racer D_80103BF0[];
+extern RaceTime gWinnerTime;
+extern s32 gGameMode;
+extern Racer gRacers[];
 extern s32 D_80105D84;
-extern s32 D_80105F18[];
-extern Racer *D_80105FA8[];
+extern s32 gCameraTargets[];
+extern Racer *gRacersByPlace[];
 extern s32 D_80106010;
-extern RaceTime D_8012C22C;
-extern s32 D_8012C594;
+extern RaceTime gLastFinishTime;
+extern s32 gTrack;
 extern s32 D_8015E600[];
 extern int abs(int);
-extern void func_80000874(Racer *);
-extern void func_80007904(void);
-extern s32 func_8003142C(Racer *);
-extern s32 func_80037A10(void);
-extern float func_80042A30(float);
-extern Task *func_80043E28(void *, s32);
-extern s32 func_80048388(s32);
-extern void func_80048408(s32, s32);
-extern void func_80048410(s32);
-extern void func_8004D0F4(s32);
+extern void RacerCheckOvertake(Racer *);
+extern void ClockStopCountdown(void);
+extern s32 RacerPlayerIndex(Racer *);
+extern s32 ScoreBestTimeRank(void);
+extern float FloatRecipSafe(float);
+extern Task *TaskCreate(void *, s32);
+extern s32 ArcadeValueGet(s32);
+extern void ArcadeStubSet(s32, s32);
+extern void ArcadeStubCount(s32);
+extern void CameraForceMode4(s32);
 
 /* Racer crossing the finish line. Skips racers already finished (flag 8);
    flag 4 just finishes. The first finisher records the race time; the racer
-   is moved up the standings array D_80105FA8 to the next finishing place.
+   is moved up the standings array gRacersByPlace to the next finishing place.
    With flag 2 (apparently the player-controlled racer) this posts the
-   result, spawns the result tasks and sets D_8006D9DC bits from how close
+   result, spawns the result tasks and sets gAnnouncerEvents bits from how close
    the finish was (in hundredths of a second). Flag 0x40000000 is cleared
    at the end. */
-void func_800371F4(Racer *r)
+void RacerFinish(Racer *r)
 {
     Task *t;
     s32 i;
@@ -90,8 +90,8 @@ void func_800371F4(Racer *r)
         return;
     }
     if (!(r->flags & 2)) {
-        if (!(D_80103BF0[D_800D5310].flags & 8)) {
-            D_80097148++;
+        if (!(gRacers[gPlayerRacers].flags & 8)) {
+            gFinishedBeforePlayer++;
         }
     }
     if (r->flags & 4) {
@@ -101,105 +101,105 @@ void func_800371F4(Racer *r)
     }
     if (D_80106010 == 0 && (r->flags & 1)) {
         D_80106010 = 1;
-        t = func_80043E28(&D_800362A8, 0xC00);
+        t = TaskCreate(&D_800362A8, 0xC00);
         if (t) {
             t->unk14 = 180;
         }
     }
-    func_80000874(r);
-    if (D_800907F8 == 0) {
-        D_800D5420 = r;
-        D_80101F70 = D_800962F8;
+    RacerCheckOvertake(r);
+    if (gNumFinished == 0) {
+        gRaceWinner = r;
+        gWinnerTime = gRaceTime;
     }
-    if (D_800907F8 < r->place) {
-        for (n = r->place - 1; n >= D_800907F8; n--) {
-            D_80105FA8[n]->place++;
-            D_80105FA8[n + 1] = D_80105FA8[n];
+    if (gNumFinished < r->place) {
+        for (n = r->place - 1; n >= gNumFinished; n--) {
+            gRacersByPlace[n]->place++;
+            gRacersByPlace[n + 1] = gRacersByPlace[n];
         }
-        D_80105FA8[D_800907F8] = r;
-        r->place = D_800907F8;
+        gRacersByPlace[gNumFinished] = r;
+        r->place = gNumFinished;
     }
     r->flags |= 8;
     r->unk2BC = 0;
-    D_800907F8++;
+    gNumFinished++;
     if (r->flags & 2) {
-        SoundUpdateEngine(0, 0, 0, func_8003142C(r));
-        SoundStopPlayer(func_8003142C(r));
-        func_80048410(D_8012C594 * 4 + 0xB5);
-        D_80092944 = D_800962F8;
-        D_80096370 = D_8012C594;
-        D_80097184 = func_80037A10();
-        if (D_80097184 != -1) {
-            t = func_80043E28(&D_800347E8, 0xC01);
+        SoundUpdateEngine(0, 0, 0, RacerPlayerIndex(r));
+        SoundStopPlayer(RacerPlayerIndex(r));
+        ArcadeStubCount(gTrack * 4 + 0xB5);
+        gFinishTime = gRaceTime;
+        gRecordTrack = gTrack;
+        gNewRecordRank = ScoreBestTimeRank();
+        if (gNewRecordRank != -1) {
+            t = TaskCreate(&D_800347E8, 0xC01);
             if (t) {
                 t->unk14 = 20;
             }
         }
-        func_80043E28(&D_80037954, 0x2801)->unk10 = 2;
-        func_80007904();
+        TaskCreate(&D_80037954, 0x2801)->unk10 = 2;
+        ClockStopCountdown();
         D_8006D068 &= 0xBF8DFFFF;
-        if (D_800D5420 != &D_80103BF0[D_800D5310]) {
+        if (gRaceWinner != &gRacers[gPlayerRacers]) {
             MusicPlay(6);
-            n = ((D_80092944.minutes * 60 + D_80092944.seconds) * 100 + D_80092944.hundredths);
-            n -= ((D_8012C22C.minutes * 60 + D_8012C22C.seconds) * 100 + D_8012C22C.hundredths);
+            n = ((gFinishTime.minutes * 60 + gFinishTime.seconds) * 100 + gFinishTime.hundredths);
+            n -= ((gLastFinishTime.minutes * 60 + gLastFinishTime.seconds) * 100 + gLastFinishTime.hundredths);
             n = (n < 0) ? -n : n;
             if (n < 71) {
                 if (r->place == 1) {
                     if (n < 31) {
-                        D_8006D9DC |= 0x10;
+                        gAnnouncerEvents |= 0x10;
                     } else if (n < 51) {
-                        D_8006D9DC |= 0x20;
+                        gAnnouncerEvents |= 0x20;
                     } else {
-                        D_8006D9DC |= 0x40;
+                        gAnnouncerEvents |= 0x40;
                     }
                 } else {
-                    D_8006D9DC |= 0x40;
+                    gAnnouncerEvents |= 0x40;
                 }
             }
         } else {
-            D_8006D9DC |= 0x400;
+            gAnnouncerEvents |= 0x400;
             MusicPlay(3);
             delay = 20;
             D_800903D8 = delay;
-            func_80048410(D_8012C594 * 4 + 0xB6);
-            func_80048410(r->unk4 + 0xA4);
+            ArcadeStubCount(gTrack * 4 + 0xB6);
+            ArcadeStubCount(r->unk4 + 0xA4);
             if (D_80105D84 != 0) {
-                n = func_80048388(0x82) + 1;
-                func_80048408(0x82, n);
+                n = ArcadeValueGet(0x82) + 1;
+                ArcadeStubSet(0x82, n);
                 scale = n * 100.0f;
-                func_80048408(0x83, (s32)(scale * func_80042A30(func_80048388(0x89))));
-                n = func_80048388(0x29);
-                if (D_80082734 == 0 && n != 0 && D_80105D84 >= n) {
+                ArcadeStubSet(0x83, (s32)(scale * FloatRecipSafe(ArcadeValueGet(0x89))));
+                n = ArcadeValueGet(0x29);
+                if (gFreePlay == 0 && n != 0 && D_80105D84 >= n) {
                     D_801001D0 = 1;
-                    t = func_80043E28(&D_800348B0, 0xC01);
+                    t = TaskCreate(&D_800348B0, 0xC01);
                     if (t) {
                         t->unk14 = delay;
                     }
                 }
             }
         }
-    } else if (D_800D5420 == &D_80103BF0[D_800D5310] && r->place == 1) {
-        n = ((D_800962F8.minutes * 60 + D_800962F8.seconds) * 100 + D_800962F8.hundredths);
-        n -= ((D_80092944.minutes * 60 + D_80092944.seconds) * 100 + D_80092944.hundredths);
+    } else if (gRaceWinner == &gRacers[gPlayerRacers] && r->place == 1) {
+        n = ((gRaceTime.minutes * 60 + gRaceTime.seconds) * 100 + gRaceTime.hundredths);
+        n -= ((gFinishTime.minutes * 60 + gFinishTime.seconds) * 100 + gFinishTime.hundredths);
         if (n < 31) {
-            D_8006D9DC |= 0x10;
+            gAnnouncerEvents |= 0x10;
         } else if (n < 60) {
-            D_8006D9DC |= 0x20;
+            gAnnouncerEvents |= 0x20;
         }
     }
     r->unk18 = &D_8000334C;
     r->flags &= ~0x40000000;
-    for (i = 0; i < D_8006DA10; i++) {
-        if (r->unk10 == D_80105F18[i]) {
+    for (i = 0; i < gNumPlayers; i++) {
+        if (r->unk10 == gCameraTargets[i]) {
             D_8015E600[i] = D_800D52D8[i];
-            func_8004D0F4(i);
+            CameraForceMode4(i);
         }
     }
-    if (D_80102210 == 1) {
+    if (gGameMode == 1) {
         D_80096178 = 0;
-        if (r->unk10 == D_80105F18[0] && D_800963B8 >= 4) {
-            D_800963B8 = 3;
+        if (r->unk10 == gCameraTargets[0] && gRaceTimeLeft >= 4) {
+            gRaceTimeLeft = 3;
         }
     }
-    D_8012C22C = D_800962F8;
+    gLastFinishTime = gRaceTime;
 }

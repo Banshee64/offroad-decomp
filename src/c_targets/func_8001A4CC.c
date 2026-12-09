@@ -1,18 +1,18 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 D_8006D068;
-extern s32 func_8003142C(void);
-extern float func_8001A250(u32 *);
-extern u32 *func_80043CF0(void (*)(void), u32);
-extern void func_8004D0B4(void);
+extern s32 RacerPlayerIndex(void);
+extern float RacerTrackHeadingDiff(u32 *);
+extern u32 *TaskCreateRaw(void (*)(void), u32);
+extern void CameraMode4Task(void);
 
-void func_8001A4CC(u32 *object, s32 lap)
+void RacerStartSpinOut(u32 *object, s32 lap)
 {
-    s32 value = func_8003142C();
+    s32 value = RacerPlayerIndex();
     float angle;
 
     object[0] |= 0x10;
-    angle = func_8001A250(object);
+    angle = RacerTrackHeadingDiff(object);
     ((float *)object)[68] = angle;
     if ((((float *)object)[41] < 0.0f) != (angle < 0.0f)) {
         float magnitude = angle;
@@ -29,7 +29,7 @@ void func_8001A4CC(u32 *object, s32 lap)
     }
     ((float *)object)[68] -= (float)(lap - 1) * 360.0f;
     if (object[0] & 2) {
-        u32 *task = func_80043CF0(func_8004D0B4, 0xC00);
+        u32 *task = TaskCreateRaw(CameraMode4Task, 0xC00);
 
         task[5] = value;
         D_8006D068 &= 0xBF8FFFFF;

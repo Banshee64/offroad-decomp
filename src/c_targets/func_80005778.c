@@ -9,15 +9,15 @@ typedef struct {
     s32 unk14[6];
 } Record80102288; /* 44 bytes */
 
-extern s32 D_801001F4;
-extern Record80102288 D_80102288[];
-extern s32 func_800426E8(float, float);
-extern void func_80004644(Record80102288 *);
-extern void func_80005D58(void);
+extern s32 gCameraView;
+extern Record80102288 gCameraTarget[];
+extern s32 AngleAtan2(float, float);
+extern void CameraFollow(Record80102288 *);
+extern void CameraUpdateFollower(void);
 
-void func_80005778(void)
+void CameraModeAutoPitch(void)
 {
-    D_80102288[D_801001F4].value = -func_800426E8(D_80102288[D_801001F4].unk10, D_80102288[D_801001F4].unkC);
-    func_80004644(&D_80102288[D_801001F4]);
-    func_80005D58();
+    gCameraTarget[gCameraView].value = -AngleAtan2(gCameraTarget[gCameraView].unk10, gCameraTarget[gCameraView].unkC);
+    CameraFollow(&gCameraTarget[gCameraView]);
+    CameraUpdateFollower();
 }

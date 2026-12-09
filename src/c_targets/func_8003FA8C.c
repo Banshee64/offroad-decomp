@@ -23,29 +23,29 @@ typedef struct {
     float y;
 } Level;
 
-extern float D_8012C1F4[3];
+extern float gCollLocalProbe[3];
 extern float D_8012C1F8;
-extern s32 D_800949FC;
-extern s32 D_8012C334;
-extern float *D_8012C340;
-extern float *D_80096990;
+extern s32 gCollNormalsOffset;
+extern s32 gObjLastAlloc;
+extern float *gCollPointOut;
+extern float *gCollNormalOut;
 extern float *D_8007F87C;
-extern Surface *D_80096364;
-extern Level *D_80096A80;
+extern Surface *gCollHitFace;
+extern Level *gCollHitVertex;
 extern float D_800D5414;
 extern float D_801001B4;
-extern float D_8010337C;
-extern float D_80097158;
-extern float func_8004239C(s32, float *);
-extern void func_80040404(float *);
-extern float func_80042A30(float);
+extern float gCollProbeX;
+extern float gCollProbeZ;
+extern float AngleSinCosLerp(s32, float *);
+extern void CollFindFace28Cached(float *);
+extern float FloatRecipSafe(float);
 
-/* Ground height variant of func_8003E9DC that also writes the world-space
-   hit point to D_8012C340. Bit 0 of `mode` selects local coordinates and the
+/* Ground height variant of CollShapeHeightMesh that also writes the world-space
+   hit point to gCollPointOut. Bit 0 of `mode` selects local coordinates and the
    sign bit forces a miss. Retail adds the surface offset to `normal` without
    ever initialising it (the table base D_8015E5CC is never loaded here); the
    C keeps that so the code matches. */
-float func_8003FA8C(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
+float CollItemHeightYaw(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
 {
     s32 outside;
     s8 *normal;
@@ -62,19 +62,19 @@ float func_8003FA8C(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
     float xlo;
     float zlo;
 
-    D_8010337C = x;
-    D_80097158 = z;
+    gCollProbeX = x;
+    gCollProbeZ = z;
     if (mode & 1) {
         x = shape->x - x;
         p = shape->bounds;
         z = shape->z - z;
     } else {
         p = shape->bounds;
-        nx = func_8004239C(shape->angle, &D_800D5414);
-        x = D_8010337C;
+        nx = AngleSinCosLerp(shape->angle, &D_800D5414);
+        x = gCollProbeX;
         x -= shape->x;
         base = D_800D5414;
-        z = D_80097158;
+        z = gCollProbeZ;
         z -= shape->z;
         pz = nx * x;
         x *= base;
@@ -97,23 +97,23 @@ float func_8003FA8C(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
                 outside = 1;
             }
             ny = shape->y;
-            D_8012C1F4[0] = x;
+            gCollLocalProbe[0] = x;
             D_8012C1F8 = ny;
             if (outside == 0) {
-                D_8012C1F4[2] = z;
+                gCollLocalProbe[2] = z;
                 mode = ((s32 *)p)[7];
                 mode++;
-                D_800949FC = mode * 12;
-                func_80040404(p);
-                base = D_80096A80->y;
+                gCollNormalsOffset = mode * 12;
+                CollFindFace28Cached(p);
+                base = gCollHitVertex->y;
                 base += D_8012C1F8;
-                mode = D_80096364->index;
-                if (D_8012C334 != 0) {
+                mode = gCollHitFace->index;
+                if (gObjLastAlloc != 0) {
                     mode >>= 16;
-                    mode = D_800949FC + mode * 4;
+                    mode = gCollNormalsOffset + mode * 4;
                     normal += mode;
-                    p = D_80096990;
-                    out = D_8012C340;
+                    p = gCollNormalOut;
+                    out = gCollPointOut;
                     cam = D_8007F87C;
                     mode = shape->flags;
                     if (mode & 1) {
@@ -124,8 +124,8 @@ float func_8003FA8C(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
                         p[0] = nx;
                         dx = cam[0];
                         dz = cam[1];
-                        dx += D_8010337C;
-                        dz += D_80097158;
+                        dx += gCollProbeX;
+                        dz += gCollProbeZ;
                         out[0] = dx;
                         out[1] = base;
                         out[2] = dz;
@@ -148,9 +148,9 @@ float func_8003FA8C(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
                         p[-1] = z;
                         p[1] = pz;
                         nx = cam[0];
-                        nx -= D_8012C1F4[0];
+                        nx -= gCollLocalProbe[0];
                         ny = cam[1];
-                        ny -= D_8012C1F4[2];
+                        ny -= gCollLocalProbe[2];
                         x = dx * nx;
                         z = dz * ny;
                         ny *= dx;
@@ -160,12 +160,12 @@ float func_8003FA8C(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
                         dx += shape->x;
                         dz += shape->z;
                         out[0] = dx;
-                        dx -= D_8010337C;
+                        dx -= gCollProbeX;
                         out[1] = base;
                         out[2] = dz;
-                        dz -= D_80097158;
+                        dz -= gCollProbeZ;
                     }
-                    c = func_80042A30(p[0]);
+                    c = FloatRecipSafe(p[0]);
                     pz = dx * p[-1];
                     x = dz * p[1];
                     x += pz;

@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern int D_800CF614;
+extern int gClockRunning;
 
-void func_80007894(void) {
-    D_800CF614 = 0;
+void ClockStop(void) {
+    gClockRunning = 0;
 }

@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern float func_8004239C(s32, float *);
+extern float AngleSinCosLerp(s32, float *);
 
 typedef struct {
     float m[4][4];
@@ -9,7 +9,7 @@ typedef struct {
 
 /* Build the rotation-plus-translation matrix for angles and pos, and its
    inverse (transposed rotation, back-rotated translation). */
-void func_80042E70(s32 *angles, float *pos, Mtx *mtx, Mtx *inv)
+void MtxEulerTransAndInv(s32 *angles, float *pos, Mtx *mtx, Mtx *inv)
 {
     float cx, cy, cz;
     float sx, sy, sz;
@@ -17,9 +17,9 @@ void func_80042E70(s32 *angles, float *pos, Mtx *mtx, Mtx *inv)
     float py = pos[1];
     float pz = pos[2];
 
-    sx = func_8004239C(angles[0], &cx);
-    sy = func_8004239C(angles[1], &cy);
-    sz = func_8004239C(angles[2], &cz);
+    sx = AngleSinCosLerp(angles[0], &cx);
+    sy = AngleSinCosLerp(angles[1], &cy);
+    sz = AngleSinCosLerp(angles[2], &cz);
     mtx->m[0][0] = cy * cz + sy * sx * sz;
     inv->m[0][0] = mtx->m[0][0];
     mtx->m[0][1] = cy * sz - sy * sx * cz;

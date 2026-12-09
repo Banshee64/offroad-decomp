@@ -1,2 +1,3 @@
-void func_80048408(void) {
+#include "offroad_names.h"
+void ArcadeStubSet(void) {
 }

@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 
 /* Low-word arithmetic preserves the MIPS determinant's wraparound behavior. */
-int func_80015084(int *a, int *b, int *c, int *d) {
+int GfxQuadBackfacing(int *a, int *b, int *c, int *d) {
     unsigned int ax, bx, by, cx, cy, ay, dx, dy;
     unsigned int first, second, delta;
 

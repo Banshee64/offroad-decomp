@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 
 /* Transform packed XYZ triples by the 3x3 part of a row-stride-four matrix. */
-void func_80045808(float *input, float *matrix, float *output, u32 count)
+void MtxRotateVecs(float *input, float *matrix, float *output, u32 count)
 {
     while (count--) {
         output[0] = matrix[0] * input[0] + matrix[1] * input[1] + matrix[2] * input[2];

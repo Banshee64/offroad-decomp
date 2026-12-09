@@ -53,61 +53,61 @@ struct Ctx {
     s32 sound;
 }; /* 0x38 bytes */
 
-extern Ctx *D_80106000; /* current scheduler context */
-extern u32 D_8007F96C;
+extern Ctx *gCurrentTask; /* current scheduler context */
+extern u32 gObjFlagHasTask;
 extern s32 D_8006D464, D_80096984;
-extern s32 func_8002A788(s32, float, s32);
-extern void func_8004C658(Obj *);
-extern void func_8004C468(Obj *);
-extern float func_8003DE0C(float, float, s32 *, s32, Thing **, s32 *);
-extern s32 func_8003E38C(Thing *, s32, s32, s32);
-extern s32 func_80006C10(s32);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern s32 ObjFollowKeyframes(s32, float, s32);
+extern void ObjFree(Obj *);
+extern void ObjListMoveToLinked(Obj *);
+extern float CollGroundHeightSkip(float, float, s32 *, s32, Thing **, s32 *);
+extern s32 ObjFindTaggedInList(Thing *, s32, s32, s32);
+extern s32 CameraProgressDelta(s32);
+extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Ground-following object task (sibling of func_8002DB68): ends when
- * func_8002A788 reports the object expired, otherwise snaps the object to
+/* Ground-following object task (sibling of ObjPathLeaderStep): ends when
+ * ObjFollowKeyframes reports the object expired, otherwise snaps the object to
  * the surface, starts sound 141 once it is within 12800 units, and stores
  * the surface cell in bits 16-23 of unk18. One register variable holds
  * both the expiry result and the 0x80000000 mask, as in retail. */
-void func_8002D79C(void)
+void ObjPathFollowerStep(void)
 {
     float t;
     s32 type;
     register u32 bits;
     s32 unused[2];
 
-    bits = func_8002A788(2, 0.5f, 5);
+    bits = ObjFollowKeyframes(2, 0.5f, 5);
     if (bits != 0) {
-        D_80106000->obj->unk14 &= ~D_8007F96C;
-        D_80106000->obj->unk58 = 0;
-        func_8004C658(D_80106000->obj);
-        func_80043EBC(D_80106000->callback, -1);
+        gCurrentTask->obj->unk14 &= ~gObjFlagHasTask;
+        gCurrentTask->obj->unk58 = 0;
+        ObjFree(gCurrentTask->obj);
+        TaskSetNext(gCurrentTask->callback, -1);
         return;
     }
-    if (func_8003DE0C(D_80106000->obj->pos.x, D_80106000->obj->pos.z, &D_80106000->unk28, D_8006D464, &D_80106000->unk2C, &D_80106000->unk30) != 1.1754942e-38f) {
-        type = func_8003E38C(D_80106000->unk2C, D_80096984, D_80106000->unk28, D_80106000->obj->unk10);
+    if (CollGroundHeightSkip(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->unk28, D_8006D464, &gCurrentTask->unk2C, &gCurrentTask->unk30) != 1.1754942e-38f) {
+        type = ObjFindTaggedInList(gCurrentTask->unk2C, D_80096984, gCurrentTask->unk28, gCurrentTask->obj->unk10);
         bits = 0x80000000;
-        if (type < 0 && !(D_80106000->obj->unk10 & bits)) {
-            func_8004C468(D_80106000->obj);
+        if (type < 0 && !(gCurrentTask->obj->unk10 & bits)) {
+            ObjListMoveToLinked(gCurrentTask->obj);
         }
-        if (D_80106000->obj->unk10 & bits) {
-            if (D_80106000->obj->unk10 != type) {
-                D_80106000->obj->unk8 = D_80106000->obj->unk10;
+        if (gCurrentTask->obj->unk10 & bits) {
+            if (gCurrentTask->obj->unk10 != type) {
+                gCurrentTask->obj->unk8 = gCurrentTask->obj->unk10;
             }
         }
-        D_80106000->obj->unk10 = type;
-        D_80106000->obj->unk20 = D_80106000->unk2C->unk8;
+        gCurrentTask->obj->unk10 = type;
+        gCurrentTask->obj->unk20 = gCurrentTask->unk2C->unk8;
     }
-    t = func_80006C10(D_80106000->obj->unk20);
+    t = CameraProgressDelta(gCurrentTask->obj->unk20);
     if (t > 0.0f) {
         t *= 0.5f;
     }
-    if (D_80106000->sound == 0) {
+    if (gCurrentTask->sound == 0) {
         if (t < 0.0f ? -t < 12800.0f : t < 12800.0f) {
-            D_80106000->sound = SoundPlayInOwnSlot(141);
+            gCurrentTask->sound = SoundPlayInOwnSlot(141);
         }
     }
-    D_80106000->obj->unk18 &= 0xFF00FFFF;
-    D_80106000->obj->unk18 |= D_80106000->unk28 << 16;
-    func_80043EBC(D_80106000->callback, 1);
+    gCurrentTask->obj->unk18 &= 0xFF00FFFF;
+    gCurrentTask->obj->unk18 |= gCurrentTask->unk28 << 16;
+    TaskSetNext(gCurrentTask->callback, 1);
 }

@@ -34,17 +34,17 @@ typedef struct {
     u8 unk2C4[0x2F4 - 0x2C4];
 } Record80103BF0; /* 0x2F4 bytes */
 
-extern s32 D_80101B1C;
-extern Record80103BF0 D_80103BF0[];
-extern float *D_8007F8C8; /* 3x4 matrices */
-extern s32 func_8002837C(float *);
-extern void func_80018848(Record80103BF0 *, Body *);
+extern s32 gNumRacers;
+extern Record80103BF0 gRacers[];
+extern float *gRacerMatrices; /* 3x4 matrices */
+extern s32 MathAngleFromFloat(float *);
+extern void RacerSyncBody(Record80103BF0 *, Body *);
 
 /* For every racer: place its four wheels in the world through its
    orientation matrix (front pair relative to the body's front axle, rear
    pair to the rear axle), convert its three angles into the body, and
-   call func_80018848. */
-void func_80002FEC(void)
+   call RacerSyncBody. */
+void RacerUpdateWheels(void)
 {
     s32 i;
     Record80103BF0 *r;
@@ -52,10 +52,10 @@ void func_80002FEC(void)
     float *m;
     float t;
 
-    for (i = 0; i < D_80101B1C; i++) {
-        r = &D_80103BF0[i];
+    for (i = 0; i < gNumRacers; i++) {
+        r = &gRacers[i];
         b = r->body;
-        m = D_8007F8C8 + r->matrix * 12;
+        m = gRacerMatrices + r->matrix * 12;
         t = m[2] * b->frontY + r->pos[0];
         r->wheel[0].world[0] = m[0] * r->wheel[0].x + m[1] * (r->wheel[0].z - b->frontZ) + t;
         r->wheel[1].world[0] = m[0] * r->wheel[1].x + m[1] * (r->wheel[1].z - b->frontZ) + t;
@@ -74,9 +74,9 @@ void func_80002FEC(void)
         t = m[10] * b->rearY + r->pos[2];
         r->wheel[2].world[2] = m[8] * r->wheel[2].x + m[9] * (r->wheel[2].z - b->rearZ) + t;
         r->wheel[3].world[2] = m[8] * r->wheel[3].x + m[9] * (r->wheel[3].z - b->rearZ) + t;
-        b->angle[0] = func_8002837C(&r->angle[0]);
-        b->angle[1] = func_8002837C(&r->angle[1]);
-        b->angle[2] = func_8002837C(&r->angle[2]);
-        func_80018848(r, b);
+        b->angle[0] = MathAngleFromFloat(&r->angle[0]);
+        b->angle[1] = MathAngleFromFloat(&r->angle[1]);
+        b->angle[2] = MathAngleFromFloat(&r->angle[2]);
+        RacerSyncBody(r, b);
     }
 }

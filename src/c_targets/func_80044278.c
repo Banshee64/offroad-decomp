@@ -3,7 +3,7 @@
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
 
-OffroadSchedulerItem *func_80044278(
+OffroadSchedulerItem *TaskFindIf(
     OffroadSchedulerCallback entry, OffroadSchedulerPredicate predicate
 ) {
     OffroadSchedulerItem *cursor = (OffroadSchedulerItem *)&activeSchedulerItemHead;

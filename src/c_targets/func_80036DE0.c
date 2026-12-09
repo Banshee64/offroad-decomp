@@ -14,49 +14,49 @@ typedef struct {
     u8 unk2CC[0x2F4 - 0x2CC];
 } Record80103BF0; /* 0x2F4 bytes */
 
-extern u32 *D_80106000; /* current scheduler context */
-extern s32 D_80101B28;
+extern u32 *gCurrentTask; /* current scheduler context */
+extern s32 gRaceStarted;
 extern s32 D_8009632C;
-extern u32 D_8006D9DC;
-extern s32 D_8012C594;
-extern Record80103BF0 D_80103BF0[];
-extern void func_80019FBC(Record80103BF0 *);
-extern void func_80007914(void);
-extern void func_80036FAC(void);
-extern void func_80043EBC(u32 callback, s32 delay);
+extern u32 gAnnouncerEvents;
+extern s32 gTrack;
+extern Record80103BF0 gRacers[];
+extern void RacerStartNitro(Record80103BF0 *);
+extern void ClockStartCountdown(void);
+extern void RaceReleaseGridStep(void);
+extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Scheduler task: once D_80101B28 is set, flag every record whose float
+/* Scheduler task: once gRaceStarted is set, flag every record whose float
    0xD8 reached 4000 (0x800000, clearing word 0x100) or else whose float
    0x24 exceeds 0.8 (0x400000, bumping word 0x2C8 and calling
-   func_80019FBC), mirroring bit 1 records into D_8006D9DC (0x1000 /
-   0x800). Then hands over to func_80036FAC; otherwise waits a tick. */
-void func_80036DE0(void)
+   RacerStartNitro), mirroring bit 1 records into gAnnouncerEvents (0x1000 /
+   0x800). Then hands over to RaceReleaseGridStep; otherwise waits a tick. */
+void RaceJudgeLaunchStep(void)
 {
     s32 i;
     Record80103BF0 *rec;
 
-    if (D_80101B28 != 0) {
+    if (gRaceStarted != 0) {
         for (i = 0; i < D_8009632C; i++) {
-            if (D_80103BF0[i].unkD8 >= 4000.0f) {
-                D_80103BF0[i].unk100 = 0;
-                D_80103BF0[i].flags |= 0x800000;
-                if (D_80103BF0[i].flags & 2) {
-                    D_8006D9DC |= 0x1000;
+            if (gRacers[i].unkD8 >= 4000.0f) {
+                gRacers[i].unk100 = 0;
+                gRacers[i].flags |= 0x800000;
+                if (gRacers[i].flags & 2) {
+                    gAnnouncerEvents |= 0x1000;
                 }
-            } else if (D_80103BF0[i].unk24 > 0.8f) {
-                D_80103BF0[i].flags |= 0x400000;
-                if (D_80103BF0[i].flags & 2) {
-                    D_8006D9DC |= 0x800;
+            } else if (gRacers[i].unk24 > 0.8f) {
+                gRacers[i].flags |= 0x400000;
+                if (gRacers[i].flags & 2) {
+                    gAnnouncerEvents |= 0x800;
                 }
-                rec = &D_80103BF0[i];
-                rec->unk2C8 = D_80103BF0[i].unk2C8 + 1;
-                func_80019FBC(rec);
+                rec = &gRacers[i];
+                rec->unk2C8 = gRacers[i].unk2C8 + 1;
+                RacerStartNitro(rec);
             }
         }
-        func_80007914();
-        MusicPlayTrack(D_8012C594);
-        func_80043EBC((u32)func_80036FAC, 0);
+        ClockStartCountdown();
+        MusicPlayTrack(gTrack);
+        TaskSetNext((u32)RaceReleaseGridStep, 0);
     } else {
-        func_80043EBC(D_80106000[1], 1);
+        TaskSetNext(gCurrentTask[1], 1);
     }
 }

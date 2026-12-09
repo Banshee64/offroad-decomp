@@ -1,21 +1,21 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern s32 D_800969AC;
-extern void func_80043EBC(u32 callback, s32 delay);
-extern void func_80036464(void);
+extern u32 *gCurrentTask; /* current scheduler context */
+extern s32 gFrameTicks;
+extern void TaskSetNext(u32 callback, s32 delay);
+extern void AnnouncerPickLine(void);
 
 /* Retry SoundPlayInOwnSlot(context word 7) each frame, accumulating elapsed time
    in word 8, until it yields a handle (kept in word 6). */
-void func_80036904(void)
+void AnnouncerStartLine(void)
 {
-    s32 handle = SoundPlayInOwnSlot(D_80106000[7]);
+    s32 handle = SoundPlayInOwnSlot(gCurrentTask[7]);
 
-    D_80106000[6] = handle;
+    gCurrentTask[6] = handle;
     if (handle == 0) {
-        D_80106000[8] += D_800969AC;
-        func_80043EBC(D_80106000[1], 1);
+        gCurrentTask[8] += gFrameTicks;
+        TaskSetNext(gCurrentTask[1], 1);
         return;
     }
-    func_80043EBC((u32)func_80036464, 0);
+    TaskSetNext((u32)AnnouncerPickLine, 0);
 }

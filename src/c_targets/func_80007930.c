@@ -1,20 +1,20 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern s32 D_800CF614;
-extern float D_8006CF40;
-extern float D_80103A1C;
+extern s32 gClockRunning;
+extern float gClockFracStep;
+extern float gClockFraction;
 extern u32 D_80096300; /* hundredths */
 extern u32 D_800962FC; /* seconds */
-extern u32 D_800962F8; /* minutes */
-extern s32 D_80101F7C;
-extern s32 D_800963B8;
+extern u32 gRaceTime; /* minutes */
+extern s32 gCountdownActive;
+extern s32 gRaceTimeLeft;
 
 /* Advance the clock by one or two hundredths (fractional carry in
-   D_80103A1C), rolling over into seconds and minutes. */
-void func_80007930(void)
+   gClockFraction), rolling over into seconds and minutes. */
+void ClockTick(void)
 {
-    if (D_800CF614 != 0) {
-        float fraction = D_8006CF40 + D_80103A1C;
+    if (gClockRunning != 0) {
+        float fraction = gClockFracStep + gClockFraction;
         s32 step = 1;
         u32 *hundredths;
         u32 *seconds;
@@ -25,7 +25,7 @@ void func_80007930(void)
             step = 2;
             fraction -= 1.0f;
         }
-        D_80103A1C = fraction;
+        gClockFraction = fraction;
         hundredths = &D_80096300;
         total = *hundredths;
         total += step;
@@ -33,15 +33,15 @@ void func_80007930(void)
             *hundredths = total;
             return;
         }
-        if (D_80101F7C != 0 && D_800963B8 != 0) {
-            D_800963B8--;
+        if (gCountdownActive != 0 && gRaceTimeLeft != 0) {
+            gRaceTimeLeft--;
         }
         seconds = &D_800962FC;
         count = *seconds;
         count++;
         if (count >= 60) {
             count = 0;
-            D_800962F8++;
+            gRaceTime++;
         }
         *seconds = count;
         total -= 100;

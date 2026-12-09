@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern u32 *D_80106000; /* current scheduler context */
-extern void func_80043EBC(u32 callback, s32 delay);
-extern void func_8002B860(void);
-/* Scheduler step: store SoundPlayInOwnSlot(0x57) in context word 6, then continue at func_8002B860. */
-void func_8002B824(void)
+extern u32 *gCurrentTask; /* current scheduler context */
+extern void TaskSetNext(u32 callback, s32 delay);
+extern void ObjFlySoundWait(void);
+/* Scheduler step: store SoundPlayInOwnSlot(0x57) in context word 6, then continue at ObjFlySoundWait. */
+void ObjFlySoundTask(void)
 {
-    D_80106000[6] = SoundPlayInOwnSlot(0x57);
-    func_80043EBC((u32)func_8002B860, 0);
+    gCurrentTask[6] = SoundPlayInOwnSlot(0x57);
+    TaskSetNext((u32)ObjFlySoundWait, 0);
 }

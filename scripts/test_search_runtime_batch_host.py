@@ -327,7 +327,7 @@ def main():
             run(name, harness)
         run("search_count", SEARCH, ("800404C4", "--remaining >= 0", "--remaining > 0"))
         run("search_base", SEARCH, ("80040554", "base + offset", "((void)base,object[11]+offset)"))
-        run("failure_mask", DISPATCH, ("80028460", "object[5]&=D_8007F96C", "object[5]&=~D_8007F96C"))
+        run("failure_mask", DISPATCH, ("80028460", "object[5]&=gObjFlagHasTask", "object[5]&=~gObjFlagHasTask"))
         run("ramp_step", COMPANION, ("8002F42C", "current + 4", "current + 3"))
         run("pool_flag", POOL, ("800041AC", "entry[2]&0x10000000", "entry[2]&0x20000000"))
         run("threshold", WRAPPERS, ("8004719C", ">= 15", "> 15"))

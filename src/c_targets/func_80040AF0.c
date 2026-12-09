@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 /* Walks a collision cell's item list (after the six count words) and returns
-   the first surface height func_8003E4B8 finds for a flagged item whose
+   the first surface height CollShapeHeightAny finds for a flagged item whose
    radius covers (x, z). The induction pointer is &item->z because z is the
    last field read; `entry += 68` reuses the entry register. A second item
    pointer p holds the list base and then the current item for the radius
@@ -17,15 +17,15 @@ typedef struct {
     u8 unk20[4];
 } Item80040AF0; /* 36 bytes */
 
-extern u8 *D_80103AFC;
-extern float func_8003E4B8(float, float, Item80040AF0 *, s32);
+extern u8 *gTrackSections;
+extern float CollShapeHeightAny(float, float, Item80040AF0 *, s32);
 
 /* Test (x, z) against the flag-0x200 items of track section *index (items
-   after six count words); return the first func_8003E4B8 hit, or the
+   after six count words); return the first CollShapeHeightAny hit, or the
    0x007FFFFF "no hit" value. */
-float func_80040AF0(float x, float z, s32 *index, s32 arg)
+float CollSectionItemsHeight(float x, float z, s32 *index, s32 arg)
 {
-    u8 *entry = *(u8 **)(D_80103AFC + *index * 16 + 12);
+    u8 *entry = *(u8 **)(gTrackSections + *index * 16 + 12);
     s32 *counts = (s32 *)(entry + 40);
     s32 skip = counts[0] + counts[1] + counts[2] + counts[3] + counts[4] + counts[5];
     s32 n = counts[6] - skip;
@@ -49,7 +49,7 @@ float func_80040AF0(float x, float z, s32 *index, s32 arg)
             dz = z - item->z;
             dz *= dz;
             if (dz + dx <= r) {
-                float result = func_8003E4B8(x, z, item, arg);
+                float result = CollShapeHeightAny(x, z, item, arg);
 
                 if (result != 1.17549421e-38f) {
                     return result;

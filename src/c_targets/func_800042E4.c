@@ -10,16 +10,16 @@ struct Anim {
     s32 *script; /* [0] = count, then (op, arg) pairs */
 };
 
-extern Anim *D_80105EAC;
-extern s32 D_800969AC;
-extern void func_8004C658(u32 *);
-extern void func_80043FBC(s32, s32);
+extern Anim *gAnimActiveList;
+extern s32 gFrameTicks;
+extern void ObjFree(u32 *);
+extern void TaskWait(s32, s32);
 
-/* Thread running the D_80105EAC list of object animation scripts. Each
+/* Thread running the gAnimActiveList list of object animation scripts. Each
    op word either waits (adds its value to the timer and then sets object
    word 0x54 to the argument), sets object word 0x5C (0x10000000), jumps
    (0x40000000), frees the object (0x20000000), or ends the script (0). */
-void func_800042E4(void)
+void AnimTask(void)
 {
     Anim *a;
     Anim *next;
@@ -28,7 +28,7 @@ void func_800042E4(void)
     u32 op;
 
 top:
-    a = D_80105EAC;
+    a = gAnimActiveList;
     if (a == 0) {
         goto wait;
     }
@@ -36,7 +36,7 @@ anim:
     if (a->timer < 0) {
         goto advance;
     }
-    if ((a->timer -= D_800969AC) > 0) {
+    if ((a->timer -= gFrameTicks) > 0) {
         goto advance;
     }
     script = a->script;
@@ -74,12 +74,12 @@ advance:
     goto wait;
 free:
     next = a->next;
-    func_8004C658(a->obj);
+    ObjFree(a->obj);
     if (next != 0) {
         a = next;
         goto anim;
     }
 wait:
-    func_80043FBC(0, 1);
+    TaskWait(0, 1);
     goto top;
 }

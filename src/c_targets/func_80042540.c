@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern float D_8007EE5C[];
+extern float gAsinTable[];
 
 /* Clamp value to [-1, 1], scale to 1/256 steps and look the magnitude up in
-   D_8007EE5C, keeping the sign. The negated test sets the retail branch sense. */
-s32 func_80042540(float value)
+   gAsinTable, keeping the sign. The negated test sets the retail branch sense. */
+s32 AngleAsin(float value)
 {
     s32 index;
 
@@ -18,7 +18,7 @@ s32 func_80042540(float value)
     value *= 256.0f;
     index = value;
     if (!(value < 0.0f)) {
-        return D_8007EE5C[index];
+        return gAsinTable[index];
     }
-    return -(s32)D_8007EE5C[-index];
+    return -(s32)gAsinTable[-index];
 }

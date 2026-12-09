@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern int func_8005F960(void *, int, void *), func_8005FD30(void *, int *);
-void func_8004D7CC(void *device_arg, u8 *records_arg, int *results_arg, int *count_arg) {
+void PakReadDirectory(void *device_arg, u8 *records_arg, int *results_arg, int *count_arg) {
     void *device;
     u8 *records;
     int *results, *count, i;

@@ -15,25 +15,25 @@ typedef struct {
     u8 unk34[0x2F4 - 0x34];
 } Record80103BF0; /* 0x2F4 bytes */
 
-extern Record80103BF0 D_80103BF0[];
-extern s32 D_80101B1C;
+extern Record80103BF0 gRacers[];
+extern s32 gNumRacers;
 extern s16 D_8006BFC6;
-extern s32 D_80102210;
-extern void func_8001D390(void);
-extern void func_80001830(void);
+extern s32 gGameMode;
+extern void RacerPhysicsDrive(void);
+extern void AiStartControl(void);
 
-void func_80001B10(void)
+void RacerInitDemoControls(void)
 {
     s32 i;
 
-    for (i = 0; i < D_80101B1C; i++) {
-        Record80103BF0 *record = &D_80103BF0[i];
+    for (i = 0; i < gNumRacers; i++) {
+        Record80103BF0 *record = &gRacers[i];
 
-        record->unk14 = (u32)func_8001D390;
-        record->unk1C = (u32)func_80001830;
-        record->unk18 = (u32)func_80001830;
+        record->unk14 = (u32)RacerPhysicsDrive;
+        record->unk1C = (u32)AiStartControl;
+        record->unk18 = (u32)AiStartControl;
         record->unk28 = 1.0f;
-        if (D_8006BFC6 != 0 && D_80102210 == 1) {
+        if (D_8006BFC6 != 0 && gGameMode == 1) {
             record->unk30 = 420;
         } else {
             record->unk30 = record->unk8 * 60;
