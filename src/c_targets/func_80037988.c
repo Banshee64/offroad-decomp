@@ -1,20 +1,28 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern u32 *gCurrentTask; /* current scheduler context */
-extern u8 *gSoundSlotsPtr;
+
+typedef struct {
+    u8 unk0[0x4];
+    u32 callback;
+    u8 unk8[0x14 - 0x8];
+    u32 handle;
+} Ctx;
+
+extern Ctx *gCurrentTask; /* current scheduler context */
+extern SoundSlot *gSoundSlotsPtr;
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Keep the handle in context word 5 only while its record id (s16 at +2 of a
-   16-byte entry) is 0x1B3; otherwise (re)create it, then resume word 1. */
+/* Keep the context's sound slot handle only while that slot still plays sound
+   0x1B3; otherwise (re)start it, then resume the callback. */
 void FinishLoopSoundStep(void)
 {
-    u32 handle = gCurrentTask[5];
+    u32 handle = gCurrentTask->handle;
 
-    if (handle != 0 && *(s16 *)(gSoundSlotsPtr + handle * 16 + 2) != 0x1B3) {
-        gCurrentTask[5] = 0;
+    if (handle != 0 && gSoundSlotsPtr[handle].id != 0x1B3) {
+        gCurrentTask->handle = 0;
     }
-    if (gCurrentTask[5] == 0) {
-        gCurrentTask[5] = SoundPlayScaled(0x1B3, 0xB0, 1.0f);
+    if (gCurrentTask->handle == 0) {
+        gCurrentTask->handle = SoundPlayScaled(0x1B3, 0xB0, 1.0f);
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

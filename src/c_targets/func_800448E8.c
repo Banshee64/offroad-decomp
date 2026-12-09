@@ -1,16 +1,27 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+
+typedef struct SceneObj SceneObj;
+struct SceneObj {
+    SceneObj *next;
+    u8 pad4[0x4];
+    SceneObj *parent;
+    SceneObj *unkC;
+    u8 pad10[0x4];
+    u32 flags;
+};
+
 extern s32 gPickupCount;
 extern u32 gPickupList[], gObjOrphanList[], gObjChildLinked[], gTrackObjSentinel[], gObjList2000[], gObjList4000[];
-extern u32 *gObjActiveList;
+extern SceneObj *gObjActiveList;
 extern u32 gObjFlagActive, gObjFlagPersistent, gObjDoubleListMask;
 extern u32 D_80096140[], gObjList100[], gObjList200[];
-extern void ObjListPush(u32 *, u32 *), ObjListPushDouble(u32 *, u32 *);
+extern void ObjListPush(u32 *, SceneObj *), ObjListPushDouble(u32 *, SceneObj *);
 
-/* File an object into the list selected by its flag bits (word 5). */
-void ObjLink(u32 *object)
+/* File an object into the list selected by its flag bits. */
+void ObjLink(SceneObj *object)
 {
-    u32 flags = object[5];
+    u32 flags = object->flags;
 
     if (flags & 0x400) {
         gPickupCount++;
@@ -18,9 +29,9 @@ void ObjLink(u32 *object)
     } else if (flags & 0x800) {
         u32 *list = gObjOrphanList;
 
-        flags = object[2];
+        flags = (u32)object->parent;
         if ((s32)flags < 0) {
-            flags = ((u32 *)flags)[5];
+            flags = ((SceneObj *)flags)->flags;
             if ((s32)flags < 0) {
                 list = gObjChildLinked;
             }
@@ -37,11 +48,11 @@ void ObjLink(u32 *object)
 
         flags |= gObjFlagActive;
         kind = flags & gObjFlagPersistent;
-        object[5] = flags;
+        object->flags = flags;
         {
-            u32 **head = &gObjActiveList;
+            SceneObj **head = &gObjActiveList;
 
-            object[3] = object[0] = (u32)*head;
+            object->unkC = object->next = *head;
             *head = object;
         }
         if (kind) {

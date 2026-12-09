@@ -3,17 +3,29 @@
 
 typedef struct {
     u8 unk0[0x34];
-    s32 key;
+    s32 section;
     u8 unk38[0x70 - 0x38];
-    float x;
+    float posX;
     float posY;
-    float z;
+    float posZ;
     u8 unk7C[0x2F4 - 0x7C];
-} Record80103BF0; /* 0x2F4 bytes */
+} Racer; /* 0x2F4 bytes */
+
+typedef struct {
+    u8 unk0[0x3C];
+    float eyeX;
+    float eyeY;
+    float eyeZ;
+} Camera; /* 0x48 bytes */
+
+typedef struct {
+    u8 unk0[0x4];
+    u32 callback;
+} Ctx;
 
 typedef void (*Task)(void);
 
-extern u32 *gCurrentTask; /* current scheduler context */
+extern Ctx *gCurrentTask; /* current scheduler context */
 extern s32 gDemoSegment, gAttractTrack, D_8009616C, gPlayerTruckPick;
 extern s32 gDemoRacer;
 extern s32 gPlayerRacers[];
@@ -38,11 +50,11 @@ extern s16 gNumLaps;
 extern s32 gRaceStarted, gLocalRaceStarted, gRaceEndReady, gRaceTimeUp, gTimeUpAll, gTimeUpLocal;
 extern u32 gAnnouncerEvents;
 extern s32 gPathDirection;
-extern u8 *gCamera;
+extern Camera *gCamera;
 extern s32 gTrackStartCamPos[];
 extern s32 gIdleRpmWobbleIndex;
 extern s32 gNumRacers;
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern s32 gTrackDescs[];
 extern s32 gGameMode, gRaceWinner;
 extern s16 gNumFinished;
@@ -85,8 +97,8 @@ extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Race start task: picks the course variant (cycling gAttractTrack 0..5 on a
    fresh start), resets race state, loads the course assets, places the
-   camera (from the start grid on the first race, else from the player's
-   record), and starts the race tasks before ending itself. */
+   camera (from the start grid on the first race, else at the demo racer's
+   position), and starts the race tasks before ending itself. */
 void DemoRaceStartTask(void)
 {
     s32 n;
@@ -138,8 +150,8 @@ void DemoRaceStartTask(void)
     gAnnouncerEvents = 0;
     gPathDirection = 1;
     if (++gDemoSegment == 1) {
-        *(float *)(gCamera + 0x3C) = gTrackStartCamPos[0];
-        *(float *)(gCamera + 0x44) = gTrackStartCamPos[1];
+        gCamera->eyeX = gTrackStartCamPos[0];
+        gCamera->eyeZ = gTrackStartCamPos[1];
         TrackObjectsInit();
         gIdleRpmWobbleIndex = 0;
         gNumRacers = 8;
@@ -148,10 +160,10 @@ void DemoRaceStartTask(void)
         RacerPlaceOnGrid(gTrackStartCamPos);
     } else {
         n = gTrack;
-        *(float *)(gCamera + 0x3C) = gRacers[gDemoRacer].x;
-        *(float *)(gCamera + 0x44) = gRacers[gDemoRacer].z;
+        gCamera->eyeX = gRacers[gDemoRacer].posX;
+        gCamera->eyeZ = gRacers[gDemoRacer].posZ;
         n = gTrackDescs[n];
-        TrackObjectsRestart(n, gRacers[gDemoRacer].key);
+        TrackObjectsRestart(n, gRacers[gDemoRacer].section);
         RacerResetAll();
     }
     RacerUpdateWheels();
@@ -186,5 +198,5 @@ void DemoRaceStartTask(void)
         }
     }
     ClockResetTime(gStartTime);
-    TaskSetNext(gCurrentTask[1], -1);
+    TaskSetNext(gCurrentTask->callback, -1);
 }

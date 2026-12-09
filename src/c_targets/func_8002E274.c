@@ -1,31 +1,73 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *gCurrentTask; /* current scheduler context */
+typedef struct {
+    u8 unk0[0x14];
+    float x, y, z;
+    u8 unk20[0x24 - 0x20];
+} TrackPoint; /* 0x24 bytes */
+
+typedef struct {
+    u8 unk0[0x40];
+    s32 count;
+    TrackPoint points[1];
+} SectionData;
+
+typedef struct {
+    u8 unk0[0xC];
+    SectionData *data;
+} Section; /* 16 bytes */
+
+typedef struct {
+    u8 unk0[0x8];
+    u32 unk8;
+    u8 unkC[0x18 - 0xC];
+    signed char unk18;
+    u8 unk19;
+    u8 unk1A[0x3C - 0x1A];
+    u32 angle[3];
+} Obj;
+
+typedef struct {
+    u8 unk0[0x14];
+    Obj *obj;
+    u32 section;
+    u32 idx;
+    TrackPoint *points;
+    u8 unk24[0x2C - 0x24];
+    u32 unk2C;
+    u8 unk30[0x3C - 0x30];
+    u32 unk3C;
+    float unk40;
+    float velX;
+    float speed;
+    float velZ;
+} Ctx;
+
+extern Ctx *gCurrentTask; /* current scheduler context */
 extern void TaskSetNext(u32 callback, s32 delay);
-extern u8 *gTrackSections;
+extern Section *gTrackSections;
 extern float AngleSinCosLerp(s32, float *);
 extern void ObjSlideLoopReset(void);
 
 void ObjSlideLoopFastTask(void)
 {
-    u32 *context = gCurrentTask;
-    float *fcontext = (float *)context;
-    s32 *entry;
+    Ctx *context = gCurrentTask;
+    SectionData *data;
     s32 base;
     s32 count;
 
-    context[6] = ((u8 *)context[5])[0x19];
-    base = ((signed char *)context[5])[0x18];
-    context[7] = base;
-    entry = *(s32 **)(gTrackSections + context[6] * 16 + 12);
-    count = entry[16] - base - 1;
-    context[8] = (u32)(entry + 17);
-    context[7] = count;
-    context[11] = ((u32 *)context[5])[2];
-    fcontext[18] = 78.22222f;
-    fcontext[17] = fcontext[18] * AngleSinCosLerp(((u32 *)context[5])[16], &fcontext[19]);
-    fcontext[19] = fcontext[19] * fcontext[18];
-    gCurrentTask[15] = 0xC800;
-    ((float *)gCurrentTask)[16] = 11520.0f;
+    context->section = context->obj->unk19;
+    base = context->obj->unk18;
+    context->idx = base;
+    data = gTrackSections[context->section].data;
+    count = data->count - base - 1;
+    context->points = data->points;
+    context->idx = count;
+    context->unk2C = context->obj->unk8;
+    context->speed = 78.22222f;
+    context->velX = context->speed * AngleSinCosLerp(context->obj->angle[1], &context->velZ);
+    context->velZ = context->velZ * context->speed;
+    gCurrentTask->unk3C = 0xC800;
+    gCurrentTask->unk40 = 11520.0f;
     TaskSetNext((u32)ObjSlideLoopReset, 0);
 }

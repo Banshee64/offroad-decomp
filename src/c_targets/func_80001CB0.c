@@ -1,36 +1,59 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+
+typedef struct {
+    s32 steer;
+    s32 throttle;
+    s32 brake;
+    s32 gear;
+} Controls; /* the racer's 0x20 control block */
+
+typedef struct {
+    u32 flags;
+    u8 pad4[0xD4 - 0x4];
+    float unkD4;
+    u8 padD8[0xE0 - 0xD8];
+    float unkE0;
+    u8 padE4[0xE8 - 0xE4];
+    float forwardSpeed;
+    u8 padEC[0x1E8 - 0xEC];
+    u32 unk1E8;
+    u8 pad1EC[0x250 - 0x1EC];
+    u32 unk250;
+    u8 pad254[0x2F4 - 0x254];
+} Racer; /* 0x2F4 bytes */
+
 extern float gAiShiftUpSpeed[]; /* shift-up thresholds by gear */
 extern float gAiShiftDownSpeed[]; /* shift-down thresholds by gear */
 
-/* Appears to be automatic gear selection: state[3] acts as a gear (1..4)
-   stepped by two threshold tables against object float 53;
+/* Appears to be automatic gear selection: ctrl->gear (1..4) is
+   stepped by two threshold tables against racer->unkD4;
    flags 0x2000/0x400 mark up/down steps. */
-void AiAutoShift(u32 *object, s32 *state)
+void AiAutoShift(Racer *racer, Controls *ctrl)
 {
-    u32 flags = object[122] | object[148];
+    u32 flags = racer->unk1E8 | racer->unk250;
 
-    if (state[3] == 0) {
-        state[3] = 1;
+    if (ctrl->gear == 0) {
+        ctrl->gear = 1;
     }
     if (flags & 0xC0000000) {
-        s32 gear = state[3];
-        float speed = ((float *)object)[53];
+        s32 gear = ctrl->gear;
+        float speed = racer->unkD4;
 
         if (gear < 4 && gAiShiftUpSpeed[gear] < speed) {
-            state[3] = gear + 1;
-            object[0] |= 0x2000;
-            gear = state[3];
+            ctrl->gear = gear + 1;
+            racer->flags |= 0x2000;
+            gear = ctrl->gear;
         }
         if (gear >= 2 && speed < gAiShiftDownSpeed[gear]) {
-            state[3] = gear - 1;
-            object[0] |= 0x400;
+            ctrl->gear = gear - 1;
+            racer->flags |= 0x400;
         }
-        if (((float *)object)[58] < 4.0f && ((float *)object)[56] < 8.0f) {
-            gear = state[3];
+        if (racer->forwardSpeed < 4.0f && racer->unkE0 < 8.0f) {
+            gear = ctrl->gear;
             if (gear >= 2) {
-                state[3] = gear - 1;
-                object[0] |= 0x400;
+                ctrl->gear = gear - 1;
+                racer->flags |= 0x400;
             }
         }
     }

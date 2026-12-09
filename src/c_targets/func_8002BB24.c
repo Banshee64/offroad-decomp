@@ -1,6 +1,24 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *gCurrentTask; /* current scheduler context */
+typedef struct {
+    u8 unk0[0x8];
+    s32 unk8;
+    u8 unkC[0x30 - 0xC];
+    float pos[3];
+} Obj;
+
+typedef struct {
+    u8 unk0[0x4];
+    u32 callback;
+    u8 unk8[0x14 - 0x8];
+    Obj *obj;
+    u32 section;
+    u8 unk1C[0x24 - 0x1C];
+    float speed;
+    s32 timer;
+} Ctx;
+
+extern Ctx *gCurrentTask; /* current scheduler context */
 extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 gFrameTicks;
 extern s32 ObjFindTagged(s32, s32);
@@ -8,18 +26,18 @@ extern void ObjRiseReset(void);
 
 void ObjRiseStep(void)
 {
-    s32 remaining = gCurrentTask[10] - gFrameTicks;
+    s32 remaining = gCurrentTask->timer - gFrameTicks;
     s32 value;
 
-    gCurrentTask[10] = remaining;
+    gCurrentTask->timer = remaining;
     if (remaining <= 0) {
         TaskSetNext((u32)ObjRiseReset, 0);
         return;
     }
-    ((float *)gCurrentTask[5])[13] += (float)gFrameTicks * ((float *)gCurrentTask)[9];
-    value = ((s32 *)gCurrentTask[5])[2];
+    gCurrentTask->obj->pos[1] += (float)gFrameTicks * gCurrentTask->speed;
+    value = gCurrentTask->obj->unk8;
     if (value >= 0) {
-        ((s32 *)gCurrentTask[5])[2] = ObjFindTagged(value, gCurrentTask[6]);
+        gCurrentTask->obj->unk8 = ObjFindTagged(value, gCurrentTask->section);
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

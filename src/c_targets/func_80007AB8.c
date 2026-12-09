@@ -1,29 +1,41 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+
+typedef struct {
+    u32 flags;
+    u8 pad4[0x18 - 0x4];
+    void (*controlFunc)(void);
+    u8 pad1C[0x30 - 0x1C];
+    s32 controlTimer;
+    u8 pad34[0xE8 - 0x34];
+    float forwardSpeed;
+    u8 padEC[0x2F4 - 0xEC];
+} Racer; /* 0x2F4 bytes */
+
 extern u32 gPadEnableMask;
 extern void RacerAutoSteer(void);
 
 /* Switch a racer to CPU steering (RacerAutoSteer) unless flag 8 is set:
  * clear the 0x40000000 flag (also in gPadEnableMask for flag-2 racers) and
- * pick the lane target from the speed field. */
-void RacerStartRecovery(u32 *object, s32 base)
+ * set controlTimer from base and forwardSpeed. */
+void RacerStartRecovery(Racer *racer, s32 base)
 {
-    if (!(object[0] & 8)) {
+    if (!(racer->flags & 8)) {
         u32 flags;
         float v;
 
-        object[6] = (u32)RacerAutoSteer;
-        flags = object[0];
-        object[0] = flags & ~0x40000000;
+        racer->controlFunc = RacerAutoSteer;
+        flags = racer->flags;
+        racer->flags = flags & ~0x40000000;
         if (flags & 2) {
             gPadEnableMask &= ~0x40000000;
         }
-        v = ((float *)object)[58];
-        object[12] = base + 10;
+        v = racer->forwardSpeed;
+        racer->controlTimer = base + 10;
         if (v > 0.0f) {
-            object[12] = base + 25;
+            racer->controlTimer = base + 25;
         } else if (v < -19.555555f) {
-            object[12] = base - 5;
+            racer->controlTimer = base - 5;
         }
     }
 }

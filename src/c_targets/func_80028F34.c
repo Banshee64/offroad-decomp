@@ -17,6 +17,27 @@ typedef struct {
     s32 vz;
 } Mover;
 
+typedef struct {
+    float x, y, z;
+} Vec3f;
+
+typedef struct {
+    u8 pad0[0x8];
+    s32 slot;
+    u8 padC[0x10 - 0xC];
+    s32 prevSlot;
+    u8 pad14[0x18 - 0x14];
+    union {
+        s32 word;
+        u16 half[2];
+    } tag;
+    u8 pad1C[0x20 - 0x1C];
+    s32 progress;
+    u8 pad24[0x30 - 0x24];
+    Vec3f pos;
+    s32 angle[3];
+} SceneObject;
+
 extern s32 gFrameTicks;
 extern s32 gCollHitCellIndex;
 extern s32 *gSectionObjCounts;
@@ -24,17 +45,17 @@ extern s32 D_80100110;
 extern float AngleSinCosLerp(s32, float *);
 extern void TaskWait(s32, s32);
 extern s32 RaceAnyPlayerPast(s32);
-extern u32 *AnimFind(u32 *);
-extern void ObjFreeAndExit(u32 *);
+extern u32 *AnimFind(SceneObject *);
+extern void ObjFreeAndExit(SceneObject *);
 extern float CollGroundHeightSkip(float, float, s32 *, s32 *, s32 *, s32 *);
 extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
 
-/* Thread moving `obj` straight along its heading (word 16) at `m->speed`
-   per tick: waits until RaceAnyPlayerPast accepts obj word 8 minus the start
-   distance, then each frame moves it, keeps its cell counts in gSectionObjCounts
-   and its ground slot (word 2, previous in word 4) up to date, and hands
+/* Thread moving `obj` straight along its heading (angle[1]) at `m->speed`
+   per tick: waits until RaceAnyPlayerPast accepts obj->progress minus the
+   start distance, then each frame moves it, keeps its cell counts in
+   gSectionObjCounts and its ground slot (slot, previous in prevSlot) up to date, and hands
    it to ObjFreeAndExit after 11520 units. */
-void ObjMoveStraight(u32 *obj, Mover *m)
+void ObjMoveStraight(SceneObject *obj, Mover *m)
 {
     float c;
     float s;
@@ -47,7 +68,7 @@ void ObjMoveStraight(u32 *obj, Mover *m)
     s32 slot;
     s32 old;
 
-    s = AngleSinCosLerp(obj[16], &c);
+    s = AngleSinCosLerp(obj->angle[1], &c);
     off = s * (float)m->speed;
     m->vx = off;
     c = c * (float)m->speed;
@@ -55,13 +76,13 @@ void ObjMoveStraight(u32 *obj, Mover *m)
     m->unk20 = 0;
     m->unk24 = -1;
     m->vz = c;
-    hi = ((u16 *)obj)[12];
+    hi = obj->tag.half[0];
     old = hi & 0xFF;
     m->cell = old;
     hi &= 0xFF00;
 wait:
     TaskWait(0, 1);
-    if (!RaceAnyPlayerPast(obj[8] - m->distance)) {
+    if (!RaceAnyPlayerPast(obj->progress - m->distance)) {
         goto wait;
     }
     m->distance = 0;
@@ -77,23 +98,23 @@ move:
     }
     dt = (float)gFrameTicks;
     m->distance = (float)m->distance + dt * (float)m->speed;
-    ((float *)obj)[12] += dt * (float)m->vx;
-    ((float *)obj)[14] += dt * (float)m->vz;
+    obj->pos.x += dt * (float)m->vx;
+    obj->pos.z += dt * (float)m->vz;
     counts[m->cell]--;
-    y = CollGroundHeightSkip(((float *)obj)[12], ((float *)obj)[14], &m->cell, &D_80100110, &m->unk20, &m->unk24);
+    y = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &m->cell, &D_80100110, &m->unk20, &m->unk24);
     off = (y == 1.17549421e-38f) ? 1.0f : 0.0f; if (off == 0.0f) {
-        slot = ObjFindTaggedInList(m->unk20, gCollHitCellIndex, m->cell, obj[2]);
-        if ((s32)obj[2] < 0) {
-            if (obj[2] != slot) {
-                obj[4] = obj[2];
+        slot = ObjFindTaggedInList(m->unk20, gCollHitCellIndex, m->cell, obj->slot);
+        if (obj->slot < 0) {
+            if (obj->slot != slot) {
+                obj->prevSlot = obj->slot;
             }
         }
-        obj[2] = slot;
+        obj->slot = slot;
     }
     old = m->cell;
     counts[old]++;
     old |= hi;
     old = (old << 16) | 0x8000;
-    obj[6] = old;
+    obj->tag.word = old;
     goto move;
 }

@@ -1,30 +1,38 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern u32 *gCurrentTask; /* current scheduler context */
-extern u8 *gSoundSlotsPtr;
+
+typedef struct {
+    u8 unk0[0x4];
+    u32 callback;
+    u8 unk8[0x18 - 0x8];
+    u32 handle;
+} Ctx;
+
+extern Ctx *gCurrentTask; /* current scheduler context */
+extern SoundSlot *gSoundSlotsPtr;
 extern OffroadSchedulerItem *TaskFind(void *entry);
 extern void TaskSetNext(u32 callback, s32 delay);
 extern void ObjFlyPathStartTask(void);
 extern void ObjFlySoundStop(void);
 
-/* Wait while the handle in context word 6 is a 0x57 record and a
+/* Wait while sound slot `handle` still holds sound id 0x57 and an
    ObjFlyPathStartTask task still exists; then continue at ObjFlySoundStop. */
 void ObjFlySoundWait(void)
 {
-    u32 handle = gCurrentTask[6];
+    u32 handle = gCurrentTask->handle;
 
     if (handle != 0) {
-        if (*(s16 *)(gSoundSlotsPtr + handle * 16 + 2) != 0x57) {
-            TaskSetNext(gCurrentTask[1], -1);
+        if (gSoundSlotsPtr[handle].id != 0x57) {
+            TaskSetNext(gCurrentTask->callback, -1);
             return;
         }
     } else {
-        TaskSetNext(gCurrentTask[1], -1);
+        TaskSetNext(gCurrentTask->callback, -1);
         return;
     }
     if (TaskFind(ObjFlyPathStartTask) == 0) {
         TaskSetNext((u32)ObjFlySoundStop, 0);
         return;
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

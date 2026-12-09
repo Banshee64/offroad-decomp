@@ -43,7 +43,7 @@ void ObjDrawWheel(float height, void *unusedResource, void *cursor, float transf
     transform[0][3] = *(float *)cursor;
     selected *= 5;
     selected = (u32)(unsigned long)(scan + selected);
-    transform[1][3] = ((float *)cursor)[1];
+    transform[1][3] = ((OffroadWheelDescriptor *)cursor)->y;
     transform[2][3] = height;
     product = gPartMtx;
     MtxMulRot34(gModelViewMtx, transform, product);

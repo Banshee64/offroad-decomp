@@ -7,7 +7,13 @@
 
 typedef signed char s8;
 typedef struct {
-    s32 flags;
+    union {
+        s32 flags;
+        struct {
+            s8 uvExtremes; /* cached 2-bit vertex indices of min T, min S, max T, max S */
+            u8 palette;
+        } b;
+    } u;
     s32 uv01;
     s32 uv23;
     u8 unkC[2];
@@ -73,7 +79,7 @@ void GfxDrawFace(FaceModel *model, Face *face, s32 *verts)
     u8 *pal;
 
     shade = gDrawAlpha;
-    if (!(face->flags & 0x100)) {
+    if (!(face->u.flags & 0x100)) {
         return;
     }
     n = 4;
@@ -93,7 +99,7 @@ void GfxDrawFace(FaceModel *model, Face *face, s32 *verts)
     if (n == 4) {
         SET_VTX(&gVtxHead[3], p3->x, p3->y, p3->z, ((face->uv23 >> 16) & 0xFF) << 5, ((face->uv23 >> 24) & 0xFF) << 5, shade);
     }
-    o = ((s8 *)face)[0] & 0xFF;
+    o = face->u.b.uvExtremes & 0xFF;
     if (o == 0) {
         minT = 0x2000;
         minS = 0x2000;
@@ -124,7 +130,7 @@ void GfxDrawFace(FaceModel *model, Face *face, s32 *verts)
                 o |= i;
             }
         }
-        face->flags |= o << 24;
+        face->u.flags |= o << 24;
     } else {
         maxS = gVtxHead[o & 3].v.tc[0];
         o >>= 2;
@@ -137,7 +143,7 @@ void GfxDrawFace(FaceModel *model, Face *face, s32 *verts)
     tex = model->textureBase;
     pal = model->paletteBase;
     tex += (face->tile << 7);
-    pal += model->palettes[((u8 *)face)[1]] * 2;
+    pal += model->palettes[face->u.b.palette] * 2;
     GfxLoadTileCI4(tex, minT >> 5, minS >> 5, maxT >> 5, maxS >> 5, pal);
     if (shade != 0xFF) {
         gDPSetPrimColor(gDisplayListHead++, 0xFF, 0xFF, gPrimColorR, gPrimColorG, gPrimColorB, shade);

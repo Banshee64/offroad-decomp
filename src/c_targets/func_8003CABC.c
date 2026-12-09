@@ -24,9 +24,9 @@ typedef struct {
     u8 pad18[0x30 - 0x18];
     Vec3f pos;
     u8 pad3C[0x48 - 0x3C];
-    s32 *unk48;
-    s32 unk4C;
-    s32 unk50;
+    s32 *sheet;
+    s32 image;
+    s32 palette;
     Model *model;
 } Obj;
 
@@ -96,8 +96,8 @@ void MarkerDraw(void)
             d->unk2C = *(s16 *)&t->w[1];
             d->unk30 = t->w[2] & gLow16Mask;
             d->unk34 = *(s16 *)&t->w[2];
-            d->unk38 = o->unk50 + t->w[3];
-            d->unk4 = o->unk48[*(s16 *)&t->w[0]] + o->unk4C;
+            d->unk38 = o->palette + t->w[3];
+            d->unk4 = o->sheet[*(s16 *)&t->w[0]] + o->image;
             GfxDrawSprite(d);
             t++;
         }

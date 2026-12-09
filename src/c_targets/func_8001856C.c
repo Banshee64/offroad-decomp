@@ -2,6 +2,16 @@
 #include "offroad_types.h"
 
 typedef struct {
+    float x, y, z;
+} Vec3f;
+
+typedef struct {
+    s32 angle[3];
+    float mtx[4][3];
+    Vec3f eye;
+} Camera; /* 0x48 bytes */
+
+typedef struct {
     u8 unk0[4];
     float maxX;
     u8 unk8[4];
@@ -14,41 +24,37 @@ typedef struct {
     u8 unkC[4];
     u32 *cell;
     u8 unk14[0x30 - 0x14];
-    float x;
-    float unk34;
-    float z;
+    Vec3f pos;
     u8 unk3C[0x54 - 0x3C];
-    Bounds *bounds;
-} Follower;
+    Bounds *model; /* read here only for its x/z extents */
+} SceneObject;
 
 typedef struct {
     u8 unk0[0x10];
-    Follower *follower;
+    SceneObject *body;
     u8 unk14[0x34 - 0x14];
-    s32 key;
+    s32 section;
     u8 unk38[0x70 - 0x38];
-    float x;
-    float posY;
-    float z;
+    Vec3f pos;
     u8 unk7C[0x2F4 - 0x7C];
 } Record80103BF0; /* 0x2F4 bytes */
 
 extern s32 gNumRacers;
 extern Record80103BF0 gRacers[];
-extern u8 *gCamera;
+extern Camera *gCamera;
 extern s32 TrackSectionAt(float, float, s32);
 extern s32 ObjFindNearestAt(float x, float z, s32 *key, u32 **out, s32 unused, s32 slot);
 
-/* For each of the gNumRacers records: refresh its lookup key from its x/z,
-   then move its follower towards gCamera's x/z, limited per axis to
-   0.8 of the follower's bounds, and re-resolve the follower's cell,
+/* For each of the gNumRacers records: refresh its track section from its
+   x/z, then move its body object towards gCamera's eye x/z, limited per
+   axis to 0.8 of the body model's bounds, and re-resolve the body's cell,
    remembering the previous cell when it changes. */
 void RacerUpdateCells(s32 slot)
 {
     s32 unset; /* passed uninitialized (retail never sets s6) */
     s32 i;
     Record80103BF0 *rec;
-    Follower *f;
+    SceneObject *f;
     float dx;
     float dz;
     u32 *cell;
@@ -56,28 +62,28 @@ void RacerUpdateCells(s32 slot)
 
     for (i = 0; i < gNumRacers; i++) {
         rec = &gRacers[i];
-        rec->key = TrackSectionAt(rec->x, rec->z, rec->key);
-        f = rec->follower;
-        dx = *(float *)(gCamera + 0x3C) - f->x;
-        dz = *(float *)(gCamera + 0x44) - f->z;
+        rec->section = TrackSectionAt(rec->pos.x, rec->pos.z, rec->section);
+        f = rec->body;
+        dx = gCamera->eye.x - f->pos.x;
+        dz = gCamera->eye.z - f->pos.z;
         if (dx > 0.0f) {
-            if (dx > f->bounds->maxX * -0.8f) {
-                dx = f->bounds->maxX * -0.8f;
+            if (dx > f->model->maxX * -0.8f) {
+                dx = f->model->maxX * -0.8f;
             }
-        } else if (dx < f->bounds->maxX * 0.8f) {
-            dx = f->bounds->maxX * 0.8f;
+        } else if (dx < f->model->maxX * 0.8f) {
+            dx = f->model->maxX * 0.8f;
         }
         if (dz > 0.0f) {
-            if (dz > f->bounds->maxZ * -0.8f) {
-                dz = f->bounds->maxZ * -0.8f;
+            if (dz > f->model->maxZ * -0.8f) {
+                dz = f->model->maxZ * -0.8f;
             }
-        } else if (dz < f->bounds->maxZ * 0.8f) {
-            dz = f->bounds->maxZ * 0.8f;
+        } else if (dz < f->model->maxZ * 0.8f) {
+            dz = f->model->maxZ * 0.8f;
         }
-        dx += f->x;
-        dz += f->z;
+        dx += f->pos.x;
+        dz += f->pos.z;
         cell = f->cell;
-        key = rec->key;
+        key = rec->section;
         ObjFindNearestAt(dx, dz, &key, &f->cell, unset, slot);
         if (cell != f->cell) {
             f->prevCell = cell;

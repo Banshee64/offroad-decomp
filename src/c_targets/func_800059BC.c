@@ -14,31 +14,37 @@ typedef struct {
     s32 base;
 } Path;
 
-/* Part of a 0x2F4-byte per-player record; the true record start is
-   unknown, so this view begins at the first field used here. */
 typedef struct {
-    u32 unk0;
+    s32 angle[3];
+    float mtx[4][3];
+    Vec3f eye;
+} Camera; /* 0x48 bytes */
+
+/* View of gCameraFollower (D_80096AA0, a racer-shaped 0x2F4-byte record)
+   starting at its +0x34 section field; member names follow the racer. */
+typedef struct {
+    u32 section;
     Path *path;
-    s32 from;
-    s32 to;
+    s32 prevPathPoint;
+    s32 pathPoint;
     u8 unk10[0x1C - 0x10];
-    s32 distance;
+    s32 pathDist;
     u8 unk20[0x2F4 - 0x20];
 } Record80096AD4;
 
 extern s32 gCameraView;
 extern s32 gNumPaths;
 extern Path **gPaths;
-extern u8 *gCamera;
+extern Camera *gCamera;
 extern Record80096AD4 D_80096AD4[];
 extern s32 gPathDirection;
 extern s32 gCameraTrackDist[];
 extern u32 gPlayerSectionId[];
 
 /* Find the path node (1 .. count - 3, over all gNumPaths paths) nearest
-   to gCamera's x/z and make it the current player's `to` node, with
-   `from` one step back (or forward when gPathDirection is not 1). Then set
-   the player's distance from the path's table and copy it to
+   to gCamera's eye x/z and make it the current view's pathPoint, with
+   prevPathPoint one step back (or forward when gPathDirection is not 1).
+   Then set the view's pathDist from the path's table and copy it to
    gCameraTrackDist. */
 void CameraSnapFollower(void)
 {
@@ -55,11 +61,11 @@ void CameraSnapFollower(void)
     for (k = 0; k < count; k++) {
         path = gPaths[k];
         for (j = 1; j < path->count - 2; j++) {
-            dx = *(float *)(gCamera + 0x3C) - path->points[j].x;
-            dz = *(float *)(gCamera + 0x44) - path->points[j].z;
+            dx = gCamera->eye.x - path->points[j].x;
+            dz = gCamera->eye.z - path->points[j].z;
             d = dx * dx + dz * dz;
             if (d < best) {
-                D_80096AD4[gCameraView].to = j;
+                D_80096AD4[gCameraView].pathPoint = j;
                 best = d;
                 bestPath = path;
             }
@@ -67,11 +73,11 @@ void CameraSnapFollower(void)
     }
     D_80096AD4[gCameraView].path = bestPath;
     if (gPathDirection == 1) {
-        D_80096AD4[gCameraView].from = D_80096AD4[gCameraView].to - 1;
+        D_80096AD4[gCameraView].prevPathPoint = D_80096AD4[gCameraView].pathPoint - 1;
     } else {
-        D_80096AD4[gCameraView].from = D_80096AD4[gCameraView].to + 1;
+        D_80096AD4[gCameraView].prevPathPoint = D_80096AD4[gCameraView].pathPoint + 1;
     }
-    gCameraTrackDist[gCameraView] = D_80096AD4[gCameraView].distance =
-        bestPath->distances[D_80096AD4[gCameraView].from] + bestPath->base;
-    D_80096AD4[gCameraView].unk0 = gPlayerSectionId[gCameraView];
+    gCameraTrackDist[gCameraView] = D_80096AD4[gCameraView].pathDist =
+        bestPath->distances[D_80096AD4[gCameraView].prevPathPoint] + bestPath->base;
+    D_80096AD4[gCameraView].section = gPlayerSectionId[gCameraView];
 }

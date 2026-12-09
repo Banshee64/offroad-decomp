@@ -7,8 +7,34 @@
    variable (subu) rather than a literal. */
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern u32 *gCurrentTask; /* current scheduler context */
-extern u8 *gCamera;
+
+typedef struct {
+    float x, y, z;
+} Vec3f;
+
+typedef struct {
+    s32 angle[3];
+    float mtx[4][3];
+    Vec3f eye;
+} Camera; /* 0x48 bytes */
+
+typedef struct {
+    u8 pad0[0x14];
+    u32 flags;
+    u8 pad18[0x30 - 0x18];
+    Vec3f pos;
+    s32 angle[3];
+} SceneObject;
+
+typedef struct {
+    u8 pad0[0x14];
+    SceneObject *obj;
+    s32 dist;
+    s32 bank;
+} Task;
+
+extern Task *gCurrentTask; /* current scheduler context */
+extern Camera *gCamera;
 extern s32 D_80102324;
 extern s32 gFrameTicks;
 extern s32 gRaceStarted;
@@ -16,18 +42,18 @@ extern s32 gTrack;
 extern float *gScratchMtx; /* 3x4 matrix */
 extern float AngleSinCosLerp(s32, float *);
 extern void TaskWait(s32, s32);
-extern void ObjFreeAndExit(u32 *);
-extern void MtxEuler(u32 *, float *);
+extern void ObjFreeAndExit(SceneObject *);
+extern void MtxEuler(s32 *, float *);
 
 /* Thread for an object launched past the camera: places it 12800 units
    back along its heading, waits for gRaceStarted, plays sound 84, then flies
-   it 195.56 units per tick (distance in context word 6), banking and
-   turning by 0xB60B61 per tick once past 35200 (bank in context word 7,
+   it 195.56 units per tick (distance in ctx->dist), banking and
+   turning by 0xB60B61 per tick once past 35200 (bank in ctx->bank,
    direction by gTrack), until 80000, then hands it to ObjFreeAndExit. */
 void ObjFlyBankTask(void)
 {
-    u32 *ctx = gCurrentTask;
-    u32 *obj;
+    Task *ctx = gCurrentTask;
+    SceneObject *obj;
     float c;
     float s;
     float step;
@@ -40,16 +66,16 @@ void ObjFlyBankTask(void)
     s32 yaw;
     s32 t;
 
-    ctx[7] = 0;
-    ctx[6] = 0;
-    obj = (u32 *)ctx[5];
-    ((float *)obj)[14] -= (float)D_80102324 - *(float *)(gCamera + 0x44);
-    s = AngleSinCosLerp(obj[16], &c);
+    ctx->bank = 0;
+    ctx->dist = 0;
+    obj = ctx->obj;
+    obj->pos.z -= (float)D_80102324 - gCamera->eye.z;
+    s = AngleSinCosLerp(obj->angle[1], &c);
     d = s * 12800.0f;
-    ((float *)obj)[12] -= d;
+    obj->pos.x -= d;
     c *= 12800.0f;
-    ((float *)obj)[14] -= c;
-    obj[5] &= ~0x11;
+    obj->pos.z -= c;
+    obj->flags &= ~0x11;
     do {
         TaskWait(0, 1);
     } while (gRaceStarted == 0);
@@ -58,21 +84,21 @@ void ObjFlyBankTask(void)
 fly:
     TaskWait(0, 1);
 start:
-    if ((float)(s32)ctx[6] >= 80000.0f) {
+    if ((float)ctx->dist >= 80000.0f) {
         ObjFreeAndExit(obj);
         return;
     }
     step = (float)gFrameTicks * 195.559998f;
-    d = (float)(s32)ctx[6] + step;
-    bank = ctx[7];
+    d = (float)ctx->dist + step;
+    bank = ctx->bank;
     k = gFrameTicks - 1;
-    ctx[6] = (s32)d;
+    ctx->dist = (s32)d;
     if (!(d < 35200.0f)) {
     turning:
         roll = 0;
-        cur = obj[17];
+        cur = obj->angle[2];
         if (bank <= 0x4000001A) {
-            yaw = obj[15];
+            yaw = obj->angle[0];
             turn = 0xB60B61;
             if (gTrack == 4) {
                 turn = -0xB60B61;
@@ -85,10 +111,10 @@ start:
                 roll += cur;
             }
             bank += 0xB60B61;
-            turn += obj[16];
+            turn += obj->angle[1];
             t = yaw <= 0x11C71C78;
-            obj[15] = (-t & 0xB60B61) + yaw;
-            obj[16] = turn;
+            obj->angle[0] = (-t & 0xB60B61) + yaw;
+            obj->angle[1] = turn;
         } else {
             turn = 0xB60B61;
             if (gTrack == 4) {
@@ -99,15 +125,15 @@ start:
                 roll = cur - turn;
             }
         }
-        obj[17] = roll;
+        obj->angle[2] = roll;
         if (--k >= 0) {
             goto turning;
         }
-        ctx[7] = bank;
+        ctx->bank = bank;
     }
-    MtxEuler(obj + 15, gScratchMtx);
-    ((float *)obj)[12] += gScratchMtx[2] * step;
-    ((float *)obj)[13] += gScratchMtx[6] * step;
-    ((float *)obj)[14] += gScratchMtx[10] * step;
+    MtxEuler(obj->angle, gScratchMtx);
+    obj->pos.x += gScratchMtx[2] * step;
+    obj->pos.y += gScratchMtx[6] * step;
+    obj->pos.z += gScratchMtx[10] * step;
     goto fly;
 }
