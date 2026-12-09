@@ -4,13 +4,7 @@
  * threaded there. The distance test is `if (t <= 9600) { ...; return 1; }
  * return 0;`, which keeps that block ahead of the play path. */
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    u8 unk0[0x50];
-    s32 progress;
-    u8 unk54[0x2F4 - 0x54];
-} Record80103BF0; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 typedef struct {
     u8 unk0[0x10];
@@ -19,7 +13,7 @@ typedef struct {
     s32 progress;
 } Emitter;
 
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern s32 gPlayerRacers[];
 extern s32 gGameMode;
 extern s32 gNumPlayers;
@@ -63,9 +57,9 @@ s32 SoundPlayAtRacer(s32 a, Emitter *e, s32 level)
         func_800475FC(a, level, 1.0f);
         return 1;
     }
-    d = (float)(e->progress - gRacers[gPlayerRacers[0]].progress);
+    d = (float)(e->progress - gRacers[gPlayerRacers[0]].pathDist);
     if (gNumPlayers == 2) {
-        d2 = (float)(e->progress - gRacers[gPlayerRacers[1]].progress);
+        d2 = (float)(e->progress - gRacers[gPlayerRacers[1]].pathDist);
         if (d < d2) {
             d2 = d;
         }

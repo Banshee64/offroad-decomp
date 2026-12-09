@@ -26,7 +26,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="offroad-rewards-") as tmp:
         binary = Path(tmp) / "test"
         subprocess.run(shlex.split(os.environ.get("CC", "cc")) + [
-            "-O2", "-g", "-fsanitize=address,undefined", "-DOFFROAD_HOST_TEST",
+            "-m32", "-O2", "-g", "-fsanitize=address,undefined", "-DOFFROAD_HOST_TEST",
             "-I", str(ROOT / "include"), str(ROOT / "tests/reward_semantics.c"),
             *map(str, sources), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)

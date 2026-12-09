@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 
 typedef struct {
     s32 value;
@@ -28,12 +28,6 @@ typedef struct {
     s32 unk40;
 } Object;
 
-typedef struct {
-    u8 unk0[0x54];
-    s32 progress;
-    u8 unk58[0x2F4 - 0x58];
-} Record80103BF0; /* 0x2F4 bytes */
-
 /* Part of a 0x2F4-byte per-player record (view starts at 0x80096AD4). */
 typedef struct {
     u8 unk0[0x20];
@@ -46,7 +40,7 @@ extern s32 gCameraMode[];
 extern Object *gCameraTargets[];
 extern Camera *gCamera;
 extern s32 gPlayerRacers[];
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern Record80096AD4 D_80096AD4[];
 extern s32 gCameraEasing[];
 extern Record80102288 gCameraKeyParams[];

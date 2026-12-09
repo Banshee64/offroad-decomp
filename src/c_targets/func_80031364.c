@@ -1,21 +1,22 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 extern s32 gNumRacers;
-extern u32 gRacers[], gSavedPhysicsFuncs[], gSavedControlFns[];
+extern Racer gRacers[];
+extern RacerFunc gSavedPhysicsFuncs[], gSavedControlFns[];
 
 /* Saves each racer's physics and control callbacks into gSavedPhysicsFuncs/gSavedControlFns and clears them. */
 void RacerSaveCallbacks(void)
 {
     s32 i;
-    u32 *record;
-    u32 saved;
+    Racer *record;
+    RacerFunc saved;
 
     for (i = 0; i < gNumRacers; i++) {
-        record = &gRacers[i * 189];
-        gSavedPhysicsFuncs[i] = record[5];
-        saved = record[6];
-        record[5] = 0;
+        record = &gRacers[i];
+        gSavedPhysicsFuncs[i] = record->physicsFunc;
+        saved = record->controlFunc;
+        record->physicsFunc = 0;
         gSavedControlFns[i] = saved;
-        record[6] = 0;
+        record->controlFunc = 0;
     }
 }

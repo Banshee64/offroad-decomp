@@ -1,20 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x54 - 0x4];
-    s32 progress;
-    u8 unk58[0x64 - 0x58];
-    s32 place;
-    u8 unk68[0x2F4 - 0x68];
-} Record80103BF0; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern s32 *gCurrentTask; /* current scheduler context */
 extern s32 gRaceEndReady, gLinkSession, gPlayerFinished, gRaceTimeLeft;
 extern s32 gNumRacers;
-extern Record80103BF0 gRacers[];
-extern Record80103BF0 *gRacersByPlace[];
+extern Racer gRacers[];
+extern Racer *gRacersByPlace[];
 extern s32 gRaceTimeUp;
 extern u16 gNumFinished;
 extern float gCountdownScale;
@@ -47,7 +39,7 @@ void RaceFinishTask(void)
 {
     s32 i;
     s32 j;
-    Record80103BF0 *r;
+    Racer *r;
     float f;
 
     if (gRaceEndReady == 0) {

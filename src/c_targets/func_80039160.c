@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_racer.h"
 
 typedef struct {
     u8 unk0[0x18];
@@ -9,25 +10,6 @@ typedef struct {
     s32 x;
     s32 y;
 } Point;
-
-typedef struct {
-    u32 flags;
-    s32 type;
-    u8 unk8[0x24 - 0x8];
-    float throttle;
-    u8 unk28[0x2C - 0x28];
-    s32 gear;
-    u8 unk30[0x64 - 0x30];
-    s32 place;
-    u8 unk68[0xD8 - 0x68];
-    float rpm;
-    u8 unkDC[0x2BC - 0xDC];
-    s32 nitroTimer;
-    s32 unk2C0;
-    u8 unk2C4[0x2C8 - 0x2C4];
-    s32 nitroCount;
-    u8 unk2CC[0x2F4 - 0x2CC];
-} Racer; /* 0x2F4 bytes */
 
 extern s32 gPlayerRacers[];
 extern Racer gRacers[];
@@ -114,10 +96,10 @@ void HudDrawRace2P(s32 p)
     gTextFlags |= 4;
     TextDrawInt(0x1CC, 0x9C - p * 15, r->nitroCount);
     TextSetFont(0);
-    if (r->unk2C0 != 0) {
-        f = r->unk2C0 * 0.06666667f;
+    if (r->helmetValue != 0) {
+        f = r->helmetValue * 0.06666667f;
         b = f;
-        if (r->unk2C0 > 240 || !(b & 1)) {
+        if (r->helmetValue > 240 || !(b & 1)) {
             HudDrawSprite(D_801BE970, 13, 0xAB, gHudTexels, gHudPalette);
         }
     }
@@ -156,8 +138,8 @@ void HudDrawRace2P(s32 p)
             }
             t = gTachLevel[p];
             f = t * 0.75f + t * 0.25f * t;
-            a = (s32)(f * (float)gEnginePitchRange[r->type]) + gEnginePitchBase[r->type];
-            b = (s32)(t * 32.0f) + gEngineVolumeBase[r->type];
+            a = (s32)(f * (float)gEnginePitchRange[r->truck]) + gEnginePitchBase[r->truck];
+            b = (s32)(t * 32.0f) + gEngineVolumeBase[r->truck];
             f = 0.0f;
             if (gCameraMode[p] == 0) {
                 f = 40.0f;
@@ -194,7 +176,7 @@ void HudDrawRace2P(s32 p)
             }
             if (r->rpm - gPrevRpm[p] > 450.0f && r->throttle != 0.0f && r->gear == 0) {
                 if (gShiftSoundCooldown[p] == 0) {
-                    SoundPlayScaledForPlayer(gEngineRevSounds[r->type], 0xEF, 1.0f, p);
+                    SoundPlayScaledForPlayer(gEngineRevSounds[r->truck], 0xEF, 1.0f, p);
                     gShiftSoundCooldown[p] = 60;
                 }
                 gEngineSoundVolume += 9;

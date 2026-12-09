@@ -1,41 +1,10 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct Player Player;
-struct Player {
-    s32 flags;
-    u8 pad4[0xC];
-    s32 *body;
-    void (*unk14)(Player *);
-    u8 pad18[0x1C];
-    s32 section;
-    u8 pad38[0x18];
-    s32 pathDist;
+struct RacerBody {
+    u8 pad0[0x20];
     s32 progress;
-    u8 pad58[0x4];
-    float roadPos;
-    u8 pad60[0x10];
-    Vec3f pos;
-    u8 pad7C[0xF8];
-    s32 unk174;
-    u8 pad178[0x64];
-    s32 unk1DC;
-    u8 pad1E0[0xD8];
-    float catchUpBoost;
-    u8 pad2BC[0x10];
-    float unk2CC;
-    float unk2D0;
-    u8 pad2D4[0x4];
-    float unk2D8;
-    float unk2DC;
-    u8 pad2E0[0x4];
-    float unk2E4;
-    Vec3f prevPos;
-}; /* 0x2F4 bytes */
+};
 
 typedef struct {
     s32 flags;
@@ -43,9 +12,9 @@ typedef struct {
 } Entry103AFC; /* 16 bytes */
 
 extern u32 *gCurrentTask; /* current scheduler context */
-extern Player gRacers[];
-extern Player *gRacersByPlace[];
-extern Player *gLeadHuman;
+extern Racer gRacers[];
+extern Racer *gRacersByPlace[];
+extern Racer *gLeadHuman;
 extern Entry103AFC *gTrackSections;
 extern s32 D_800CF608, gIdleRpmWobbleIndex, gFrameTicks, gPhysicsSubsteps;
 extern float gIdleRpmWobble[16];
@@ -54,10 +23,10 @@ extern s32 gCatchUpActive, gRaceStarted, gCatchUpTimer, gNumRacers;
 extern float gCatchUpWork, gDifficulty, gArcadeValue30Frac;
 extern s32 gPrevCheckpointA, gPrevCheckpointB;
 extern s16 gAiPacing;
-extern void PathSelectCurrent(Player *), PathUpdateProgress(Player *);
-extern float PathRoadFraction(Player *);
-extern void RacerCheckCheckpoint(Player *, s32);
-extern void func_80003CC8(Player *), RacerVelTowardPath(Player *);
+extern void PathSelectCurrent(Racer *), PathUpdateProgress(Racer *);
+extern float PathRoadFraction(Racer *);
+extern void RacerCheckCheckpoint(Racer *, s32);
+extern void func_80003CC8(Racer *), RacerVelTowardPath(Racer *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Per-frame player physics task. Advances the idle-rpm wobble (gIdleRpmWobble),
@@ -69,7 +38,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void RacerPhysicsTask(void)
 {
     s32 i;
-    Player *p;
+    Racer *p;
 
     D_800CF608 = 0;
     gIdleRpm = gIdleRpmWobble[gIdleRpmWobbleIndex] + 750.0f;
@@ -115,8 +84,8 @@ void RacerPhysicsTask(void)
         } else {
             p->catchUpBoost = 0.0f;
         }
-        gPrevCheckpointA = p->unk174;
-        gPrevCheckpointB = p->unk1DC;
+        gPrevCheckpointA = p->wheel[0].cell;
+        gPrevCheckpointB = p->wheel[1].cell;
         PathSelectCurrent(p);
         gCatchUpWork = p->catchUpBoost;
         p->unk2D8 += gCatchUpWork * 0.1f;
@@ -126,8 +95,8 @@ void RacerPhysicsTask(void)
         if (gAiPacing == 0) {
             p->unk2E4 += gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
         }
-        if (p->unk14 != 0) {
-            p->unk14(p);
+        if (p->physicsFunc != 0) {
+            p->physicsFunc(p);
         }
         p->unk2D8 -= gCatchUpWork * 0.1f;
         p->unk2D0 -= gCatchUpWork * 0.3f;
@@ -138,16 +107,16 @@ void RacerPhysicsTask(void)
         }
         PathUpdateProgress(p);
         p->roadPos = PathRoadFraction(p);
-        p->body[8] = p->pathDist;
+        p->body->progress = p->pathDist;
         if (!(p->flags & 8)) {
-            if (gPrevCheckpointA != p->unk174) {
-                RacerCheckCheckpoint(p, p->unk174);
-                if (gPrevCheckpointA > p->unk174 && (p->flags & 0x100)) {
+            if (gPrevCheckpointA != p->wheel[0].cell) {
+                RacerCheckCheckpoint(p, p->wheel[0].cell);
+                if (gPrevCheckpointA > p->wheel[0].cell && (p->flags & 0x100)) {
                     func_80003CC8(p);
                 }
-            } else if (gPrevCheckpointB != p->unk1DC) {
-                RacerCheckCheckpoint(p, p->unk1DC);
-                if (gPrevCheckpointB > p->unk1DC && (p->flags & 0x100)) {
+            } else if (gPrevCheckpointB != p->wheel[1].cell) {
+                RacerCheckCheckpoint(p, p->wheel[1].cell);
+                if (gPrevCheckpointB > p->wheel[1].cell && (p->flags & 0x100)) {
                     func_80003CC8(p);
                 }
             }

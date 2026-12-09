@@ -25,8 +25,10 @@ STATE = r'''
 #include "src/c_targets/func_80044894.c"
 u32 *D_80096A50[8], D_800876B4[8], D_80096378[8];
 s32 D_80101B1C;
-u32 D_80103BF0[8*189], D_80090440[8], D_80101F30[8], D_8007F970;
-static u32 objects[8][24], expected[8][24], record_expected[8*189];
+Racer D_80103BF0[8], record_expected[8];
+RacerFunc D_80090440[8], D_80101F30[8];
+u32 D_8007F970;
+static u32 objects[8][24], expected[8][24];
 static u32 detached, model[189], model_expected[189], replacement;
 static int calls, phase;
 void func_8004471C(u32 *object) {
@@ -67,21 +69,21 @@ int main(void) {
         calls=0; func_800311E0(); assert(calls==8);
         assert(!memcmp(objects,expected,sizeof objects));
         for(int i=0;i<8;i++) assert(D_80096378[i]==(u32)i);
-        for(int i=0;i<8*189;i++) D_80103BF0[i]=random32();
+        for(size_t i=0;i<sizeof D_80103BF0;i++) ((u8 *)D_80103BF0)[i]=random32();
         memcpy(record_expected,D_80103BF0,sizeof record_expected);
-        u32 a[8],b[8];
-        for(int i=0;i<8;i++) a[i]=D_80090440[i]=random32(),b[i]=D_80101F30[i]=random32();
+        RacerFunc a[8],b[8];
+        for(int i=0;i<8;i++) a[i]=D_80090440[i]=(RacerFunc)(uintptr_t)random32(),b[i]=D_80101F30[i]=(RacerFunc)(uintptr_t)random32();
         D_80101B1C=trial%10-1;
         for(int i=0;i<D_80101B1C;i++) {
-            a[i]=record_expected[i*189+5]; b[i]=record_expected[i*189+6];
-            record_expected[i*189+5]=record_expected[i*189+6]=0;
+            a[i]=record_expected[i].physicsFunc; b[i]=record_expected[i].controlFunc;
+            record_expected[i].physicsFunc=record_expected[i].controlFunc=0;
         }
         func_80031364();
         assert(!memcmp(record_expected,D_80103BF0,sizeof record_expected));
         assert(!memcmp(a,D_80090440,sizeof a) && !memcmp(b,D_80101F30,sizeof b));
         for(int i=0;i<D_80101B1C;i++) {
-            D_80090440[i]=a[i]=random32(); D_80101F30[i]=b[i]=random32();
-            record_expected[i*189+5]=a[i]; record_expected[i*189+6]=b[i];
+            D_80090440[i]=a[i]=(RacerFunc)(uintptr_t)random32(); D_80101F30[i]=b[i]=(RacerFunc)(uintptr_t)random32();
+            record_expected[i].physicsFunc=a[i]; record_expected[i].controlFunc=b[i];
         }
         func_800313CC(); assert(!memcmp(record_expected,D_80103BF0,sizeof record_expected));
         for(int i=0;i<189;i++) model[i]=random32();

@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 
 typedef struct {
     u8 unk0[0xC];
@@ -7,10 +7,11 @@ typedef struct {
     s32 unk10;
 } Slot; /* 0x14 bytes */
 
-typedef struct {
-    u8 *data;
-    u8 unk4[0x2F4 - 0x4];
-} Racer; /* 0x2F4 bytes */
+struct RacerBody {
+    u8 pad0[0x80];
+    Slot slot[4];
+};
+
 
 typedef struct {
     u8 unk0[0xC];
@@ -76,7 +77,7 @@ extern Particle *gParticleFree;
 extern s32 gFrameTicks;
 extern s32 gNumParticles;
 extern s32 gNumRacers;
-extern Racer D_80103C00[];
+extern Racer gRacers[];
 extern s32 *gCurrentTask;
 extern Particle *gParticleList;
 
@@ -101,7 +102,7 @@ void ParticleUpdateTask(void)
 
     dt = gFrameTicks;
     for (i = 0; i < gNumRacers; i++) {
-        slot = (Slot *)(D_80103C00[i].data + 0x80);
+        slot = gRacers[i].body->slot;
         for (kill = 3; kill >= 0; kill--) {
             slot->used = 0;
             slot++;

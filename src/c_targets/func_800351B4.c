@@ -1,10 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x2F4 - 4];
-} Record80103BF0; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gScreenBlanked;
@@ -12,7 +8,7 @@ extern s32 gGameMode;
 extern s32 gRaceTimeUp;
 extern s32 gLinkSession;
 extern s32 gRaceEndReady;
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern s32 gPlayerRacers[];
 extern s32 gNumPlayers;
 extern u32 gRaceTimeLeft;   /* countdown */

@@ -1,48 +1,25 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
+#include "offroad_racer.h"
 
 typedef struct {
     s32 angle[3];
     u8 unkC[0x3C - 0xC];
-    Vec3f pos;
+    RacerVec3 pos;
 } Camera;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x8 - 0x4];
-    s32 unk8;
-    u8 unkC[0x34 - 0xC];
-    s32 key;
-    u8 unk38[0x50 - 0x38];
-    s32 distance;
-    u8 unk54[0x58 - 0x54];
-    float laneTarget;
-    float roadPos;
-    u8 unk60[0x70 - 0x60];
-    Vec3f pos;
-    Vec3f vel;
-    u8 unk88[0x94 - 0x88];
-    float angle[3];
-    u8 unkA0[0x2F4 - 0xA0];
-} Record80096AA0; /* 0x2F4 bytes */
 
 extern s32 gCameraView;
 extern Camera *gCamera;
-extern Record80096AA0 gCameraFollower[];
-extern Vec3f gCameraPrevPos[];
+extern Racer gCameraFollower[];
+extern RacerVec3 gCameraPrevPos[];
 extern s32 gCameraRoadWidth[];
 extern s32 gCameraRoadHeading[];
 extern s32 gCameraTrackDist[];
 extern s32 gWindowForward[];
 extern s32 gPathDirection;
-extern void PathSelectCurrent(Record80096AA0 *);
-extern void PathUpdateProgress(Record80096AA0 *);
-extern float PathRoadFraction(Record80096AA0 *);
-extern float PathRoadFractionEx(Record80096AA0 *, s32 *, s32 *);
+extern void PathSelectCurrent(Racer *);
+extern void PathUpdateProgress(Racer *);
+extern float PathRoadFraction(Racer *);
+extern float PathRoadFractionEx(Racer *, s32 *, s32 *);
 extern s32 TrackSectionAt(float, float, s32);
 extern void CameraUpdateRoadClear(void);
 
@@ -53,7 +30,7 @@ extern void CameraUpdateRoadClear(void);
 void CameraUpdateFollower(void)
 {
     gCameraFollower[gCameraView].flags = 12;
-    gCameraFollower[gCameraView].unk8 = -1;
+    gCameraFollower[gCameraView].index = -1;
     gCameraFollower[gCameraView].pos = gCamera->pos;
     gCameraFollower[gCameraView].vel.x = gCamera->pos.x - gCameraPrevPos[gCameraView].x;
     gCameraFollower[gCameraView].vel.y = gCamera->pos.y - gCameraPrevPos[gCameraView].y;
@@ -65,9 +42,9 @@ void CameraUpdateFollower(void)
     PathUpdateProgress(&gCameraFollower[gCameraView]);
     gCameraFollower[gCameraView].roadPos = PathRoadFraction(&gCameraFollower[gCameraView]);
     gCameraFollower[gCameraView].laneTarget = PathRoadFractionEx(&gCameraFollower[gCameraView], &gCameraRoadWidth[gCameraView], &gCameraRoadHeading[gCameraView]);
-    gCameraTrackDist[gCameraView] = gCameraFollower[gCameraView].distance;
-    gCameraFollower[gCameraView].key = TrackSectionAt(gCamera->pos.x, gCamera->pos.z,
-                                               gCameraFollower[gCameraView].key);
+    gCameraTrackDist[gCameraView] = gCameraFollower[gCameraView].pathDist;
+    gCameraFollower[gCameraView].section = TrackSectionAt(gCamera->pos.x, gCamera->pos.z,
+                                               gCameraFollower[gCameraView].section);
     if (gCameraFollower[gCameraView].flags & 0x100) {
         gWindowForward[gCameraView] = gPathDirection ^ 1;
     } else {

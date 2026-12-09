@@ -1,11 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    u8 unk0[0x2C8];
-    s32 nitroCount;
-    u8 unk2CC[0x2F4 - 0x2CC];
-} Racer; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern float gDifficulty;   /* base difficulty */
 extern float gTuningWeights[]; /* per-value weights */

@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
@@ -8,7 +8,8 @@ typedef struct {
     float unk14;
 } Model;
 
-typedef struct {
+/* The racer body (Racer.body), completed here. */
+typedef struct RacerBody {
     u8 unk0[0x28];
     s32 lap[2];
     float x;
@@ -18,15 +19,6 @@ typedef struct {
     Model *model;
 } Object;
 
-typedef struct {
-    u8 unk0[0x10];
-    Object *object;
-    u8 unk14[0x54 - 0x14];
-    s32 progress;
-    u8 unk58[0x5C - 0x58];
-    float lateral;
-    u8 unk60[0x2F4 - 0x60];
-} Racer; /* 0x2F4 bytes */
 
 typedef struct {
     u8 unk0[0x8];
@@ -65,7 +57,7 @@ void MarkerUpdateTask(void)
             continue;
         }
         r = gMarkerRacers[i];
-        o = r->object;
+        o = r->body;
         if (!(o->lap[p] > (gCameraTargets[p]->lap[p] >> 1))
             && ABS(r->progress - gRacers[gPlayerRacers[p]].progress) < 32000) {
             m->flags = (m->flags | 1) & ~4;
@@ -79,7 +71,7 @@ void MarkerUpdateTask(void)
             m->z = o->z;
             m->target = o;
         } else {
-            m->x = (r->lateral - gRacers[gPlayerRacers[p]].lateral + 1.0f) * 256.0f;
+            m->x = (r->roadPos - gRacers[gPlayerRacers[p]].roadPos + 1.0f) * 256.0f;
             m->y = 384.0f;
             m->z = m->z * 0.85f + ABS(gRacers[gPlayerRacers[p]].progress - r->progress) * 4.68750022e-06f;
             m->target = 0;

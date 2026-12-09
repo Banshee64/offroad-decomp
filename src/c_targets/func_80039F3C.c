@@ -1,16 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0xC - 0x4];
-    s32 unkC;
-    u8 unk10[0x54 - 0x10];
-    s32 progress;
-    u8 unk58[0x5C - 0x58];
-    float lateral;
-    u8 unk60[0x2F4 - 0x60];
-} Record80103BF0; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern u32 gTextFlags; /* text flags */
 typedef struct {
@@ -22,7 +12,7 @@ extern QuadCommand gBlitCmd;
 extern float gTextScale; /* text scale */
 extern u32 gHudTexels;
 extern s32 gNumRacers;
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern void TextSetFont(s32);
 extern void HudFillRect(s32, s32, s32, s32, s32);
 extern void TextDrawChar(s32, s32, signed char);
@@ -32,12 +22,12 @@ extern void TextDrawChar(s32, s32, signed char);
    behind, scaled differently each way) and its lateral offset (float
    0x5C). Records flagged 2 get a fixed marker; records flagged 1 are
    drawn with TextDrawChar using colour 52 - word 0xC. */
-void HudDrawProgressStrip(s32 unused, Record80103BF0 *self)
+void HudDrawProgressStrip(s32 unused, Racer *self)
 {
     s32 i;
     s32 d;
     s32 x;
-    Record80103BF0 *rec;
+    Racer *rec;
 
     TextSetFont(1);
     gBlitCmd.image = 0;
@@ -63,10 +53,10 @@ void HudDrawProgressStrip(s32 unused, Record80103BF0 *self)
             }
             d = (float)d * -0.00253295898f;
         }
-        x = (s32)((rec->lateral - self->lateral) * 29.0f) + 48;
+        x = (s32)((rec->roadPos - self->roadPos) * 29.0f) + 48;
         d += 298;
         if (rec->flags & 1) {
-            TextDrawChar(x, d, 52 - rec->unkC);
+            TextDrawChar(x, d, 52 - rec->padC);
         } else {
             HudFillRect(13, x - 3, d - 3, 6, 6);
         }

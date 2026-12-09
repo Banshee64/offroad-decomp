@@ -1,13 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_racer.h"
 
-typedef struct {
-    u8 unk0[0x54];
-    s32 progress;
-    u8 unk58[0x2F4 - 0x58];
-} Record80103BF0; /* 0x2F4 bytes */
-
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern s32 gPlayerRacers[];
 extern s32 gGameMode;
 extern s32 gNumPlayers;

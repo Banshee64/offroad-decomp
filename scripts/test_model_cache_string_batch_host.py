@@ -45,22 +45,18 @@ int main(void) {
     puts("Strings: 16385 cases passed");
 }
 '''
-# The query functions view the 756-byte racer records at D_80103BF0
-# differently (RaceEntry, Racer, bytes); each is built as its own translation
-# unit, as in the game.
+# The query functions read the shared Racer records at D_80103BF0; each is
+# built as its own translation unit, as in the game.
 QUERIES_UNITS = ['#define OFFROAD_HOST_TEST\n#include "src/c_targets/func_%s.c"\n' % f
                  for f in ("800323F4", "8003249C", "80032560", "8003260C")]
 QUERIES = r'''
-#include "offroad_types.h"
+#include "offroad_racer.h"
 s32 func_800323F4(s32 threshold);
 s32 func_8003249C(s32 lower, s32 upper);
 s32 func_80032560(s32 threshold);
 s32 func_8003260C(s32 threshold);
 s32 D_80102210,D_800D5310,D_80101B1C;
-u32 D_80103BF0[8*189];
-extern s32 D_80103C24[], D_80103C44[];
-__asm__(".globl D_80103C24\n.set D_80103C24,D_80103BF0+52\n"
-        ".globl D_80103C44\n.set D_80103C44,D_80103BF0+84");
+Racer D_80103BF0[8];
 s32 *D_80105FA4[8];
 static s32 descriptors[8][14];
 int main(void) {
@@ -69,20 +65,20 @@ int main(void) {
         s32 lower=(t%3)?(s32)random32():edges[t%5];
         s32 upper=(t%4)?(s32)random32():lower;
         for(int i=0;i<8;i++) {
-            D_80103BF0[i*189]=random32();
-            D_80103C24[i*189]=(t%3)?(s32)random32():lower;
-            D_80103C44[i*189]=(t%3)?(s32)random32():lower;
+            D_80103BF0[i].flags=random32();
+            D_80103BF0[i].section=(t%3)?(s32)random32():lower;
+            D_80103BF0[i].progress=(t%3)?(s32)random32():lower;
             D_80105FA4[i]=descriptors[i];descriptors[i][13]=edges[(t+i)%5];
         }
         D_80102210=t%4-1;D_800D5310=t%8;D_80101B1C=t%11-2;
         int a=0,b=0,c=0;
         for(int i=0;i<8;i++) {
             int selected=D_80102210==1?i==D_800D5310:
-                i<D_80101B1C && (D_80103BF0[i*189]&1);
+                i<D_80101B1C && (D_80103BF0[i].flags&1);
             if(selected) {
-                a|=D_80103C44[i*189]>lower;
-                b|=D_80103C44[i*189]>lower && D_80103C44[i*189]<upper;
-                c|=D_80103C24[i*189]>=lower;
+                a|=D_80103BF0[i].progress>lower;
+                b|=D_80103BF0[i].progress>lower && D_80103BF0[i].progress<upper;
+                c|=D_80103BF0[i].section>=lower;
             }
         }
         assert(func_800323F4(lower)==a && func_8003249C(lower,upper)==b);

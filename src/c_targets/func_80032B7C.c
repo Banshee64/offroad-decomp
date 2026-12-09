@@ -1,15 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-
-typedef struct {
-    u8 unk0[0x34];
-    s32 section;
-    u8 unk38[0x70 - 0x38];
-    float posX;
-    float posY;
-    float posZ;
-    u8 unk7C[0x2F4 - 0x7C];
-} Racer; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 typedef struct {
     u8 unk0[0x3C];
@@ -160,8 +151,8 @@ void DemoRaceStartTask(void)
         RacerPlaceOnGrid(gTrackStartCamPos);
     } else {
         n = gTrack;
-        gCamera->eyeX = gRacers[gDemoRacer].posX;
-        gCamera->eyeZ = gRacers[gDemoRacer].posZ;
+        gCamera->eyeX = gRacers[gDemoRacer].pos.x;
+        gCamera->eyeZ = gRacers[gDemoRacer].pos.z;
         n = gTrackDescs[n];
         TrackObjectsRestart(n, gRacers[gDemoRacer].section);
         RacerResetAll();

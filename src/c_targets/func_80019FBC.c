@@ -1,19 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    u32 flags;
-    u8 pad4[0x2BC - 0x4];
-    u32 nitroTimer;
-    u8 pad2C0[0x2C8 - 0x2C0];
-    u32 nitroCount;
-    u8 pad2CC[0x2D0 - 0x2CC];
-    float unk2D0;
-    float unk2D4;
-    float unk2D8;
-    float unk2DC;
-    u8 pad2E0[0x2F4 - 0x2E0];
-} Racer; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern void ArcadeStubCount(u32), RumbleRacerNitro(Racer *, u32);
 extern float func_8001A0E0(Racer *, float);

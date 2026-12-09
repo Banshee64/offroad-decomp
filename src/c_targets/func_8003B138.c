@@ -6,13 +6,8 @@
    the wheel-flag masks are built two-address. Retail's 'vol2 = -vol1' bug
    is reproduced deliberately. */
 #include "offroad_sound.h"
+#include "offroad_racer.h"
 
-typedef struct {
-    u32 flags;
-    u8 pad4[0x48 - 4];
-    s32 surface;
-    u8 pad4C[0x68 - 0x4C];
-} Wheel; /* 0x68 bytes */
 
 typedef struct {
     s32 flags;
@@ -25,36 +20,6 @@ typedef struct {
     u8 pad4[12];
 } Voice; /* 16 bytes */
 
-typedef struct Player Player;
-struct Player {
-    u32 flags;
-    u8 pad4[0x24];
-    float brake;
-    s32 gear;
-    u8 pad30[0x4];
-    s32 section;
-    u8 pad38[0x48];
-    float velY;
-    u8 pad84[0x14];
-    float angleY;
-    u8 pad9C[0x2C];
-    s32 unkC8;
-    u8 padCC[0x14];
-    float unkE0;
-    u8 padE4[0x4];
-    float forwardSpeed;
-    u8 padEC[0x4];
-    float speed;
-    u8 padF4[0x4];
-    s32 heading;
-    u8 padFC[0x8];
-    s32 unk104;
-    u8 pad108[0x10];
-    Wheel wheel[4];
-    u8 pad2B8[0x4];
-    s32 nitroTimer;
-    u8 pad2C0[0x34];
-}; /* 0x2F4 bytes */
 
 typedef struct Ctx Ctx;
 struct Ctx {
@@ -72,7 +37,7 @@ struct Ctx {
 }; /* 0x34 bytes */
 
 extern Ctx *gCurrentTask; /* current scheduler context */
-extern Player gRacers[];
+extern Racer gRacers[];
 extern s32 gPlayerRacers[];
 extern s32 gGameMode, gAirTimeRecord, gAnnouncerEvents, gFrameTicks;
 extern u32 gAirTimeBonus;
@@ -87,7 +52,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void RacerSurfaceSoundTask(void)
 {
     s32 i = gCurrentTask->player;
-    Player *p = &gRacers[gPlayerRacers[i]];
+    Racer *p = &gRacers[gPlayerRacers[i]];
     s32 snd1 = 0;
     s32 snd2 = 0;
     float vol1;
@@ -105,7 +70,7 @@ void RacerSurfaceSoundTask(void)
         goto play;
     }
     if (!(p->flags & 0x20)) {
-        if (p->velY >= 0.0f) {
+        if (p->vel.y >= 0.0f) {
             if (p->unk104 > gAirTimeRecord) {
                 gAirTimeBonus += p->unk104 - gAirTimeRecord;
                 gAirTimeRecord = p->unk104;
@@ -138,14 +103,14 @@ void RacerSurfaceSoundTask(void)
     if (p->nitroTimer >= 91) {
         rl |= 0x10;
     }
-    if (!(p->unkC8 & 0xC)) {
+    if (!(p->groundedWheels & 0xC)) {
         rl &= ~0x3C;
     }
-    if (!(p->unkC8 & 3)) {
+    if (!(p->groundedWheels & 3)) {
         fl &= ~0x3C;
     }
     if (p->speed > 7.82222223f && !(p->flags & 8)) {
-        if (p->unkC8 != 0) {
+        if (p->groundedWheels != 0) {
             if (rear == 6 || front == 6) {
                 vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
                 snd2 = 897;
@@ -167,12 +132,12 @@ void RacerSurfaceSoundTask(void)
         if (gTrackSections[p->section].flags & 2) {
             vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
             snd2 = 915;
-            if (p->unkC8 == 0) {
+            if (p->groundedWheels == 0) {
                 vol2 *= 0.5f;
             }
         }
     }
-    if (p->gear == -1 && p->unkC8 != 0) {
+    if (p->gear == -1 && p->groundedWheels != 0) {
         snd2 = 951;
         vol2 = 1.0f;
     }
@@ -205,7 +170,7 @@ void RacerSurfaceSoundTask(void)
         }
     }
     if ((rl & 0x3C) && (fl & 0x3C)) {
-        d = p->angleY - p->heading;
+        d = p->angle[1] - p->heading;
         if (d < 0.0f ? -d > 536870912.0f : d > 536870912.0f) {
             vol1 = p->speed * 0.5f * 0.0036525426f + 0.5f;
             snd1 = 75;

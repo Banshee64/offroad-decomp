@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_racer.h"
 
 typedef struct {
     s32 minutes;
@@ -8,26 +9,12 @@ typedef struct {
 } RaceTime;
 
 typedef struct {
-    u32 flags;
-    s32 truck;
-    u8 unk8[0x10 - 0x8];
-    s32 unk10;
-    u8 unk14[0x18 - 0x14];
-    void *unk18;
-    u8 unk1C[0x64 - 0x1C];
-    s32 place;
-    u8 unk68[0x2BC - 0x68];
-    s32 nitroTimer;
-    u8 unk2C0[0x2F4 - 0x2C0];
-} Racer; /* 0x2F4 bytes */
-
-typedef struct {
     u8 unk0[0x10];
     s32 unk10;
     s32 unk14;
 } Task;
 
-extern s32 D_8000334C;
+extern void D_8000334C(Racer *);
 extern s32 D_800347E8;
 extern s32 D_800348B0;
 extern s32 D_800362A8;
@@ -53,7 +40,7 @@ extern RaceTime gWinnerTime;
 extern s32 gGameMode;
 extern Racer gRacers[];
 extern s32 gLinkSession;
-extern s32 gCameraTargets[];
+extern struct RacerBody *gCameraTargets[];
 extern Racer *gRacersByPlace[];
 extern s32 gPlayerFinished;
 extern RaceTime gLastFinishTime;
@@ -96,7 +83,7 @@ void RacerFinish(Racer *r)
     }
     if (r->flags & 4) {
         r->flags |= 8;
-        r->unk18 = &D_8000334C;
+        r->controlFunc = &D_8000334C;
         return;
     }
     if (gPlayerFinished == 0 && (r->flags & 1)) {
@@ -187,17 +174,17 @@ void RacerFinish(Racer *r)
             gAnnouncerEvents |= 0x20;
         }
     }
-    r->unk18 = &D_8000334C;
+    r->controlFunc = &D_8000334C;
     r->flags &= ~0x40000000;
     for (i = 0; i < gNumPlayers; i++) {
-        if (r->unk10 == gCameraTargets[i]) {
+        if (r->body == gCameraTargets[i]) {
             gSavedCameraModes[i] = gCameraModeChoice[i];
             CameraForceMode4(i);
         }
     }
     if (gGameMode == 1) {
         gDemoSegment = 0;
-        if (r->unk10 == gCameraTargets[0] && gRaceTimeLeft >= 4) {
+        if (r->body == gCameraTargets[0] && gRaceTimeLeft >= 4) {
             gRaceTimeLeft = 3;
         }
     }

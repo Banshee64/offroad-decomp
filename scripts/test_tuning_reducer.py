@@ -96,7 +96,8 @@ def main():
     rng = random.Random(ENTRY)
     with tempfile.TemporaryDirectory(prefix='offroad-reducer-') as temporary:
         so = Path(temporary) / 'test.so'
-        shim = f'#include "{source}"\nu32 D_800D5310[8]; u32 D_80103BF0[1512]; s32 D_8012C498[8][6];\n'
+        shim = f'#include <stddef.h>\n#include "{source}"\nu32 D_800D5310[8]; Racer D_80103BF0[8]; s32 D_8012C498[8][6];\n'
+        shim += 'const unsigned long racer_size = sizeof(Racer), nitro_offset = offsetof(Racer, nitroCount);\n'
         shim += 's32 (*hook)(u32); s32 func_80046964(u32 x) {return hook(x);}\n'
         subprocess.run(['gcc', '-shared', '-fPIC', '-O2', '-Wall', '-Wextra', '-Werror',
                         '-fno-strict-aliasing', '-ffp-contract=off', '-DOFFROAD_HOST_TEST',
@@ -104,7 +105,9 @@ def main():
                        input=shim, text=True, check=True)
         lib = c.CDLL(str(so))
         native_table = (c.c_uint32 * COUNT).in_dll(lib, 'D_800D5310')
-        native_objects = (c.c_uint32 * (COUNT * STRIDE)).in_dll(lib, 'D_80103BF0')
+        racer_size = c.c_ulong.in_dll(lib, 'racer_size').value
+        nitro_offset = c.c_ulong.in_dll(lib, 'nitro_offset').value
+        native_objects = (c.c_uint8 * (COUNT * racer_size)).in_dll(lib, 'D_80103BF0')
         native_values = (c.c_uint32 * (COUNT * 6)).in_dll(lib, 'D_8012C498')
         fn = lib.func_80031DE4
         fn.argtypes, fn.restype = [c.c_uint32], None
@@ -119,7 +122,10 @@ def main():
             expected = oracle(table, objects, values, index, samples, case)
             for code in (retail, compiled[:300]):
                 assert mips(code, table, objects, values, index, samples, case) == expected, case
-            native_table[:], native_objects[:], native_values[:] = table, objects, values
+            image = bytearray(rng.getrandbits(8) for _ in range(COUNT * racer_size))
+            for i in range(COUNT):
+                struct.pack_into('=I', image, i * racer_size + nitro_offset, objects[i * STRIDE + 0x2C8 // 4])
+            native_table[:], native_objects[:], native_values[:] = table, image, values
             calls = []
 
             @c.CFUNCTYPE(c.c_int32, c.c_uint32)
@@ -133,7 +139,7 @@ def main():
             c.c_void_p.in_dll(lib, 'hook').value = c.cast(hook, c.c_void_p).value
             fn(index)
             assert (list(native_values), calls) == expected, case
-            assert list(native_table) == table and list(native_objects) == objects
+            assert list(native_table) == table and bytes(native_objects) == image
         broken = bytearray(compiled[:300])
         broken[0xE8 + 3] ^= 2  # subu -> addu at 80031ECC
         assert mips(bytes(broken), table, objects, values, index, samples, case) != expected

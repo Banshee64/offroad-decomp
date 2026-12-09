@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 
 typedef struct {
     float x, y, z;
@@ -18,7 +18,7 @@ typedef struct {
     float maxZ;
 } Bounds;
 
-typedef struct {
+typedef struct RacerBody {
     u8 unk0[8];
     u32 *prevCell;
     u8 unkC[4];
@@ -29,18 +29,8 @@ typedef struct {
     Bounds *model; /* read here only for its x/z extents */
 } SceneObject;
 
-typedef struct {
-    u8 unk0[0x10];
-    SceneObject *body;
-    u8 unk14[0x34 - 0x14];
-    s32 section;
-    u8 unk38[0x70 - 0x38];
-    Vec3f pos;
-    u8 unk7C[0x2F4 - 0x7C];
-} Record80103BF0; /* 0x2F4 bytes */
-
 extern s32 gNumRacers;
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern Camera *gCamera;
 extern s32 TrackSectionAt(float, float, s32);
 extern s32 ObjFindNearestAt(float x, float z, s32 *key, u32 **out, s32 unused, s32 slot);
@@ -53,7 +43,7 @@ void RacerUpdateCells(s32 slot)
 {
     s32 unset; /* passed uninitialized (retail never sets s6) */
     s32 i;
-    Record80103BF0 *rec;
+    Racer *rec;
     SceneObject *f;
     float dx;
     float dz;

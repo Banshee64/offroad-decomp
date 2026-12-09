@@ -1,13 +1,6 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 /* Is any active racer's progress strictly between lower and upper (only the viewed racer in mode 1)? */
-
-typedef struct Racer {
-    u32 flags;
-    u8 unk4[0x54 - 0x4];
-    s32 progress;
-    u8 unk58[0x2F4 - 0x58];
-} Racer; /* 0x2F4 bytes */
 
 extern s32 gGameMode, gPlayerRacers, gNumRacers;
 extern Racer gRacers[];

@@ -5,22 +5,11 @@
    is a guarded do-while with d set after the entry test, which places the
    d setup after the index shift as in retail. hit/bestd and cur/lane-index
    share variables as in retail. */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 
 typedef struct {
     float x, y, z;
 } Vec3f;
-
-typedef struct Racer {
-    u32 flags;
-    u8 unk4[0x40 - 0x4];
-    s32 index;
-    u8 unk44[0x54 - 0x44];
-    s32 progress;
-    float target;
-    float lane;
-    u8 unk60[0x2F4 - 0x60];
-} Racer; /* 0x2F4 bytes */
 
 extern s32 gAiLaneOccupied[];
 extern Vec3f *gPathEdgeB;
@@ -49,8 +38,8 @@ void AiPickLane(Racer *r)
     s32 k;
     float lane;
 
-    dx = gPathEdgeA[r->index].x - gPathEdgeB[r->index].x;
-    dz = gPathEdgeA[r->index].z - gPathEdgeB[r->index].z;
+    dx = gPathEdgeA[r->pathPoint].x - gPathEdgeB[r->pathPoint].x;
+    dz = gPathEdgeA[r->pathPoint].z - gPathEdgeB[r->pathPoint].z;
     n = (dx * dx + dz * dz) * 1.695421e-6f;
     if (n >= 15) {
         n = 14;
@@ -81,14 +70,14 @@ void AiPickLane(Racer *r)
             }
             if (d < 3200) {
                 hit = 1;
-                cur = o->lane * m;
+                cur = o->roadPos * m;
                 gAiLaneOccupied[cur] = 1;
             }
         }
     }
     best = -1;
     if (hit) {
-        lane = r->lane;
+        lane = r->roadPos;
         hit = 15;
         cur = lane * m;
         last = 0;
@@ -130,15 +119,15 @@ void AiPickLane(Racer *r)
         if (best >= 0) {
             last = (last - best) >> 1;
             best += last;
-            r->target = best * FloatRecipSafe(m);
+            r->laneTarget = best * FloatRecipSafe(m);
         } else {
-            r->target = lane;
+            r->laneTarget = lane;
         }
         return;
     }
-    if (r->target >= 0.5f) {
-        r->target = 0.75f;
+    if (r->laneTarget >= 0.5f) {
+        r->laneTarget = 0.75f;
     } else {
-        r->target = 0.25f;
+        r->laneTarget = 0.25f;
     }
 }

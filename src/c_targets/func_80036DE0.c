@@ -1,26 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x24 - 0x4];
-    float throttle;
-    u8 unk28[0xD8 - 0x28];
-    float rpm;
-    u8 unkDC[0x100 - 0xDC];
-    s32 unk100;
-    u8 unk104[0x2C8 - 0x104];
-    s32 nitroCount;
-    u8 unk2CC[0x2F4 - 0x2CC];
-} Record80103BF0; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gRaceStarted;
 extern s32 gNumHumanRacers;
 extern u32 gAnnouncerEvents;
 extern s32 gTrack;
-extern Record80103BF0 gRacers[];
-extern void RacerStartNitro(Record80103BF0 *);
+extern Racer gRacers[];
+extern void RacerStartNitro(Racer *);
 extern void ClockStartCountdown(void);
 extern void RaceReleaseGridStep(void);
 extern void TaskSetNext(u32 callback, s32 delay);
@@ -33,7 +21,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void RaceJudgeLaunchStep(void)
 {
     s32 i;
-    Record80103BF0 *rec;
+    Racer *rec;
 
     if (gRaceStarted != 0) {
         for (i = 0; i < gNumHumanRacers; i++) {

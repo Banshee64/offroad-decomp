@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 
 typedef struct {
     float x, y, z;
@@ -12,38 +12,12 @@ typedef struct {
     Vec3f *right;
 } Path;
 
-typedef struct {
+struct RacerBody {
     u8 unk0[0x60];
     float *dims;
     u8 unk64[0x7C - 0x64];
     float height;
-} Model;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x8 - 0x4];
-    s32 slot;
-    u8 unkC[0x10 - 0xC];
-    Model *model;
-    u8 unk14[0x34 - 0x14];
-    s32 cell;
-    u8 unk38[0x48 - 0x38];
-    u32 state;
-    u8 unk4C[0x58 - 0x4C];
-    float lane;
-    float roadPos;
-    u8 unk60[0x64 - 0x60];
-    s32 place;
-    u8 unk68[0x70 - 0x68];
-    float x;
-    float y;
-    float z;
-    u8 unk7C[0x2D8 - 0x7C];
-    float unk2D8;
-    u8 unk2DC[0x2E4 - 0x2DC];
-    float unk2E4;
-    u8 unk2E8[0x2F4 - 0x2E8];
-} Racer;
+};
 
 typedef struct {
     u8 unk0[0x3C];
@@ -140,34 +114,34 @@ void RacerPlaceOnGrid(s32 *pos)
         row = slot / 2;
         f = (slot - row * 2) * dx;
         f += dx / 2.0f;
-        r->lane = f;
-        r->x = path->right[near].x * f + path->left[near].x * (1.0f - f);
-        r->z = path->right[near].z * f + path->left[near].z * (1.0f - f);
+        r->laneTarget = f;
+        r->pos.x = path->right[near].x * f + path->left[near].x * (1.0f - f);
+        r->pos.z = path->right[near].z * f + path->left[near].z * (1.0f - f);
         f = row * 5 * 512;
         kind = -1;
         found = 0;
-        r->cell = cell;
+        r->section = cell;
         dx = f * dirX;
         dz = f * dirZ;
-        r->x -= dx;
-        r->z -= dz;
-        r->y = CollGroundHeight(r->x, r->z, &r->cell, hit, &found, &kind);
-        if (r->y == 1.1754942e-38f) {
-            r->y = path->right[near].y * f + path->left[near].y * (1.0f - f);
+        r->pos.x -= dx;
+        r->pos.z -= dz;
+        r->pos.y = CollGroundHeight(r->pos.x, r->pos.z, &r->section, hit, &found, &kind);
+        if (r->pos.y == 1.1754942e-38f) {
+            r->pos.y = path->right[near].y * f + path->left[near].y * (1.0f - f);
         }
-        r->y -= r->model->dims[1] * 1.25f;
-        r->y += r->model->height;
+        r->pos.y -= r->body->dims[1] * 1.25f;
+        r->pos.y += r->body->height;
         PathSnapNearest(r);
         r->roadPos = PathRoadFraction(r);
-        MtxEulerTransAndInv((u8 *)r->model + 0x3C, &r->x, gRacerMatrices + r->slot * 0x30, gRacerInvMtx + r->slot * 0x30);
-        gRacerMtxPtrs[r->slot] = gRacerMatrices + r->slot * 0x30;
-        gRacerInvMtxPtrs[r->slot] = gRacerInvMtx + r->slot * 0x30;
-        cell = r->cell;
+        MtxEulerTransAndInv((u8 *)r->body + 0x3C, &r->pos.x, gRacerMatrices + r->index * 0x30, gRacerInvMtx + r->index * 0x30);
+        gRacerMtxPtrs[r->index] = gRacerMatrices + r->index * 0x30;
+        gRacerInvMtxPtrs[r->index] = gRacerInvMtx + r->index * 0x30;
+        cell = r->section;
     }
     for (i = 0; i < gNumRacers; i++) {
         r = &gRacers[i];
         r->place = gNumRacers - 1 - i;
-        r->state = r->state | (r->place << 24) | 0xFF0000;
+        r->aiState = r->aiState | (r->place << 24) | 0xFF0000;
         gRacersByPlace[r->place] = r;
         PathSelectCurrent(r);
         if (gAiPacing != 0 && !(r->flags & 1)) {
@@ -179,7 +153,7 @@ void RacerPlaceOnGrid(s32 *pos)
             }
             if (gGameMode == 1) {
                 if (r->place == 7) {
-                    r->state &= 0xFF00FFFF;
+                    r->aiState &= 0xFF00FFFF;
                 }
                 r->unk2E4 = D_8006BFF0[0][0] + D_8006C06C[gAiDifficulty][0];
                 r->unk2D8 = D_8006BFF0[0][1] + D_8006C06C[gAiDifficulty][0];

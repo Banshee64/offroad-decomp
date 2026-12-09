@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_racer.h"
 
 typedef struct {
     s32 sound;
@@ -39,15 +40,8 @@ typedef struct {
     ZoneData d;
 } ZoneTask;
 
-typedef struct {
-    u32 flags;
-    u8 unk4[0x70];
-    float x;
-    u8 unk78[0x2F4 - 0x78];
-} Vehicle; /* 0x2F4 bytes */
-
 extern ZoneTask *gCurrentTask;
-extern Vehicle gRacers[];
+extern Racer gRacers[];
 extern s32 gPlayerRacers[];
 extern s32 D_8006D708;
 extern s32 gNumPlayers;
@@ -124,12 +118,12 @@ void ObjSoundZoneStep(void)
                         pos = 0;
                     }
                     if (z->flags & 1) {
-                        dist = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[0]].x;
+                        dist = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[0]].pos.y;
                         if (dist < 0.0f) {
                             dist = -dist;
                         }
                         if (gNumPlayers == 2) {
-                            dist2 = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[1]].x;
+                            dist2 = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[1]].pos.y;
                             if (dist2 < 0.0f) {
                                 dist2 = -dist2;
                             }
@@ -150,12 +144,12 @@ void ObjSoundZoneStep(void)
                         pos = 0;
                     }
                     if (z->flags & 1) {
-                        dist = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[0]].x;
+                        dist = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[0]].pos.y;
                         if (dist < 0.0f) {
                             dist = -dist;
                         }
                         if (gNumPlayers == 2) {
-                            dist2 = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[1]].x;
+                            dist2 = gCurrentTask->d.obj->x - gRacers[gPlayerRacers[1]].pos.y;
                             if (dist2 < 0.0f) {
                                 dist2 = -dist2;
                             }

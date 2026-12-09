@@ -1,17 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_racer.h"
 
 typedef void (*Task)(void);
 
 typedef struct {
     s32 a, b, c;
 } Time3;
-
-typedef struct {
-    u8 unk0[0x4];
-    s32 truck;
-    u8 unk8[0x2F4 - 0x8];
-} Record80103BF0; /* 0x2F4 bytes */
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gLinkDisabled, gFrontEndSound;
@@ -31,7 +26,7 @@ extern s32 gNumPlayers;
 extern Time3 gNewRecordTime, gFinishTime;
 extern s32 gNewRecordTruck;
 extern s32 gPlayerRacers[];
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern s32 gPromptMsgTimer, D_800949F8;
 extern float gCarriedDifficulty;
 extern float gTrackDifficulty[];

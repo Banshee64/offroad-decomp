@@ -240,9 +240,9 @@ int main(void){
 '''
 TRIGGER = r'''
 #include "src/c_targets/func_80019EF0.c"
-u32 D_8006DA10,D_800D5310[8],D_80103BF0[8*189];
+u32 D_8006DA10,D_800D5310[8];Racer D_80103BF0[8];
 static u32 wanted;static int calls,eligible;
-s32 func_80019F80(u32 *model){assert(calls++==0 && model==D_80103BF0+D_800D5310[wanted]*189);return eligible;}
+s32 func_80019F80(Racer *model){assert(calls++==0 && model==&D_80103BF0[D_800D5310[wanted]]);return eligible;}
 s32 func_800475FC(u32 x,u8 y,float scale,s32 index){assert(calls++==1 && x==0x123 && y==0xEF && scale==1 && (u32)index==(u32)wanted);return 0;}
 int main(void){
     for(int t=0;t<2048;t++){

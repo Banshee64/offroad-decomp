@@ -187,7 +187,7 @@ int main(void){
 LOOKUP = r'''
 #include "src/c_targets/func_80037E3C.c"
 #include "src/c_targets/func_800469E0.c"
-u32 D_8006E2A0[24],D_800D5310[8];s32 D_8006DA10;u8 D_80103BF0[756*8];
+u32 D_8006E2A0[24],D_800D5310[8];s32 D_8006DA10;Racer D_80103BF0[8];
 int main(void){
     for(int t=0;t<4096;t++){
         u32 key=random32(),flags=random32(),want=flags;
@@ -196,8 +196,8 @@ int main(void){
         for(int g=0;g<4;g++)for(int i=0;i<3;i++)if(D_8006E2A0[g*6+i*2]==(key&255))want|=1u<<g;
         func_80037E3C(&flags,key);assert(flags==want);
         for(int i=0;i<8;i++)D_800D5310[i]=(random32()>>16)%8;
-        D_8006DA10=t%10-2;u32 p=(u32)(uintptr_t)D_80103BF0+(t%9)*756;int found=-1;
-        for(int i=0;i<D_8006DA10;i++)if(p==(u32)(uintptr_t)D_80103BF0+D_800D5310[i]*756){found=i;break;}
+        D_8006DA10=t%10-2;u32 p=(u32)(uintptr_t)&D_80103BF0[t%9];int found=-1;
+        for(int i=0;i<D_8006DA10;i++)if(p==(u32)(uintptr_t)&D_80103BF0[D_800D5310[i]]){found=i;break;}
         assert(func_800469E0(p)==found);
     }
     puts("Flag groups and player-object lookup: 8192 cases");
@@ -244,24 +244,25 @@ int main(void){
 '''
 
 TIMED = r'''
+#include <stddef.h>
 #include "src/c_targets/func_80019FBC.c"
-u32 D_80094968;static u32 object[192],expected[192];static int calls,sound,compute;static float returned;
-void func_80048410(u32 id){assert(id==111 && !calls);sound++;object[0]^=0x01000000;}
-float func_8001A0E0(Racer *p,float value){assert(p==(Racer *)object && value==39.11111068725586f && !calls);compute++;assert(!memcmp(object,expected,181*4));return returned;}
-void func_80046A50(Racer *p,u32 timer){assert(p==(Racer *)object && timer==expected[175]);calls++;assert(!memcmp(object,expected,sizeof object));object[1]^=17;}
+u32 D_80094968;static Racer object,expected;static int calls,sound,compute;static float returned;
+void func_80048410(u32 id){assert(id==111 && !calls);sound++;object.flags^=0x01000000;}
+float func_8001A0E0(Racer *p,float value){assert(p==&object && value==39.11111068725586f && !calls);compute++;assert(!memcmp(&object,&expected,offsetof(Racer,unk2D4)));return returned;}
+void func_80046A50(Racer *p,u32 timer){assert(p==&object && timer==(u32)expected.nitroTimer);calls++;assert(!memcmp(&object,&expected,sizeof object));object.truck^=17;}
 int main(void){
     for(int t=0;t<4096;t++){
-        for(int i=0;i<192;i++)expected[i]=object[i]=random32();
-        expected[0]=object[0]=(object[0]&~0x1000002u)|((t&1)?2:0)|((t&2)?0x1000000:0);
-        expected[175]=object[175]=(t&4)?random32():0;expected[178]=object[178]=t%4?random32():0;
-        for(int i=180;i<=183;i++)((float *)expected)[i]=((float *)object)[i]=(float)(t%500-250)*0.125f;
-        returned=(float)(t-2048)*0.03125f;int want_sound=!!(object[0]&2),want_compute=!object[175];
-        if(want_sound)expected[0]^=0x1000000;
-        expected[0]=(expected[0]|0x1000)&~0x10000000u;expected[178]--;
-        expected[175]+=(expected[0]&0x1000000)?360:180;
-        if(want_compute){((float *)expected)[182]+=0.67f;((float *)expected)[180]+=0.3f;((float *)expected)[183]-=0.15f;((float *)expected)[181]=returned;}
-        calls=sound=compute=0;D_80094968=123;func_80019FBC((Racer *)object);
-        expected[1]^=17;assert(calls==1 && sound==want_sound && compute==want_compute && D_80094968==15 && !memcmp(object,expected,sizeof object));
+        for(size_t i=0;i<sizeof object;i++)((u8 *)&expected)[i]=((u8 *)&object)[i]=random32();
+        expected.flags=object.flags=(object.flags&~0x1000002u)|((t&1)?2:0)|((t&2)?0x1000000:0);
+        expected.nitroTimer=object.nitroTimer=(t&4)?random32():0;expected.nitroCount=object.nitroCount=t%4?random32():0;
+        expected.unk2D0=object.unk2D0=expected.unk2D4=object.unk2D4=expected.unk2D8=object.unk2D8=expected.unk2DC=object.unk2DC=(float)(t%500-250)*0.125f;
+        returned=(float)(t-2048)*0.03125f;int want_sound=!!(object.flags&2),want_compute=!object.nitroTimer;
+        if(want_sound)expected.flags^=0x1000000;
+        expected.flags=(expected.flags|0x1000)&~0x10000000u;expected.nitroCount=(u32)expected.nitroCount-1;
+        expected.nitroTimer=(u32)expected.nitroTimer+((expected.flags&0x1000000)?360:180);
+        if(want_compute){expected.unk2D8+=0.67f;expected.unk2D0+=0.3f;expected.unk2DC-=0.15f;expected.unk2D4=returned;}
+        calls=sound=compute=0;D_80094968=123;func_80019FBC(&object);
+        expected.truck^=17;assert(calls==1 && sound==want_sound && compute==want_compute && D_80094968==15 && !memcmp(&object,&expected,sizeof object));
     }
     puts("Timed model-state update/live callback state: 4096 cases");
 }

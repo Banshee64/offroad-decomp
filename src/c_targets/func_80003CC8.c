@@ -1,20 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    u32 flags;
-    u8 pad4[0x7C - 0x4];
-    Vec3f vel;
-    u8 pad88[0xA0 - 0x88];
-    Vec3f angVel;
-    u8 padAC[0x110 - 0xAC];
-    float unk110;
-    u8 pad114[0x2F4 - 0x114];
-} Racer; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 typedef struct {
     u8 pad0[0x14];

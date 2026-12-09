@@ -1,14 +1,9 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x2F4 - 4];
-} Record80103BF0; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern s32 gCameraModeChoice[];
 extern s32 gPlayerRacers[];
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern u32 gPadEnableMask;
 extern s32 RacerPlayerIndex(void);
 extern u32 *TaskCreateRaw(void (*)(void), u32);

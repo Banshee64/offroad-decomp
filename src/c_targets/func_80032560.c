@@ -1,12 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct Racer {
-    u32 flags;
-    u8 unk4[0x34 - 0x4];
-    s32 section;
-    u8 unk38[0x2F4 - 0x38];
-} Racer; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern s32 gGameMode, gPlayerRacers, gNumRacers;
 extern Racer gRacers[];

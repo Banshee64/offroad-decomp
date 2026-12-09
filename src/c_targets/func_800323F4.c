@@ -1,13 +1,7 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-typedef struct {
-    u32 flags;
-    u8 pad04[0x50];
-    s32 progress;
-    u8 pad58[756 - 0x58];
-} RaceEntry;
+#include "offroad_racer.h"
 extern s32 gGameMode, gPlayerRacers, gNumRacers;
-extern RaceEntry gRacers[];
+extern Racer gRacers[];
 s32 RaceAnyPlayerPast(s32 threshold)
 {
     s32 i;

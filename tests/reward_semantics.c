@@ -4,18 +4,18 @@
 #include <string.h>
 #include "offroad_rewards.h"
 
-void func_800464AC(OffroadRewardEntity *, int, int);
-void func_80046600(OffroadRewardEntity *, int);
-void func_80046624(OffroadRewardEntity *, int);
-void func_80046654(OffroadRewardEntity *, int);
-void func_800466D8(OffroadRewardEntity *, int);
+void func_800464AC(Racer *, int, int);
+void func_80046600(Racer *, int);
+void func_80046624(Racer *, int);
+void func_80046654(Racer *, int);
+void func_800466D8(Racer *, int);
 OffroadRewardApply D_80080028[4] = {
     func_80046600, func_80046654, func_80046624, func_800466D8
 };
 const char *D_80080038[4] = {" NITRO", "0K CASH", " SUPERNITRO", " ANTI-CRUSH HELMET"};
 int D_80102218[2][4], D_800D5310[2], D_80097168[2];
 signed char D_800959A0[2];
-OffroadRewardEntity D_80103BF0[2];
+Racer D_80103BF0[2];
 OffroadSchedulerItem *D_80101F84[2], *currentSchedulerItem;
 int D_8006DA10, D_8006D0A0, D_800969AC, D_801033E0;
 u32 D_80100130;
@@ -23,7 +23,7 @@ static OffroadSchedulerItem task;
 static int slot, fail, allocations, sounds, draws, toggles, delay, drawnY, drawnAmount;
 static const char *drawnLabel;
 
-int func_8003142C(OffroadRewardEntity *entity) { (void)entity; return slot; }
+int func_8003142C(Racer *entity) { (void)entity; return slot; }
 void func_800475FC(int id, int volume, float pitch, int owner) {
     assert(id == 0x43B && volume == 255 && pitch == 1.0f && owner == slot);
     sounds++;
@@ -58,13 +58,13 @@ static void reset(void) {
 }
 int main(void) {
     int first, pending;
-    OffroadRewardEntity *e = &D_80103BF0[0];
+    Racer *e = &D_80103BF0[0];
     assert(sizeof(*e) == 0x2F4);
-    assert(offsetof(OffroadRewardEntity, nitro) == 0x2C8);
-    assert(offsetof(OffroadRewardEntity, helmetValue) == 0x2C0);
-    reset(); e->nitro = 98; func_80046600(e, 4); assert(e->nitro == 99);
-    func_80046600(e, -105); assert(e->nitro == -6);
-    e->flags = 4; func_80046624(e, 110); assert(e->nitro == 99 && e->flags == 0x1000004);
+    assert(offsetof(Racer, nitroCount) == 0x2C8);
+    assert(offsetof(Racer, helmetValue) == 0x2C0);
+    reset(); e->nitroCount = 98; func_80046600(e, 4); assert(e->nitroCount == 99);
+    func_80046600(e, -105); assert(e->nitroCount == -6);
+    e->flags = 4; func_80046624(e, 110); assert(e->nitroCount == 99 && e->flags == 0x1000004);
     func_800466D8(e, 3); assert(e->helmetValue == 3600);
     func_80046654(&D_80103BF0[1], 9); assert(D_80097168[0] == 0);
     func_80046654(e, 9); assert(D_80097168[0] == 9);
@@ -72,7 +72,7 @@ int main(void) {
     reset(); func_800464AC(e, REWARD_CASH, 3);
     assert(D_80097168[0] == 12 && sounds == 0 && allocations == 0);
     e->flags = 2; fail = 1; func_800464AC(e, REWARD_NITRO, 105);
-    assert(e->nitro == 99 && D_80102218[0][0] == 105 && sounds == 1);
+    assert(e->nitroCount == 99 && D_80102218[0][0] == 105 && sounds == 1);
     assert(!D_800959A0[0] && !D_80101F84[0]);
     fail = 0; func_800464AC(e, REWARD_CASH, 2);
     assert(D_80102218[0][1] == 8 && task.unk14 == 1 && task.unk18 == 120);

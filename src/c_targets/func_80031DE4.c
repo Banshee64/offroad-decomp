@@ -1,8 +1,9 @@
 /* kmc-flags: -g */
 /* Reduce four live per-entry tuning values after publishing the selected count. */
 #include "offroad_dma_matching.h"
+#include "offroad_racer.h"
 extern u32 gPlayerRacers[];
-extern u32 gRacers[];
+extern Racer gRacers[];
 extern s32 gPlayerTuning[][6];
 extern s32 RandUpTo(u32);
 void RacerDecayTuning(u32 index)
@@ -18,7 +19,7 @@ void RacerDecayTuning(u32 index)
     i = 1;
     fraction = 0.13f;
     values = gPlayerTuning[index];
-    values[0] = gRacers[gPlayerRacers[index] * (0x2F4 / 4) + 0x2C8 / 4];
+    values[0] = gRacers[gPlayerRacers[index]].nitroCount;
     value = values + 1;
     for (; i < 5; i++) {
         s32 amount = (s32)((float)*value * scale + bias);

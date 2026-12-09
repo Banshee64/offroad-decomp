@@ -1,26 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct Record80103BF0 Record80103BF0;
-struct Record80103BF0 {
-    u32 flags;
-    u8 unk4[0x18 - 0x4];
-    void (*callback)(Record80103BF0 *);
-    u8 unk1C[0x24 - 0x1C];
-    s32 throttle;
-    u8 unk28[0x30 - 0x28];
-    s32 controlTimer;
-    u8 unk34[0x2BC - 0x34];
-    s32 nitroTimer;
-    s32 timer2C0;
-    u8 unk2C4[0x2D0 - 0x2C4];
-    float unk2D0;
-    float unk2D4;
-    float unk2D8;
-    float unk2DC;
-    float unk2E0;
-    u8 unk2E4[0x2F4 - 0x2E4];
-}; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
@@ -28,9 +7,9 @@ extern s32 gPhysicsSubsteps;
 extern float gPhysicsStep;
 extern s32 gNumRacers;
 extern s32 gRaceStarted;
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern void AiUpdateCatchUp(void);
-extern void PathSelectCurrent(Record80103BF0 *);
+extern void PathSelectCurrent(Racer *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Per-frame racer task: after AiUpdateCatchUp, set the frame step
@@ -43,7 +22,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void RacerControlTask(void)
 {
     s32 i;
-    Record80103BF0 *rec;
+    Racer *rec;
 
     AiUpdateCatchUp();
     gPhysicsSubsteps = gFrameTicks;
@@ -73,15 +52,15 @@ void RacerControlTask(void)
                 rec->unk2D4 = rec->unk2E0;
             }
         }
-        if (rec->timer2C0 != 0) {
-            rec->timer2C0 -= gFrameTicks;
-            if (rec->timer2C0 < 0) {
-                rec->timer2C0 = 0;
+        if (rec->helmetValue != 0) {
+            rec->helmetValue -= gFrameTicks;
+            if (rec->helmetValue < 0) {
+                rec->helmetValue = 0;
             }
         }
         PathSelectCurrent(rec);
-        if (!(rec->flags & 0x40000000) && rec->callback != 0) {
-            rec->callback(rec);
+        if (!(rec->flags & 0x40000000) && rec->controlFunc != 0) {
+            rec->controlFunc(rec);
         }
         if (rec->flags & 0x200) {
             rec->throttle = 0;

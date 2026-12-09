@@ -6,7 +6,7 @@
    The delta updates run dist, yaw, pitch, height, roll; the slot address is
    `base + gCameraView` through a local base, which emits the symbol load
    before the index shift (so it takes v0, as in retail). */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 
 typedef struct {
     s32 yaw;
@@ -41,11 +41,6 @@ typedef struct {
     s32 pitch;
     s32 roll;
 } Object;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x2F4 - 0x4];
-} Racer; /* 0x2F4 bytes */
 
 extern s32 gNumPlayers;
 extern float *gScratchMtx;

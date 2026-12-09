@@ -1,7 +1,7 @@
 #include "offroad_rewards.h"
 
-void RewardSuperNitro(OffroadRewardEntity *entity, int amount) {
-    entity->nitro += amount;
-    if (entity->nitro >= 100) entity->nitro = 99;
+void RewardSuperNitro(Racer *entity, int amount) {
+    entity->nitroCount += amount;
+    if (entity->nitroCount >= 100) entity->nitroCount = 99;
     entity->flags |= 0x01000000;
 }

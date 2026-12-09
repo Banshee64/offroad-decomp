@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_rewards.h"
 
-void RewardGive(OffroadRewardEntity *entity, int kind, int amount) {
+void RewardGive(Racer *entity, int kind, int amount) {
     int slot;
     OffroadSchedulerItem *task;
     if (kind == REWARD_CASH) amount *= 4;

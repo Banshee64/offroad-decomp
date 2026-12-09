@@ -1,17 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    u8 unk0[0x2BC];
-    s32 nitroTimer;
-    u8 unk2C0[0x2F4 - 0x2C0];
-} Record80103BF0; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern s32 gCameraView;
 extern s32 gCameraMode[];
 extern s32 gNumPlayers;
 extern s32 gPlayerRacers[];
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern s32 gNitroCamFrames;
 extern float gCameraNitroPull[];
 

@@ -1,31 +1,19 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x14 - 0x4];
-    void (*update)(void);
-    s32 unk18;
-    s32 unk1C;
-    u8 unk20[0xD8 - 0x20];
-    s32 rpm;
-    u8 unkDC[0x2C8 - 0xDC];
-    s32 nitroCount;
-    u8 unk2CC[0x2F4 - 0x2CC];
-} Record80103BF0; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 extern s32 *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern s32 gNumRacers;
 extern s32 gPlayerRacers[];
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern volatile u32 gPadInputPressed[];
 extern u32 gPadEnableMask;
 extern s32 gCountdownSprite;
 extern float gCountdownScale;
-extern void RacerRequestNitro(Record80103BF0 *);
-extern void RacerPhysicsPreRace(void);
-extern void RacerPhysicsDrive(void);
+extern void RacerRequestNitro(Racer *);
+extern void RacerPhysicsPreRace(Racer *);
+extern void RacerPhysicsDrive(Racer *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Scheduler task counting down context word 7. Each time the step timer
@@ -37,7 +25,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    tick; when the countdown ends, clears it and gCountdownSprite and stops. */
 void RaceReleaseGridStep(void)
 {
-    Record80103BF0 *rec;
+    Racer *rec;
     s32 i;
 
     if (gCurrentTask[7] > 0) {
@@ -57,10 +45,10 @@ void RaceReleaseGridStep(void)
                 gPadEnableMask |= 0x40000000;
                 gPadInputPressed[1] &= ~0x40000000;
             }
-            rec->unk18 = rec->unk1C;
-            if (rec->update == RacerPhysicsPreRace) {
+            rec->controlFunc = rec->defaultControlFunc;
+            if (rec->physicsFunc == RacerPhysicsPreRace) {
                 rec->rpm = 0;
-                rec->update = RacerPhysicsDrive;
+                rec->physicsFunc = RacerPhysicsDrive;
             }
             gCurrentTask[6] += 2;
         }
