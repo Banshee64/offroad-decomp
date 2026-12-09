@@ -17,6 +17,7 @@
 struct RacerBody;
 struct RacerPath;
 struct RacerParams;
+struct RacerWheelObj;
 struct Racer;
 
 typedef void (*RacerFunc)(struct Racer *);
@@ -29,18 +30,21 @@ typedef struct RacerWheel {
     /* 0x00 */ u32 flags;
     /* 0x04 */ float load;
     /* 0x08 */ float suspLen;
-    /* 0x0C */ u8 pad0C[0x1C - 0x0C];
+    /* 0x0C */ float localX; /* wheel position in the body frame */
+    /* 0x10 */ float localZ;
+    /* 0x14 */ u8 pad14[0x1C - 0x14];
     /* 0x1C */ RacerVec3 worldPos;
     /* 0x28 */ RacerVec3 normal;
     /* 0x34 */ RacerVec3 groundPoint;
     /* 0x40 */ float groundHeight;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s32 surface;
-    /* 0x4C */ u8 pad4C[0x54 - 0x4C];
+    /* 0x4C */ u8 pad4C[0x50 - 0x4C];
+    /* 0x50 */ u32 terrainFlags; /* ORed into gCameraTerrainFlags */
     /* 0x54 */ void *groundObj;
     /* 0x58 */ void *groundTri;
     /* 0x5C */ s32 cell;
-    /* 0x60 */ u8 pad60[0x64 - 0x60];
+    /* 0x60 */ s32 unk60; /* set to -1 on reset */
     /* 0x64 */ s32 missCount;
 } RacerWheel; /* 0x68 bytes */
 
@@ -48,7 +52,7 @@ typedef struct Racer {
     /* 0x000 */ u32 flags;
     /* 0x004 */ s32 truck;
     /* 0x008 */ s32 index;
-    /* 0x00C */ s32 padC;
+    /* 0x00C */ s32 slot; /* grid slot: indexes gPlayerTuning, gMarkers */
     /* 0x010 */ struct RacerBody *body;
     /* 0x014 */ RacerFunc physicsFunc;
     /* 0x018 */ RacerFunc controlFunc;
@@ -64,7 +68,7 @@ typedef struct Racer {
     /* 0x040 */ s32 pathPoint;
     /* 0x044 */ s32 pathBranch;
     /* 0x048 */ u32 aiState;
-    /* 0x04C */ void *wheelObj;
+    /* 0x04C */ struct RacerWheelObj *wheelObj;
     /* 0x050 */ s32 pathDist;
     /* 0x054 */ s32 progress;
     /* 0x058 */ float laneTarget;

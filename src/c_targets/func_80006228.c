@@ -20,7 +20,7 @@
  *   searches; a host differential test (2,000 seeds) shows the same
  *   behaviour as the draft with k initialised. */
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 
 typedef struct {
     s32 value;
@@ -35,23 +35,6 @@ typedef struct {
     float unk24;
     float unk28;
 } CamRecord; /* 44 bytes */
-
-typedef struct {
-    u8 unk0[0x44];
-    u32 flags;
-    u8 unk48[0x68 - 0x48];
-} Wheel; /* 0x68 bytes */
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x34 - 0x4];
-    s32 section;
-    u8 unk38[0x58 - 0x38];
-    float lane;
-    u8 unk5C[0x124 - 0x5C];
-    Wheel wheel[4];
-    u8 unk2C4[0x2F4 - 0x2C4];
-} Racer; /* 0x2F4 bytes */
 
 typedef struct {
     u32 flags;
@@ -138,11 +121,11 @@ void CameraAdjustToRoad(CamRecord *src)
     if ((gCameraTerrainFlags[gCameraView] |= gTrackSections[gCameraFollower[gCameraView].section].flags & 2) == 0) {
         r = &gRacers[gPlayerRacers[gCameraView]];
         for (i = 0; i < 4; i++) {
-            gCameraTerrainFlags[gCameraView] |= r->wheel[i].flags;
+            gCameraTerrainFlags[gCameraView] |= r->wheel[i].terrainFlags;
         }
     }
     if (gCameraTerrainFlags[gCameraView] != 0) {
-        g = gCameraFollower[gCameraView].lane;
+        g = gCameraFollower[gCameraView].laneTarget;
         if (g <= 0.5f) {
             t = g - 0.15f;
             k = AngleAtan2Lerp(t * gCameraRoadWidth[gCameraView], gCameraTarget[gCameraView].unkC);

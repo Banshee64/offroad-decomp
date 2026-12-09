@@ -1,20 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct Racer Racer;
-struct Racer {
-    u32 flags;
-    u8 pad4[0x8];
-    s32 entry;
-    u8 pad10[0x2BC];
-    float unk2CC;
-    float unk2D0;
-    float unk2D4;
-    float unk2D8;
-    float unk2DC;
-    float unk2E0;
-    u8 pad2E4[0x10];
-}; /* 0x2F4 bytes */
+#include "offroad_racer.h"
 
 typedef struct {
     u32 time[6];
@@ -105,9 +90,9 @@ void RacerInitAll(void)
             if (gGridEntryFlags[i] & 0x20000000) {
                 r->flags |= 2;
             }
-            r->entry = (u16)gGridEntryFlags[i];
+            r->slot = (u16)gGridEntryFlags[i];
             if (r->flags & 1) {
-                RacerApplyTuning(r, &gPlayerTuning[r->entry]);
+                RacerApplyTuning(r, &gPlayerTuning[r->slot]);
             } else {
                 RacerTuneByDifficulty(r, gAiTuningBase, n * gap);
             }
@@ -121,7 +106,7 @@ void RacerInitAll(void)
                 r->unk2DC -= 0.24f;
             }
             if (gLinkSession != 0 && (r->flags & 3) == 1) {
-                MarkerCreate(r->entry, r);
+                MarkerCreate(r->slot, r);
             }
         }
         ObjAdd(obj);

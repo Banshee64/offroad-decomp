@@ -1,7 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 extern s32 gNumRacers;
-extern u32 gRacers[], gObjFlagCameraSettled;
+extern Racer gRacers[];
+extern u32 gObjFlagCameraSettled;
 extern u32 *gRacerObjs[];
 extern void ObjAdd(u32 *);
 
@@ -9,24 +10,24 @@ extern void ObjAdd(u32 *);
 void RacerResetAll(void)
 {
     s32 i;
-    u32 *record;
+    Racer *record;
     u32 *object;
 
     for (i = 0; i < gNumRacers; i++) {
         object = gRacerObjs[i];
-        record = &gRacers[i * 189];
+        record = &gRacers[i];
         object[2] = 0;
         object[8] = 0;
         object[5] &= ~gObjFlagCameraSettled;
-        record[0x178 / 4] = -1;
-        record[0x16C / 4] = 0; record[0x170 / 4] = 0;
-        record[0x1E0 / 4] = -1;
-        record[0x1D4 / 4] = 0; record[0x1D8 / 4] = 0;
-        record[0x248 / 4] = -1;
-        record[0x23C / 4] = 0; record[0x240 / 4] = 0;
-        record[0x2B0 / 4] = -1;
-        record[0x2A4 / 4] = 0; record[0x2A8 / 4] = 0;
-        record[0] = 0;
+        record->wheel[0].unk60 = -1;
+        record->wheel[0].groundObj = 0; record->wheel[0].groundTri = 0;
+        record->wheel[1].unk60 = -1;
+        record->wheel[1].groundObj = 0; record->wheel[1].groundTri = 0;
+        record->wheel[2].unk60 = -1;
+        record->wheel[2].groundObj = 0; record->wheel[2].groundTri = 0;
+        record->wheel[3].unk60 = -1;
+        record->wheel[3].groundObj = 0; record->wheel[3].groundTri = 0;
+        record->flags = 0;
         ObjAdd(object);
     }
 }

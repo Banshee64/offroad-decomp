@@ -147,7 +147,11 @@ RESET = r'''
 #include "src/c_targets/func_80031290.c"
 #include "src/c_targets/func_8003B0AC.c"
 s32 D_80101B1C, D_8006DA10;
-u32 D_80103BF0[4 * 189], D_8007F974;
+/* Racer holds pointers: its retail 189-word layout needs the -m32 build. */
+Racer D_80103BF0[4];
+u32 D_8007F974;
+_Static_assert(sizeof(Racer) == 189 * 4, "racer record size");
+static u32 *const racer_words = (u32 *)D_80103BF0;
 u32 *D_80096A50[4], *D_80106000;
 static u32 objects[4][24], allocated[4][16], context[16], original[4][24];
 static u32 expected[4 * 189];
@@ -183,7 +187,7 @@ int main(void) {
             D_80096A50[i] = objects[i];
             for (int j = 0; j < 24; j++) original[i][j] = objects[i][j] = random32();
         }
-        for (int i = 0; i < 4 * 189; i++) expected[i] = D_80103BF0[i] = random32();
+        for (int i = 0; i < 4 * 189; i++) expected[i] = racer_words[i] = random32();
         D_8007F974 = random32(); D_80101B1C = count; calls = 0;
         func_80031290(); assert(calls == want);
         assert(!memcmp(expected, D_80103BF0, sizeof expected)); cases++;
@@ -249,7 +253,8 @@ def main():
             if name == "hud":
                 separate = [Path(tmp) / "hud_separate.c"]
                 separate[0].write_text(HUD_SEPARATE)
-            subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+            flags = ["-m32"] if name == "reset" else []
+            subprocess.run(["cc", *flags, "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-no-pie", "-fno-strict-aliasing", "-ffp-contract=off", "-fwrapv",
                             "-Wno-int-to-pointer-cast", "-Wno-pointer-to-int-cast",
                             "-fsanitize=undefined", "-fno-sanitize-recover=all",

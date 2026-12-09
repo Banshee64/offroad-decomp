@@ -56,7 +56,7 @@ void HudDrawProgressStrip(s32 unused, Racer *self)
         x = (s32)((rec->roadPos - self->roadPos) * 29.0f) + 48;
         d += 298;
         if (rec->flags & 1) {
-            TextDrawChar(x, d, 52 - rec->padC);
+            TextDrawChar(x, d, 52 - rec->slot);
         } else {
             HudFillRect(13, x - 3, d - 3, 6, 6);
         }

@@ -245,7 +245,7 @@ def main():
     args = parser.parse_args()
     directory = "src/nonmatching/state" if args.draft else "src/c_targets"
     with tempfile.TemporaryDirectory(prefix="model-cache-string-") as tmp:
-        def run(name, harness, mutation=None, units=()):
+        def run(name, harness, mutation=None, units=(), flags=()):
             harness = harness.replace("src/c_targets", directory)
             units = [unit.replace("src/c_targets", directory) for unit in units]
             if mutation:
@@ -264,7 +264,7 @@ def main():
                 unit.write_text(text)
             # Retail adds and subtracts the s32 counters with addu/subu, which
             # wrap; give C the same semantics.
-            subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+            subprocess.run(["cc", *flags, "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-no-pie", "-fno-strict-aliasing", "-fwrapv", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
                             str(path), *map(str, separate), "-o", str(binary)], check=True)
@@ -274,9 +274,11 @@ def main():
             else:
                 result.check_returncode()
 
-        for name, harness in (("strings", STRINGS), ("lookup", LOOKUP),
-                              ("counters", COUNTERS), ("video", VIDEO)):
+        for name, harness in (("strings", STRINGS), ("counters", COUNTERS), ("video", VIDEO)):
             run(name, harness)
+        # Racer holds pointers, so its retail 189-word size holds only on a
+        # 32-bit build.
+        run("lookup", LOOKUP, flags=("-m32",))
         run("cache", CACHE, units=CACHE_UNITS)
         run("queries", QUERIES, units=QUERIES_UNITS)
         run("strict_bound", QUERIES, ("80032560", "gRacers[gPlayerRacers].section >= threshold",

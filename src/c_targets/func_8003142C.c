@@ -1,6 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-typedef struct { u8 bytes[756]; } Racer;
+#include "offroad_racer.h"
 extern s32 gNumPlayers, gPlayerRacers[];
 extern Racer gRacers[];
 
