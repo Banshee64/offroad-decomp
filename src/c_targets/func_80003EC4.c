@@ -33,7 +33,7 @@ typedef struct {
     u8 pad4C[0x18];
     s32 place;
     u8 pad68[0x80];
-    float progress;
+    float forwardSpeed;
     u8 padEC[0x2F4 - 0xEC];
 } Racer; /* 0x2F4 bytes */
 
@@ -79,35 +79,35 @@ s32 AiPaceMode(Racer *r)
     if (slot < count) {
         if (r->u48.flags & 0x10000000) {
             target = gAiPaceTable[slot][0] + bias;
-            bias = lead->progress; target *= bias; bias = r->progress;
+            bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         } else {
             target = gAiPaceTable[slot][1] + bias;
-            bias = lead->progress; target *= bias; bias = r->progress;
+            bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         }
     } else if (slot < count + 2) {
         if (r->u48.flags & 0x10000000) {
             target = gAiPaceTable[slot][0] + bias;
-            bias = lead->progress; target *= bias; bias = r->progress;
+            bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         } else {
             target = gAiPaceTable[slot][1] + bias;
-            bias = lead->progress; target *= bias; bias = r->progress;
+            bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         }
     } else {
         if (r->u48.flags & 0x20000000) {
             target = gAiPaceTable[slot][1];
             bias = 0.02f;
             target -= bias;
-            bias = lead->progress; target *= bias; bias = r->progress;
+            bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         } else if (slot + 1 < r->place) {
             target = gAiPaceTable[slot][0];
             bias = 0.02f;
             target -= bias;
-            bias = lead->progress; target *= bias; bias = r->progress;
+            bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         } else {
             target = gAiPaceTable[slot][0] + bias;
             bias = 0.04f;
             target -= bias;
-            bias = lead->progress; target *= bias; bias = r->progress;
+            bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         }
     }
     result = 2;
@@ -115,7 +115,7 @@ s32 AiPaceMode(Racer *r)
         result = 1;
     }
     r->u48.flags &= 0xCFFFFFFF;
-    if (result == 2 && r->progress < 136.88889f) {
+    if (result == 2 && r->forwardSpeed < 136.88889f) {
         result = 1;
     }
     return result;

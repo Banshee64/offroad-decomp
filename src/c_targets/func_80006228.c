@@ -45,7 +45,7 @@ typedef struct {
 typedef struct {
     u32 flags;
     u8 unk4[0x34 - 0x4];
-    s32 cell;
+    s32 section;
     u8 unk38[0x58 - 0x38];
     float lane;
     u8 unk5C[0x124 - 0x5C];
@@ -135,7 +135,7 @@ void CameraAdjustToRoad(CamRecord *src)
     }
     target = src->unk4;
     base -= gCameraTargets[gCameraView]->unk40;
-    if ((gCameraTerrainFlags[gCameraView] |= gTrackSections[gCameraFollower[gCameraView].cell].flags & 2) == 0) {
+    if ((gCameraTerrainFlags[gCameraView] |= gTrackSections[gCameraFollower[gCameraView].section].flags & 2) == 0) {
         r = &gRacers[gPlayerRacers[gCameraView]];
         for (i = 0; i < 4; i++) {
             gCameraTerrainFlags[gCameraView] |= r->wheel[i].flags;
@@ -182,7 +182,7 @@ void CameraAdjustToRoad(CamRecord *src)
     if (table != 0) {
         target += table[gCameraTargets[gCameraView]->unk1C];
     }
-    n = gCameraFollower[gCameraView].cell;
+    n = gCameraFollower[gCameraView].section;
     i = gCameraProbeOffset;
     c = gCameraTarget[gCameraView].unkC;
     m = gScratchMtx;
@@ -224,7 +224,7 @@ void CameraAdjustToRoad(CamRecord *src)
     }
     dist -= 32.0f;
     if (dist + 64.0f < gCameraPitchDist[gCameraView]) {
-        if ((gTrackSections[r->cell].flags & 2) && gTrack == 0) {
+        if ((gTrackSections[r->section].flags & 2) && gTrack == 0) {
             if (gCameraMode[gCameraView] == 2) {
                 dist = gCameraPitchDist[gCameraView] - 960.0f;
             } else if (gCameraMode[gCameraView] == 1) {

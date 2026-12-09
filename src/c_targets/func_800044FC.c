@@ -3,7 +3,7 @@
 
 typedef struct {
     u8 unk0[0x2BC];
-    s32 timer2BC;
+    s32 nitroTimer;
     u8 unk2C0[0x2F4 - 0x2C0];
 } Record80103BF0; /* 0x2F4 bytes */
 
@@ -24,7 +24,7 @@ float CameraNitroPullback(void)
     if (gCameraMode[gCameraView] == 0 || gNumPlayers == 2) {
         return 0.0f;
     }
-    if (gRacers[gPlayerRacers[gCameraView]].timer2BC != 0 && gNitroCamFrames > 0) {
+    if (gRacers[gPlayerRacers[gCameraView]].nitroTimer != 0 && gNitroCamFrames > 0) {
         if (gCameraNitroPull[gCameraView] < 576.0f) {
             gCameraNitroPull[gCameraView] += 57.6f;
         } else {

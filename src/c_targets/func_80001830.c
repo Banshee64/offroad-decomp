@@ -10,13 +10,13 @@ struct Racer {
     float throttle;
     s32 brake;
     u8 pad2C[0x4];
-    s32 timer;
+    s32 controlTimer;
     u8 pad34[0x14];
     u8 slot;
     u8 pad49[0x1B];
     s32 place;
     u8 pad68[0x80];
-    float progress;
+    float forwardSpeed;
     u8 padEC[0x1EC];
     float unk2D8;
     u8 pad2DC[0x8];
@@ -55,7 +55,7 @@ void AiStartControl(Racer *r)
     AiAutoShift(r, &r->drive);
     AiSteer(r);
     slot = r->slot & 0xF;
-    if (r->timer == 0) {
+    if (r->controlTimer == 0) {
         if (gAiPacing != 0) {
             r->unk2D8 = D_8006BFF4[slot][0] + gAiDifficultyPace[gAiDifficulty].bias;
             if (gAiDifficultyPace[gAiDifficulty].count >= slot) {
@@ -77,7 +77,7 @@ void AiStartControl(Racer *r)
     if ((gRacers & 0x400001) == 0x400001 && gAiPacing != 0) {
         r->unk2D8 = 2.0f * D_8006BFF4[slot][0] + gAiDifficultyPace[gAiDifficulty].bias;
     }
-    if (r->timer >= 61) {
+    if (r->controlTimer >= 61) {
         if (gAiPacing != 0) {
             go = gAiDifficultyPace[gAiDifficulty].count < slot;
         } else {
@@ -86,12 +86,12 @@ void AiStartControl(Racer *r)
         if (go) {
             Racer *ref = gTextCellWidth[slot];
 
-            if (r->progress < ref->progress * 0.98f) {
+            if (r->forwardSpeed < ref->forwardSpeed * 0.98f) {
                 r->throttle += 0.05f;
                 if (r->throttle > 1.5f) {
                     r->throttle = 1.5f;
                 }
-            } else if (ref->progress * 1.02f < r->progress) {
+            } else if (ref->forwardSpeed * 1.02f < r->forwardSpeed) {
                 r->throttle -= 0.05f;
                 if (r->throttle < 0.0f) {
                     r->throttle = 0.0f;

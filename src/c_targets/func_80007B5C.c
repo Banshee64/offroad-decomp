@@ -79,9 +79,9 @@ typedef struct {
     u8 unkFC[0x2C0 - 0xFC];
     s32 boosted;
     u8 unk2C4[0x2E8 - 0x2C4];
-    float noseX;
-    float noseY;
-    float noseZ;
+    float prevPosX;
+    float prevPosY;
+    float prevPosZ;
 } Racer; /* 0x2F4 bytes */
 
 extern Racer gRacers[];
@@ -197,8 +197,8 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
         if (inv > r * r) {
             continue;
         }
-        gCollPoints[0].x = nx = other->noseX - self->noseX;
-        gCollPoints[0].z = nz = other->noseZ - self->noseZ;
+        gCollPoints[0].x = nx = other->prevPosX - self->prevPosX;
+        gCollPoints[0].z = nz = other->prevPosZ - self->prevPosZ;
         gCollRelVel.x = vx = other->vel.x - self->vel.x;
         gCollRelVel.z = vz = other->vel.z - self->vel.z;
         a = nx * vx + nz * vz;

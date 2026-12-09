@@ -19,7 +19,7 @@ struct Player {
     u8 pad58[0x4];
     float roadPos;
     u8 pad60[0x10];
-    Vec3f unk70;
+    Vec3f pos;
     u8 pad7C[0xF8];
     s32 unk174;
     u8 pad178[0x64];
@@ -34,7 +34,7 @@ struct Player {
     float unk2DC;
     u8 pad2E0[0x4];
     float unk2E4;
-    Vec3f unk2E8;
+    Vec3f prevPos;
 }; /* 0x2F4 bytes */
 
 typedef struct {
@@ -96,7 +96,7 @@ void RacerPhysicsTask(void)
     }
     for (i = 0; i < gNumRacers; i++) {
         p = &gRacers[i];
-        p->unk2E8 = p->unk70;
+        p->prevPos = p->pos;
     }
     for (i = 0; i < gNumRacers; i++) {
         p = &gRacers[i];

@@ -32,7 +32,7 @@ struct Player {
     float brake;
     s32 gear;
     u8 pad30[0x4];
-    s32 cell;
+    s32 section;
     u8 pad38[0x48];
     float velY;
     u8 pad84[0x14];
@@ -164,7 +164,7 @@ void RacerSurfaceSoundTask(void)
                 }
             }
         }
-        if (gTrackSections[p->cell].flags & 2) {
+        if (gTrackSections[p->section].flags & 2) {
             vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
             snd2 = 915;
             if (p->unkC8 == 0) {

@@ -9,9 +9,9 @@ struct Record80103BF0 {
     u8 unk1C[0x24 - 0x1C];
     s32 throttle;
     u8 unk28[0x30 - 0x28];
-    s32 timer30;
+    s32 controlTimer;
     u8 unk34[0x2BC - 0x34];
-    s32 timer2BC;
+    s32 nitroTimer;
     s32 timer2C0;
     u8 unk2C4[0x2D0 - 0x2C4];
     float unk2D0;
@@ -53,20 +53,20 @@ void RacerControlTask(void)
     }
     for (i = 0; i < gNumRacers; i++) {
         rec = &gRacers[i];
-        if (gRaceStarted != 0 && rec->timer30 != 0) {
-            rec->timer30 -= gFrameTicks;
-            if (rec->timer30 < 0) {
-                rec->timer30 = 0;
+        if (gRaceStarted != 0 && rec->controlTimer != 0) {
+            rec->controlTimer -= gFrameTicks;
+            if (rec->controlTimer < 0) {
+                rec->controlTimer = 0;
             }
         }
-        if ((rec->flags & 0xC00000) && rec->timer30 == 0) {
+        if ((rec->flags & 0xC00000) && rec->controlTimer == 0) {
             rec->flags &= ~0xC00000;
         }
         rec->flags &= ~0x2000;
-        if (rec->timer2BC != 0) {
-            rec->timer2BC -= gFrameTicks;
-            if (rec->timer2BC <= 0) {
-                rec->timer2BC = 0;
+        if (rec->nitroTimer != 0) {
+            rec->nitroTimer -= gFrameTicks;
+            if (rec->nitroTimer <= 0) {
+                rec->nitroTimer = 0;
                 rec->unk2D8 -= 0.67f;
                 rec->unk2D0 -= 0.3f;
                 rec->unk2DC += 0.15f;

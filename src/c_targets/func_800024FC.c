@@ -14,7 +14,7 @@
 typedef struct {
     u32 flags;
     u8 unk4[0x34 - 0x4];
-    s32 lap;
+    s32 section;
     u8 unk38[0x48 - 0x38];
     u32 bits;
     u8 unk4C[0x54 - 0x4C];
@@ -122,7 +122,7 @@ void AiUpdatePlaceBits(Racer *r)
     if (place > 0) {
         o = D_80105FA4[place];
         k = o->progress - r->progress;
-        if ((k <= 0x4E1FF || (o->flags & 1)) && (k >= 0x3201 || r->lap >= gTrackLapRef - 2)) {
+        if ((k <= 0x4E1FF || (o->flags & 1)) && (k >= 0x3201 || r->section >= gTrackLapRef - 2)) {
             r->bits = b | 0x10000000;
         } else {
             r->bits &= ~0x10000000;
@@ -130,7 +130,7 @@ void AiUpdatePlaceBits(Racer *r)
     } else {
         o = D_80105FAC[place];
         k = r->progress - o->progress;
-        if ((r->lap >= gTrackLapRef - 2) & (k < 0xC80)) {
+        if ((r->section >= gTrackLapRef - 2) & (k < 0xC80)) {
             r->bits = b | 0x10000000;
         } else {
             r->bits = b & ~0x10000000;
@@ -139,7 +139,7 @@ void AiUpdatePlaceBits(Racer *r)
     if (r->place < gNumRacers - 1) {
         o = D_80105FAC[r->place];
         k = r->progress - o->progress;
-        if (k >= 0x3201 && k <= 0x4E1FF && r->lap < gTrackLapRef - 2) {
+        if (k >= 0x3201 && k <= 0x4E1FF && r->section < gTrackLapRef - 2) {
             r->bits |= 0x20000000;
         } else {
             r->bits &= ~0x20000000;
