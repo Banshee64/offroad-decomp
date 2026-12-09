@@ -8,9 +8,9 @@ typedef struct {
     s32 unk18;
     s32 unk1C;
     u8 unk20[0xD8 - 0x20];
-    s32 unkD8;
+    s32 rpm;
     u8 unkDC[0x2C8 - 0xDC];
-    s32 unk2C8;
+    s32 nitroCount;
     u8 unk2CC[0x2F4 - 0x2CC];
 } Record80103BF0; /* 0x2F4 bytes */
 
@@ -48,7 +48,7 @@ void RaceReleaseGridStep(void)
             if (!(rec->flags & 1) && i >= gNumRacers - 4) {
                 rec->flags |= 0x400000;
                 if (gCurrentTask[5] >= gNumRacers - 2) {
-                    rec->unk2C8++;
+                    rec->nitroCount++;
                     RacerRequestNitro(rec);
                 }
             }
@@ -59,7 +59,7 @@ void RaceReleaseGridStep(void)
             }
             rec->unk18 = rec->unk1C;
             if (rec->update == RacerPhysicsPreRace) {
-                rec->unkD8 = 0;
+                rec->rpm = 0;
                 rec->update = RacerPhysicsDrive;
             }
             gCurrentTask[6] += 2;

@@ -4,7 +4,7 @@
 typedef struct {
     u32 flags;
     u8 unk4[0x64 - 0x4];
-    s32 unk64;
+    s32 place;
     u8 unk68[0x2F4 - 0x68];
 } Record80103BF0; /* 0x2F4 bytes */
 
@@ -114,7 +114,7 @@ void AnnouncerPickLine(void)
     }
     if (gAnnouncerEvents & 0x4000) {
         gAnnouncerEvents &= ~0x4000;
-        SoundPlayInOwnSlot(gPlaceSounds[gRacers[gPlayerRacers[0]].unk64]);
+        SoundPlayInOwnSlot(gPlaceSounds[gRacers[gPlayerRacers[0]].place]);
         TaskSetNext(CTX[1], 1);
         return;
     }

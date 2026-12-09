@@ -31,7 +31,7 @@ typedef struct {
     u32 state;
     u8 unk4C[0x58 - 0x4C];
     float lane;
-    float unk5C;
+    float roadPos;
     u8 unk60[0x64 - 0x60];
     s32 place;
     u8 unk68[0x70 - 0x68];
@@ -158,7 +158,7 @@ void RacerPlaceOnGrid(s32 *pos)
         r->y -= r->model->dims[1] * 1.25f;
         r->y += r->model->height;
         PathSnapNearest(r);
-        r->unk5C = PathRoadFraction(r);
+        r->roadPos = PathRoadFraction(r);
         MtxEulerTransAndInv((u8 *)r->model + 0x3C, &r->x, gRacerMatrices + r->slot * 0x30, gRacerInvMtx + r->slot * 0x30);
         gRacerMtxPtrs[r->slot] = gRacerMatrices + r->slot * 0x30;
         gRacerInvMtxPtrs[r->slot] = gRacerInvMtx + r->slot * 0x30;

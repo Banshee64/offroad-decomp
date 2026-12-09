@@ -31,7 +31,7 @@ typedef struct {
         s32 flags;
     } u48;
     u8 pad4C[0x18];
-    s32 unk64;
+    s32 place;
     u8 pad68[0x80];
     float progress;
     u8 padEC[0x2F4 - 0xEC];
@@ -98,7 +98,7 @@ s32 AiPaceMode(Racer *r)
             bias = 0.02f;
             target -= bias;
             bias = lead->progress; target *= bias; bias = r->progress;
-        } else if (slot + 1 < r->unk64) {
+        } else if (slot + 1 < r->place) {
             target = D_8006BFE8[slot][0];
             bias = 0.02f;
             target -= bias;

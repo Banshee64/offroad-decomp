@@ -26,7 +26,7 @@ typedef struct {
     s32 yaw;
     s32 pitch;
     s32 roll;
-    u8 unkC[0x3C - 0xC];
+    u8 mtx[0x3C - 0xC];
     float x;
     float y;
     float z;

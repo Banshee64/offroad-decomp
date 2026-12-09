@@ -10,9 +10,9 @@ typedef struct {
     u32 unk18;
     u32 unk1C;
     u8 unk20[8];
-    float unk28;
+    float brake;
     u8 unk2C[4];
-    s32 unk30;
+    s32 controlTimer;
     u8 unk34[0x2F4 - 0x34];
 } Record80103BF0; /* 0x2F4 bytes */
 
@@ -38,12 +38,12 @@ void RacerInitRaceControls(void)
         if (!(record->flags & 1)) {
             record->unk1C = (u32)AiStartControl;
             record->unk18 = 0;
-            record->unk30 = (gDifficulty + 1.0f) * 0.5f * (float)(record->unk8 * 60 + 180);
+            record->controlTimer = (gDifficulty + 1.0f) * 0.5f * (float)(record->unk8 * 60 + 180);
         } else {
             record->unk1C = (u32)RacerControlFromLink;
             record->unk18 = (u32)RacerControlFromLink;
-            record->unk30 = 300;
+            record->controlTimer = 300;
         }
-        record->unk28 = 1.0f;
+        record->brake = 1.0f;
     }
 }

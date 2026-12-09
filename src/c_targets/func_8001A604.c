@@ -27,11 +27,11 @@ struct Player {
     Obj *obj;
     void *callback;
     u8 pad18[0x68];
-    float unk80;
+    float velY;
     u8 pad84[0x1C];
-    float unkA0;
+    float angVelX;
     u8 padA4[0x4];
-    float unkA8;
+    float angVelZ;
     u8 padAC[0x64];
     float unk110;
     u8 pad114[0x1E0];
@@ -64,8 +64,8 @@ void RacerStartFlip(Player *p, s32 a, s32 b)
     s32 i;
     s32 pad;
 
-    if (p->unk80 > 0.0f) {
-        k = (p->unk80 + p->unk80) * 1.21212113f;
+    if (p->velY > 0.0f) {
+        k = (p->velY + p->velY) * 1.21212113f;
     } else {
         k = 0.0f;
     }
@@ -96,12 +96,12 @@ void RacerStartFlip(Player *p, s32 a, s32 b)
     } else {
         ang -= 22.5f;
     }
-    p->unkA0 = ang * 0.017453292f * k;
+    p->angVelX = ang * 0.017453292f * k;
     if (RandSigned() < 0.0f)
         v = -1.0f;
     else v = 1.0f;
     ang = obj->rotZ * -0.75f * 1.4629181e-9f;
-    p->unkA8 = (ang + b * v * 2.0f * 3.1415927f) * k;
+    p->angVelZ = (ang + b * v * 2.0f * 3.1415927f) * k;
     if (a >= 0) {
         p->unk110 = -((a - 1) * 360.0f);
     } else {

@@ -29,30 +29,30 @@ typedef struct Player Player;
 struct Player {
     u32 flags;
     u8 pad4[0x24];
-    float unk28;
-    s32 unk2C;
+    float brake;
+    s32 gear;
     u8 pad30[0x4];
     s32 cell;
     u8 pad38[0x48];
-    float unk80;
+    float velY;
     u8 pad84[0x14];
-    float unk98;
+    float angleY;
     u8 pad9C[0x2C];
     s32 unkC8;
     u8 padCC[0x14];
     float unkE0;
     u8 padE4[0x4];
-    float unkE8;
+    float forwardSpeed;
     u8 padEC[0x4];
     float speed;
     u8 padF4[0x4];
-    s32 unkF8;
+    s32 heading;
     u8 padFC[0x8];
     s32 unk104;
     u8 pad108[0x10];
     Wheel wheel[4];
     u8 pad2B8[0x4];
-    s32 unk2BC;
+    s32 nitroTimer;
     u8 pad2C0[0x34];
 }; /* 0x2F4 bytes */
 
@@ -105,7 +105,7 @@ void RacerSurfaceSoundTask(void)
         goto play;
     }
     if (!(p->flags & 0x20)) {
-        if (p->unk80 >= 0.0f) {
+        if (p->velY >= 0.0f) {
             if (p->unk104 > D_80103898) {
                 D_80103A60 += p->unk104 - D_80103898;
                 D_80103898 = p->unk104;
@@ -135,7 +135,7 @@ void RacerSurfaceSoundTask(void)
     fl |= p->wheel[1].flags;
     rl = p->wheel[2].flags;
     rl |= p->wheel[3].flags;
-    if (p->unk2BC >= 91) {
+    if (p->nitroTimer >= 91) {
         rl |= 0x10;
     }
     if (!(p->unkC8 & 0xC)) {
@@ -172,12 +172,12 @@ void RacerSurfaceSoundTask(void)
             }
         }
     }
-    if (p->unk2C == -1 && p->unkC8 != 0) {
+    if (p->gear == -1 && p->unkC8 != 0) {
         snd2 = 951;
         vol2 = 1.0f;
     }
     if ((fl & 0x3C) || (rl & 0x3C)) {
-        if (p->unkE8 > 0.782222211f) {
+        if (p->forwardSpeed > 0.782222211f) {
             if (rl & 0x10) {
                 snd1 = D_8006E8F0[rear];
                 vol1 = 1.0f;
@@ -198,14 +198,14 @@ void RacerSurfaceSoundTask(void)
             }
         }
     }
-    if (p->unk28 > 0.850000024f) {
+    if (p->brake > 0.850000024f) {
         if (p->unkE0 < -0.0109999999f) {
             snd1 = D_8006E8B8[rear];
             vol1 = 1.0f;
         }
     }
     if ((rl & 0x3C) && (fl & 0x3C)) {
-        d = p->unk98 - p->unkF8;
+        d = p->angleY - p->heading;
         if (d < 0.0f ? -d > 536870912.0f : d > 536870912.0f) {
             vol1 = p->speed * 0.5f * 0.0036525426f + 0.5f;
             snd1 = 75;

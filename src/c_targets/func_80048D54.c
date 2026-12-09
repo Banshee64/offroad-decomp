@@ -4,7 +4,7 @@
 typedef struct {
     u8 unk0[0x3C];
     float x;
-    float unk40;
+    float eyeY;
     float z;
 } Record80094A70; /* 72 bytes */
 

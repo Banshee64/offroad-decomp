@@ -7,7 +7,7 @@ struct Record80103BF0 {
     u8 unk4[0x18 - 0x4];
     void (*callback)(Record80103BF0 *);
     u8 unk1C[0x24 - 0x1C];
-    s32 unk24;
+    s32 throttle;
     u8 unk28[0x30 - 0x28];
     s32 timer30;
     u8 unk34[0x2BC - 0x34];
@@ -84,7 +84,7 @@ void RacerControlTask(void)
             rec->callback(rec);
         }
         if (rec->flags & 0x200) {
-            rec->unk24 = 0;
+            rec->throttle = 0;
         }
     }
     TaskSetNext(gCurrentTask[1], 1);

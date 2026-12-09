@@ -20,8 +20,8 @@ typedef struct {
     u8 unk38[0x50 - 0x38];
     s32 distance;
     u8 unk54[0x58 - 0x54];
-    float unk58;
-    float unk5C;
+    float laneTarget;
+    float roadPos;
     u8 unk60[0x70 - 0x60];
     Vec3f pos;
     Vec3f vel;
@@ -63,8 +63,8 @@ void CameraUpdateFollower(void)
     gCameraFollower[gCameraView].angle[2] = gCamera->angle[2];
     PathSelectCurrent(&gCameraFollower[gCameraView]);
     PathUpdateProgress(&gCameraFollower[gCameraView]);
-    gCameraFollower[gCameraView].unk5C = PathRoadFraction(&gCameraFollower[gCameraView]);
-    gCameraFollower[gCameraView].unk58 = PathRoadFractionEx(&gCameraFollower[gCameraView], &D_800971D4[gCameraView], &D_800970BC[gCameraView]);
+    gCameraFollower[gCameraView].roadPos = PathRoadFraction(&gCameraFollower[gCameraView]);
+    gCameraFollower[gCameraView].laneTarget = PathRoadFractionEx(&gCameraFollower[gCameraView], &D_800971D4[gCameraView], &D_800970BC[gCameraView]);
     gCameraTrackDist[gCameraView] = gCameraFollower[gCameraView].distance;
     gCameraFollower[gCameraView].key = TrackSectionAt(gCamera->pos.x, gCamera->pos.z,
                                                gCameraFollower[gCameraView].key);

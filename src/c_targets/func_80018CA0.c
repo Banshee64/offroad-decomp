@@ -15,7 +15,7 @@ typedef struct {
     u8 unk10[0x20 - 0x10];
     Controls ctrl;
     u8 unk30[0x2C4 - 0x30];
-    s32 unk2C4;
+    s32 shiftBoostTimer;
     u8 unk2C8[0x2F4 - 0x2C8];
 } Racer;
 
@@ -86,7 +86,7 @@ void PlayerUpdateInput(s32 player)
                 }
                 if (gPrevGear != 0 && gPadControls[id].item != 0) {
                     if (gPadControls[id].item < gPrevGear) {
-                        r->unk2C4 = 30;
+                        r->shiftBoostTimer = 30;
                         r->flags |= 0x400;
                     } else if (gPrevGear < gPadControls[id].item) {
                         r->flags |= 0x2000;

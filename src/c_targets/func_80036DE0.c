@@ -4,13 +4,13 @@
 typedef struct {
     u32 flags;
     u8 unk4[0x24 - 0x4];
-    float unk24;
+    float throttle;
     u8 unk28[0xD8 - 0x28];
-    float unkD8;
+    float rpm;
     u8 unkDC[0x100 - 0xDC];
     s32 unk100;
     u8 unk104[0x2C8 - 0x104];
-    s32 unk2C8;
+    s32 nitroCount;
     u8 unk2CC[0x2F4 - 0x2CC];
 } Record80103BF0; /* 0x2F4 bytes */
 
@@ -37,19 +37,19 @@ void RaceJudgeLaunchStep(void)
 
     if (gRaceStarted != 0) {
         for (i = 0; i < D_8009632C; i++) {
-            if (gRacers[i].unkD8 >= 4000.0f) {
+            if (gRacers[i].rpm >= 4000.0f) {
                 gRacers[i].unk100 = 0;
                 gRacers[i].flags |= 0x800000;
                 if (gRacers[i].flags & 2) {
                     gAnnouncerEvents |= 0x1000;
                 }
-            } else if (gRacers[i].unk24 > 0.8f) {
+            } else if (gRacers[i].throttle > 0.8f) {
                 gRacers[i].flags |= 0x400000;
                 if (gRacers[i].flags & 2) {
                     gAnnouncerEvents |= 0x800;
                 }
                 rec = &gRacers[i];
-                rec->unk2C8 = gRacers[i].unk2C8 + 1;
+                rec->nitroCount = gRacers[i].nitroCount + 1;
                 RacerStartNitro(rec);
             }
         }

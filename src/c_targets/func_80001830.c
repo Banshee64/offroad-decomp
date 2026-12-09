@@ -8,13 +8,13 @@ struct Racer {
     void *update;
     s32 drive;
     float throttle;
-    s32 unk28;
+    s32 brake;
     u8 pad2C[0x4];
     s32 timer;
     u8 pad34[0x14];
     u8 slot;
     u8 pad49[0x1B];
-    s32 unk64;
+    s32 place;
     u8 pad68[0x80];
     float progress;
     u8 padEC[0x1EC];
@@ -50,7 +50,7 @@ void AiStartControl(Racer *r)
     s32 slot;
     s32 go;
 
-    r->unk28 = 0;
+    r->brake = 0;
     r->throttle = 1.5f;
     AiAutoShift(r, &r->drive);
     AiSteer(r);
@@ -65,7 +65,7 @@ void AiStartControl(Racer *r)
                 if (r->unk2E4 < D_80103ED4) {
                     r->unk2E4 = D_80103ED4 * 0.85f;
                 }
-                if (D_8006BFC4 >= 3 && r->unk64 == 0) {
+                if (D_8006BFC4 >= 3 && r->place == 0) {
                     r->unk2E4 += -0.02f;
                     r->unk2D8 += -0.02f;
                 }

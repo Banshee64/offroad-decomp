@@ -9,7 +9,7 @@ typedef struct {
 
 typedef struct {
     u8 unk0[0x4];
-    s32 unk4;
+    s32 truck;
     u8 unk8[0x2F4 - 0x8];
 } Record80103BF0; /* 0x2F4 bytes */
 
@@ -107,7 +107,7 @@ void GameModeStartTask(void)
         TaskCreate(CameraTask, 0xC000)[5] = 0;
         if (gNewRecordRank != -1 && gNumPlayers == 1) {
             D_8009718C = gFinishTime;
-            D_80097198 = gRacers[gPlayerRacers[0]].unk4;
+            D_80097198 = gRacers[gPlayerRacers[0]].truck;
             TaskCreateRaw(func_8030D4F8, 0xC000);
         } else {
             RacerObjsResetDefault();

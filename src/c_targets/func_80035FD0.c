@@ -4,7 +4,7 @@
 typedef struct {
     u32 flags;
     u8 unk4[0xF0 - 0x4];
-    float unkF0;
+    float speed;
     u8 unkF4[0x2F4 - 0xF4];
 } Record80103BF0; /* 0x2F4 bytes */
 
@@ -55,7 +55,7 @@ void RaceEndCountdownTask(void)
         }
         n = 0;
         for (i = 0; i < gNumRacers; i++) {
-            if ((gRacers[i].flags & 1) && gRacers[i].unkF0 < 1.0f) {
+            if ((gRacers[i].flags & 1) && gRacers[i].speed < 1.0f) {
                 n++;
             }
         }

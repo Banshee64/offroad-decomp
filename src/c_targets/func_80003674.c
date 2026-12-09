@@ -9,15 +9,15 @@ typedef struct Player Player;
 struct Player {
     s32 flags;
     u8 pad4[0xC];
-    s32 *unk10;
+    s32 *body;
     void (*unk14)(Player *);
     u8 pad18[0x1C];
-    s32 unk34;
+    s32 section;
     u8 pad38[0x18];
-    s32 unk50;
-    s32 unk54;
+    s32 pathDist;
+    s32 progress;
     u8 pad58[0x4];
-    float unk5C;
+    float roadPos;
     u8 pad60[0x10];
     Vec3f unk70;
     u8 pad7C[0xF8];
@@ -25,7 +25,7 @@ struct Player {
     u8 pad178[0x64];
     s32 unk1DC;
     u8 pad1E0[0xD8];
-    float unk2B8;
+    float catchUpBoost;
     u8 pad2BC[0x10];
     float unk2CC;
     float unk2D0;
@@ -101,7 +101,7 @@ void RacerPhysicsTask(void)
     for (i = 0; i < gNumRacers; i++) {
         p = &gRacers[i];
         if (D_801000FC != 0 && !(p->flags & 8) && D_800970D0 != 0) {
-            if ((D_80088064 = D_800970D0->unk54 - p->unk54) < 0.0f) {
+            if ((D_80088064 = D_800970D0->progress - p->progress) < 0.0f) {
                 D_80088064 = 0.0f;
             }
             if ((D_80088064 *= 2.6041667e-5f) > 1.0f) {
@@ -110,15 +110,15 @@ void RacerPhysicsTask(void)
             if (D_8006BFC6 == 0 && !(p->flags & 1)) {
                 D_80088064 *= gDifficulty * 0.65f + 0.35f;
             }
-            if ((D_80088064 -= p->unk2B8) < 0.0f) D_80088064 *= 0.01f; else D_80088064 *= 0.3f;
-            p->unk2B8 += D_80088064;
+            if ((D_80088064 -= p->catchUpBoost) < 0.0f) D_80088064 *= 0.01f; else D_80088064 *= 0.3f;
+            p->catchUpBoost += D_80088064;
         } else {
-            p->unk2B8 = 0.0f;
+            p->catchUpBoost = 0.0f;
         }
         D_8008805C = p->unk174;
         D_80088060 = p->unk1DC;
         PathSelectCurrent(p);
-        D_80088064 = p->unk2B8;
+        D_80088064 = p->catchUpBoost;
         p->unk2D8 += D_80088064 * 0.1f;
         p->unk2D0 += D_80088064 * 0.3f;
         p->unk2CC += D_80088064 * 0.25f;
@@ -137,8 +137,8 @@ void RacerPhysicsTask(void)
             p->unk2E4 -= D_80088064 * ((1.0f - D_80101B24) * 7.822222f + 62.577778f);
         }
         PathUpdateProgress(p);
-        p->unk5C = PathRoadFraction(p);
-        p->unk10[8] = p->unk50;
+        p->roadPos = PathRoadFraction(p);
+        p->body[8] = p->pathDist;
         if (!(p->flags & 8)) {
             if (D_8008805C != p->unk174) {
                 RacerCheckCheckpoint(p, p->unk174);
@@ -151,7 +151,7 @@ void RacerPhysicsTask(void)
                     func_80003CC8(p);
                 }
             }
-            if (gTrackSections[p->unk34].flags & 8) {
+            if (gTrackSections[p->section].flags & 8) {
                 RacerVelTowardPath(p);
             }
         }

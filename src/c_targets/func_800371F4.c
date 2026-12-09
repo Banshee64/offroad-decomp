@@ -9,7 +9,7 @@ typedef struct {
 
 typedef struct {
     u32 flags;
-    s32 unk4;
+    s32 truck;
     u8 unk8[0x10 - 0x8];
     s32 unk10;
     u8 unk14[0x18 - 0x14];
@@ -17,7 +17,7 @@ typedef struct {
     u8 unk1C[0x64 - 0x1C];
     s32 place;
     u8 unk68[0x2BC - 0x68];
-    s32 unk2BC;
+    s32 nitroTimer;
     u8 unk2C0[0x2F4 - 0x2C0];
 } Racer; /* 0x2F4 bytes */
 
@@ -120,7 +120,7 @@ void RacerFinish(Racer *r)
         r->place = gNumFinished;
     }
     r->flags |= 8;
-    r->unk2BC = 0;
+    r->nitroTimer = 0;
     gNumFinished++;
     if (r->flags & 2) {
         SoundUpdateEngine(0, 0, 0, RacerPlayerIndex(r));
@@ -162,7 +162,7 @@ void RacerFinish(Racer *r)
             delay = 20;
             D_800903D8 = delay;
             ArcadeStubCount(gTrack * 4 + 0xB6);
-            ArcadeStubCount(r->unk4 + 0xA4);
+            ArcadeStubCount(r->truck + 0xA4);
             if (D_80105D84 != 0) {
                 n = ArcadeValueGet(0x82) + 1;
                 ArcadeStubSet(0x82, n);

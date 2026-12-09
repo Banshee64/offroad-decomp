@@ -22,12 +22,12 @@ struct Obj {
     float x;
     float y;
     float z;
-    s32 unk3C;
+    s32 angleX;
     s32 rotY;
-    s32 unk44;
+    s32 angleZ;
     u8 pad48[0x10];
     struct Ctx *ctx;
-    u32 unk5C;
+    u32 alpha;
 }; /* 0x60 bytes */
 
 typedef struct Ctx Ctx;
@@ -157,9 +157,9 @@ loop:
                 spawned->x = obj->x;
                 spawned->y = obj->y;
                 spawned->z = obj->z;
-                spawned->unk3C = 0;
+                spawned->angleX = 0;
                 spawned->rotY = 0;
-                spawned->unk44 = 0;
+                spawned->angleZ = 0;
                 ObjAdd(spawned);
             }
         }

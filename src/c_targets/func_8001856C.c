@@ -28,7 +28,7 @@ typedef struct {
     s32 key;
     u8 unk38[0x70 - 0x38];
     float x;
-    float unk74;
+    float posY;
     float z;
     u8 unk7C[0x2F4 - 0x7C];
 } Record80103BF0; /* 0x2F4 bytes */

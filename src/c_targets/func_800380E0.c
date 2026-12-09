@@ -16,26 +16,26 @@ typedef struct {
     u32 flags;
     s32 type;
     u8 unk8[0x24 - 0x8];
-    float unk24;
+    float throttle;
     u8 unk28[0x2C - 0x28];
-    s32 unk2C;
+    s32 gear;
     u8 unk30[0x64 - 0x30];
     s32 place;
     u8 unk68[0xC8 - 0x68];
     s32 unkC8;
     s32 unkCC;
     u8 unkD0[0xD8 - 0xD0];
-    float unkD8;
+    float rpm;
     u8 unkDC[0xE4 - 0xDC];
     float unkE4;
     u8 unkE8[0xF0 - 0xE8];
-    float unkF0;
+    float speed;
     float unkF4;
     u8 unkF8[0x2BC - 0xF8];
-    s32 unk2BC;
+    s32 nitroTimer;
     s32 unk2C0;
     u8 unk2C4[0x2C8 - 0x2C4];
-    s32 unk2C8;
+    s32 nitroCount;
     u8 unk2CC[0x2F4 - 0x2CC];
 } Racer; /* 0x2F4 bytes */
 
@@ -166,7 +166,7 @@ void HudDrawRace1P(s32 p)
     }
     TextSetFont(1);
     gTextFlags |= 4;
-    TextDrawInt(0x1CC, 0xB7, r->unk2C8);
+    TextDrawInt(0x1CC, 0xB7, r->nitroCount);
     TextSetFont(0);
     if (r->unk2C0 != 0) {
         f = r->unk2C0 * 0.06666667f;
@@ -215,7 +215,7 @@ void HudDrawRace1P(s32 p)
     }
     TextSetFont(0);
     if (gRaceHudActive != 0) {
-        if ((gTachLevel[0] = r->unkD8 * 0.000125f) > 1.0f) {
+        if ((gTachLevel[0] = r->rpm * 0.000125f) > 1.0f) {
             gTachLevel[0] = 1.0f;
         }
         if (gGameMode == 3 && !(r->flags & 8)) {
@@ -244,14 +244,14 @@ void HudDrawRace1P(s32 p)
             } else if (gCameraMode[p] == 1) {
                 f = 16.0f;
             }
-            if (r->unk2BC != 0) {
+            if (r->nitroTimer != 0) {
                 i += 0x20;
                 f += 24.0f;
             }
             D_8009628C = f * 0.33f + D_8009628C * 0.67f;
             b += (s32)D_8009628C;
-            if (r->unk2C > 0) {
-                b += D_8006E6E0[r->unk2C];
+            if (r->gear > 0) {
+                b += D_8006E6E0[r->gear];
             } else {
                 b += D_8006E6E0[0];
             }
@@ -262,7 +262,7 @@ void HudDrawRace1P(s32 p)
                     D_80105FD0[p] = 0;
                 }
             }
-            if (gManualShift[p] == 1 && (float)r->unk2C < D_8009717C[p] && r->unk2C != 0) {
+            if (gManualShift[p] == 1 && (float)r->gear < D_8009717C[p] && r->gear != 0) {
                 if (D_80105FD0[p] == 0) {
                     SoundPlayScaledForPlayer(0x294, 0xEF, 1.0f, p);
                     D_80105FD0[p] = 60;
@@ -272,7 +272,7 @@ void HudDrawRace1P(s32 p)
                     D_800970E8 = 32;
                 }
             }
-            if (r->unkD8 - D_8015E674[p] > 450.0f && r->unk24 != 0.0f && r->unk2C == 0) {
+            if (r->rpm - D_8015E674[p] > 450.0f && r->throttle != 0.0f && r->gear == 0) {
                 if (D_80105FD0[p] == 0) {
                     SoundPlayScaledForPlayer(D_8006E660[r->type], 0xEF, 1.0f, p);
                     D_80105FD0[p] = 60;
@@ -282,9 +282,9 @@ void HudDrawRace1P(s32 p)
                     D_800970E8 = 32;
                 }
             }
-            D_8015E674[p] = r->unkD8;
-            D_80095F80[p] = r->unk24;
-            D_8009717C[p] = r->unk2C;
+            D_8015E674[p] = r->rpm;
+            D_80095F80[p] = r->throttle;
+            D_8009717C[p] = r->gear;
         }
         HudClearTachBg(0);
         HudDrawSprite(D_801BE7D8, 0x1AA, 0x109, D_800928E0, D_800CF618);
@@ -310,10 +310,10 @@ void HudDrawRace1P(s32 p)
     }
     HudDrawNumber((s32)f, gTextX, 0x28, D_800907E4, D_80095F90, 10);
     gTextFlags &= ~4;
-    if (r->unk2C >= 0) {
-        gTextX = D_8006E720[r->unk2C].x;
-        gTextY = D_8006E720[r->unk2C].y;
-        HudDrawSprite(&D_801ACC40[D_8006E748[r->unk2C]], gTextX, gTextY, D_800907E4, D_80095F90);
+    if (r->gear >= 0) {
+        gTextX = D_8006E720[r->gear].x;
+        gTextY = D_8006E720[r->gear].y;
+        HudDrawSprite(&D_801ACC40[D_8006E748[r->gear]], gTextX, gTextY, D_800907E4, D_80095F90);
     } else {
         HudDrawSprite(D_801ACD90, 0x1C8, 0x130, D_800907E4, D_80095F90);
         HudDrawSprite(D_801BE8C8, 0xC2, 0xA5, D_800928E0, D_800CF618);
@@ -324,13 +324,13 @@ void HudDrawRace1P(s32 p)
         HudDrawSprite(D_801BE778, 0x1B6, 0x15F, D_800928E0, D_800CF618);
     }
     gTextPalette = 0;
-    if (r->unk2BC != 0) {
+    if (r->nitroTimer != 0) {
         D_80094960 |= 1;
         if (++D_80097130 >= 6) {
             D_80097130 = 0;
         }
     } else {
-        if (r->unk2C8 != 0 && gRaceStarted != 0 && gGameMode == 3) {
+        if (r->nitroCount != 0 && gRaceStarted != 0 && gGameMode == 3) {
             D_80103BE8 -= gFrameTicks;
             if (D_80103BE8 <= 0) {
                 D_80103BE8 += 30;
@@ -346,7 +346,7 @@ void HudDrawRace1P(s32 p)
         }
         D_80097130 = 0;
     }
-    f = r->unkF0 * 1.45f * func_8001A1DC(r);
+    f = r->speed * 1.45f * func_8001A1DC(r);
     if (f > 1.0f) {
         f = 1.0f;
     }

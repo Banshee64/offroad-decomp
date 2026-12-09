@@ -12,7 +12,7 @@ struct Player {
     void (*unk18)(Player *);
     void (*unk1C)(Player *);
     u8 unk20[4];
-    s32 unk24;
+    s32 throttle;
     u8 unk28[756 - 40];
 }; /* 756 bytes */
 
@@ -159,7 +159,7 @@ void RaceInputTask(void)
                         }
                     }
                     if (p->flags & 0x200) {
-                        p->unk24 = 0;
+                        p->throttle = 0;
                     }
                 }
             }
@@ -177,7 +177,7 @@ void RaceInputTask(void)
             }
         }
         if (p->flags & 0x200) {
-            p->unk24 = 0;
+            p->throttle = 0;
         }
     }
 end:
