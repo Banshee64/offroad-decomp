@@ -1,19 +1,14 @@
 /* kmc-flags: -g */
-#include "offroad_scheduler_matching.h"
+#include "offroad_sound.h"
 
-extern s32 D_80081834;
-extern s32 D_80090428;
-extern s32 D_8012C2D0;
-extern s32 D_8015E5B8;
-extern void func_80046ED0(s32 value);
+void MasterVolumeDown(void)
+{
+    s32 old = gMasterVolume;
+    s32 min = gMasterVolumeMin;
+    s32 volume = old - 8;
 
-/* Decrease the runtime parameter, clamp to its configured lower bound, and update state. */
-void func_8004714C(void) {
-    s32 raw = D_80090428;
-    s32 limit = D_80081834;
-    s32 value = raw - 8;
-    D_8012C2D0 = 0;
-    if (value < limit) value = limit;
-    D_8015E5B8 = value;
-    func_80046ED0(value);
+    gMasterVolumeTimer = 0;
+    if (volume < min) volume = min;
+    gMasterVolumeTarget = volume;
+    MasterVolumeSet(volume);
 }

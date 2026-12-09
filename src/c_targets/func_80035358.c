@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     u32 flags;
@@ -26,7 +26,6 @@ extern s32 D_80103378;
 extern s32 D_8006D9C8[];
 extern s32 D_8006E278[];
 extern s32 D_80097168[];
-extern s32 D_80090428, D_8015E5B8;
 extern u32 D_80092944, D_80092948, D_8009294C;
 extern s32 D_8006E65C;
 extern u32 *D_800D5420;
@@ -99,7 +98,7 @@ void func_80035358(void)
         }
     }
     CTX[8] = 300;
-    D_8015E5B8 = D_80090428;
+    gMasterVolumeTarget = gMasterVolume;
     if (D_8006DA10 == 1) {
         f = func_80042A30(((float)D_80092944 * 60.0f + (float)D_80092948 + (float)D_8009294C * 0.01f) * 60.0f);
         f = f * (float)D_80103BF0[D_800D5310[1]].progress;

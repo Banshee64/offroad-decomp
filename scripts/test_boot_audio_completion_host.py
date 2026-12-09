@@ -43,7 +43,8 @@ __asm__(".globl D_80089880\n.set D_80089880, D_80088880 + 0x1000");
 u8 D_8012C508[64],D_800971F0[64],D_00C75030[4],D_00C84340[4],D_00C871C0[4];
 u8 D_800CF5F0[64],D_80084A08[64];
 static int events[64],count,cases,region,boot,allocation,allocation_null;
-static int audio_context,activation_context,buffer[3],pending,replacement;
+static SeqPlayer audio_context;
+static int buffer[3],pending,replacement;
 static int yielded,mutate,receives,callbacks,callback_mode;
 static u32 size1,size2,size3;
 static void *mode_expected,*launched;
@@ -71,14 +72,14 @@ void func_8005C380(void *heap,void *base,u32 bytes) {
 }
 void func_8004FF9C(void) { event(11); }
 void func_80057140(void (*hook)(void)) { assert(hook==func_8004FF9C); hook(); }
-void func_800502BC(OffroadAudioBootConfig *config) {
-    assert(config->refreshRate==(region==0?50.0f:60.0f));
-    assert(config->sampleRate==22050 && config->commandCapacity==0x1000);
-    assert(config->heap==D_8012C508 && config->bankRom==(u32)(uintptr_t)D_00C871C0);
-    assert(!config->flags && !config->reserved18); event(12);
+void func_800502BC(AudioConfig *config) {
+    assert(config->framesPerSecond==(region==0?50.0f:60.0f));
+    assert(config->outputRate==22050 && config->maxCmds==0x1000);
+    assert(config->heap==D_8012C508 && config->waveRom==(s32)(uintptr_t)D_00C871C0);
+    assert(!config->fxType && !config->fxParams); event(12);
 }
-void func_80053040(s32 n) { assert(!n); event(13); }
-void func_8005328C(s32 n) { assert(!n); event(14); }
+void func_80053040(s8 n) { assert(!n); event(13); }
+void func_8005328C(s8 n) { assert(!n); event(14); }
 u32 func_80051620(u32 rom) { assert(rom==(u32)(uintptr_t)D_00C75030); event(15); return size1; }
 void *func_8005C3C0(void *a,s32 b,void *heap,s32 n,u32 size) {
     u32 expected=allocation==0?size1:allocation==1?size2:size3;
@@ -90,19 +91,19 @@ void func_800518EC(u32 rom,void *data,u32 size) {
     assert(rom==(u32)(uintptr_t)D_00C75030 && size==size1);
     assert(data==(allocation_null?0:&buffer[0])); event(19);
 }
-void *func_80051324(void) { event(20); return &audio_context; }
-u32 func_8005BAD0(void *ctx,u32 rom) {
+SeqPlayer *func_80051324(void) { event(20); return &audio_context; }
+u32 func_8005BAD0(SeqPlayer *ctx,u32 rom) {
     assert(ctx==&audio_context && rom==(u32)(uintptr_t)D_00C84340); event(21); return size2;
 }
-void func_8005BB94(void *ctx,u32 rom,s32 mode,void *data,u32 size) {
+void func_8005BB94(SeqPlayer *ctx,u32 rom,s32 mode,void *data,u32 size) {
     assert(ctx==&audio_context && rom==(u32)(uintptr_t)D_00C84340 && !mode && size==size2);
     assert(data==(allocation_null?0:&buffer[1])); event(22);
 }
 void func_80052B18(void) { event(23); }
-void *func_8005B5BC(void) { event(24); return &activation_context; }
-u32 func_8005C0E0(s32 n,void *ctx) { assert(!n && ctx==&activation_context); event(25); return size3; }
-void func_8005C15C(s32 n,void *ctx,void *memory) {
-    assert(!n && ctx==&activation_context && memory==(allocation_null?0:&buffer[2])); event(26);
+s32 func_8005B5BC(void) { event(24); return 165; }
+u32 func_8005C0E0(s32 n,s32 total) { assert(!n && total==165); event(25); return size3; }
+void func_8005C15C(s32 n,s32 total,void *memory) {
+    assert(!n && total==165 && memory==(allocation_null?0:&buffer[2])); event(26);
 }
 static void callback(void) { callbacks++; if(callback_mode==2) D_80088390=0; }
 s32 func_800623F0(void *q,void *message,s32 block) {
@@ -183,7 +184,7 @@ def main():
         separate = [source.with_name("separate%d.c" % i) for i in range(len(SEPARATE))]
         for unit, text in zip(separate, SEPARATE):
             unit.write_text(text)
-        subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter",
+        subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-Wno-unused-variable",
                         "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
                         "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
                         str(source), *map(str, separate), "-o", str(binary)], check=True)

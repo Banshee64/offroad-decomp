@@ -5,7 +5,7 @@
    second pair, as in retail. k holds the second surface of each pair, and
    the wheel-flag masks are built two-address. Retail's 'vol2 = -vol1' bug
    is reproduced deliberately. */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     u32 flags;
@@ -80,12 +80,8 @@ extern s32 D_8006E960[]; /* surface priority */
 extern signed char D_80087338[];
 extern s32 D_8006E928[], D_8006E8F0[], D_8006E880[], D_8006E8B8[];
 extern Cell *D_80103AFC;
-extern Voice *D_80081830;
+extern Voice *gSoundSlotsPtr;
 extern u32 func_80046814(s32);
-extern void func_80048068(s32);
-extern s32 func_80047694(s32, s32);
-extern s32 func_800476BC(s32);
-extern void func_80046EE0(s32, s32);
 extern void func_80043EBC(u32 callback, s32 delay);
 
 void func_8003B138(void)
@@ -221,13 +217,13 @@ void func_8003B138(void)
 play:
     if (snd1 != 0) {
         if (snd1 != D_80106000->id1) {
-            if (D_80106000->voice1 != 0 && D_80106000->id1 == D_80081830[D_80106000->voice1].id) {
-                func_80048068(D_80106000->voice1);
+            if (D_80106000->voice1 != 0 && D_80106000->id1 == gSoundSlotsPtr[D_80106000->voice1].id) {
+                SoundStopSlot(D_80106000->voice1);
             }
-            D_80106000->voice1 = func_80047694(snd1, i);
+            D_80106000->voice1 = SoundPlayForPlayer(snd1, i);
         }
         if (D_80106000->voice1 != 0) {
-            D_80106000->id1 = D_80081830[D_80106000->voice1].id;
+            D_80106000->id1 = gSoundSlotsPtr[D_80106000->voice1].id;
         } else {
             D_80106000->id1 = 0;
         }
@@ -240,15 +236,15 @@ play:
                 vol1 = 1.0f;
             }
             D_80106000->vol1 = vol1 * 128.0f + 64.0f;
-            func_80046EE0(D_80106000->voice1, D_80106000->vol1);
+            SoundSetVolume(D_80106000->voice1, D_80106000->vol1);
         } else {
             D_80106000->voice1 = 0;
             D_80106000->id1 = 0;
             D_80106000->vol1 = 255;
         }
     } else if (D_80106000->voice1 != 0 && D_80106000->timer == 0) {
-        if (D_80106000->id1 == D_80081830[D_80106000->voice1].id) {
-            func_80048068(D_80106000->voice1);
+        if (D_80106000->id1 == gSoundSlotsPtr[D_80106000->voice1].id) {
+            SoundStopSlot(D_80106000->voice1);
         }
         D_80106000->voice1 = 0;
         D_80106000->id1 = 0;
@@ -256,13 +252,13 @@ play:
     }
     if (snd2 != 0) {
         if (snd2 != D_80106000->id2) {
-            if (D_80106000->voice2 != 0 && D_80106000->id2 == D_80081830[D_80106000->voice2].id) {
-                func_80048068(D_80106000->voice2);
+            if (D_80106000->voice2 != 0 && D_80106000->id2 == gSoundSlotsPtr[D_80106000->voice2].id) {
+                SoundStopSlot(D_80106000->voice2);
             }
-            D_80106000->voice2 = func_800476BC(snd2);
+            D_80106000->voice2 = SoundPlayInOwnSlot(snd2);
         }
         if (D_80106000->voice2 != 0) {
-            D_80106000->id2 = D_80081830[D_80106000->voice2].id;
+            D_80106000->id2 = gSoundSlotsPtr[D_80106000->voice2].id;
         } else {
             D_80106000->id2 = 0;
         }
@@ -274,15 +270,15 @@ play:
                 vol2 = 1.0f;
             }
             D_80106000->vol2 = vol2 * 128.0f + 127.0f;
-            func_80046EE0(D_80106000->voice2, D_80106000->vol2);
+            SoundSetVolume(D_80106000->voice2, D_80106000->vol2);
         } else {
             D_80106000->voice2 = 0;
             D_80106000->id2 = 0;
             D_80106000->vol2 = 255;
         }
     } else if (D_80106000->voice2 != 0) {
-        if (D_80106000->id2 == D_80081830[D_80106000->voice2].id) {
-            func_80048068(D_80106000->voice2);
+        if (D_80106000->id2 == gSoundSlotsPtr[D_80106000->voice2].id) {
+            SoundStopSlot(D_80106000->voice2);
         }
         D_80106000->voice2 = 0;
         D_80106000->id2 = 0;

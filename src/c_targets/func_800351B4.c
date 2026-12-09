@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     u32 flags;
@@ -19,7 +19,6 @@ extern u32 D_800963B8;   /* countdown */
 extern u32 D_8006D9DC;
 extern s32 D_80094970;
 extern s32 D_800D541C;
-extern s32 func_800476BC(s32);
 extern void func_80043EBC(u32 callback, s32 delay);
 extern void func_80035358(void);
 
@@ -39,7 +38,7 @@ void func_800351B4(void)
             if (count == 10) {
                 D_8006D9DC |= 1;
             } else if (count < 4 && D_8006DA10 == 1) {
-                func_800476BC(960);
+                SoundPlayInOwnSlot(960);
             }
             if (D_800963B8 == 0 && D_8006DA10 == 1) {
                 D_80094970 = 1;

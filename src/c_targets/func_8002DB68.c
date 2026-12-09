@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     float x, y, z;
@@ -67,7 +67,6 @@ extern void func_8004C468(Obj *);
 extern float func_8003DE0C(float, float, s32 *, s32, Thing **, s32 *);
 extern s32 func_8003E38C(Thing *, s32, s32, s32);
 extern s32 func_80006C10(s32);
-extern s32 func_800475D4(s32, s32, float);
 extern Obj *func_8002A404(void *, s32);
 extern void func_80043EBC(u32 callback, s32 delay);
 
@@ -158,7 +157,7 @@ void func_8002DB68(void)
     }
     if (D_80106000->sound == 0) {
         if (t < 0.0f ? -t < 25600.0f : t < 25600.0f) {
-            D_80106000->sound = func_800475D4(156, 255, 1.0f);
+            D_80106000->sound = SoundPlayScaled(156, 255, 1.0f);
         }
     }
     D_80106000->obj->unk18 &= 0xFF00FFFF;
@@ -167,7 +166,7 @@ void func_8002DB68(void)
         o = func_8002A404(D_801EC91C, D_80106000->unk28);
         if (o != 0) {
             if (D_80106000->obj->unk14 & D_8007F95C) {
-                func_800475D4(48, 255, 1.0f);
+                SoundPlayScaled(48, 255, 1.0f);
             }
             n -= 2;
             o->pos.x = n->pos.x;

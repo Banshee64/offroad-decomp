@@ -1,23 +1,20 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern s32 D_80090428;
-extern s32 D_8015E5B8;
-extern void func_80047328(void);
-extern void func_80043FBC(s32, s32);
-extern void func_80048160(void);
-extern void func_80043FF0(void);
+#include "offroad_sound.h"
 
-/* Endless task loop: run func_80047328, then wait (func_80043FBC) while
-   D_80090428 is set; otherwise latch D_8015E5B8 into it. */
-void func_800472C0(void)
+extern void func_80043FBC(s32, s32); /* wait */
+extern void func_80043FF0(void);     /* end this task */
+
+/* Lower the volume to 0, one step per frame, then stop all sound and put the
+   volume back. No callers found. */
+void MasterVolumeFadeOutTask(void)
 {
     for (;;) {
-        func_80047328();
-        if (D_80090428 != 0) {
+        MasterVolumeFadeStep();
+        if (gMasterVolume != 0) {
             func_80043FBC(0, 1);
         } else {
-            D_80090428 = D_8015E5B8;
-            func_80048160();
+            gMasterVolume = gMasterVolumeTarget;
+            SoundStopAll();
             func_80043FF0();
         }
     }

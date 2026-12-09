@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 extern s32 *D_80106000; /* current scheduler context */
 extern s32 D_800969AC;
@@ -21,7 +21,6 @@ extern s32 D_80092940;
 extern char D_80087704[];
 extern char D_80087710[];
 extern void func_8002FB10(s32);
-extern s32 func_800476BC(s32);
 extern void func_800342E4(char *, s32, u32, u32, u32);
 extern void func_80030B00(u32, u32, u32, u32);
 extern void func_80034524(void);
@@ -50,7 +49,7 @@ void func_80033EDC(void)
     if (D_80082734 != 0 || D_8009615C >= D_800D4264) {
         if (D_80106000[5] == 0) {
             D_80106000[5] = 1;
-            func_800476BC(1209);
+            SoundPlayInOwnSlot(1209);
         }
         func_800342E4(D_80087704, 0, D_800963B4, D_801021B8, D_80105D80);
         D_80094960 |= 1;

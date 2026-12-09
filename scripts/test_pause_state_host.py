@@ -33,7 +33,7 @@ static void next(void) {}
 static void replacement(void) {}
 static void event(int n) { assert(count<64);events[count++]=n; }
 static void expect(int n) { assert(nwant<64);want[nwant++]=n; }
-void func_80047668(s32 n) { assert(n==0x43B || n==0x42F);event(n); }
+s32 func_80047668(u32 n) { assert(n==0x43B || n==0x42F);event(n);return 0; }
 void func_80048160(void) { event(1); }
 void func_80046C68(void) { event(2); }
 void func_80030E50(void) { event(3); }

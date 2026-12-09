@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     u8 unk0[0x18];
@@ -85,8 +85,6 @@ extern void func_80030544(s32, s32, s32);
 extern void func_8003048C(s32, s32, s32);
 extern void func_8003AB20(Sprite *, s32, s32, s32, s32);
 extern void func_8003A450(s32, s32, s32, s32, s32, s32);
-extern void func_80047E28(s32, s32, s32, s32);
-extern void func_800475FC(s32, s32, float, s32);
 extern void func_80039C54(s32);
 extern void func_8003A1A8(s32, float, s32);
 extern void func_8003CDDC(void);
@@ -177,7 +175,7 @@ void func_80039160(s32 p)
             } else {
                 b += D_8006E6E0[0];
             }
-            func_80047E28(a & 0xFF, (D_800970E8 + b) & 0xFF, D_8012C257, p);
+            SoundUpdateEngine(a & 0xFF, (D_800970E8 + b) & 0xFF, D_8012C257, p);
             if (D_80105FD0[p] != 0) {
                 D_80105FD0[p] -= D_800969AC;
                 if (D_80105FD0[p] < 0) {
@@ -186,7 +184,7 @@ void func_80039160(s32 p)
             }
             if (D_80105D98[p] == 1 && (float)r->unk2C < D_8009717C[p] && r->unk2C != 0) {
                 if (D_80105FD0[p] == 0) {
-                    func_800475FC(0x294, 0xEF, 1.0f, p);
+                    SoundPlayScaledForPlayer(0x294, 0xEF, 1.0f, p);
                     D_80105FD0[p] = 60;
                 }
                 D_800970E8 += 9;
@@ -196,7 +194,7 @@ void func_80039160(s32 p)
             }
             if (r->unkD8 - D_8015E674[p] > 450.0f && r->unk24 != 0.0f && r->unk2C == 0) {
                 if (D_80105FD0[p] == 0) {
-                    func_800475FC(D_8006E660[r->type], 0xEF, 1.0f, p);
+                    SoundPlayScaledForPlayer(D_8006E660[r->type], 0xEF, 1.0f, p);
                     D_80105FD0[p] = 60;
                 }
                 D_800970E8 += 9;

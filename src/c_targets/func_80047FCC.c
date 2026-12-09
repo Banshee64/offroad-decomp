@@ -1,23 +1,14 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
+#include "offroad_sequencer.h"
 
-typedef struct {
-    s16 level;
-    s16 id;
-    u16 flags;
-    u16 strength;
-    u8 pad[4];
-    float scale;
-} RumbleSlot;
+extern volatile SoundSlot gSoundSlots[];
 
-extern volatile RumbleSlot D_80103380[];
-extern s32 func_8005451C(s32);
-
-/* Id playing on slot, or 0 when the slot is not in state 3. */
-s32 func_80047FCC(s32 slot)
+/* The sound playing in a slot, or 0. */
+s32 SoundGetPlaying(s32 slot)
 {
-    if (func_8005451C(slot + 1) == 3) {
-        return D_80103380[slot].id;
+    if (SeqGetTagState(SOUND_SLOT_TAG(slot)) == SEQ_TAG_PLAYING) {
+        return gSoundSlots[slot].id;
     }
     return 0;
 }

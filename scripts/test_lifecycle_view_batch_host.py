@@ -140,8 +140,8 @@ u32 *D_80106000,D_8007F96C;s16 *D_80081830;s32 D_800D5924;
 static u32 context[2][32],object[32],records[2][36],handle,callback;static s16 table[2][64];
 static s32 delay;static int calls,updates,change;static u32 newindex;static s32 newlimit;
 void func_8002F42C(void){}
-void func_80048068(u32 a){
-    assert(a==handle && updates++==0);
+void func_80048068(s32 a){
+    assert((u32)a==handle && updates++==0);
     if(change){context[0][7]=(u32)(uintptr_t)records[1];context[0][8]=newindex;
         D_80106000=context[1];D_80081830=table[1];D_800D5924=newlimit;}
 }

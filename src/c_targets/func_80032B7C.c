@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     u8 unk0[0x34];
@@ -24,7 +24,6 @@ extern u8 D_80094960;
 extern float D_800903E0;
 extern float D_800875C4[];
 extern u8 D_8012C5A4;
-extern s32 D_80081840;
 extern u8 D_800876D4[];
 extern u8 D_801EAE00[], D_801D2728[], D_801E44C0[], D_801D0560[];
 extern s32 D_80102118;
@@ -111,7 +110,7 @@ void func_80032B7C(void)
     D_800903E0 = D_800875C4[D_8012C594];
     func_80048380();
     D_8012C5A4 = 127;
-    D_80081840 = 0;
+    gEffectsEnabled = 0;
     func_8004DFE8(36, 0);
     func_80031054(D_800876D4, 8);
     if (D_8012C594 == 5) {

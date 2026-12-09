@@ -10,7 +10,7 @@
  * Earlier notes on the rest of the function (one-line statements for the
  * -g hazard nops, the shared `f = D_800969AC[0]` line) still apply. */
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 extern u32 *D_80106000; /* current scheduler context */
 extern u32 D_8007F96C;
 extern s32 D_800969AC[];
@@ -22,7 +22,6 @@ extern s32 func_8002A788(s32, float, s32);
 extern float func_8003DE0C(float, float, u32 *, s32, u32 *, u32 *);
 extern s32 func_8003E38C(s32, s32, s32, s32);
 extern s32 func_80006C10(u32);
-extern s32 func_800475D4(s32, u8, float);
 extern u32 *func_8002A404(u8 *model, s32 slot);
 extern float func_8004239C(s32, float *);
 extern void func_80043EBC(u32 callback, s32 delay);
@@ -77,7 +76,7 @@ void func_8002D2A0(void)
         d = (d < 0.0f) ? -d : d;
         if (d < 25600.0f) {
             d = d * 0.00625f + 95.0f;
-            CTX[13] = func_800475D4(84, (s32)d, 1.0f);
+            CTX[13] = SoundPlayScaled(84, (s32)d, 1.0f);
             CTX[14] += 4;
         }
     }

@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     u8 unk0[0x10];
@@ -12,10 +12,9 @@ extern s32 D_80102210;
 extern s32 D_8006DA10;
 extern s32 D_800D5310[];
 extern s32 D_8010227C[];
-extern void func_800475FC(s32, u8, float, s32);
 
 /* In mode 3, find the slot whose record key matches and forward `level`
-   (reduced by 16 or 8 for slot states 2 and 1) to func_800475FC. */
+   (reduced by 16 or 8 for slot states 2 and 1) to SoundPlayScaledForPlayer. */
 s32 func_80018160(s32 a, s32 key, s32 level)
 {
     s32 slot;
@@ -39,6 +38,6 @@ s32 func_80018160(s32 a, s32 key, s32 level)
     } else if (D_8010227C[slot] == 1) {
         level -= 8;
     }
-    func_800475FC(a, level, 1.0f, slot);
+    SoundPlayScaledForPlayer(a, level, 1.0f, slot);
     return 1;
 }

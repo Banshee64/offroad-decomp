@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 extern u32 *D_80106000; /* current scheduler context */
 extern u32 D_8007F95C, D_8007F96C;
 extern float *D_8007F8A8; /* 3x4 matrix */
@@ -8,7 +8,6 @@ extern void func_8004C658(u32 *);
 extern s32 func_8003E2C8(s32, s32);
 extern void func_800433A4(u32 *, float *);
 extern s32 func_8002837C(float *);
-extern s32 func_800476BC(s32);
 extern void func_80043EBC(u32 callback, s32 delay);
 
 #define CTX D_80106000
@@ -58,7 +57,7 @@ void func_8002C194(void)
         f = (float)D_800969AC * 71582792.0f;
         OBJ[17] += func_8002837C(&f);
         if (CTX[7] == 0) {
-            CTX[7] = func_800476BC(141);
+            CTX[7] = SoundPlayInOwnSlot(141);
         }
     }
     func_80043EBC(CTX[1], 1);

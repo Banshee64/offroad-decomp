@@ -48,8 +48,8 @@ def main():
     rng = random.Random(0x48068)
     with tempfile.TemporaryDirectory(prefix='offroad-slot-reset-') as temp:
         library = Path(temp) / 'slot.so'
-        shim = '#include "src/c_targets/func_80048068.c"\nvolatile RuntimeSlot D_80103380[32];\n' \
-               'void (*slot_hook)(u32);\nvoid func_80054718(u32 h){slot_hook(h);}\n'
+        shim = '#include "src/c_targets/func_80048068.c"\nvolatile SoundSlot D_80103380[32];\n' \
+               'void (*slot_hook)(u32);\nvoid func_80054718(s32 h){slot_hook(h);}\n'
         subprocess.run(['gcc', '-shared', '-fPIC', '-O2', '-Wall', '-Wextra', '-Werror',
                         '-DOFFROAD_HOST_TEST', '-I', str(ROOT / 'include'), '-I', str(ROOT),
                         '-x', 'c', '-', '-o', str(library)], input=shim, text=True, check=True)

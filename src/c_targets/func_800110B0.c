@@ -1,11 +1,10 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 extern int D_80102210, D_8006DA10;
 extern u32 D_8006D008;
 extern volatile u32 D_800903BC[];
 extern void func_8004CDD0(void), func_8004CF20(void), func_8004D030(void);
-extern void func_80048188(void);
 extern OffroadSchedulerItem *func_80043CF0(OffroadSchedulerCallback, u32);
 extern OffroadSchedulerItem *func_80043E28(OffroadSchedulerCallback, u32);
 
@@ -33,7 +32,7 @@ loop:
     item = func_80043CF0(entry, 2);
     item->unk14 = i;
 extra:
-    if ((*flags & 0x00020000) && D_8006DA10 < 2) func_80043E28(func_80048188, 2);
+    if ((*flags & 0x00020000) && D_8006DA10 < 2) func_80043E28(RadioOpenTask, 2);
     i++;
     flags++;
     if (i < D_8006DA10) goto loop;

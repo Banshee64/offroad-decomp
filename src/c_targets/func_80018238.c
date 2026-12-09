@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     u8 unk0[0x54];
@@ -12,7 +12,6 @@ extern s32 D_800D5310[];
 extern s32 D_80102210;
 extern s32 D_8006DA10;
 extern u32 D_8007F95C;
-extern void func_800475D4(s32, u8, float);
 
 /* In mode 3, for an object flagged in D_8007F95C, play sound `a` when its
    progress (word 8) is within 9600 of the nearest player; distances behind
@@ -47,6 +46,6 @@ s32 func_80018238(s32 a, u32 *object, s32 level)
         return 0;
     }
     t *= 1.04166669e-4f;
-    func_800475D4(a, level - (s32)(t * 224.0f), (1.0f - t) * 0.75f + 0.25f);
+    SoundPlayScaled(a, level - (s32)(t * 224.0f), (1.0f - t) * 0.75f + 0.25f);
     return 1;
 }

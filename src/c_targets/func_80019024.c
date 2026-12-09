@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef void (*Task)(void);
 
@@ -42,7 +42,7 @@ extern void func_80048410(s32);
 extern void func_8004C658(s32);
 extern u32 *func_80043E28(Task, u32);
 extern u32 *func_80043CF0(Task, u32);
-extern void func_800481CC(void), func_80035FD0(void);
+extern void func_80035FD0(void);
 extern void func_80043EBC(u32 callback, s32 delay);
 
 /* Link-play host task: runs func_80018CA0 for each local player, then, while
@@ -146,7 +146,7 @@ void func_80019024(void)
                             D_80102210 = (e->flags & 0xF0) >> 4;
                         }
                         if (!(p->flags & 2) && (D_8008277C[p->slot].flags & 0x400)) {
-                            func_80043CF0(func_800481CC, 0x2800);
+                            func_80043CF0(RadioNextTask, 0x2800);
                         }
                         v = D_8008277C[p->slot].flags;
                         ready += (v & 0x100) > 0;

@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef void (*Task)(void);
 
@@ -21,7 +21,6 @@ extern s32 D_8006D9E8, D_8006D9EC, D_8006D9F0, D_8006D9F4;
 extern u8 D_800876B4[];
 extern s32 D_8007F804;
 extern u32 D_8006D068;
-extern s32 D_80081838, D_80081840;
 extern s32 D_80102210;
 extern s32 D_800CF620, D_8012C33C, D_800963C0, D_800949AC;
 extern s32 D_8010227C[];
@@ -53,10 +52,8 @@ extern void func_80048348(void);
 extern u32 *func_80043E28(Task, u32);
 extern u32 *func_80043CF0(Task, u32);
 extern void func_800311E0(void);
-extern void func_80048160(void);
 extern void func_80046D4C(void);
 extern void func_80048310(void);
-extern void func_80048068(s32);
 extern void func_80004420(void), func_8030D4F8(void), func_8030D078(void), func_8031C454(void);
 extern void func_8031EF68(void), func_8031FB20(void), func_80048320(void), func_80033E54(void);
 extern void func_80033BDC(void), func_803159E4(void), func_8003452C(void);
@@ -92,8 +89,8 @@ void func_80032630(void)
     func_80044300();
     D_8007F804 = 1;
     D_8006D068 = 832;
-    D_80081838 = D_80082738;
-    D_80081840 = D_80082738;
+    gMusicEnabled = D_80082738;
+    gEffectsEnabled = D_80082738;
     if (D_80082750 == 0) {
         func_80048348();
     }
@@ -105,8 +102,8 @@ void func_80032630(void)
         D_800949AC = 1;
         D_8010227C[0] = 8;
         D_8012C204 = D_8009496C;
-        D_80081838 = D_8006EC18;
-        D_80081840 = D_8006EC1C;
+        gMusicEnabled = D_8006EC18;
+        gEffectsEnabled = D_8006EC1C;
         func_80043E28(func_80004420, 0xC000)[5] = 0;
         if (D_80097184 != -1 && D_8006DA10 == 1) {
             D_8009718C = D_80092944;
@@ -119,7 +116,7 @@ void func_80032630(void)
         }
         break;
     case 6:
-        func_80048160();
+        SoundStopAll();
         D_80092940 = 900;
         D_800949F8 = 0;
         D_80102210 = 0;
@@ -136,10 +133,10 @@ void func_80032630(void)
         D_8012C33C = 0;
         D_800963C0 = 1;
         D_8012C204 = D_8009496C;
-        func_80048068(0);
+        SoundStopSlot(0);
         D_8006D068 = 832;
-        D_80081838 = D_8006EC18;
-        D_80081840 = D_8006EC1C;
+        gMusicEnabled = D_8006EC18;
+        gEffectsEnabled = D_8006EC1C;
         func_800311E0();
         D_8010227C[0] = 8;
         func_80043E28(func_80004420, 0xC000)[5] = 0;

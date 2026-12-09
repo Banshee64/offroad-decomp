@@ -137,10 +137,11 @@ void func_80048408(s32 command,s32 value){
     assert(command==0xF4+calls && U(value)==(calls==1?a:calls==2?c:b) && U(D_8009615C)==total);
     if(calls==1){c^=0x66;D_8012C2E0=c;}calls++;
 }
-void func_80047668(s32 command){
+s32 func_80047668(u32 command){
     assert(calls++==5 && command==0x43B);
     for(int i=0;i<4;i++)assert(U(D_80097168[i])==bonus[i]);
     context[6]=child_present?(u32)(uintptr_t)child:0;
+    return 0;
 }
 int main(void){
     D_80082730=(s32 *)params;D_80106000=context;
@@ -242,7 +243,7 @@ TRIGGER = r'''
 u32 D_8006DA10,D_800D5310[8],D_80103BF0[8*189];
 static u32 wanted;static int calls,eligible;
 s32 func_80019F80(u32 *model){assert(calls++==0 && model==D_80103BF0+D_800D5310[wanted]*189);return eligible;}
-void func_800475FC(s32 x,s32 y,float scale,u32 index){assert(calls++==1 && x==0x123 && y==0xEF && scale==1 && index==wanted);}
+s32 func_800475FC(u32 x,u8 y,float scale,s32 index){assert(calls++==1 && x==0x123 && y==0xEF && scale==1 && (u32)index==(u32)wanted);return 0;}
 int main(void){
     for(int t=0;t<2048;t++){
         wanted=t%8;D_8006DA10=(t/8)%4;eligible=(t/32)%3-1;calls=0;

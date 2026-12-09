@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 extern u32 *D_80106000; /* current scheduler context */
 extern s32 D_800903F4;
 extern s32 D_80102210;
@@ -7,7 +7,6 @@ extern s32 D_80096178;
 extern s32 D_80097128;
 extern s32 D_8012C350;
 extern s32 D_8006EC14;
-extern void func_80048160(void);
 extern void func_80046C68(void);
 extern void func_800440E8(s32, s32);
 extern void func_80032630(void);
@@ -26,7 +25,7 @@ void func_800331E4(void)
         }
         D_80102210 = 7;
     }
-    func_80048160();
+    SoundStopAll();
     func_80046C68();
     func_800440E8(0x800, 0x800);
     func_800440E8(0xA00, 0xA00);

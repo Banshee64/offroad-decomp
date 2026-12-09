@@ -29,7 +29,7 @@
  */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     float x;
@@ -191,7 +191,6 @@ extern s32 func_80018160(s32, Camera *, s32);
 extern void func_80007AB0(Sound *, Racer *);
 extern void func_80007AB8(Racer *, s32);
 extern float func_80046738(void);
-extern void func_800476BC(s32);
 extern void func_8001A4CC(Racer *, s32);
 extern float func_8005D190(float);
 extern float sqrtf(float);
@@ -422,7 +421,7 @@ s32 func_8000B570(Racer *r, Vec3f *pos)
         if ((D_80088118 = r->vx * r->vx + r->vz * r->vz) < 1529.679f) {
             func_80007AB8(r, 0x1E);
         } else if (r->flags & 2) {
-            func_800476BC(func_80046738() > 0.0f ? 0x501 : 0x525);
+            SoundPlayInOwnSlot(func_80046738() > 0.0f ? 0x501 : 0x525);
         }
     }
 

@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     u32 flags;
@@ -22,7 +22,6 @@ extern s32 D_8012C594;
 extern Record80103BF0 D_80103BF0[];
 extern void func_80019FBC(Record80103BF0 *);
 extern void func_80007914(void);
-extern void func_800473C4(s32);
 extern void func_80036FAC(void);
 extern void func_80043EBC(u32 callback, s32 delay);
 
@@ -55,7 +54,7 @@ void func_80036DE0(void)
             }
         }
         func_80007914();
-        func_800473C4(D_8012C594);
+        MusicPlayTrack(D_8012C594);
         func_80043EBC((u32)func_80036FAC, 0);
     } else {
         func_80043EBC(D_80106000[1], 1);

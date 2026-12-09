@@ -1,8 +1,9 @@
 /* kmc-flags: -g */
-/* Run the update followed by its continuation. */
-#include "offroad_dma_matching.h"
-extern void func_8004714C(void),func_80047238(void);
-void func_800471E8(void)
+#include "offroad_sound.h"
+
+/* No callers found. */
+void MasterVolumeDownTask(void)
 {
-    func_8004714C();func_80047238();
+    MasterVolumeDown();
+    MasterVolumeTask();
 }

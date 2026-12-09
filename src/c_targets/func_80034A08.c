@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef void (*Task)(void);
 
@@ -27,7 +27,7 @@ extern s16 D_801001EC;
 extern s32 D_80101B28, D_80095998, D_800903F4, D_8015E5D0, D_800D541C;
 extern s32 D_80094970, D_8006D9DC, D_8012C33C;
 extern u8 D_8012C5A4;
-extern s32 D_80081838, D_80081840, D_8006EC18, D_8006EC1C;
+extern s32 D_8006EC18, D_8006EC1C;
 extern s32 D_8006D9E8[];
 extern s32 D_80101B1C;
 extern u8 D_801EAE00[], D_801D2728[], D_801E44C0[], D_801D0560[];
@@ -49,7 +49,6 @@ extern TaskList D_8008763C[], D_800875F4[];
 extern volatile u32 D_8006D008; /* volatile: retail keeps the -1 argument ahead of the store */
 extern void func_80048340(void), func_80030FD0(void), func_80048380(void);
 extern void func_80048410(s32);
-extern void func_80047458(s32);
 extern void func_8004DFE8(s32, s32);
 extern void func_80037B00(void);
 extern void func_80031054(s32 *, s32);
@@ -125,12 +124,12 @@ void func_80034A08(void)
     func_80048380();
     D_8012C5A4 = 127;
     if (D_8006DA10 == 1) {
-        D_80081838 = D_8006EC18;
+        gMusicEnabled = D_8006EC18;
     } else {
-        D_80081838 = 0;
+        gMusicEnabled = 0;
     }
-    D_80081840 = D_8006EC1C;
-    func_80047458(15);
+    gEffectsEnabled = D_8006EC1C;
+    MusicPlay(15);
     func_8004DFE8(36, 0);
     func_80037B00();
     func_80031054(D_8006D9E8, D_80101B1C);

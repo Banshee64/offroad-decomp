@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 #include "offroad_dma_matching.h"
 
 extern void * volatile D_800849F4, * volatile D_800849F8;
 extern void * volatile D_800971A8, * volatile D_800971B0;
-extern volatile s32 D_8012C518, D_801067CC, D_800849F0, D_80000300;
+extern volatile s32 D_8012C518, D_801067CC, gSoundReady, D_80000300;
 extern u32 D_800971AC[];
 extern void (* volatile D_80088390)(void);
 extern void func_8004FBD0(void), func_8004FE60(void);
@@ -29,7 +29,7 @@ void func_8004FAA8(void)
         D_801067CC = -1;
         func_8004FE60();
     }
-    if (D_800849F0) D_800849F4 = func_800509CC();
+    if (gSoundReady) D_800849F4 = func_800509CC();
     if (D_80000300) {
         void (*callback)(void) = D_80088390;
         if (callback) callback();

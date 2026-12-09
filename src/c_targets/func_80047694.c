@@ -1,9 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern void func_800475FC(s32, s32, float, s32);
+#include "offroad_sound.h"
 
-/* Forward with 255 and 1.0f inserted before the second argument. */
-void func_80047694(s32 a, s32 b)
+/* Play an effect at full volume and priority in one of the player's slots. */
+s32 SoundPlayForPlayer(u32 id, s32 player)
 {
-    func_800475FC(a, 255, 1.0f, b);
+    return SoundPlayScaledForPlayer(id, 255, 1.0f, player);
 }

@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 extern s32 D_8009615C, D_800D4264, D_8012C2E0, D_8012C268, D_80101F58;
 extern s32 *D_80082730;
 extern u32 *D_80106000;
 extern s32 D_80097168[];
 extern s16 D_8006DA14;
-extern void func_80048410(s32), func_80048408(s32, s32), func_80047668(s32);
+extern void func_80048410(s32), func_80048408(s32, s32);
 
 /* Spend the current cost from the player's funds (whole units in D_8012C268
    and D_80101F58, change in D_8012C2E0); returns 0 when they can't afford it. */
@@ -32,7 +32,7 @@ s32 func_80033584(void)
     func_80048408(0xF7, D_80101F58);
     func_80048410(0x6D);
     D_80097168[D_8006DA14] += 20;
-    func_80047668(0x43B);
+    SoundPlay(0x43B);
     child = (u32 *)D_80106000[6];
     if (child) child[5] = 0;
     return 1;

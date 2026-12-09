@@ -1,10 +1,9 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 extern u32 *D_80106000; /* current scheduler context */
 extern s32 D_800969AC;
 extern s32 D_800904BC;
 extern float D_801067B4;
-extern s32 func_800476BC(s32);
 extern void func_80043EBC(u32 callback, s32 delay);
 extern void func_80036C64(void);
 
@@ -22,7 +21,7 @@ void func_80036B78(void)
         func_80043EBC(D_80106000[1], 1);
         return;
     }
-    func_800476BC(0x4A7);
+    SoundPlayInOwnSlot(0x4A7);
     D_800904BC = 2;
     D_801067B4 = 0.1f;
     D_80106000[6] += 85;

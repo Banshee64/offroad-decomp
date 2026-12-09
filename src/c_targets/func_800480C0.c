@@ -1,30 +1,25 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
-extern s16 D_80081810[];
-extern s16 D_80081818[];
-extern s16 D_80081820[];
-extern void func_80048068(s16);
-
-/* Call func_80048068 for each id in one of three -1-terminated lists. The
-   explicit case 2 shapes the retail decision tree. */
-void func_800480C0(s32 set)
+/* Stop the effects of player 0 or 1, or of both (2). The explicit case 2
+   shapes the retail decision tree. */
+void SoundStopPlayer(s32 player)
 {
-    s16 *list;
+    s16 *slots;
 
-    switch (set) {
+    switch (player) {
     case 0:
-        list = D_80081810;
+        slots = gPlayer1Slots;
         break;
     case 1:
-        list = D_80081818;
+        slots = gPlayer2Slots;
         break;
     case 2:
     default:
-        list = D_80081820;
+        slots = gEffectSlots;
         break;
     }
-    while (*list != -1) {
-        func_80048068(*list++);
+    while (*slots != -1) {
+        SoundStopSlot(*slots++);
     }
 }

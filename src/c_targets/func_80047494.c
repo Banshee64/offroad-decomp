@@ -1,13 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern s32 D_80081838;
-extern u8 D_80096A43;
-extern s32 func_80047A08(s32, u8);
+#include "offroad_sound.h"
 
-s32 func_80047494(s32 value)
+/* MusicPlay with the 0-255 volume. No callers found. */
+s32 MusicPlayAtMusicVolume(u32 id)
 {
-    if (D_80081838 != 0) {
-        return func_80047A08(value, D_80096A43);
+    if (gMusicEnabled != 0) {
+        return SoundStart(id, gMusicVolume);
     }
     return 0;
 }

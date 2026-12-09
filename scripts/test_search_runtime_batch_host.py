@@ -159,7 +159,7 @@ COMPANION = r'''
 s16 *D_80081830;s32 D_800D5924;u32 *D_80106000,D_8007F96C;
 static u32 contexts[2][32],object[32];static int calls,cleanup,adjust,change;static u32 callback;static s32 delay,value;
 void func_80043EBC(u32 a,s32 b){assert(a==callback && b==delay);calls++;}
-void func_80046EE0(u32 handle,s32 v){assert(!handle && v==value && !calls);adjust++;if(change)D_80106000=contexts[1];}
+void func_80046EE0(s32 handle,s32 v){assert(!handle && v==value && !calls);adjust++;if(change)D_80106000=contexts[1];}
 void func_8004C658(u32 *p){assert(p==object && !p[22] && !(p[5]&D_8007F96C) && !calls);cleanup++;if(change)D_80106000=contexts[1];}
 int main(void){
     static const s32 limits[]={-2147483647-1,-32769,-32768,-1,0,1,32767,32768,2147483647};

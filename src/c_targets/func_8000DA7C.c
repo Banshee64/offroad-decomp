@@ -6,7 +6,7 @@
  * boxed-object path; the +/-0.5 rounding is an if/else with a store per arm. */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 #define NULL 0
 typedef signed char s8;
@@ -170,12 +170,10 @@ extern void func_80007AB8(Racer *, s32);
 extern void func_8001A604(Racer *, s32, s32);
 extern s32 func_80042868(float, float);
 extern float func_8004239C(s32, float *);
-extern void func_80047668(s32);
 extern Obj *func_80044510(s32);
 extern void func_80044894(Obj *);
 extern void func_8004C658(Obj *);
 extern s32 func_8003142C(Racer *);
-extern void func_800475FC(s32, s32, float, s32);
 extern void func_8004AC8C(void);
 extern void func_80049B64(void);
 extern void func_80049B44(void);
@@ -499,7 +497,7 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
             }
         } else if (obj->flags & 0x400000) {
             if (kind == 11 && (obj->flags & D_8007F95C)) {
-                func_80047668(0x93);
+                SoundPlay(0x93);
             } else {
                 func_80017F10(D_80086F34[kind], r, 0xFF);
             }
@@ -624,7 +622,7 @@ s32 func_8000DA7C(Racer *r, Vec3f *pos)
                         }
                     }
                 }
-                func_800475FC(D_80086A88[kind], 0xFF, 1.0f, func_8003142C(r));
+                SoundPlayScaledForPlayer(D_80086A88[kind], 0xFF, 1.0f, func_8003142C(r));
             }
             if ((obj->flags & D_8007F96C) && (task = obj->task) != NULL) {
                 func_80043ED0(task, func_80049B44);

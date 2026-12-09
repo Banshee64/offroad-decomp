@@ -1,49 +1,34 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
+#include "offroad_sequencer.h"
 
-typedef struct {
-    s32 type;
-    signed char volume;
-    signed char pad5[3];
-    s16 pan;
-    s16 padA;
-    s32 unkC;
-    s32 unk10;
-    s32 unk14;
-} Sound80047E28;
+extern s32 gSoundReady;
 
-extern s32 D_80081840;
-extern s32 D_800849F0;
-extern s32 D_800971DC;
-extern s32 func_8005451C(s32);
-extern void func_80054718(s32);
-extern void func_80054058(s32, s32, Sound80047E28 *);
-extern void func_80054310(s32, Sound80047E28 *);
-
-/* Silence channel+7 when both levels are zero; otherwise (if enabled) send a
-   type-9 command with half of D_800971DC and a pan derived from `level`. */
-void func_80047E28(u8 level, u8 other, s32 unused, s32 channel)
+/* Start or update a player's engine sound, or stop it when `pitch` and
+   `volume` are both 0. Only the pitch is used otherwise: the volume is always
+   half the effects volume. */
+void SoundUpdateEngine(u8 pitch, u8 volume, s32 unused, s32 player)
 {
-    if ((level == 0) & (other == 0)) {
-        s32 voice = channel + 7;
+    if ((pitch == 0) & (volume == 0)) {
+        s32 tag = SOUND_ENGINE_TAG(player);
 
-        if (func_8005451C(voice) == 3) {
-            func_80054718(voice);
+        if (SeqGetTagState(tag) == SEQ_TAG_PLAYING) {
+            SeqStopTag(tag);
         }
-    } else if (D_80081840 != 0 && D_800849F0 != 0) {
-        s32 voice = channel + 7;
-        Sound80047E28 params;
-        float pan;
+    } else if (gEffectsEnabled != 0 && gSoundReady != 0) {
+        s32 tag = SOUND_ENGINE_TAG(player);
+        SeqTrackParams params;
+        float bend;
 
-        params.type = 9;
-        params.volume = D_800971DC / 2;
-        pan = level;
-        pan -= 127.0f;
-        params.pan = pan * 32.25197f;
-        if (func_8005451C(voice) != 3) {
-            func_80054058(12, voice, &params);
+        params.flags = SEQ_PARAM_VOLUME | SEQ_PARAM_PITCH_BEND;
+        params.volume = gEffectsVolume / 2;
+        bend = pitch;
+        bend -= 127.0f;
+        params.pitchBend = bend * 32.25197f; /* 127 steps to 4096 */
+        if (SeqGetTagState(tag) != SEQ_TAG_PLAYING) {
+            SeqPlayTaggedWithParams(SOUND_ENGINE_SEQ, tag, &params);
         } else {
-            func_80054310(voice, &params);
+            SeqUpdateTag(tag, &params);
         }
     }
 }

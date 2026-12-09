@@ -1,27 +1,26 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern void func_80046E3C(void), func_80053040(s32), func_8005328C(s32);
-extern s32 D_8008183C, D_80081844;
-/* D_800D530C is volatile here as in func_80032630/func_80035890; the volatile
-   store is also why retail leaves the first jal delay slot empty (reorg treats
-   a volatile reference as a resource conflict and stops its backward scan). */
+#include "offroad_sound.h"
+#include "offroad_sequencer.h"
+
+/* Volatile here as in func_80032630/func_80035890; the volatile store is also
+   why retail leaves the first jal delay slot empty (reorg treats a volatile
+   reference as a resource conflict and stops its backward scan). */
 extern volatile s32 D_800D530C;
-extern s32 D_80103AF4, D_800D5924, D_80096A40, D_800971DC;
 
-/* Reset the audio levels from the music and effects settings. */
-void func_80046D80(void)
+/* Clear the slots and set the volumes from the settings. */
+void SoundInit(void)
 {
-    float primary, secondary, effects;
+    float startVolume, musicVolume, effectsVolume;
 
-    func_80046E3C();
-    primary = D_8008183C * 250.0f / 10.0f;
-    secondary = D_8008183C * 255.0f / 10.0f;
-    effects = D_80081844 * 255.0f / 10.0f;
+    SoundClearSlots();
+    startVolume = gMusicSetting * 250.0f / 10.0f;
+    musicVolume = gMusicSetting * 255.0f / 10.0f;
+    effectsVolume = gEffectsSetting * 255.0f / 10.0f;
     D_800D530C = 0;
-    D_80103AF4 = 0;
-    D_800D5924 = primary;
-    D_80096A40 = secondary;
-    D_800971DC = effects;
-    func_80053040(127);
-    func_8005328C(127);
+    gRadioNameShown = 0;
+    gMusicStartVolume = startVolume;
+    gMusicVolume = musicVolume;
+    gEffectsVolume = effectsVolume;
+    SeqSetEffectVolume(127);
+    SeqSetMusicVolume(127);
 }

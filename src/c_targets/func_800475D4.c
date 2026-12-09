@@ -1,10 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern s32 D_80081820;
-extern void func_800476F8(s32, s32, float, s32 *);
+#include "offroad_sound.h"
 
-/* Forward a byte-sized second argument and the shared D_80081820 block. */
-void func_800475D4(s32 a, u8 b, float c)
+/* Play an effect in any effect slot. */
+s32 SoundPlayScaled(u32 id, u8 volume, float priorityScale)
 {
-    func_800476F8(a, b, c, &D_80081820);
+    return SoundStartInSlots(id, volume, priorityScale, gEffectSlots);
 }

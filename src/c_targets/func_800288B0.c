@@ -6,7 +6,7 @@
    `-t & k` back into a branch, and the late arms subtract a `turn`
    variable (subu) rather than a literal. */
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 extern u32 *D_80106000; /* current scheduler context */
 extern u8 *D_80100100;
 extern s32 D_80102324;
@@ -16,7 +16,6 @@ extern s32 D_8012C594;
 extern float *D_8007F8A8; /* 3x4 matrix */
 extern float func_8004239C(s32, float *);
 extern void func_80043FBC(s32, s32);
-extern void func_800475D4(s32, u8, float);
 extern void func_8002AADC(u32 *);
 extern void func_800433A4(u32 *, float *);
 
@@ -54,7 +53,7 @@ void func_800288B0(void)
     do {
         func_80043FBC(0, 1);
     } while (D_80101B28 == 0);
-    func_800475D4(84, 224, 1.0f);
+    SoundPlayScaled(84, 224, 1.0f);
     goto start;
 fly:
     func_80043FBC(0, 1);

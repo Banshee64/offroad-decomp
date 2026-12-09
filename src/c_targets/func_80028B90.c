@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 extern u32 *D_80106000; /* current scheduler context */
 extern s32 D_800969AC;
 extern float *D_8007F8A8; /* 3x4 matrix */
@@ -7,7 +7,6 @@ extern void func_80043FBC(s32, s32);
 extern s32 func_800323F4(s32);
 extern void func_8002AADC(u32 *);
 extern s32 func_80006C10(u32);
-extern s32 func_800476BC(s32);
 extern void func_800433A4(u32 *, float *);
 
 /* Thread for a flying object (context word 5): waits until func_800323F4
@@ -52,7 +51,7 @@ fly:
     }
     n = func_80006C10(obj[8]);
     if (ctx[7] == 0 && !((float)n > 20800.0f)) {
-        ctx[7] = func_800476BC(87);
+        ctx[7] = SoundPlayInOwnSlot(87);
     }
     func_800433A4(obj + 15, D_8007F8A8);
     ((float *)obj)[12] += D_8007F8A8[2] * step;

@@ -125,13 +125,13 @@ u32 func_800041AC(volatile u32 *object, u32 template) {
     calls++; object[5] = 0x80; return 0xABCDEF;
 }
 void func_80046E3C(void) { assert(calls++ == 0); }
-void func_80053040(s32 volume) {
+void func_80053040(signed char volume) {
     assert(calls++ == 1 && volume == 127 && D_800D530C == 0 && D_80103AF4 == 0);
     assert(D_800D5924 == (s32)((float)D_8008183C * 250.0f / 10.0f));
     assert(D_80096A40 == (s32)((float)D_8008183C * 255.0f / 10.0f));
     assert(D_800971DC == (s32)((float)D_80081844 * 255.0f / 10.0f));
 }
-void func_8005328C(s32 volume) { assert(calls++ == 2 && volume == 127); }
+void func_8005328C(signed char volume) { assert(calls++ == 2 && volume == 127); }
 int main(void) {
     int mode, disable, allow, mask, expected, i, success, prepare;
     static u32 object[24], previous[24];

@@ -1,21 +1,25 @@
 /* kmc-flags: -g */
-#include "offroad_scheduler_matching.h"
-extern s32 D_8012C2D0, D_800969AC;
-extern volatile u32 D_800903BC[], D_801021FC[];
-extern void func_80047104(void), func_8004719C(void);
+#include "offroad_sound.h"
 
-void func_80047030(void)
+extern s32 D_800969AC; /* frames since the last update */
+extern volatile u32 D_800903BC[], D_801021FC[]; /* buttons pressed, held */
+
+/* Button 0x200 raises the volume and 0x100 lowers it; holding one repeats
+   every 15 frames. */
+void MasterVolumeInput(void)
 {
-    s32 elapsed = (s32)((u32)D_8012C2D0 + (u32)D_800969AC);
-    D_8012C2D0 = elapsed;
+    s32 elapsed = (s32)((u32)gMasterVolumeTimer + (u32)D_800969AC);
+
+    gMasterVolumeTimer = elapsed;
     if (D_800903BC[0] & 0x200) {
         D_800903BC[0] &= ~0x200U;
-        func_80047104();
+        MasterVolumeUp();
     } else if ((D_801021FC[0] & 0x200) && elapsed >= 15) {
-        func_80047104();
+        MasterVolumeUp();
     } else if (!(D_800903BC[0] & 0x100)) {
-        func_8004719C();
+        MasterVolumeRepeatDown();
     } else {
+        /* A new press of 0x100 is cleared but does not lower the volume. */
         D_800903BC[0] &= ~0x100U;
     }
 }

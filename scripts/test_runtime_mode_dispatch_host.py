@@ -12,36 +12,28 @@ HARNESS = r"""
 #define OFFROAD_HOST_TEST
 #include "FUNC_SOURCE"
 
-static int handler_a;
-static int handler_b;
-static int handler_c;
-static int handler_d;
-static int handler_e;
-static int handler_f;
-static void *table[6] = {
-    &handler_a, &handler_b, &handler_c,
-    &handler_d, &handler_e, &handler_f
-};
-void **D_8008182C = table;
-u8 D_800D5927;
+static u32 table[6] = {11, 12, 13, 14, 15, 16};
+u32 *D_8008182C = table;
+s32 D_800D5924;
 static int calls;
-static void *received_handler;
+static u32 received_id;
 static u8 received_mode;
 
-void func_80047A08(void *handler, u8 mode) {
+s32 func_80047A08(u32 id, u8 mode) {
     calls++;
-    received_handler = handler;
+    received_id = id;
     received_mode = mode;
+    return 0;
 }
 
 int main(void) {
-    D_800D5927 = 3;
+    D_800D5924 = 3;
     func_80047410(4);
-    if (calls != 1 || received_handler != &handler_e || received_mode != 3) return 1;
+    if (calls != 1 || received_id != 15 || received_mode != 3) return 1;
 
-    D_800D5927 = 9;
+    D_800D5924 = 9;
     func_80047410(10);
-    if (calls != 2 || received_handler != &handler_e || received_mode != 9) return 2;
+    if (calls != 2 || received_id != 15 || received_mode != 9) return 2;
 
     return 0;
 }

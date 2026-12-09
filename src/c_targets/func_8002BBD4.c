@@ -1,9 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 extern u32 *D_80106000; /* current scheduler context */
 extern void func_80043EBC(u32 callback, s32 delay);
 extern s32 *D_8006D484;
-extern s32 func_800475D4(s32, u8, float);
 extern void func_8002BC60(void);
 
 /* Start the path follower on the D_8006D484 path (count, then nodes):
@@ -26,6 +25,6 @@ void func_8002BBD4(void)
     context[11] = 0;
     object = (u32 *)context[5];
     object[5] &= ~0x11;
-    func_800475D4(0x9C, 0xFF, 1.0f);
+    SoundPlayScaled(0x9C, 0xFF, 1.0f);
     func_80043EBC((u32)func_8002BC60, 2);
 }

@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     u32 flags;
@@ -26,10 +26,7 @@ extern s32 D_80105D84;
 extern u32 D_8006D068;
 extern s32 D_80102210;
 extern s32 D_800969A0;
-extern void func_80047E28(u8, u8, s32, s32);
-extern void func_800480C0(s32);
 extern void func_80048410(s32);
-extern void func_80047458(s32);
 extern void func_80043EBC(u32 callback, s32 delay);
 
 /* Race-end countdown task (context word 5). While counting: aborts
@@ -70,9 +67,9 @@ void func_80035FD0(void)
         return;
     }
     for (i = 0; i < D_8006DA10; i++) {
-        func_80047E28(0, 0, 0, i);
+        SoundUpdateEngine(0, 0, 0, i);
     }
-    func_800480C0(2);
+    SoundStopPlayer(2);
     D_80092944 = D_800962F8;
     D_80092948 = D_800962FC;
     D_8009294C = D_80096300;
@@ -88,7 +85,7 @@ void func_80035FD0(void)
         func_80048410(129);
     }
     D_8006D068 &= 0xBF8DFFFF;
-    func_80047458(6);
+    MusicPlay(6);
     D_80102210 = 4;
     D_800969A0 = 1;
     func_80043EBC(D_80106000[1], -1);

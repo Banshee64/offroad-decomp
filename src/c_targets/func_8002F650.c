@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 extern u32 *D_80106000; /* current scheduler context */
 extern u32 D_8007F96C;
 extern float *D_8007F8A8; /* 3x4 matrix */
@@ -7,13 +7,12 @@ extern s32 D_800969AC;
 extern s32 *D_80082784;
 extern s32 D_8006D464;
 extern s32 D_80096984;
-extern s16 *D_80081830;
+extern s16 *gSoundSlotsPtr;
 extern void func_8004C658(u32 *);
 extern void func_800433A4(u32 *, float *);
 extern float func_8003DE0C(float, float, u32 *, s32, u32 *, u32 *);
 extern s32 func_8003E38C(s32, s32, s32, s32);
 extern s32 func_80006C10(u32);
-extern s32 func_800475D4(s32, u8, float);
 extern void func_80043EBC(u32 callback, s32 delay);
 
 #define CTX D_80106000
@@ -63,8 +62,8 @@ void func_8002F650(void)
     OBJ[6] &= 0xFF00FFFF;
     OBJ[6] |= CTX[8] << 16;
     D_80082784[CTX[8]]++;
-    if (CTX[7] == 0 && func_80006C10(OBJ[8]) < 9600 && D_80081830[CTX[7] * 8 + 1] != 129) {
-        CTX[7] = func_800475D4(129, 255, 1.0f);
+    if (CTX[7] == 0 && func_80006C10(OBJ[8]) < 9600 && gSoundSlotsPtr[CTX[7] * 8 + 1] != 129) {
+        CTX[7] = SoundPlayScaled(129, 255, 1.0f);
     }
     func_80043EBC(CTX[1], 1);
 }

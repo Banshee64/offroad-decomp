@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     float x, y, z;
@@ -114,7 +114,6 @@ extern void func_800433A4(s32 *, float *);
 extern void func_80007AB8(Racer *, s32);
 extern Spark *func_8002A558(s32 *, s32, Camera *);
 extern s32 func_8003142C(Racer *);
-extern void func_80047694(s32, s32);
 
 /* Keep the racer off the track edge: project the four bounds corners
    (rotated by the car-type matrix) onto the edge normal of the racer's
@@ -303,7 +302,7 @@ s32 func_80009C68(Racer *r, Vec3f *pos)
                 }
             }
             if (best < 2 && !(r->flags & 0x40000)) {
-                func_80047694(D_80086B0C[r->wheel[best].surface], func_8003142C(r));
+                SoundPlayForPlayer(D_80086B0C[r->wheel[best].surface], func_8003142C(r));
             }
         }
     }

@@ -1,53 +1,60 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern s32 D_8006DA10, D_80103AF4, D_801038A4, D_80100130, D_800969AC;
-extern u32 D_8012C33C, D_800817EC[];
-extern char *D_800817D0[];
-extern void func_80052B18(void), func_80046E3C(void), func_80043FF0(void);
-extern void func_80054718(s32), func_80043EBC(void *, s32);
-extern void func_80047458(u32), func_80043FBC(s32, s32), func_8002FB10(s32);
-extern void func_8002FDD0(s32, s32, char *);
-void func_800481CC(void);
+#include "offroad_sound.h"
+#include "offroad_sequencer.h"
 
-void func_80048160(void)
+extern s32 D_8006DA10; /* number of players */
+extern s32 D_80100130; /* text flags; 4 centres the text */
+extern s32 D_800969AC; /* frames since the last update */
+extern u32 D_8012C33C;
+extern void func_80043FF0(void);       /* end this task */
+extern void func_80043EBC(void *, s32); /* continue at a function */
+extern void func_80043FBC(s32, s32);   /* wait */
+extern void func_8002FB10(s32);        /* select a font */
+extern void func_8002FDD0(s32, s32, char *); /* draw text */
+
+void SoundStopAll(void)
 {
-    func_80052B18();
-    func_80046E3C();
+    SeqStopAll();
+    SoundClearSlots();
 }
 
-void func_80048188(void)
+/* Stop the music, then change track. */
+void RadioOpenTask(void)
 {
     D_8012C33C |= 0x400;
-    func_80054718(1);
-    func_80043EBC(func_800481CC, 1);
+    SeqStopTag(SOUND_SLOT_TAG(SOUND_MUSIC_SLOT));
+    func_80043EBC(RadioNextTask, 1);
 }
 
-void func_800481CC(void)
+/* Play the next radio choice and show its name for 60 frames. One-player
+   games only. */
+void RadioNextTask(void)
 {
     s32 elapsed;
+
     if (D_8006DA10 == 2) func_80043FF0();
-    if (D_80103AF4) {
-        D_80103AF4 = 1;
+    if (gRadioNameShown) {
+        gRadioNameShown = 1;
     } else {
-        D_801038A4 = (s32)((u32)D_801038A4 + 1);
-        if (D_801038A4 >= 7) D_801038A4 = 0;
-        func_80047458(D_800817EC[D_801038A4]);
+        gRadioTrack = (s32)((u32)gRadioTrack + 1);
+        if (gRadioTrack >= RADIO_NUM_CHOICES) gRadioTrack = 0;
+        MusicPlay(gRadioSounds[gRadioTrack]);
         elapsed = 0;
-        D_80103AF4 = 1;
+        gRadioNameShown = 1;
     /* Explicit back edge avoids KMC's loop-invariant table-address hoist. */
     again:
         {
             func_80043FBC(0, 1);
             func_8002FB10(1);
             D_80100130 |= 4;
-            func_8002FDD0(0x100, 0x15D, D_800817D0[D_801038A4]);
+            func_8002FDD0(256, 349, gRadioNames[gRadioTrack]);
             /* Retail discards the other bits here; this is not an AND-not. */
             D_80100130 = (~D_80100130) & 4;
             func_8002FB10(0);
             elapsed = (s32)((u32)elapsed + (u32)D_800969AC);
         }
         if (elapsed < 60) goto again;
-        D_80103AF4 = 0;
+        gRadioNameShown = 0;
     }
     func_80043FF0();
 }

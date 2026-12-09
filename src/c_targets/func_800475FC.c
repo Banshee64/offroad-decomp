@@ -1,23 +1,21 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern s32 D_8006DA10;
-extern s32 D_80081810;
-extern s32 D_80081818;
-extern s32 D_80081820;
-extern void func_800476F8(s32, s32, float, s32 *);
+#include "offroad_sound.h"
 
-/* Forward to func_800476F8 with one of three parameter blocks. */
-void func_800475FC(s32 a, u8 b, float c, s32 mode)
+extern s32 D_8006DA10; /* number of players */
+
+/* Play an effect in one of the player's slots, or in any effect slot in a
+   one-player game. */
+s32 SoundPlayScaledForPlayer(u32 id, u8 volume, float priorityScale, s32 player)
 {
-    s32 *block;
+    s16 *slots;
 
     if (D_8006DA10 == 1) {
-        block = &D_80081820;
+        slots = gEffectSlots;
     } else {
-        block = &D_80081810;
-        if (mode == 1) {
-            block = &D_80081818;
+        slots = gPlayer1Slots;
+        if (player == 1) {
+            slots = gPlayer2Slots;
         }
     }
-    func_800476F8(a, b, c, block);
+    return SoundStartInSlots(id, volume, priorityScale, slots);
 }

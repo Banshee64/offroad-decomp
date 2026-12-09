@@ -1,15 +1,9 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
+#include "offroad_sequencer.h"
 
-typedef struct {
-    u16 id;
-    u16 unk2[3];
-} Entry80081850;
-
-extern Entry80081850 D_80081850[];
-extern void func_8005276C(u16);
-
-void func_8004801C(u32 index)
+/* Stop every copy of a sound's sequence. No callers found. */
+void SoundStopSequence(u32 id)
 {
-    func_8005276C(D_80081850[index / 3].id);
+    SeqStop((u16)gSoundDefs[id / 3].seqId);
 }

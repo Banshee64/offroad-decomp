@@ -1,15 +1,17 @@
 /* kmc-flags: -g */
-/* Advance the signed channel level by four, clamp, and dispatch the live continuation. */
-#include "offroad_types.h"
-extern s16 *D_80081830;
-extern s32 D_800D5924;
+/* Meant to turn the music back up by 4 per step after a sound zone turned it
+   down. SoundSetVolume scales the value by the music volume before storing it
+   in the slot, and the next step starts from the stored value, so at the
+   default setting (7 of 10) the music gets quieter instead. */
+#include "offroad_sound.h"
+extern s16 *gSoundSlotsPtr;
 extern u32 *D_80106000;
-extern void func_80046EE0(u32, s32), func_80043EBC(u32, s32);
+extern void func_80043EBC(u32, s32);
 
 void func_8002F42C(void)
 {
-    s32 current = D_80081830[0];
-    s32 limit = D_800D5924;
+    s32 current = gSoundSlotsPtr[0];
+    s32 limit = gMusicStartVolume;
     s32 value;
 
     if (current >= limit) {
@@ -18,6 +20,6 @@ void func_8002F42C(void)
     }
     value = current + 4;
     if (limit < value) value = limit;
-    func_80046EE0(0, value);
+    SoundSetVolume(0, value);
     func_80043EBC(D_80106000[1], 1);
 }

@@ -106,9 +106,10 @@ s32 func_80006C10(u32 a){
     return yields==limit?(s32)context[6]:(s32)context[6]+1;
 }
 u32 *func_80004248(u32 *p){assert(p==object && yields==limit);D_8007F96C=mask;return has_owner?owner:0;}
-void func_800475D4(s32 a,u8 b,float c){
+s32 func_800475D4(u32 a,u8 b,float c){
     /* On the target the 1.0f travels in a2 as 0x3F800000 (o32, int first argument). */
     assert((u32)a==context[7] && b==(context[8]&255) && c==1.0f && !stopped);sounded++;
+    return 0;
 }
 void func_80043FF0(void){assert(object[22]==0 && stopped++==0);}
 int main(void){

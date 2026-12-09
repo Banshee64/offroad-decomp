@@ -101,6 +101,9 @@ enum { SEQ_CLASS_EFFECT = 0, SEQ_CLASS_MUSIC = 1 };
 /* SeqInstance.state */
 enum { SEQ_STATE_STOPPED = 0, SEQ_STATE_PLAYING = 1 };
 
+/* Returned by SeqGetTagState. */
+enum { SEQ_TAG_NONE = 1, SEQ_TAG_STOPPED = 2, SEQ_TAG_PLAYING = 3 };
+
 /* Entry of SeqInstance.tracks with no track. */
 #define SEQ_NO_TRACK 0xFF
 
@@ -670,6 +673,14 @@ extern s32 SeqFileOpen(void);
 extern void SeqFileClose(void);
 extern s32 SeqGetLoadSize(s32 seqId);
 extern s32 SeqLoad(s32 seqId, u8 *dst);
+extern void SeqStop(s32 seqId);
+extern void SeqStopAll(void);
+extern void SeqPlayTaggedWithParams(s32 seqId, s32 tag, SeqTrackParams *params);
+extern void SeqUpdateTag(s32 tag, SeqTrackParams *params);
+extern s32 SeqGetTagState(s32 tag);
+extern void SeqStopTag(s32 tag);
+extern void SeqSetEffectVolume(s8 volume);
+extern void SeqSetMusicVolume(s8 volume);
 extern void SynthBeginSave(s32 flags);
 extern void SynthEndSave(void);
 extern void SynthRestoreVoices(s16 seqId, u8 trackId, SeqTrack *track);

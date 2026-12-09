@@ -207,9 +207,10 @@ void func_80046E3C(void) { assert(stage++ == 1); }
 void func_80054718(s32 n) { assert(n == 1 && stage++ == 0 && (D_8012C33C & 0x400)); }
 void func_80043EBC(void *callback, s32 n) { assert(callback == func_800481CC && n == 1 && stage++ == 1); }
 void func_80043FF0(void) { ends++; if (terminate) longjmp(finish, 1); }
-void func_80047458(u32 value) {
+s32 func_80047458(u32 value) {
     assert(value == D_800817EC[expectedIndex] && D_801038A4 == expectedIndex);
     assert(plays++ == 0 && !D_80103AF4);
+    return 0;
 }
 void func_80043FBC(s32 a, s32 b) {
     assert(a == 0 && b == 1 && D_80103AF4 == 1 && stage == 0);

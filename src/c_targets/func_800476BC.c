@@ -1,13 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern s32 D_80081840;
-extern u8 D_800971DF;
-extern s32 func_80047A08(s32, u8);
+#include "offroad_sound.h"
 
-s32 func_800476BC(s32 value)
+/* Start an effect in its definition's slot, if effects are on. */
+s32 SoundPlayInOwnSlot(u32 id)
 {
-    if (D_80081840 != 0) {
-        return func_80047A08(value, D_800971DF);
+    if (gEffectsEnabled != 0) {
+        return SoundStart(id, gEffectsVolume);
     }
     return 0;
 }

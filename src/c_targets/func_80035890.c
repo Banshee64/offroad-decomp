@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     u32 flags;
@@ -20,7 +20,6 @@ extern u8 D_80087934[];
 extern u8 D_80087940[];
 extern float D_800903E0;
 extern float D_80090408;
-extern s32 D_80090428;
 extern s32 D_800904BC;
 extern s32 D_80096178;
 extern s32 D_80096410;
@@ -37,15 +36,10 @@ extern s32 D_80105D84;
 extern s32 D_80106010;
 extern float D_801067B4;
 extern s32 D_801067D0;
-extern s32 D_8015E5B8;
 extern u8 D_80035F70[];
-extern void func_80046ED0(s32);
-extern s32 func_800476BC(s32);
 extern void func_8002FDD0(s32, s32, u8 *);
 extern void func_8003AF08(s32, s32, s32);
 extern void func_80030A94(s32, s32, s32);
-extern void func_80047E28(s32, s32, s32, s32);
-extern void func_800480C0(s32);
 extern void func_80046C68(void);
 extern void func_800440E8(s32, s32);
 extern void func_80031DE4(s32);
@@ -58,12 +52,12 @@ void func_80035890(void)
 
     D_8006D008 &= ~1;
     if (D_80106000[8] > 0) {
-        if (D_80106000[8] < D_80090428) {
-            func_80046ED0(D_80106000[8]);
+        if (D_80106000[8] < gMasterVolume) {
+            MasterVolumeSet(D_80106000[8]);
         }
         D_80106000[8] -= D_800969AC;
         if (D_80106000[8] < 0xB4 && D_80106000[9] == 0) {
-            D_80106000[9] = func_800476BC(0x456);
+            D_80106000[9] = SoundPlayInOwnSlot(0x456);
         }
         D_801067B4 += 0.1f;
         if (D_801067B4 > 1.0f) {
@@ -134,12 +128,12 @@ void func_80035890(void)
         func_80043EBC((void *)D_80106000[1], 1);
     } else {
         for (i = 0; i < D_8006DA10; i++) {
-            func_80047E28(0, 0, 0, i);
+            SoundUpdateEngine(0, 0, 0, i);
         }
-        func_800480C0(2);
+        SoundStopPlayer(2);
         do {
         } while (D_800D530C != 0);
-        func_80046ED0(D_8015E5B8);
+        MasterVolumeSet(gMasterVolumeTarget);
         D_801067B4 = 0.0f;
         D_800904BC = 0;
         func_80046C68();

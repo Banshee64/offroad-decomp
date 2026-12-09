@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_sound.h"
 
 typedef struct {
     s32 minutes;
@@ -66,9 +66,6 @@ extern s32 func_8003142C(Racer *);
 extern s32 func_80037A10(void);
 extern float func_80042A30(float);
 extern Task *func_80043E28(void *, s32);
-extern void func_80047458(s32);
-extern void func_80047E28(s32, s32, s32, s32);
-extern void func_800480C0(s32);
 extern s32 func_80048388(s32);
 extern void func_80048408(s32, s32);
 extern void func_80048410(s32);
@@ -126,8 +123,8 @@ void func_800371F4(Racer *r)
     r->unk2BC = 0;
     D_800907F8++;
     if (r->flags & 2) {
-        func_80047E28(0, 0, 0, func_8003142C(r));
-        func_800480C0(func_8003142C(r));
+        SoundUpdateEngine(0, 0, 0, func_8003142C(r));
+        SoundStopPlayer(func_8003142C(r));
         func_80048410(D_8012C594 * 4 + 0xB5);
         D_80092944 = D_800962F8;
         D_80096370 = D_8012C594;
@@ -142,7 +139,7 @@ void func_800371F4(Racer *r)
         func_80007904();
         D_8006D068 &= 0xBF8DFFFF;
         if (D_800D5420 != &D_80103BF0[D_800D5310]) {
-            func_80047458(6);
+            MusicPlay(6);
             n = ((D_80092944.minutes * 60 + D_80092944.seconds) * 100 + D_80092944.hundredths);
             n -= ((D_8012C22C.minutes * 60 + D_8012C22C.seconds) * 100 + D_8012C22C.hundredths);
             n = (n < 0) ? -n : n;
@@ -161,7 +158,7 @@ void func_800371F4(Racer *r)
             }
         } else {
             D_8006D9DC |= 0x400;
-            func_80047458(3);
+            MusicPlay(3);
             delay = 20;
             D_800903D8 = delay;
             func_80048410(D_8012C594 * 4 + 0xB6);

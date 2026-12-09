@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
-#include "offroad_scheduler_matching.h"
+#include "offroad_sound.h"
 
-extern int D_80090428;
-
-void func_80046ED0(int value) {
-    D_80090428 = value;
+void MasterVolumeSet(s32 volume)
+{
+    gMasterVolume = volume;
 }
