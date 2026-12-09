@@ -34,17 +34,17 @@ extern s32 gRaceStarted;
 extern volatile Controls gPadControls[];
 extern s32 gPrevGear;
 extern volatile u32 gPadInput[];
-extern s32 D_800D5920;
-extern float D_8006D1D0;
+extern s32 gShifterInverted;
+extern float gRearPitchGain;
 extern Packet *gLinkPackets;
 extern s32 gGameMode;
-extern u32 D_8012C33C;
-extern s32 D_80095998;
-extern s32 D_80094970;
-extern s32 D_8015E5D0;
+extern u32 gLinkHeaderFlags;
+extern s32 gLocalRaceStarted;
+extern s32 gTimeUpLocal;
+extern s32 gRaceTimeUp;
 extern s32 gRaceTimeLeft;
 extern u32 gRandIndex;
-extern s32 D_8010394C;
+extern s32 gRacerInitMask;
 extern s32 D_80092954;
 extern s32 RacerPlayerIndex(Racer *);
 extern void AiAutoShift(Racer *, volatile Controls *);
@@ -64,7 +64,7 @@ void PlayerUpdateInput(s32 player)
                     gPrevGear = gPadControls[id].item;
                 }
                 btn = gPadInput[id] & 0x3C00;
-                if (D_800D5920 != 0) {
+                if (gShifterInverted != 0) {
                     btn ^= 0x3C00;
                 }
                 switch (btn) {
@@ -98,23 +98,23 @@ void PlayerUpdateInput(s32 player)
         } else {
             gPrevGear = 0;
             gPadControls[id].item = 0;
-            D_8006D1D0 = 1.0f;
+            gRearPitchGain = 1.0f;
         }
     }
     off = r->slot;
-    gLinkPackets[off].header = D_8012C33C | (gGameMode << 4) | 3;
-    if (D_80095998 != 0) {
-        gLinkPackets[off].header = D_8012C33C | (gGameMode << 4) | 0x103;
+    gLinkPackets[off].header = gLinkHeaderFlags | (gGameMode << 4) | 3;
+    if (gLocalRaceStarted != 0) {
+        gLinkPackets[off].header = gLinkHeaderFlags | (gGameMode << 4) | 0x103;
     }
-    if (D_80094970 != 0) {
+    if (gTimeUpLocal != 0) {
         gLinkPackets[off].header |= 0x800;
     }
-    if (D_8015E5D0 != 0) {
+    if (gRaceTimeUp != 0) {
         gLinkPackets[off].header |= 0x200;
     }
     gLinkPackets[off].unk4 = (gRaceTimeLeft << 16) | gRandIndex;
     gLinkPackets[off].flags = r->flags;
-    gLinkPackets[off].unk20 = D_8010394C;
+    gLinkPackets[off].unk20 = gRacerInitMask;
     if (r->flags & 0x40000000) {
         gLinkPackets[off].ctrl = gPadControls[id];
     } else {

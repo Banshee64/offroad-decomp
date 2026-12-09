@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 D_800970B0[], D_8010223C[];
+extern u32 gObjChildLinked[], gObjOrphanList[];
 
 void ObjChildrenUnresolve(void)
 {
-    u32 *previous = D_800970B0;
-    u32 *destination = D_8010223C;
+    u32 *previous = gObjChildLinked;
+    u32 *destination = gObjOrphanList;
     u32 *record;
     u32 first, second, next, head;
     while (previous[1] != 0) {

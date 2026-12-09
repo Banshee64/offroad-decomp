@@ -62,13 +62,13 @@ extern u8 *gRacerInvMtx;
 extern u8 **gRacerMtxPtrs;
 extern u8 **gRacerInvMtxPtrs;
 extern Racer *gRacersByPlace[];
-extern s16 D_8006BFC4;
-extern s16 D_8006BFC6;
+extern s16 gAiDifficulty;
+extern s16 gAiPacing;
 extern float D_8006BFF0[][4];
 extern float D_8006C06C[][2];
 extern s32 gGameMode;
 extern Course *gCurPath;
-extern s32 D_80096A8C;
+extern s32 gStartLineDist;
 extern s32 gNextCheckpoint;
 extern s32 gCheckpointBonusIdx;
 
@@ -170,10 +170,10 @@ void RacerPlaceOnGrid(s32 *pos)
         r->state = r->state | (r->place << 24) | 0xFF0000;
         gRacersByPlace[r->place] = r;
         PathSelectCurrent(r);
-        if (D_8006BFC6 != 0 && !(r->flags & 1)) {
-            r->unk2E4 = D_8006BFF0[r->place][0] + D_8006C06C[D_8006BFC4][0];
-            r->unk2D8 = D_8006BFF0[r->place][1] + D_8006C06C[D_8006BFC4][0];
-            if (D_8006BFC4 >= 3 && r->place == 0) {
+        if (gAiPacing != 0 && !(r->flags & 1)) {
+            r->unk2E4 = D_8006BFF0[r->place][0] + D_8006C06C[gAiDifficulty][0];
+            r->unk2D8 = D_8006BFF0[r->place][1] + D_8006C06C[gAiDifficulty][0];
+            if (gAiDifficulty >= 3 && r->place == 0) {
                 r->unk2E4 += -0.02f;
                 r->unk2D8 += -0.02f;
             }
@@ -181,11 +181,11 @@ void RacerPlaceOnGrid(s32 *pos)
                 if (r->place == 7) {
                     r->state &= 0xFF00FFFF;
                 }
-                r->unk2E4 = D_8006BFF0[0][0] + D_8006C06C[D_8006BFC4][0];
-                r->unk2D8 = D_8006BFF0[0][1] + D_8006C06C[D_8006BFC4][0];
+                r->unk2E4 = D_8006BFF0[0][0] + D_8006C06C[gAiDifficulty][0];
+                r->unk2D8 = D_8006BFF0[0][1] + D_8006C06C[gAiDifficulty][0];
             }
         }
-        if (gCurPath->splits[near] + gCurPath->base >= D_80096A8C) {
+        if (gCurPath->splits[near] + gCurPath->base >= gStartLineDist) {
             RacerCountLap(r);
         }
     }

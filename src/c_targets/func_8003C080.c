@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern u32 D_801E1118[], D_80105FA4, D_80096970, D_8006EA90[], D_8007F9B0;
+extern u32 D_801E1118[], D_80105FA4, gParticleTexels2, gSurfaceParticleAltImageOffs[], D_8007F9B0;
 extern u32 *ParticleAlloc(u32 *, u32 *, u32);
 extern void ObjLink(u32 *);
 extern float AngleSinCosLerp(s32, float *);
@@ -15,8 +15,8 @@ u32 *ParticleInitWheelAlt(u32 *object, u32 *model, u32 *owner, s32 slot, u32 fla
     {
         u32 index = part[18];
         u32 palette = D_80105FA4;
-        u32 image = D_80096970;
-        u32 offset = D_8006EA90[index];
+        u32 image = gParticleTexels2;
+        u32 offset = gSurfaceParticleAltImageOffs[index];
         object[20] = palette;
         object[19] = image + offset;
     }

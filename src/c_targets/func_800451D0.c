@@ -2,16 +2,16 @@
 #include "offroad_types.h"
 
 extern u32 *gObjActiveList, *gObjActiveSentinel;
-extern u32 D_8007F830, gFrameParity, D_8015E5B4;
-extern u32 D_80095988[], gPickupList[], D_800970B0[];
+extern u32 gObjSortEnabled, gFrameParity, gScreenBlanked;
+extern u32 gObjList2000[], gPickupList[], gObjChildLinked[];
 extern void ObjListBubblePass(u32 *, u32 *, u32 *, s32);
 extern void ObjRelinkChildrenSel(s32), ObjRelinkList2000(s32), ObjRelinkList4000(s32);
 extern void ObjRelinkPickups(s32), ObjRelinkList1000(s32), ObjRelinkChildren(s32);
 
 /* Bubble-sort the list behind the gObjActiveSentinel sentinel by descending key on
-   axis (stopping early if D_8007F830 is cleared), refresh every node's backup
-   link, then run one bubble pass over the active list and over D_800970B0 and,
-   unless D_8015E5B4 is set, the per-axis follow-up passes. The first two
+   axis (stopping early if gObjSortEnabled is cleared), refresh every node's backup
+   link, then run one bubble pass over the active list and over gObjChildLinked and,
+   unless gScreenBlanked is set, the per-axis follow-up passes. The first two
    arguments of ObjListBubblePass are its working registers, so the current
    cursor values are passed through unchanged. */
 void ObjSortAll(s32 axis)
@@ -22,7 +22,7 @@ void ObjSortAll(s32 axis)
     s32 changed;
     s32 b;
 
-    D_8007F830 = 1;
+    gObjSortEnabled = 1;
 restart:
     previous = gObjActiveSentinel;
     value = previous[0];
@@ -36,7 +36,7 @@ restart:
 again:
         value = current[10 + axis];
         b = next[10 + axis];
-        if (!D_8007F830) goto sorted;
+        if (!gObjSortEnabled) goto sorted;
         if ((s32)value < b) {
             previous[0] = (u32)(unsigned long)next;
             value = next[0];
@@ -63,10 +63,10 @@ sorted:
         previous = (u32 *)(unsigned long)value;
     } while (value);
     value = gFrameParity;
-    previous = value ? gPickupList : D_80095988;
+    previous = value ? gPickupList : gObjList2000;
     ObjListBubblePass(next, current, previous, axis);
-    ObjListBubblePass(next, current, D_800970B0, axis);
-    value = D_8015E5B4;
+    ObjListBubblePass(next, current, gObjChildLinked, axis);
+    value = gScreenBlanked;
     if (!value) {
         ObjRelinkChildrenSel(axis);
         ObjRelinkList2000(axis);

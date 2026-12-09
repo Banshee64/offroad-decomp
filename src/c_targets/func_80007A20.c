@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern s16 D_8006DA14;
+extern s16 gContinuePlayer;
 extern volatile u32 gPadInputPressed[];
 
-/* Classify the flag word selected by D_8006DA14: 0, 1, 2, 3 or -1. */
+/* Classify the flag word selected by gContinuePlayer: 0, 1, 2, 3 or -1. */
 s32 func_80007A20(void)
 {
-    volatile u32 *flags = &gPadInputPressed[D_8006DA14];
+    volatile u32 *flags = &gPadInputPressed[gContinuePlayer];
 
     if (*flags & 0x20000000) {
         return 0;

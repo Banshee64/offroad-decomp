@@ -6,12 +6,12 @@ extern s32 gPakReady[];
 extern s32 gRumblePresent[];
 extern u8 gPakFs[][104];
 extern u8 gRumbleFs[][104];
-extern u8 D_80094960[];
+extern u8 gCabinetLamps[];
 extern s32 PakInit(void *, s32);
 extern s32 RumbleInit(void *, s32);
 
 /* Run the pak routine on the separate pak stack that grows down from
-   D_80094960; retail keeps the stack top in a frame slot and switches
+   gCabinetLamps; retail keeps the stack top in a frame slot and switches
    through $8 around each call. */
 #define PAK_STACK_ENTER(top) \
     __asm__ volatile("lw $8, %0\n\tsw $29, 0($8)\n\taddiu $8, $8, -8\n\taddu $29, $8, $0" : : "m"(top) : "$8", "memory")
@@ -26,7 +26,7 @@ s32 PakInitPort(s32 port)
     u8 *top;
     s32 result;
 
-    top = D_80094960;
+    top = gCabinetLamps;
     PAK_STACK_ENTER(top);
     gRumblePresent[port] = 0;
     gPakReady[port] = 0;

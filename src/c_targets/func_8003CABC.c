@@ -6,7 +6,7 @@ typedef struct {
 } Vec3f;
 
 typedef struct {
-    s32 w[6]; /* packed pairs: high half via lh, low half & D_8007F954 */
+    s32 w[6]; /* packed pairs: high half via lh, low half & gLow16Mask */
 } Tri; /* 24 bytes */
 
 typedef struct {
@@ -39,14 +39,14 @@ typedef struct {
 } DrawTri;
 
 extern Obj *gMarkers[];
-extern Vec3f *D_8007F87C;
-extern u32 D_8007F954;
+extern Vec3f *gXformVertsPtr;
+extern u32 gLow16Mask;
 extern DrawTri gBlitCmd;
 extern void GfxDrawSprite(DrawTri *);
 
 /* For each of the four objects in gMarkers (skipping empty slots and flag
    4), project the model's vertices to x/y (pos + scale * vertex, scale
-   0.8 - 0.4 * z) into D_8007F87C, then send each triangle through
+   0.8 - 0.4 * z) into gXformVertsPtr, then send each triangle through
    gBlitCmd to the textured-quad renderer GfxDrawSprite. */
 void MarkerDraw(void)
 {
@@ -66,7 +66,7 @@ void MarkerDraw(void)
             continue;
         }
         s = 0.8f - o->pos.z * 0.4f;
-        v = D_8007F87C;
+        v = gXformVertsPtr;
         m = o->model;
         p = (float *)m->verts;
         for (j = 0; j <= m->nverts; j++) {
@@ -75,26 +75,26 @@ void MarkerDraw(void)
             p += 3;
             v++;
         }
-        v = D_8007F87C;
+        v = gXformVertsPtr;
         t = m->tris;
         d = &gBlitCmd;
         for (j = 0; j <= m->ntris; j++) {
-            d->unk0 = t->w[0] & D_8007F954;
-            p = &((float *)v)[t->w[4] & D_8007F954];
+            d->unk0 = t->w[0] & gLow16Mask;
+            p = &((float *)v)[t->w[4] & gLow16Mask];
             d->xy[0] = p[0];
             d->xy[1] = p[1];
             p = &((float *)v)[*(s16 *)&t->w[4]];
             d->xy[2] = p[0];
             d->xy[3] = p[1];
-            p = &((float *)v)[t->w[5] & D_8007F954];
+            p = &((float *)v)[t->w[5] & gLow16Mask];
             d->xy[4] = p[0];
             d->xy[5] = p[1];
             p = &((float *)v)[*(s16 *)&t->w[5]];
             d->xy[6] = p[0];
             d->xy[7] = p[1];
-            d->unk28 = t->w[1] & D_8007F954;
+            d->unk28 = t->w[1] & gLow16Mask;
             d->unk2C = *(s16 *)&t->w[1];
-            d->unk30 = t->w[2] & D_8007F954;
+            d->unk30 = t->w[2] & gLow16Mask;
             d->unk34 = *(s16 *)&t->w[2];
             d->unk38 = o->unk50 + t->w[3];
             d->unk4 = o->unk48[*(s16 *)&t->w[0]] + o->unk4C;

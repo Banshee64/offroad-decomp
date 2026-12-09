@@ -23,7 +23,7 @@ typedef struct {
     u8 *texture;
 } Sprite;
 
-extern s32 D_8015E5B4;
+extern s32 gScreenBlanked;
 extern Gfx *gDisplayListHead;
 extern Vtx *gVtxHead;
 extern float gFocalLength;
@@ -81,7 +81,7 @@ void GfxDrawSprite(Sprite *spr)
     u8 *texture;
     u8 *palette;
 
-    if (D_8015E5B4 != 0) {
+    if (gScreenBlanked != 0) {
         return;
     }
     if (!(spr->flags & 0x100)) {

@@ -134,53 +134,53 @@ extern float AngleSinCosLerp(s32, float *);
 extern float FloatRecipSafe(float);
 extern void MtxEulerTransAndInv(s32 *, float *, Mtx34 *, Mtx34 *);
 
-extern float D_8006D188;
+extern float gIdleRpm;
 extern float gReciprocals[];
 extern Mtx34 *gRacerMatrices;
 extern Mtx34 *gRacerInvMtx;
 extern Mtx34 **gRacerMtxPtrs;
 extern Mtx34 **gRacerInvMtxPtrs;
-extern float D_80087508;
-extern float D_80088164;
+extern float gFltMaxPreRace;
+extern float gPreRaceRpmDelta;
 extern float D_800903B8;
 extern float D_80090400[];
-extern s32 D_8009047C;
+extern s32 gFrontWheelsDown;
 extern Wheel *gCurWheel;
 extern float D_80094964;
-extern s32 D_80094B48;
+extern s32 gWheelsDown;
 extern Params *gCurRacerParams;
-extern float D_800959A4;
-extern float D_80096328;
-extern float D_80096A3C;
-extern s32 D_80096A9C;
+extern float gWheel1GripLoad;
+extern float gWheel2GripLoad;
+extern float gFrontAxleBaseLoad;
+extern s32 gRearWheelsDownPrev;
 extern Vec3f D_80097090;
-extern float D_8009709C;
-extern float D_800970D8;
+extern float gWheel3Load;
+extern float gRearWheelsDownRecip;
 extern Mtx34 *gCurRacerInvMtx;
-extern float D_80100108;
-extern float D_80100120;
-extern float D_801001F0;
+extern float gPhysSin;
+extern float gWheel0GripLoad;
+extern float gPhysCos;
 extern Wheel *gCurWheelPair;
-extern float D_80101D68;
-extern float D_80101F80;
-extern float D_801021B0;
-extern float D_801021B4;
-extern float D_8010336C;
-extern Vec3f D_801033E4;
+extern float gInvContacts;
+extern float gWheelForce3;
+extern float gFrontAxleForce;
+extern float gRearAxleForce;
+extern float gWheelLoad2;
+extern Vec3f gRacerGroundNormal;
 extern float D_801033E8;
 extern Mtx34 *gCurRacerMtx;
-extern float D_80103BB4;
-extern Vec3f D_80105D88;
+extern float gWheelLoad1;
+extern Vec3f gBodyTorque;
 extern float D_80105D90;
-extern s32 D_80105D94;
+extern s32 gPrevFrontContacts;
 extern float gPhysicsStep;
 extern s32 gPhysicsSubsteps;
-extern float D_80106724;
-extern s32 D_8012C258;
-extern s32 D_8012C2D8;
-extern float D_8012C488;
-extern float D_8015E5BC;
-extern float D_8015E5C4;
+extern float gInvFrontContacts;
+extern s32 gPrevContacts;
+extern s32 gRearContacts;
+extern float gTotalAxleForce;
+extern float gTotalWheelLoad;
+extern float gWheelLoad0;
 extern Body *gCurRacerBody;
 
 /* Racer physics step on the ground: gPhysicsSubsteps sub-steps of wheel contact,
@@ -197,19 +197,19 @@ void RacerPhysicsPreRace(Racer *r)
     float f;
     float g;
 
-    D_80094B48 = 0;
-    D_8009047C = 0;
-    D_8012C2D8 = 0;
+    gWheelsDown = 0;
+    gFrontWheelsDown = 0;
+    gRearContacts = 0;
     gCurRacerParams = r->params;
     gCurRacerBody = r->body;
     for (i = 0; i < 4; i++) {
         gCurWheel = &r->wheel[i];
         if (gCurWheel->flags & 0x80000000) {
-            D_80094B48++;
+            gWheelsDown++;
             if (i < 2) {
-                D_8009047C++;
+                gFrontWheelsDown++;
             } else {
-                D_8012C2D8++;
+                gRearContacts++;
             }
         }
     }
@@ -222,12 +222,12 @@ void RacerPhysicsPreRace(Racer *r)
         gCurWheel = &r->wheel[0];
         k = (gCurWheel->flags & 0x80000000) >> 1;
         gCurWheel->flags = (gCurWheel->flags & 0x3FFFFFFF) | k;
-        D_8012C258 = D_80094B48;
-        D_80094B48 = 0;
-        D_80105D94 = D_8009047C;
-        D_8009047C = 0;
-        D_80096A9C = D_8012C2D8;
-        D_8012C2D8 = 0;
+        gPrevContacts = gWheelsDown;
+        gWheelsDown = 0;
+        gPrevFrontContacts = gFrontWheelsDown;
+        gFrontWheelsDown = 0;
+        gRearWheelsDownPrev = gRearContacts;
+        gRearContacts = 0;
         D_80094964 = gCurWheel->len * gCurRacerParams->f94 - gCurRacerParams->f18 * 1.1f * (*gCurRacerInvMtx)[1][1];
         a = D_80094964 * FloatRecipSafe(gCurRacerParams->f18);
         if (a > 0.0f) {
@@ -259,8 +259,8 @@ void RacerPhysicsPreRace(Racer *r)
             } else {
                 gCurWheel->flags &= ~2;
             }
-            D_80094B48++;
-            D_8009047C++;
+            gWheelsDown++;
+            gFrontWheelsDown++;
             gCurWheel->flags |= 0x80000000;
         }
 
@@ -298,8 +298,8 @@ void RacerPhysicsPreRace(Racer *r)
             } else {
                 gCurWheel->flags &= ~2;
             }
-            D_80094B48++;
-            D_8009047C++;
+            gWheelsDown++;
+            gFrontWheelsDown++;
             gCurWheel->flags |= 0x80000000;
         }
 
@@ -337,8 +337,8 @@ void RacerPhysicsPreRace(Racer *r)
             } else {
                 gCurWheel->flags &= ~2;
             }
-            D_80094B48++;
-            D_8012C2D8++;
+            gWheelsDown++;
+            gRearContacts++;
             gCurWheel->flags |= 0x80000000;
         }
 
@@ -376,172 +376,172 @@ void RacerPhysicsPreRace(Racer *r)
             } else {
                 gCurWheel->flags &= ~2;
             }
-            D_80094B48++;
-            D_8012C2D8++;
+            gWheelsDown++;
+            gRearContacts++;
             gCurWheel->flags |= 0x80000000;
         }
 
-        if (D_80094B48 != 0) {
-            D_80101D68 = gReciprocals[D_80094B48];
-            D_80106724 = gReciprocals[D_8009047C];
-            D_800970D8 = gReciprocals[D_8012C2D8];
+        if (gWheelsDown != 0) {
+            gInvContacts = gReciprocals[gWheelsDown];
+            gInvFrontContacts = gReciprocals[gFrontWheelsDown];
+            gRearWheelsDownRecip = gReciprocals[gRearContacts];
         } else {
             r->flags |= 0x20000;
             r->unk104++;
-            D_80101D68 = D_80087508;
-            D_80106724 = D_80087508;
-            D_800970D8 = D_80087508;
+            gInvContacts = gFltMaxPreRace;
+            gInvFrontContacts = gFltMaxPreRace;
+            gRearWheelsDownRecip = gFltMaxPreRace;
         }
 
         /* Engine speed. */
-        D_80088164 = r->throttle * 8000.0f;
+        gPreRaceRpmDelta = r->throttle * 8000.0f;
         if (r->flags & 0x400) {
-            r->unkD4 = r->unkD4 * 0.5f + D_80088164 * 0.5f;
+            r->unkD4 = r->unkD4 * 0.5f + gPreRaceRpmDelta * 0.5f;
         } else {
-            r->unkD4 = r->unkD4 * 0.75f + D_80088164 * 0.25f;
+            r->unkD4 = r->unkD4 * 0.75f + gPreRaceRpmDelta * 0.25f;
         }
-        D_80088164 = r->unkD4;
-        D_80088164 -= r->rpm;
-        if (D_80088164 > 0.0f) {
-            r->rpm += D_80088164 * 0.125f;
+        gPreRaceRpmDelta = r->unkD4;
+        gPreRaceRpmDelta -= r->rpm;
+        if (gPreRaceRpmDelta > 0.0f) {
+            r->rpm += gPreRaceRpmDelta * 0.125f;
         } else {
-            r->rpm += D_80088164 * 0.0625f;
+            r->rpm += gPreRaceRpmDelta * 0.0625f;
         }
         if (r->rpm > 8000.0f) {
             r->rpm = 8000.0f;
-        } else if (r->rpm < D_8006D188) {
-            r->rpm = D_8006D188;
+        } else if (r->rpm < gIdleRpm) {
+            r->rpm = gIdleRpm;
         }
 
         /* Axle forces. */
-        D_80100108 = AngleSinCosLerp(gCurRacerBody->angle[0], &D_801001F0);
-        D_8015E5BC = -gCurRacerParams->f64 * 1.1f;
+        gPhysSin = AngleSinCosLerp(gCurRacerBody->angle[0], &gPhysCos);
+        gTotalWheelLoad = -gCurRacerParams->f64 * 1.1f;
         a = r->rpm * 0.2f * 0.000125f;
-        D_80096A3C = D_8015E5BC * ((-gCurRacerParams->f38 * D_801001F0 - gCurRacerParams->f30 * D_80100108) * gCurRacerParams->f40 - a);
-        D_800903B8 = D_8015E5BC * ((gCurRacerParams->f34 * D_801001F0 + gCurRacerParams->f30 * D_80100108) * gCurRacerParams->f40 + a);
-        if (D_80096A3C > 0.0f) {
-            D_80096A3C = 0.0f;
+        gFrontAxleBaseLoad = gTotalWheelLoad * ((-gCurRacerParams->f38 * gPhysCos - gCurRacerParams->f30 * gPhysSin) * gCurRacerParams->f40 - a);
+        D_800903B8 = gTotalWheelLoad * ((gCurRacerParams->f34 * gPhysCos + gCurRacerParams->f30 * gPhysSin) * gCurRacerParams->f40 + a);
+        if (gFrontAxleBaseLoad > 0.0f) {
+            gFrontAxleBaseLoad = 0.0f;
         }
         if (D_800903B8 > 0.0f) {
             D_800903B8 = 0.0f;
         }
-        D_801021B0 = -D_80096A3C * 0.91f;
-        D_801021B4 = -D_800903B8 * 0.91f;
-        D_80100108 = AngleSinCosLerp(gCurRacerBody->angle[2], &D_801001F0);
+        gFrontAxleForce = -gFrontAxleBaseLoad * 0.91f;
+        gRearAxleForce = -D_800903B8 * 0.91f;
+        gPhysSin = AngleSinCosLerp(gCurRacerBody->angle[2], &gPhysCos);
         c = gCurRacerParams->f30;
         c *= gCurRacerParams->f48;
-        f = c * D_80100108;
-        d = D_801001F0 * 0.5f;
-        D_8015E5C4 = D_80096A3C * (d + f);
-        D_80103BB4 = D_80096A3C * (d - f);
-        f = gCurRacerParams->f30 * gCurRacerParams->f50 * D_80100108;
-        D_8010336C = D_800903B8 * (d + f);
-        D_8009709C = D_800903B8 * (d - f);
-        if (D_8015E5C4 > 0.0f) {
-            D_8015E5C4 = 0.0f;
+        f = c * gPhysSin;
+        d = gPhysCos * 0.5f;
+        gWheelLoad0 = gFrontAxleBaseLoad * (d + f);
+        gWheelLoad1 = gFrontAxleBaseLoad * (d - f);
+        f = gCurRacerParams->f30 * gCurRacerParams->f50 * gPhysSin;
+        gWheelLoad2 = D_800903B8 * (d + f);
+        gWheel3Load = D_800903B8 * (d - f);
+        if (gWheelLoad0 > 0.0f) {
+            gWheelLoad0 = 0.0f;
         }
-        if (D_80103BB4 > 0.0f) {
-            D_80103BB4 = 0.0f;
+        if (gWheelLoad1 > 0.0f) {
+            gWheelLoad1 = 0.0f;
         }
-        D_80100120 = -D_8015E5C4 * 0.91f;
-        D_800959A4 = -D_80103BB4 * 0.91f;
-        r->unkB8 = D_8015E5C4;
-        r->unkBC = D_80103BB4;
-        r->unkC0 = D_8010336C;
-        r->unkC4 = D_8009709C;
-        if (D_8010336C > 0.0f) {
-            D_8010336C = 0.0f;
+        gWheel0GripLoad = -gWheelLoad0 * 0.91f;
+        gWheel1GripLoad = -gWheelLoad1 * 0.91f;
+        r->unkB8 = gWheelLoad0;
+        r->unkBC = gWheelLoad1;
+        r->unkC0 = gWheelLoad2;
+        r->unkC4 = gWheel3Load;
+        if (gWheelLoad2 > 0.0f) {
+            gWheelLoad2 = 0.0f;
         }
-        if (D_8009709C > 0.0f) {
-            D_8009709C = 0.0f;
+        if (gWheel3Load > 0.0f) {
+            gWheel3Load = 0.0f;
         }
-        D_80096328 = -D_8010336C * 0.91f;
-        D_80101F80 = -D_8009709C * 0.91f;
+        gWheel2GripLoad = -gWheelLoad2 * 0.91f;
+        gWheelForce3 = -gWheel3Load * 0.91f;
         D_80090400[0] = 0.0f;
-        D_80105D88.x = 0.0f;
-        D_80105D88.z = 0.0f;
-        D_801021B0 = D_80100120 + D_800959A4;
-        D_801021B4 = D_80096328 + D_80101F80;
-        D_8012C488 = D_801021B0 + D_801021B4;
-        D_80096A3C = -D_801021B0 * 1.1f;
-        D_800903B8 = -D_801021B4 * 1.1f;
+        gBodyTorque.x = 0.0f;
+        gBodyTorque.z = 0.0f;
+        gFrontAxleForce = gWheel0GripLoad + gWheel1GripLoad;
+        gRearAxleForce = gWheel2GripLoad + gWheelForce3;
+        gTotalAxleForce = gFrontAxleForce + gRearAxleForce;
+        gFrontAxleBaseLoad = -gFrontAxleForce * 1.1f;
+        D_800903B8 = -gRearAxleForce * 1.1f;
 
         /* Front axle. */
         gCurWheel = &r->wheel[0];
         gCurWheelPair = &r->wheel[1];
         gCurWheel->flags &= ~0x3C;
         gCurWheelPair->flags &= ~0x3C;
-        if (D_8009047C != 0) {
-            D_801033E4.x = 0.0f;
-            D_801033E4.y = 0.0f;
-            D_801033E4.z = 0.0f;
+        if (gFrontWheelsDown != 0) {
+            gRacerGroundNormal.x = 0.0f;
+            gRacerGroundNormal.y = 0.0f;
+            gRacerGroundNormal.z = 0.0f;
             D_80094964 = 0.0f;
-            D_8015E5BC = 0.0f;
+            gTotalWheelLoad = 0.0f;
             if (r->wheel[0].flags & 0x80000000) {
-                D_801033E4.x += r->wheel[0].normal[0];
-                D_801033E4.y += r->wheel[0].normal[1];
-                D_801033E4.z += r->wheel[0].normal[2];
+                gRacerGroundNormal.x += r->wheel[0].normal[0];
+                gRacerGroundNormal.y += r->wheel[0].normal[1];
+                gRacerGroundNormal.z += r->wheel[0].normal[2];
                 f = -r->wheel[0].len * gCurRacerParams->f94;
-                D_8015E5BC += D_8015E5C4;
+                gTotalWheelLoad += gWheelLoad0;
                 D_80094964 += f;
                 if (f < 0.0f) {
                     f = gCurRacerParams->f18 * 1.1f;
-                    g = (D_8015E5C4 - f) * (*gCurRacerInvMtx)[1][1];
+                    g = (gWheelLoad0 - f) * (*gCurRacerInvMtx)[1][1];
                 } else {
-                    g = D_8015E5C4 * (*gCurRacerInvMtx)[1][1] + f;
+                    g = gWheelLoad0 * (*gCurRacerInvMtx)[1][1] + f;
                 }
-                D_80105D88.x += g * gCurRacerParams->f34;
-                D_80105D88.z -= g * gCurRacerParams->f44;
+                gBodyTorque.x += g * gCurRacerParams->f34;
+                gBodyTorque.z -= g * gCurRacerParams->f44;
             } else {
-                a = D_8015E5C4 - gCurRacerParams->f18 * 1.1f;
+                a = gWheelLoad0 - gCurRacerParams->f18 * 1.1f;
                 D_80090400[0] += a;
                 g = a * (*gCurRacerInvMtx)[1][1];
-                D_80105D88.x += g * gCurRacerParams->f34;
+                gBodyTorque.x += g * gCurRacerParams->f34;
                 D_80105D90 -= g * 0.5f * gCurRacerParams->f44;
             }
             if (gCurWheelPair->flags & 0x80000000) {
-                D_801033E4.x += gCurWheelPair->normal[0];
-                D_801033E4.y += gCurWheelPair->normal[1];
-                D_801033E4.z += gCurWheelPair->normal[2];
+                gRacerGroundNormal.x += gCurWheelPair->normal[0];
+                gRacerGroundNormal.y += gCurWheelPair->normal[1];
+                gRacerGroundNormal.z += gCurWheelPair->normal[2];
                 f = -gCurWheelPair->len * gCurRacerParams->f94;
-                D_8015E5BC += D_80103BB4;
+                gTotalWheelLoad += gWheelLoad1;
                 D_80094964 += f;
                 if (f < 0.0f) {
                     f = gCurRacerParams->f18 * 1.1f;
-                    g = (D_80103BB4 - f) * (*gCurRacerInvMtx)[1][1];
+                    g = (gWheelLoad1 - f) * (*gCurRacerInvMtx)[1][1];
                 } else {
-                    g = D_80103BB4 * (*gCurRacerInvMtx)[1][1] + f;
+                    g = gWheelLoad1 * (*gCurRacerInvMtx)[1][1] + f;
                 }
-                D_80105D88.x += g * gCurRacerParams->f34;
-                D_80105D88.z += g * gCurRacerParams->f44;
+                gBodyTorque.x += g * gCurRacerParams->f34;
+                gBodyTorque.z += g * gCurRacerParams->f44;
             } else {
-                a = D_80103BB4 - gCurRacerParams->f18 * 1.1f;
+                a = gWheelLoad1 - gCurRacerParams->f18 * 1.1f;
                 D_80090400[0] += a;
                 g = a * (*gCurRacerInvMtx)[1][1];
-                D_80105D88.x += g * gCurRacerParams->f34;
-                D_80105D88.z += g * 0.5f * gCurRacerParams->f44;
+                gBodyTorque.x += g * gCurRacerParams->f34;
+                gBodyTorque.z += g * 0.5f * gCurRacerParams->f44;
             }
-            D_801033E4.x *= D_80106724;
-            D_801033E4.y *= D_80106724;
-            D_801033E4.z *= D_80106724;
+            gRacerGroundNormal.x *= gInvFrontContacts;
+            gRacerGroundNormal.y *= gInvFrontContacts;
+            gRacerGroundNormal.z *= gInvFrontContacts;
             if (D_80094964 < 0.0f) {
                 D_80090400[0] -= 2.0f * gCurRacerParams->f18 * 1.1f;
             } else {
                 D_80090400[0] += D_80094964 * (*gCurRacerMtx)[1][1];
             }
-            g = -D_80096A3C + 2.0f * gCurRacerParams->f18 * 1.1f;
+            g = -gFrontAxleBaseLoad + 2.0f * gCurRacerParams->f18 * 1.1f;
             D_80094964 = g;
-            D_80090400[0] += D_8015E5BC * D_801033E8;
+            D_80090400[0] += gTotalWheelLoad * D_801033E8;
         } else {
             D_80094964 = 2.0f * gCurRacerParams->f18 * 1.1f;
-            b = D_80096A3C - D_80094964;
+            b = gFrontAxleBaseLoad - D_80094964;
             D_80090400[0] += b;
-            if (D_80094B48 != 0) {
+            if (gWheelsDown != 0) {
                 g = b * (*gCurRacerInvMtx)[1][1];
-                D_80105D88.x += g * gCurRacerParams->f3C;
+                gBodyTorque.x += g * gCurRacerParams->f3C;
             } else {
                 g = -D_80094964 * (*gCurRacerInvMtx)[1][1];
-                D_80105D88.x += g * gCurRacerParams->f34;
+                gBodyTorque.x += g * gCurRacerParams->f34;
             }
         }
 
@@ -550,59 +550,59 @@ void RacerPhysicsPreRace(Racer *r)
         gCurWheelPair = &r->wheel[3];
         gCurWheel->flags &= ~0x3C;
         gCurWheelPair->flags &= ~0x3C;
-        if (D_8012C2D8 != 0) {
-            D_801033E4.x = 0.0f;
-            D_801033E4.y = 0.0f;
-            D_801033E4.z = 0.0f;
+        if (gRearContacts != 0) {
+            gRacerGroundNormal.x = 0.0f;
+            gRacerGroundNormal.y = 0.0f;
+            gRacerGroundNormal.z = 0.0f;
             D_80094964 = 0.0f;
-            D_8015E5BC = 0.0f;
+            gTotalWheelLoad = 0.0f;
             if (r->wheel[2].flags & 0x80000000) {
-                D_801033E4.x += r->wheel[2].normal[0];
-                D_801033E4.y += r->wheel[2].normal[1];
-                D_801033E4.z += r->wheel[2].normal[2];
+                gRacerGroundNormal.x += r->wheel[2].normal[0];
+                gRacerGroundNormal.y += r->wheel[2].normal[1];
+                gRacerGroundNormal.z += r->wheel[2].normal[2];
                 f = -r->wheel[2].len * gCurRacerParams->fA0;
-                D_8015E5BC += D_8010336C;
+                gTotalWheelLoad += gWheelLoad2;
                 D_80094964 += f;
                 if (f < 0.0f) {
                     f = gCurRacerParams->f24 * 1.1f;
-                    g = (D_8010336C - f) * (*gCurRacerInvMtx)[1][1];
+                    g = (gWheelLoad2 - f) * (*gCurRacerInvMtx)[1][1];
                 } else {
-                    g = D_8010336C * (*gCurRacerInvMtx)[1][1] + f;
+                    g = gWheelLoad2 * (*gCurRacerInvMtx)[1][1] + f;
                 }
-                D_80105D88.x += g * gCurRacerParams->f38;
-                D_80105D88.z -= g * 0.5f * gCurRacerParams->f4C;
+                gBodyTorque.x += g * gCurRacerParams->f38;
+                gBodyTorque.z -= g * 0.5f * gCurRacerParams->f4C;
             } else {
-                a = D_8010336C - gCurRacerParams->f24 * 1.1f;
+                a = gWheelLoad2 - gCurRacerParams->f24 * 1.1f;
                 D_80090400[0] += a;
                 g = a * (*gCurRacerInvMtx)[1][1];
-                D_80105D88.x += g * gCurRacerParams->f38;
-                D_80105D88.z -= g * gCurRacerParams->f4C;
+                gBodyTorque.x += g * gCurRacerParams->f38;
+                gBodyTorque.z -= g * gCurRacerParams->f4C;
             }
             if (gCurWheelPair->flags & 0x80000000) {
-                D_801033E4.x += gCurWheelPair->normal[0];
-                D_801033E4.y += gCurWheelPair->normal[1];
-                D_801033E4.z += gCurWheelPair->normal[2];
+                gRacerGroundNormal.x += gCurWheelPair->normal[0];
+                gRacerGroundNormal.y += gCurWheelPair->normal[1];
+                gRacerGroundNormal.z += gCurWheelPair->normal[2];
                 f = -gCurWheelPair->len * gCurRacerParams->fA0;
-                D_8015E5BC += D_8009709C;
+                gTotalWheelLoad += gWheel3Load;
                 D_80094964 += f;
                 if (f < 0.0f) {
                     f = gCurRacerParams->f24 * 1.1f;
-                    g = (D_8009709C - f) * (*gCurRacerInvMtx)[1][1];
+                    g = (gWheel3Load - f) * (*gCurRacerInvMtx)[1][1];
                 } else {
-                    g = D_8009709C * (*gCurRacerInvMtx)[1][1] + f;
+                    g = gWheel3Load * (*gCurRacerInvMtx)[1][1] + f;
                 }
-                D_80105D88.x += g * gCurRacerParams->f38;
-                D_80105D88.z += g * 0.5f * gCurRacerParams->f4C;
+                gBodyTorque.x += g * gCurRacerParams->f38;
+                gBodyTorque.z += g * 0.5f * gCurRacerParams->f4C;
             } else {
-                a = D_8009709C - gCurRacerParams->f24 * 1.1f;
+                a = gWheel3Load - gCurRacerParams->f24 * 1.1f;
                 D_80090400[0] += a;
                 g = a * (*gCurRacerInvMtx)[1][1];
-                D_80105D88.x += g * gCurRacerParams->f38;
-                D_80105D88.z += g * gCurRacerParams->f4C;
+                gBodyTorque.x += g * gCurRacerParams->f38;
+                gBodyTorque.z += g * gCurRacerParams->f4C;
             }
-            D_801033E4.x *= D_800970D8;
-            D_801033E4.y *= D_800970D8;
-            D_801033E4.z *= D_800970D8;
+            gRacerGroundNormal.x *= gRearWheelsDownRecip;
+            gRacerGroundNormal.y *= gRearWheelsDownRecip;
+            gRacerGroundNormal.z *= gRearWheelsDownRecip;
             if (D_80094964 < 0.0f) {
                 D_80090400[0] -= 2.0f * gCurRacerParams->f24 * 1.1f;
             } else {
@@ -610,53 +610,53 @@ void RacerPhysicsPreRace(Racer *r)
             }
             g = -D_800903B8 + 2.0f * gCurRacerParams->f24 * 1.1f;
             D_80094964 = g;
-            D_80090400[0] += D_8015E5BC * D_801033E8;
+            D_80090400[0] += gTotalWheelLoad * D_801033E8;
         } else {
             D_80094964 = 2.0f * gCurRacerParams->f24 * 1.1f;
             b = D_800903B8 - D_80094964;
             D_80090400[0] += b;
-            if (D_80094B48 != 0) {
+            if (gWheelsDown != 0) {
                 g = b * (*gCurRacerInvMtx)[1][1];
-                D_80105D88.x -= g * gCurRacerParams->f3C;
+                gBodyTorque.x -= g * gCurRacerParams->f3C;
             } else {
                 g = -D_80094964 * (*gCurRacerInvMtx)[1][1];
-                D_80105D88.x += g * gCurRacerParams->f38;
+                gBodyTorque.x += g * gCurRacerParams->f38;
             }
         }
 
         /* Integrate the vertical and angular accelerations. */
-        r->accel[1] = D_80090400[0] * FloatRecipSafe(D_8012C488);
+        r->accel[1] = D_80090400[0] * FloatRecipSafe(gTotalAxleForce);
         r->vel[1] += gPhysicsStep * r->accel[1];
-        r->angaccel[0] = D_80105D88.x * gCurRacerParams->f6C;
-        r->angaccel[2] = D_80105D88.z * gCurRacerParams->f7C;
+        r->angaccel[0] = gBodyTorque.x * gCurRacerParams->f6C;
+        r->angaccel[2] = gBodyTorque.z * gCurRacerParams->f7C;
         r->angvel[0] += gPhysicsStep * r->angaccel[0];
         r->angvel[2] += gPhysicsStep * r->angaccel[2];
 
         /* Ground friction. */
-        if (D_80094B48 != 0) {
+        if (gWheelsDown != 0) {
             if ((r->wheel[0].flags & 0x80000000 || r->wheel[1].flags & 0x80000000)
                 && (r->wheel[2].flags & 0x80000000 || r->wheel[3].flags & 0x80000000)) {
                 D_80097090.x = r->vel[0] * (*gCurRacerInvMtx)[0][0] + r->vel[1] * (*gCurRacerInvMtx)[0][1] + r->vel[2] * (*gCurRacerInvMtx)[0][2];
                 D_80097090.y = r->vel[0] * (*gCurRacerInvMtx)[1][0] + r->vel[1] * (*gCurRacerInvMtx)[1][1] + r->vel[2] * (*gCurRacerInvMtx)[1][2];
                 D_80097090.z = r->vel[0] * (*gCurRacerInvMtx)[2][0] + r->vel[1] * (*gCurRacerInvMtx)[2][1] + r->vel[2] * (*gCurRacerInvMtx)[2][2];
                 if (D_80097090.y < 0.0f) {
-                    if (D_8009047C == 2) {
+                    if (gFrontWheelsDown == 2) {
                         a = gCurRacerParams->f98 * gCurRacerParams->f98;
                     } else {
                         a = gCurRacerParams->f98;
                     }
-                    if (D_8012C2D8 == 2) {
+                    if (gRearContacts == 2) {
                         a *= gCurRacerParams->fA4 * gCurRacerParams->fA4;
                     } else {
                         a *= gCurRacerParams->fA4;
                     }
                 } else {
-                    if (D_8009047C == 2) {
+                    if (gFrontWheelsDown == 2) {
                         a = gCurRacerParams->f9C * gCurRacerParams->f9C;
                     } else {
                         a = gCurRacerParams->f9C;
                     }
-                    if (D_8012C2D8 == 2) {
+                    if (gRearContacts == 2) {
                         a *= gCurRacerParams->fA8 * gCurRacerParams->fA8;
                     } else {
                         a *= gCurRacerParams->fA8;
@@ -665,23 +665,23 @@ void RacerPhysicsPreRace(Racer *r)
                 D_80097090.y *= a;
                 r->vel[1] = D_80097090.x * (*gCurRacerMtx)[1][0] + D_80097090.y * (*gCurRacerMtx)[1][1] + D_80097090.z * (*gCurRacerMtx)[1][2];
                 if (r->angvel[0] > 0.0f) {
-                    if (D_8009047C == 2) {
+                    if (gFrontWheelsDown == 2) {
                         a = gCurRacerParams->f9C * gCurRacerParams->f9C;
                     } else {
                         a = gCurRacerParams->f9C;
                     }
-                    if (D_8012C2D8 == 2) {
+                    if (gRearContacts == 2) {
                         a *= gCurRacerParams->fA4 * gCurRacerParams->fA4;
                     } else {
                         a *= gCurRacerParams->fA4;
                     }
                 } else {
-                    if (D_8009047C == 2) {
+                    if (gFrontWheelsDown == 2) {
                         a = gCurRacerParams->f98 * gCurRacerParams->f98;
                     } else {
                         a = gCurRacerParams->f98;
                     }
-                    if (D_8012C2D8 == 2) {
+                    if (gRearContacts == 2) {
                         a *= gCurRacerParams->fA8 * gCurRacerParams->fA8;
                     } else {
                         a *= gCurRacerParams->fA8;
@@ -689,14 +689,14 @@ void RacerPhysicsPreRace(Racer *r)
                 }
                 r->angvel[0] *= a;
                 if (r->angvel[2] > 0.0f) {
-                    if (D_8009047C == 2) {
+                    if (gFrontWheelsDown == 2) {
                         a = gCurRacerParams->f9C * gCurRacerParams->f98;
                     } else if (r->wheel[0].flags & 0x80000000) {
                         a = gCurRacerParams->f98;
                     } else {
                         a = gCurRacerParams->f9C;
                     }
-                    if (D_8012C2D8 == 2) {
+                    if (gRearContacts == 2) {
                         a *= gCurRacerParams->fA8 * gCurRacerParams->fA4;
                     } else if (r->wheel[0].flags & 0x80000000) {
                         a *= gCurRacerParams->fA4;
@@ -704,14 +704,14 @@ void RacerPhysicsPreRace(Racer *r)
                         a *= gCurRacerParams->fA8;
                     }
                 } else {
-                    if (D_8009047C == 2) {
+                    if (gFrontWheelsDown == 2) {
                         a = gCurRacerParams->f9C * gCurRacerParams->f98;
                     } else if (r->wheel[0].flags & 0x80000000) {
                         a = gCurRacerParams->f9C;
                     } else {
                         a = gCurRacerParams->f98;
                     }
-                    if (D_8012C2D8 == 2) {
+                    if (gRearContacts == 2) {
                         a *= gCurRacerParams->fA8 * gCurRacerParams->fA4;
                     } else if (r->wheel[0].flags & 0x80000000) {
                         a *= gCurRacerParams->fA8;

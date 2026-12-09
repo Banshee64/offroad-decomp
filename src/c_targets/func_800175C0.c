@@ -3,7 +3,7 @@
 
 /* 800176DC is the continuation of this eight-record loop, not another entry. */
 extern u32 gSkyAssetIds[];
-extern u32 D_8006D0E0[];
+extern u32 gSkyAssetDescs[];
 typedef struct PreloadTriplet {
     u8 first, second, third;
 } PreloadTriplet;
@@ -35,7 +35,7 @@ void SkyLoad(int index) {
 
     if (selector != 0xFFFFFFFFu)
         AssetLoad((int)selector, 0);
-    primary = AssetDescUnpack((const void *)(unsigned long)D_8006D0E0[index],
+    primary = AssetDescUnpack((const void *)(unsigned long)gSkyAssetDescs[index],
                             &gSkyTexture);
     recordIndex = 0;
     recordFlags = 0x100;

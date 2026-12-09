@@ -31,7 +31,7 @@ typedef struct {
 } Ctx;
 
 extern Ctx *gCurrentTask;
-extern u32 D_8007F9A8, D_8007F970, D_8007F9AC, gObjFlagHasTask;
+extern u32 gPropFallStartClear, gObjFlagHasAnim, gPropFallEndClear, gObjFlagHasTask;
 extern s32 gPropKnockedAngle[];
 extern u32 gPropKnockedBits[];
 extern s32 gFrameTicks;
@@ -51,7 +51,7 @@ void PropFallTask(void)
     float d;
     float k;
 
-    obj->flags &= ~D_8007F9A8;
+    obj->flags &= ~gPropFallStartClear;
     id = obj->id;
     obj->angle = gPropKnockedAngle[id] = ctx->u18.angle;
     bit = id & 0x1F;
@@ -76,11 +76,11 @@ loop:
         TaskWait(0, 1);
         goto loop;
     }
-    if (obj->flags & D_8007F970) {
+    if (obj->flags & gObjFlagHasAnim) {
         AnimStop(obj);
     }
     obj->ctx = 0;
-    obj->flags &= ~D_8007F9AC;
+    obj->flags &= ~gPropFallEndClear;
     obj->flags &= ~gObjFlagHasTask;
     TaskExit();
 }

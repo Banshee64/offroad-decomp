@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern float D_8006C0F8[]; /* shift-up thresholds by gear */
-extern float D_8006C10C[]; /* shift-down thresholds by gear */
+extern float gAiShiftUpSpeed[]; /* shift-up thresholds by gear */
+extern float gAiShiftDownSpeed[]; /* shift-down thresholds by gear */
 
 /* Appears to be automatic gear selection: state[3] acts as a gear (1..4)
    stepped by two threshold tables against object float 53;
@@ -17,12 +17,12 @@ void AiAutoShift(u32 *object, s32 *state)
         s32 gear = state[3];
         float speed = ((float *)object)[53];
 
-        if (gear < 4 && D_8006C0F8[gear] < speed) {
+        if (gear < 4 && gAiShiftUpSpeed[gear] < speed) {
             state[3] = gear + 1;
             object[0] |= 0x2000;
             gear = state[3];
         }
-        if (gear >= 2 && speed < D_8006C10C[gear]) {
+        if (gear >= 2 && speed < gAiShiftDownSpeed[gear]) {
             state[3] = gear - 1;
             object[0] |= 0x400;
         }

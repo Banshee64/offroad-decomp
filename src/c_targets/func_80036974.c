@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern s32 D_800907EC;
+extern s32 gTrackTimeLimit;
 extern s32 gTrack;
-extern s32 D_80105D84;
+extern s32 gLinkSession;
 extern s32 gFreePlay;
 extern s32 ArcadeValueGet(s32);
 extern void ClockResetTime(s32);
@@ -15,14 +15,14 @@ extern void TaskSetNext(u32 callback, s32 delay);
 
 void RaceIntroTask(void)
 {
-    ClockResetTime(D_800907EC + ArcadeValueGet(31));
+    ClockResetTime(gTrackTimeLimit + ArcadeValueGet(31));
     ClockClear();
     ArcadeStubCount(gTrack * 4 + 180);
-    if (D_80105D84 != 0) {
+    if (gLinkSession != 0) {
         s32 value = ArcadeValueGet(41);
 
         if ((gFreePlay == 0) && (value != 0)) {
-            if (!(D_80105D84 < value)) {
+            if (!(gLinkSession < value)) {
                 TaskCreate(HudFreeRaceTask, 0x1800);
             }
         }

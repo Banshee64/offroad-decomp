@@ -32,33 +32,33 @@ extern s32 D_800347E8;
 extern s32 D_800348B0;
 extern s32 D_800362A8;
 extern s32 D_80037954;
-extern u32 D_8006D068;
+extern u32 gPadEnableMask;
 extern u32 gAnnouncerEvents;
 extern s32 gNumPlayers;
 extern s32 gFreePlay;
-extern s32 D_800903D8;
+extern s32 gHudBlinkTimer;
 extern u16 gNumFinished;
 extern RaceTime gFinishTime;
-extern s32 D_80096178;
+extern s32 gDemoSegment;
 extern RaceTime gRaceTime;
 extern s32 gRecordTrack;
 extern u32 gRaceTimeLeft;
 extern s32 gFinishedBeforePlayer;
 extern s32 gNewRecordRank;
-extern s32 D_800D52D8[];
+extern s32 gCameraModeChoice[];
 extern s32 gPlayerRacers;
 extern Racer *gRaceWinner;
 extern s32 D_801001D0;
 extern RaceTime gWinnerTime;
 extern s32 gGameMode;
 extern Racer gRacers[];
-extern s32 D_80105D84;
+extern s32 gLinkSession;
 extern s32 gCameraTargets[];
 extern Racer *gRacersByPlace[];
-extern s32 D_80106010;
+extern s32 gPlayerFinished;
 extern RaceTime gLastFinishTime;
 extern s32 gTrack;
-extern s32 D_8015E600[];
+extern s32 gSavedCameraModes[];
 extern int abs(int);
 extern void RacerCheckOvertake(Racer *);
 extern void ClockStopCountdown(void);
@@ -99,8 +99,8 @@ void RacerFinish(Racer *r)
         r->unk18 = &D_8000334C;
         return;
     }
-    if (D_80106010 == 0 && (r->flags & 1)) {
-        D_80106010 = 1;
+    if (gPlayerFinished == 0 && (r->flags & 1)) {
+        gPlayerFinished = 1;
         t = TaskCreate(&D_800362A8, 0xC00);
         if (t) {
             t->unk14 = 180;
@@ -137,7 +137,7 @@ void RacerFinish(Racer *r)
         }
         TaskCreate(&D_80037954, 0x2801)->unk10 = 2;
         ClockStopCountdown();
-        D_8006D068 &= 0xBF8DFFFF;
+        gPadEnableMask &= 0xBF8DFFFF;
         if (gRaceWinner != &gRacers[gPlayerRacers]) {
             MusicPlay(6);
             n = ((gFinishTime.minutes * 60 + gFinishTime.seconds) * 100 + gFinishTime.hundredths);
@@ -160,16 +160,16 @@ void RacerFinish(Racer *r)
             gAnnouncerEvents |= 0x400;
             MusicPlay(3);
             delay = 20;
-            D_800903D8 = delay;
+            gHudBlinkTimer = delay;
             ArcadeStubCount(gTrack * 4 + 0xB6);
             ArcadeStubCount(r->truck + 0xA4);
-            if (D_80105D84 != 0) {
+            if (gLinkSession != 0) {
                 n = ArcadeValueGet(0x82) + 1;
                 ArcadeStubSet(0x82, n);
                 scale = n * 100.0f;
                 ArcadeStubSet(0x83, (s32)(scale * FloatRecipSafe(ArcadeValueGet(0x89))));
                 n = ArcadeValueGet(0x29);
-                if (gFreePlay == 0 && n != 0 && D_80105D84 >= n) {
+                if (gFreePlay == 0 && n != 0 && gLinkSession >= n) {
                     D_801001D0 = 1;
                     t = TaskCreate(&D_800348B0, 0xC01);
                     if (t) {
@@ -191,12 +191,12 @@ void RacerFinish(Racer *r)
     r->flags &= ~0x40000000;
     for (i = 0; i < gNumPlayers; i++) {
         if (r->unk10 == gCameraTargets[i]) {
-            D_8015E600[i] = D_800D52D8[i];
+            gSavedCameraModes[i] = gCameraModeChoice[i];
             CameraForceMode4(i);
         }
     }
     if (gGameMode == 1) {
-        D_80096178 = 0;
+        gDemoSegment = 0;
         if (r->unk10 == gCameraTargets[0] && gRaceTimeLeft >= 4) {
             gRaceTimeLeft = 3;
         }

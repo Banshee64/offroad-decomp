@@ -29,19 +29,19 @@ typedef struct {
     s32 *dist;
 } Course;
 
-extern s32 D_8006BFC8[];
-extern s32 D_80087FE4;
-extern s32 D_80087FE8;
-extern s32 D_80087FEC;
-extern float D_80087FF0;
-extern float D_80087FF4;
-extern float D_80087FF8;
-extern float D_80087FFC;
-extern float D_80088000;
-extern float D_80088004;
-extern Vec3f *D_80088008;
-extern Vec3f *D_8008800C;
-extern Vec3f D_80088010;
+extern s32 gAiSteerLookahead[];
+extern s32 gAiLookLastPoint;
+extern s32 gAiLookCount;
+extern s32 gAiLookStart;
+extern float gAiLookDistSum;
+extern float gAiLookDist;
+extern float gAiLookDistBase;
+extern float gAiSteerAngleErr;
+extern float gAiLaneWeightA;
+extern float gAiLaneWeightB;
+extern Vec3f *gAiEdgeA;
+extern Vec3f *gAiEdgeB;
+extern Vec3f gAiSteerTarget;
 extern Vec3f *gPathEdgeB;
 extern Vec3f *gPathEdgeA;
 extern Course *gCurPath;
@@ -64,44 +64,44 @@ void AiSteer(Racer *r)
     float scale;
     float sq;
 
-    D_80087FE8 = r->speed * 0.0340904f;
-    if (D_80087FE8 > 7) {
-        D_80087FE8 = 7;
+    gAiLookCount = r->speed * 0.0340904f;
+    if (gAiLookCount > 7) {
+        gAiLookCount = 7;
     }
-    D_80087FF0 = 0.0f;
-    start = D_8006BFC8[D_80087FE8];
-    D_80087FEC = start;
-    D_80087FE8++;
-    D_80088000 = 1.0f - r->lane;
-    D_80088004 = r->lane;
+    gAiLookDistSum = 0.0f;
+    start = gAiSteerLookahead[gAiLookCount];
+    gAiLookStart = start;
+    gAiLookCount++;
+    gAiLaneWeightA = 1.0f - r->lane;
+    gAiLaneWeightB = r->lane;
     right = gPathEdgeB;
-    sum = &D_80088010;
+    sum = &gAiSteerTarget;
     sum->x = 0.0f;
     sum->z = 0.0f;
-    D_8008800C = right;
-    D_80088008 = gPathEdgeA;
-    for (i = 0; i < D_80087FE8; i++) {
-        k = r->index + i + D_80087FEC;
-        D_80088010.x += (D_80088000 * D_80088008[k].x + D_80088004 * D_8008800C[k].x) - r->x;
-        D_80088010.z += (D_80088000 * D_80088008[k].z + D_80088004 * D_8008800C[k].z) - r->z;
-        D_80087FE4 = k;
-        D_80087FF4 = gCurPath->dist[k];
+    gAiEdgeB = right;
+    gAiEdgeA = gPathEdgeA;
+    for (i = 0; i < gAiLookCount; i++) {
+        k = r->index + i + gAiLookStart;
+        gAiSteerTarget.x += (gAiLaneWeightA * gAiEdgeA[k].x + gAiLaneWeightB * gAiEdgeB[k].x) - r->x;
+        gAiSteerTarget.z += (gAiLaneWeightA * gAiEdgeA[k].z + gAiLaneWeightB * gAiEdgeB[k].z) - r->z;
+        gAiLookLastPoint = k;
+        gAiLookDist = gCurPath->dist[k];
         if (i == 0) {
-            D_80087FF8 = D_80087FF4;
+            gAiLookDistBase = gAiLookDist;
         } else {
-            D_80087FF0 += D_80087FF4 - D_80087FF8;
+            gAiLookDistSum += gAiLookDist - gAiLookDistBase;
         }
     }
-    scale = FloatRecipSafe(D_80087FE8);
-    D_80088010.x *= scale;
-    D_80088010.z *= scale;
-    r->unk60 = D_80087FF0 * scale;
-    D_80088008 = &gPathEdgeA[r->index] + 1;
-    D_8008800C = &gPathEdgeB[r->index] + 1;
-    D_80088010.x = D_80088010.x * 0.55f + ((D_80088000 * D_80088008->x + D_80088004 * D_8008800C->x) - r->x) * 0.45f;
-    D_80088010.z = D_80088010.z * 0.55f + ((D_80088000 * D_80088008->z + D_80088004 * D_8008800C->z) - r->z) * 0.45f;
-    D_80087FFC = AngleAtan2Lerp(D_80088010.x, D_80088010.z) - MathAngleFromFloat(&r->heading);
-    scale = D_80087FFC * 8.679926e-9f;
+    scale = FloatRecipSafe(gAiLookCount);
+    gAiSteerTarget.x *= scale;
+    gAiSteerTarget.z *= scale;
+    r->unk60 = gAiLookDistSum * scale;
+    gAiEdgeA = &gPathEdgeA[r->index] + 1;
+    gAiEdgeB = &gPathEdgeB[r->index] + 1;
+    gAiSteerTarget.x = gAiSteerTarget.x * 0.55f + ((gAiLaneWeightA * gAiEdgeA->x + gAiLaneWeightB * gAiEdgeB->x) - r->x) * 0.45f;
+    gAiSteerTarget.z = gAiSteerTarget.z * 0.55f + ((gAiLaneWeightA * gAiEdgeA->z + gAiLaneWeightB * gAiEdgeB->z) - r->z) * 0.45f;
+    gAiSteerAngleErr = AngleAtan2Lerp(gAiSteerTarget.x, gAiSteerTarget.z) - MathAngleFromFloat(&r->heading);
+    scale = gAiSteerAngleErr * 8.679926e-9f;
     sq = (scale < 0.0f) ? scale * -scale : scale * scale;
     r->steer += (sq - r->steer) * 0.33f;
     if (r->steer > 1.0f) {

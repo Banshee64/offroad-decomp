@@ -45,23 +45,23 @@ typedef struct {
 extern u32 *gCurrentTask; /* current scheduler context */
 extern Player gRacers[];
 extern Player *gRacersByPlace[];
-extern Player *D_800970D0;
+extern Player *gLeadHuman;
 extern Entry103AFC *gTrackSections;
-extern s32 D_800CF608, D_8006D18C, gFrameTicks, gPhysicsSubsteps;
-extern float D_8006D190[16];
-extern float D_8006D188, gPhysicsStep;
-extern s32 D_801000FC, gRaceStarted, D_80101D54, gNumRacers;
-extern float D_80088064, gDifficulty, D_80101B24;
-extern s32 D_8008805C, D_80088060;
-extern s16 D_8006BFC6;
+extern s32 D_800CF608, gIdleRpmWobbleIndex, gFrameTicks, gPhysicsSubsteps;
+extern float gIdleRpmWobble[16];
+extern float gIdleRpm, gPhysicsStep;
+extern s32 gCatchUpActive, gRaceStarted, gCatchUpTimer, gNumRacers;
+extern float gCatchUpWork, gDifficulty, gArcadeValue30Frac;
+extern s32 gPrevCheckpointA, gPrevCheckpointB;
+extern s16 gAiPacing;
 extern void PathSelectCurrent(Player *), PathUpdateProgress(Player *);
 extern float PathRoadFraction(Player *);
 extern void RacerCheckCheckpoint(Player *, s32);
 extern void func_80003CC8(Player *), RacerVelTowardPath(Player *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Per-frame player physics task. Advances the frame-time ring (D_8006D190),
-   handles the catch-up mode (D_801000FC: picks the first active player in
+/* Per-frame player physics task. Advances the frame-time ring (gIdleRpmWobble),
+   handles the catch-up mode (gCatchUpActive: picks the first active player in
    gRacersByPlace as leader and computes each trailing player's boost into
    unk2B8), then for every player saves the previous position, runs the
    physics step with the boost temporarily applied to the tuning fields,
@@ -72,25 +72,25 @@ void RacerPhysicsTask(void)
     Player *p;
 
     D_800CF608 = 0;
-    D_8006D188 = D_8006D190[D_8006D18C] + 750.0f;
-    D_8006D18C = (D_8006D18C + 1) & 0xF;
+    gIdleRpm = gIdleRpmWobble[gIdleRpmWobbleIndex] + 750.0f;
+    gIdleRpmWobbleIndex = (gIdleRpmWobbleIndex + 1) & 0xF;
     gPhysicsSubsteps = gFrameTicks;
     gPhysicsStep = 1.0f;
     if (gFrameTicks >= 5) {
         gPhysicsSubsteps = 4;
     }
-    D_801000FC = gRaceStarted;
-    if (D_801000FC != 0) {
-        if ((D_80101D54 -= gFrameTicks) <= 0) {
-            while ((D_80101D54 += 2) <= 0) {
+    gCatchUpActive = gRaceStarted;
+    if (gCatchUpActive != 0) {
+        if ((gCatchUpTimer -= gFrameTicks) <= 0) {
+            while ((gCatchUpTimer += 2) <= 0) {
             }
         } else {
-            D_801000FC = 0;
+            gCatchUpActive = 0;
         }
-        D_800970D0 = 0;
-        for (i = 0; D_800970D0 == 0 && i < gNumRacers; i++) {
+        gLeadHuman = 0;
+        for (i = 0; gLeadHuman == 0 && i < gNumRacers; i++) {
             if (gRacersByPlace[i]->flags & 1) {
-                D_800970D0 = gRacersByPlace[i];
+                gLeadHuman = gRacersByPlace[i];
             }
         }
     }
@@ -100,54 +100,54 @@ void RacerPhysicsTask(void)
     }
     for (i = 0; i < gNumRacers; i++) {
         p = &gRacers[i];
-        if (D_801000FC != 0 && !(p->flags & 8) && D_800970D0 != 0) {
-            if ((D_80088064 = D_800970D0->progress - p->progress) < 0.0f) {
-                D_80088064 = 0.0f;
+        if (gCatchUpActive != 0 && !(p->flags & 8) && gLeadHuman != 0) {
+            if ((gCatchUpWork = gLeadHuman->progress - p->progress) < 0.0f) {
+                gCatchUpWork = 0.0f;
             }
-            if ((D_80088064 *= 2.6041667e-5f) > 1.0f) {
-                D_80088064 = 1.0f;
+            if ((gCatchUpWork *= 2.6041667e-5f) > 1.0f) {
+                gCatchUpWork = 1.0f;
             }
-            if (D_8006BFC6 == 0 && !(p->flags & 1)) {
-                D_80088064 *= gDifficulty * 0.65f + 0.35f;
+            if (gAiPacing == 0 && !(p->flags & 1)) {
+                gCatchUpWork *= gDifficulty * 0.65f + 0.35f;
             }
-            if ((D_80088064 -= p->catchUpBoost) < 0.0f) D_80088064 *= 0.01f; else D_80088064 *= 0.3f;
-            p->catchUpBoost += D_80088064;
+            if ((gCatchUpWork -= p->catchUpBoost) < 0.0f) gCatchUpWork *= 0.01f; else gCatchUpWork *= 0.3f;
+            p->catchUpBoost += gCatchUpWork;
         } else {
             p->catchUpBoost = 0.0f;
         }
-        D_8008805C = p->unk174;
-        D_80088060 = p->unk1DC;
+        gPrevCheckpointA = p->unk174;
+        gPrevCheckpointB = p->unk1DC;
         PathSelectCurrent(p);
-        D_80088064 = p->catchUpBoost;
-        p->unk2D8 += D_80088064 * 0.1f;
-        p->unk2D0 += D_80088064 * 0.3f;
-        p->unk2CC += D_80088064 * 0.25f;
-        p->unk2DC -= D_80088064 * 0.2f;
-        if (D_8006BFC6 == 0) {
-            p->unk2E4 += D_80088064 * ((1.0f - D_80101B24) * 7.822222f + 62.577778f);
+        gCatchUpWork = p->catchUpBoost;
+        p->unk2D8 += gCatchUpWork * 0.1f;
+        p->unk2D0 += gCatchUpWork * 0.3f;
+        p->unk2CC += gCatchUpWork * 0.25f;
+        p->unk2DC -= gCatchUpWork * 0.2f;
+        if (gAiPacing == 0) {
+            p->unk2E4 += gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
         }
         if (p->unk14 != 0) {
             p->unk14(p);
         }
-        p->unk2D8 -= D_80088064 * 0.1f;
-        p->unk2D0 -= D_80088064 * 0.3f;
-        p->unk2CC -= D_80088064 * 0.25f;
-        p->unk2DC += D_80088064 * 0.2f;
-        if (D_8006BFC6 == 0) {
-            p->unk2E4 -= D_80088064 * ((1.0f - D_80101B24) * 7.822222f + 62.577778f);
+        p->unk2D8 -= gCatchUpWork * 0.1f;
+        p->unk2D0 -= gCatchUpWork * 0.3f;
+        p->unk2CC -= gCatchUpWork * 0.25f;
+        p->unk2DC += gCatchUpWork * 0.2f;
+        if (gAiPacing == 0) {
+            p->unk2E4 -= gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
         }
         PathUpdateProgress(p);
         p->roadPos = PathRoadFraction(p);
         p->body[8] = p->pathDist;
         if (!(p->flags & 8)) {
-            if (D_8008805C != p->unk174) {
+            if (gPrevCheckpointA != p->unk174) {
                 RacerCheckCheckpoint(p, p->unk174);
-                if (D_8008805C > p->unk174 && (p->flags & 0x100)) {
+                if (gPrevCheckpointA > p->unk174 && (p->flags & 0x100)) {
                     func_80003CC8(p);
                 }
-            } else if (D_80088060 != p->unk1DC) {
+            } else if (gPrevCheckpointB != p->unk1DC) {
                 RacerCheckCheckpoint(p, p->unk1DC);
-                if (D_80088060 > p->unk1DC && (p->flags & 0x100)) {
+                if (gPrevCheckpointB > p->unk1DC && (p->flags & 0x100)) {
                     func_80003CC8(p);
                 }
             }

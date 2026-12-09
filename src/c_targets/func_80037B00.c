@@ -15,12 +15,12 @@ extern s32 gRacerTrucks[];
 extern s32 D_8006D9EC;
 extern s32 gNumPlayers;
 extern CarChance gAiTruckChances[][4][3];
-extern CarSlot D_800876B4[];
-extern s32 D_800959B0[];
-extern s32 D_80096168;
+extern CarSlot gDefaultRacerTrucks[];
+extern s32 gGridEntryFlags[];
+extern s32 gPlayerTruckPick;
 extern s32 D_8009616C;
 extern s32 gNumRacers;
-extern s32 D_80105D84;
+extern s32 gLinkSession;
 extern s32 gTrack;
 extern s32 TimeGetLow32(void);
 extern void AiTruckGroupMark(s32 *, u8);
@@ -31,7 +31,7 @@ extern float RandAbs(void);
    mode 2) as taken, roll a car for each remaining class from the course's
    cumulative chance table, then assign the picks to the other racers
    (alternating two picks when the two players differ, otherwise cycling
-   three) and flag them when D_80105D84 is set. The modulus is held in a
+   three) and flag them when gLinkSession is set. The modulus is held in a
    variable, so retail divides by a register. */
 void RaceChooseAiTrucks(void)
 {
@@ -45,9 +45,9 @@ void RaceChooseAiTrucks(void)
     u8 car;
     CarSlot *slots;
 
-    slots = D_800876B4;
+    slots = gDefaultRacerTrucks;
     RandSetIndex(TimeGetLow32());
-    car = slots[D_80096168].car;
+    car = slots[gPlayerTruckPick].car;
     used = 0;
     AiTruckGroupMark(&used, car);
     if (gNumPlayers == 2) {
@@ -69,8 +69,8 @@ void RaceChooseAiTrucks(void)
         n = 1;
         for (k = 2; k < gNumRacers; k++) {
             gRacerTrucks[k] = picks[n % i];
-            if (D_80105D84 != 0) {
-                D_800959B0[k] |= 0x08000000;
+            if (gLinkSession != 0) {
+                gGridEntryFlags[k] |= 0x08000000;
             }
             n += (k % i == 0);
         }
@@ -78,8 +78,8 @@ void RaceChooseAiTrucks(void)
         i = 3;
         for (k = gNumPlayers; k < gNumRacers; k++) {
             gRacerTrucks[k] = picks[k % i];
-            if (D_80105D84 != 0) {
-                D_800959B0[k] |= 0x08000000;
+            if (gLinkSession != 0) {
+                gGridEntryFlags[k] |= 0x08000000;
             }
         }
     }

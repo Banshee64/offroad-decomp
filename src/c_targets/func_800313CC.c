@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern s32 gNumRacers;
-extern u32 D_80090440[], D_80101F30[];
+extern u32 gSavedPhysicsFuncs[], gSavedControlFns[];
 extern u32 gRacers[];
 void func_800313CC(void)
 {
@@ -9,7 +9,7 @@ void func_800313CC(void)
     u32 *rec;
     for (i = 0; i < gNumRacers; i++) {
         rec = &gRacers[i * 189];
-        rec[5] = D_80090440[i];
-        rec[6] = D_80101F30[i];
+        rec[5] = gSavedPhysicsFuncs[i];
+        rec[6] = gSavedControlFns[i];
     }
 }

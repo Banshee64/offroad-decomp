@@ -11,9 +11,9 @@ typedef struct {
 } SpriteDef;
 
 extern s32 gCountdownSpriteIds[];
-extern SpriteDef D_801BE778[];
-extern s32 D_800928E0;
-extern s32 D_800CF618;
+extern SpriteDef gHudSprites[];
+extern s32 gHudTexels;
+extern s32 gHudPalette;
 typedef struct {
     s32 flags;
     s32 image;
@@ -42,15 +42,15 @@ extern void GfxDrawSprite(Blit *);
    in-struct stores keep the sprite-table reloads in retail order. */
 void HudDrawCentredSprite(s32 id, float scale)
 {
-    SpriteDef *def = &D_801BE778[gCountdownSpriteIds[id]];
+    SpriteDef *def = &gHudSprites[gCountdownSpriteIds[id]];
     float w = scale * def->width;
     float h = scale * def->height;
     s32 left, top, right, bottom;
 
     gBlitCmd.flags = def->flags | 0x200;
-    gBlitCmd.image = D_800928E0 + def->texels * 2;
+    gBlitCmd.image = gHudTexels + def->texels * 2;
     left = 256.0f - w * 0.5f;
-    gBlitCmd.palette = D_800CF618 + (def->palette << 7);
+    gBlitCmd.palette = gHudPalette + (def->palette << 7);
     top = 200.0f - h * 0.5f;
     gBlitCmd.x0 = left;
     gBlitCmd.sx1 = left;

@@ -13,24 +13,24 @@ void ObjFree(OffroadListObject *object) {
                 node = node->next;
                 if (!node) goto done;
             } while (node != object);
-            if (object->flags & D_8007F970) AnimStop(object);
+            if (object->flags & gObjFlagHasAnim) AnimStop(object);
             if (object->flags & gObjFlagHasTask) ObjKillTask(object);
             if (object->flags & 0x300) ObjDListUnlink(object);
             previous->next = object->next;
             object->next = gObjFreeList;
             gObjFreeList = object;
         } else {
-            ObjFreeFromList(object, D_8007F868);
-            selected = D_8007F86C;
+            ObjFreeFromList(object, gObjLinkedListPtr);
+            selected = gObjUnlinkedListPtr;
             ObjFreeFromList(object, selected);
         }
     } else if (object->flags & 0x400) {
-        selected = D_8007F864;
+        selected = gPickupListPtr;
         ObjFreeFromList(object, selected);
     } else if (object->flags & 0x1000) {
-        selected = D_8007F870;
+        selected = gObjList1000Ptr;
         ObjFreeFromList(object, selected);
     }
-    else ObjFreeFromList(object, D_8007F878);
+    else ObjFreeFromList(object, gObjList4000Ptr);
 done:
 }

@@ -2,8 +2,8 @@
 #include "offroad_types.h"
 
 extern float gDifficulty;   /* base difficulty */
-extern float D_80087590[]; /* per-value weights */
-extern u32 D_80088280[];
+extern float gTuningWeights[]; /* per-value weights */
+extern u32 gTunedValues[];
 extern void RacerApplyTuning(u8 *, u32 *);
 
 /* Blend the base difficulty (gDifficulty, squared at 70%) towards its full
@@ -25,8 +25,8 @@ void RacerTuneByDifficulty(u8 *object, u32 *values, float progress)
     squared = progress * progress;
     blend = weighted + squared * (base - weighted);
     i = 0;
-    out = D_80088280;
-    weights = D_80087590;
+    out = gTunedValues;
+    weights = gTuningWeights;
     for (; i < 5; i++) {
         initial = (s32)(blend * *weights);
         *out = initial;
@@ -37,7 +37,7 @@ void RacerTuneByDifficulty(u8 *object, u32 *values, float progress)
         values++;
         weights++;
     }
-    RacerApplyTuning(object, D_80088280);
+    RacerApplyTuning(object, gTunedValues);
     if (*(s32 *)(object + 0x2C8) < 2) {
         *(s32 *)(object + 0x2C8) = 2;
     }

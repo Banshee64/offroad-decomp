@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *gTrackSections, *D_8015E5CC;
+extern u32 *gTrackSections, *gStepSection;
 
 /* The record's edge list is {count, count x {x0, z0, x1, z1}} for the
    forward edges, then the same for the backward edges.  If (x, z) is on the
-   inner side of an edge, D_8015E5CC moves to the neighbouring 16-byte record
+   inner side of an edge, gStepSection moves to the neighbouring 16-byte record
    (or the wrap record gTrackSections when the record's flag says so) and the
-   direction is returned; otherwise D_8015E5CC = record and 0 is returned. */
+   direction is returned; otherwise gStepSection = record and 0 is returned. */
 s32 TrackSectionStep(u32 *record, s32 x, s32 z)
 {
     s32 *cursor;
@@ -81,7 +81,7 @@ backward_edges:
             x0 = *cursor;
         } while (--remaining >= 0);
     }
-    D_8015E5CC = record;
+    gStepSection = record;
     return 0;
 
 backward:
@@ -97,6 +97,6 @@ forward:
 wrap:
     selected = gTrackSections;
 found:
-    D_8015E5CC = selected;
+    gStepSection = selected;
     return x0;
 }

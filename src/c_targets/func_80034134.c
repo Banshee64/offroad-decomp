@@ -4,15 +4,15 @@ extern u32 *gCurrentTask; /* current scheduler context */
 extern float gTextScale;   /* text scale */
 extern s32 gFrameTicks;
 extern s32 gFreePlay;
-extern s32 D_8009615C;
-extern s32 D_800D4264;
+extern s32 gCreditsAvail;
+extern s32 gCreditsNeeded;
 extern u32 gTextFlags;
-extern u32 D_80105D80;
+extern u32 gCreditsTextFlags;
 extern s32 D_8015E638;
-extern s32 D_80105EE0;
-extern void *D_80088298;
-extern s32 D_800920C0;
-extern s32 D_80092940;
+extern s32 gCreditsCountY;
+extern void *gCreditsPromptSuffix;
+extern s32 gPromptMsgEnabled;
+extern s32 gPromptMsgTimer;
 extern void TextSetFont(s32);
 extern void TextDrawIntSuffix(s32, s32, s32, void *);
 extern void func_80034524(void);
@@ -38,21 +38,21 @@ void CreditsPromptHide(void)
         return;
     }
     gCurrentTask[6] = t - gFrameTicks;
-    if (gFreePlay == 0 && D_8009615C < D_800D4264) {
+    if (gFreePlay == 0 && gCreditsAvail < gCreditsNeeded) {
         gTextScale = 0.8125f;
-        gTextFlags |= D_80105D80;
-        TextDrawIntSuffix(D_8015E638, D_80105EE0, D_800D4264, D_80088298);
+        gTextFlags |= gCreditsTextFlags;
+        TextDrawIntSuffix(D_8015E638, gCreditsCountY, gCreditsNeeded, gCreditsPromptSuffix);
         gTextScale = 1.0f;
-        gTextFlags &= ~D_80105D80;
+        gTextFlags &= ~gCreditsTextFlags;
     }
     func_80034524();
-    if (D_800920C0 == 0) {
-        D_80092940 = 0;
+    if (gPromptMsgEnabled == 0) {
+        gPromptMsgTimer = 0;
     }
-    if (D_80092940 != 0) {
-        D_80092940 -= gFrameTicks;
-        if (D_80092940 < 0) {
-            D_80092940 = 0;
+    if (gPromptMsgTimer != 0) {
+        gPromptMsgTimer -= gFrameTicks;
+        if (gPromptMsgTimer < 0) {
+            gPromptMsgTimer = 0;
         }
         HudDrawMessageLines();
     }

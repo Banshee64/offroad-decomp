@@ -8,10 +8,10 @@ typedef struct {
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
-extern s32 D_8008173C;
+extern s32 gFinishCountdown;
 extern s32 gNumPlayers;
 extern s32 gPlayerRacers[];
-extern s32 D_800D52D8[];
+extern s32 gCameraModeChoice[];
 extern Record80103BF0 gRacers[];
 extern u32 gRaceTime; /* clock: minutes */
 extern u32 D_800962FC; /* seconds */
@@ -19,14 +19,14 @@ extern u32 D_80096300; /* hundredths */
 extern u32 gFinishTime;
 extern u32 D_80092948;
 extern u32 D_8009294C;
-extern u32 D_8006D068;
-extern s32 D_8015E600;
-extern s32 D_800969A0;
+extern u32 gPadEnableMask;
+extern s32 gSavedCameraModes;
+extern s32 gRaceEndedByTimeout;
 extern s32 gGameMode;
 extern void ClockStop(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Count context word 5 down (mirrored in D_8008173C); when done, stop the
+/* Count context word 5 down (mirrored in gFinishCountdown); when done, stop the
    sounds, snapshot the clock for the single-player case and switch to
    state 4. */
 void RaceFinishCountdownTask(void)
@@ -35,7 +35,7 @@ void RaceFinishCountdownTask(void)
         s32 remaining = gCurrentTask[5] - gFrameTicks;
 
         gCurrentTask[5] = remaining;
-        D_8008173C = remaining;
+        gFinishCountdown = remaining;
         TaskSetNext(gCurrentTask[1], 1);
         return;
     }
@@ -47,8 +47,8 @@ void RaceFinishCountdownTask(void)
             gFinishTime = gRaceTime;
             D_80092948 = D_800962FC;
             D_8009294C = D_80096300;
-            D_8006D068 &= 0xBF8DFFFF;
-            D_8015E600 = D_800D52D8[0];
+            gPadEnableMask &= 0xBF8DFFFF;
+            gSavedCameraModes = gCameraModeChoice[0];
             MusicPlay(6);
         }
     } else {
@@ -56,7 +56,7 @@ void RaceFinishCountdownTask(void)
         SoundUpdateEngine(0, 0, 0, 1);
         SoundStopPlayer(2);
     }
-    D_800969A0 = 0;
+    gRaceEndedByTimeout = 0;
     gGameMode = 4;
     TaskSetNext(gCurrentTask[1], -1);
 }

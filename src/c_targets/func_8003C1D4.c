@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern s32 gNumParticles;
-extern u32 D_801EC970[], D_800971BC, D_800903EC, D_80102118;
+extern u32 D_801EC970[], gFxSheetData, gSharedFxAsset, gFxSheetPalette;
 extern u32 *ObjAlloc(u32 *);
 extern u32 *ParticleAlloc(u32 *, u32 *, u32);
 extern void ObjLink(u32 *);
@@ -15,9 +15,9 @@ u32 *ParticleSpawnAt(u32 *owner, float *velocity)
         float bias, first, last;
         object = ObjAlloc(template);
         entry = ParticleAlloc(object, owner, 12);
-        object[18] = D_800971BC;
-        object[19] = D_800903EC;
-        object[20] = D_80102118;
+        object[18] = gFxSheetData;
+        object[19] = gSharedFxAsset;
+        object[20] = gFxSheetPalette;
         ObjLink(object);
         first = velocity[0];
         bias = 9.68f;

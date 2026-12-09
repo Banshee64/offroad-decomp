@@ -648,17 +648,41 @@
 #define AudioErrorStub func_8004FF9C /* Empty function given to AudioSetErrorCallback by AudioStartup */
 #define AudioStartup func_8004FFA4 /* alHeapInit, AudioInit (50/60 fps by TV type), loads the sequence bank and table, stops all */
 #define gPathBranchCounter D_8006BFC0 /* incremented and taken modulo the branch count to choose path branches */
+#define gAiDifficulty D_8006BFC4 /* (medium) s16 2 in ROM, never written: index into gAiDifficultyPace {count,bias}; >=3 changes leader start */
+#define gAiPacing D_8006BFC6 /* (medium) s16 1 in ROM, never written: nonzero selects AiPaceMode/grid pace, zero uses catch-up rules */
+#define gAiSteerLookahead D_8006BFC8 /* {1,2,3,4,5,7,9,11} by speed band (speed*0.034, max 7): first path point AiSteer averages from */
+#define gAiPaceTable D_8006BFE8 /* (medium) per-slot rows of 4 floats {1.02,0.96,3.14,2.25}...: target fraction of leader progress (AiPaceMode) */
+#define gAiDifficultyPace D_8006C068 /* (medium) 5 {count, bias} rows (1,-0.12 .. 5,-0.03) indexed by gAiDifficulty */
+#define gAiTrackPace D_8006C090 /* (medium) per-track {count, bias} added to the difficulty pace in AiPaceMode */
+#define gAiStagePace D_8006C0D8 /* (medium) {count, bias} rows indexed by D_80103378 when D_801001C4 is set (AiPaceMode) */
+#define gAiShiftUpSpeed D_8006C0F8 /* (medium) per-gear threshold (6800): AiAutoShift shifts up when racer+0xD4 exceeds it */
+#define gAiShiftDownSpeed D_8006C10C /* (medium) per-gear threshold (3200,3600,4000,4000): AiAutoShift shifts down below it */
+#define gCameraModeAdjC D_8006C160 /* (medium) per camera mode, table indexed by target obj+0x1C added to camera param 0xC (CameraLoadParams) */
+#define gCameraModeAdjValue D_8006C1B0 /* (medium) per camera mode, table indexed by target obj+0x1C added to camera param value (modes 1, 4) */
+#define gCameraPreset0 D_8006C20C /* (medium) 44-byte camera params for modes 0 and 9 (gCameraPresets[0]); CameraStartDemo, CameraModeTimeSplit */
+#define gCameraPreset1 D_8006C238 /* (medium) 44-byte camera params for mode 1; CameraStartRace rewrites its words 0/+0xC/+0x20 for 1P/2P */
+#define gCameraPreset2 D_8006C264 /* (medium) 44-byte camera params for mode 2; CameraStartRace rewrites its words; eased to in CameraModeTimeSplit */
+#define gCameraPreset5 D_8006C398 /* (medium) 44-byte camera params for modes 5-7; CameraResetAll and CameraStartDemo copy it */
+#define gCameraKeysMode6 D_8006C4B4 /* (medium) keyframe track stepped by CameraModeKeyRoad (camera mode 6) */
+#define gCameraPreset8 D_8006C4C4 /* (medium) 44-byte camera params for mode 8; CameraStartKeyTrack copies it into target/key/smoothed */
+#define gCameraKeysMode7 D_8006C5A8 /* (medium) keyframe track stepped by CameraModeKeyframe (camera mode 7) */
 #define gCameraPresets D_8006C5B8 /* per-mode 44-byte camera param pointers */
 #define gCameraModeFuncs D_8006C5E8 /* 12 handler pointers (0-4 Follow, 5 AutoPitch, 6, 7 keyframes, 8 none, 9, 10/11) */
+#define gTruckStats D_8006CD84 /* (medium) 12 pointers to 0xAC-byte stat float tables by truck type; RacerInit sets r->stats */
 #define gCheckpointBonuses D_8006CEA8 /* (medium) per-track pointers to bonus times (seconds) */
 #define gCheckpointSections D_8006CECC /* (medium) per-track pointers to checkpoint section ids */
 #define gCheckpointCounts D_8006CEF0 /* (medium) per-track checkpoint count (4,3,3,2,3,4,4,3,3) */
 #define gCheckpointBonusCounts D_8006CF14 /* (medium) per-track bonus table length */
 #define gClockFracStep D_8006CF40 /* 0.6667: per-frame fraction so 60 frames add 100 hundredths */
+#define gObjBreakDebris D_8006CF50 /* (medium) per object kind {count, templates...}: clones spawned when a racer hits a 0x400000 object */
 #define gPadInputPrev D_8006D000 /* previous frame's gPadInput per player */
+#define gRaceInputActive D_8006D008 /* (medium) bit 1 set at RaceStartTask, cleared in results: enables race view/radio/nitro pad handling */
 #define gSteerCurve D_8006D014 /* 16 floats 0..1 indexed by |stick x|/5 in PadReadSteering */
 #define gSteerSensitivityScale D_8006D054 /* (medium) 4 floats (0.85,0.88,0.9,1.0) indexed by per-player D_8006D9B4 */
+#define gPadEnableMask D_8006D068 /* (medium) 0x340 at race start; bits 0x700000/0x40000000/0x20000 set/cleared alongside gPadInputPressed; never read in C */
 #define gGearInputFlags D_8006D06C /* (medium) gear 1-4 -> input bits 0x2000/0x1000/0x800/0x400 read back by 80018CA0 to set the gear */
+#define gComboPrevButtons D_8006D080 /* (medium) PadComboCounters: previous gPadButtons[0] for edge detection */
+#define gComboEnabled D_8006D084 /* (medium) 1 in ROM: PadComboCounters runs while set; the 0x102 combo clears it */
 #define gFocalLength D_8006D090 /* 512.0f: projection scale in VecTransformProject, frustum near = /2, screen-quad z depth */
 #define gTexFilterSetting D_8006D094 /* (medium) Index into gTexFilterModes for gDPSetTextureFilter (ROM 2 = bilerp) */
 #define gDitherSetting D_8006D098 /* (medium) Index into gDitherModes for gDPSetColorDither (ROM 0) */
@@ -666,54 +690,157 @@
 #define gViewIndex D_8006D0A0 /* 0/1 set by 80041444 before drawing each player view; indexes obj depth[], D_8012C210 and per-view arrays */
 #define gTexFilterModes D_8006D0A4 /* {G_TF_POINT 0, G_TF_AVERAGE 0x3000, G_TF_BILERP 0x2000} */
 #define gDitherModes D_8006D0B0 /* {G_CD_MAGICSQ, G_CD_BAYER, G_CD_NOISE, G_CD_DISABLE} */
+#define gViSpecialFeatures D_8006D0C4 /* 0xA2 passed to osViSetSpecialFeatures (8005DF50) at boot and on the first VI frame */
+#define gSkyAssetDescs D_8006D0E0 /* (medium) per sky index asset descriptor unpacked into gSkyTexture by SkyLoad */
 #define gSkyPrimColors D_8006D114 /* (medium) 12 RGB byte triplets loaded into gPrimColorR/G/B by SkyLoad */
 #define gSkyAssetIds D_8006D13C /* (medium) 12 asset ids passed to func_8004DFE8 by SkyLoad */
+#define gLinkSteerBase D_8006D178 /* (medium) 0.12f: RacerControlFromLink shapes steer k = 0.12 +/- 0.88*a */
+#define gGravity D_8006D17C /* (medium) 1.1f: per-tick downward acceleration for props, debris, hops and racer-on-racer pushes */
+#define gIdleRpm D_8006D188 /* (medium) rpm floor = D_8006D190[ring] + 750, recomputed each physics tick; racers' rpm clamped up to it */
+#define gIdleRpmWobbleIndex D_8006D18C /* (medium) 0..15 ring index into gIdleRpmWobble, advanced each RacerPhysicsTask, reset at race start */
+#define gIdleRpmWobble D_8006D190 /* (medium) 16 floats -150..150 added to 750 to make the idle rpm wobble */
+#define gRearPitchGain D_8006D1D0 /* (medium) player body-pitch gain: 6.25 when rear wheels hit flag 0x10, decays 0.25/tick to 1 (RacerSyncBody) */
 #define gObjBehaviorStarters D_8006D1E0 /* function table indexed by behavior index: ObjStartThread/ObjStartTask/...SoundZone/None */
 #define gObjBehaviorTasks D_8006D2B4 /* task entry per object type used by func_8002851C/func_80028774 (indexes 0..) */
 #define gObjSoundZones D_8006D388 /* per behavior index: sound-zone record table (0x24-byte records) for task 8002EBBC, or 0 */
+#define gThrowVelPtr D_8006D460 /* (medium) ROM pointer 0x801020A0: racer push velocity stored when a kind-1 object is hit (D_8009042C), read by 80029948 */
+#define gObjGroundNormalPtr D_8006D464 /* (medium) ROM pointer 0x80100110: normal-out argument of CollGroundHeight(Skip) in all object path tasks */
+#define gTwoPointPathNodes D_8006D468 /* (medium) ROM pointer into asset data: node path walked by ObjFollowPathTwoPointTask */
+#define gStraightFlipShift D_8006D470 /* (medium) 6400.0f: ObjMoveStraightFlipTask moves the object this far ahead before turning it 180 degrees */
+#define gFlyPathPoints D_8006D480 /* (medium) {count, points} list placed by ObjFlyPathStartTask */
+#define gSpinPathPoints D_8006D484 /* (medium) {count, points} list loaded by ObjSpinPathTask */
+#define gFollowerPathA D_8006D488 /* (medium) {count, nodes} path for ObjPathFollowerATask */
+#define gFollowerPathB D_8006D48C /* (medium) {count, nodes} path for ObjPathFollowerBTask */
+#define gLeaderPath D_8006D490 /* (medium) {count, nodes} path for ObjPathLeaderTask */
+#define gSpawnerPath D_8006D494 /* (medium) {count, nodes} path for ObjPathSpawnerTask */
+#define gToppleDebris D_8006D498 /* (medium) {model, heading} 0-terminated list spawned with ObjDebrisTask on ObjToppleStep impact */
+#define gToppleDebris2 D_8006D4C4 /* (medium) second {model, heading} 0-terminated list cloned with faster spread on ObjToppleStep impact */
+#define gPathSpawnerSoundTimes D_8006D4E8 /* (medium) ascending times (5,15,35,...,3000): ObjPathSpawnerStep toggles its sound-84 state at each */
+#define gPathSpawnerDropTimes D_8006D504 /* (medium) ascending times (1,155,3000,...): ObjPathSpawnerStep toggles dropping D_801EC270 pieces at each */
+#define gAssetRomTable D_8006D710 /* 41-entry asset ROM table passed by GameMain to AssetTableSet (ROM offsets 0x5CA1B0...); AssetTableSet stores it in gAssetTable */
 #define gTextFontCount D_8006D9A0 /* number of loaded fonts, incremented by TextFontAdd */
 #define gTextFont D_8006D9A4 /* current font slot set by TextSetFont */
 #define gTextScale D_8006D9A8 /* glyph scale factor used throughout TextDraw */
 #define gSteerSensitivity D_8006D9B4 /* (medium) per-player index 0-3 into gSteerSensitivityScale */
+#define gPrizeLastPlace D_8006D9C8 /* (medium) {4,3,2,1,1} by D_80103378: in mode D_801001C4==1 a worse place earns no prize */
+#define gWinShowTrackSprite D_8006D9D8 /* (medium) 1 in ROM: race winner in 1P also gets HudDrawTrackSprite before the blink (HudDrawRace1P/2P) */
 #define gAnnouncerEvents D_8006D9DC /* (medium) pending announcer event bits; bit 2 set on checkpoint */
+#define gSkyChoice D_8006D9E0 /* (medium) RaceStartTask switch 0-3 picks the SkyLoad range (0 random of all, 1-3 groups; track 5 own set) */
 #define gRacerTrucks D_8006D9E8 /* Truck index per racer; RaceChooseAiTrucks fills entries from the player count up */
 #define gNumPlayers D_8006DA10
+#define gContinuePlayer D_8006DA14 /* (medium) s16 pad index for continue/credit cash (gPlayerCash[it]); 0 in ROM and never written in C */
 #define gBestTimeTables D_8006DA18 /* (medium) Per-track pointers (index track+1) to end of 10 x 20-byte {?,min,sec,hund,?} best-time rows */
 #define gTrackDescs D_8006E124 /* Per-track descriptor pointers read by TrackLoad (assets, section table, placements, start camera) */
+#define gTrackSlot1Descs D_8006E148 /* (medium) per-track asset descriptor unpacked into D_80105F64[1] at race start */
+#define gTrackSlot1Words D_8006E16C /* (medium) per-track word stored to D_800907F0[1] at race start (pairs with gTrackSlot1Descs) */
 #define gTruckModels D_8006E190 /* (medium) 12 {resource,file,loaded,cache} entries indexed by truck id in RacerSpawnTruckObjs */
+#define gPlacePrizes D_8006E278 /* {10,8,6,4} cash by finishing place (x10000 later) in RaceFinishTask */
 #define gAnnouncerAltLines D_8006E298 /* (medium) Two voice sound ids (0x4CB,0x4C2) alternated for announcer event bit 2 */
 #define gAiTruckChances D_8006E2A0 /* [track][4 groups][3] {truck, cumulative chance} for computer trucks */
+#define gDigitSizes D_8006E600 /* (medium) {w, h} per digit (14x18) for HudDrawNumberSized */
+#define gMarkerTemplatesPtr D_8006E654 /* (medium) pointer into asset data; MarkerCreate allocs template [3 - slot] */
 #define gSpeedInMph D_8006E65C /* Selects speedo sprite and factor 1.278 vs 2.057 (ratio 1.609 = km/mile); 1 in ROM */
+#define gEngineRevSounds D_8006E660 /* (medium) per racer type sound played when revving >450 rpm in neutral (HudDrawRace1P/2P) */
+#define gEnginePitchBase D_8006E680 /* (medium) per racer type base of the engine pitch passed to SoundUpdateEngine */
+#define gEnginePitchRange D_8006E6A0 /* (medium) per racer type pitch range (0xEF) scaled by tach level */
+#define gEngineVolumeBase D_8006E6C0 /* (medium) per racer type base of the engine volume passed to SoundUpdateEngine */
+#define gEngineGearVolume D_8006E6E0 /* (medium) per gear (0-4) engine volume add {32,32,24,16,0} */
 #define gOrdinalSuffixes D_8006E6F0 /* Pointers to "ST","ND","RD" (index 1-3) for TextDrawOrdinal; "TH" is D_8008795C */
+#define gGearSpritePos D_8006E720 /* (medium) {x, y} per gear for the gear indicator sprite */
+#define gGearSpriteIds D_8006E748 /* (medium) per gear sprite index into D_801ACC40 for the gear indicator */
 #define gCountdownSpriteIds D_8006E75C /* (medium) Sprite indices 9..12 for HudDrawCentredSprite */
 #define gTachLevel D_8006E770 /* Per player rpm (0xD8) * 1/8000 capped at 1; drives needle and engine pitch */
 #define gTachNeedleKeys D_8006E778 /* {x, y, angle} keys for the tach needle, interpolated by HudDrawTachNeedle */
 #define gGlyphMap D_8006E824 /* (medium) Char (+bank) -> sprite index map used by HudDrawNumber */
+#define gSizedDigitSprites D_8006E854 /* (medium) byte map (font + digit) -> sprite index used by HudDrawNumberSized */
 #define gOrdinalSuffixSprite D_8006E870 /* Last digit 1-3 -> sprite index of ST/ND/RD (index 3 = TH) */
+#define gSurfaceSlideSounds D_8006E880 /* (medium) per surface sound when a wheel has flag 4 at speed (RacerSurfaceSoundTask) */
+#define gSurfaceBrakeSounds D_8006E8B8 /* (medium) per surface sound under hard braking (brake > 0.85) */
+#define gSurfaceRearSlipSounds D_8006E8F0 /* (medium) per surface sound when rear wheels have flag 0x10 */
+#define gSurfaceRollSounds D_8006E928 /* (medium) per surface rolling sound (gated by D_80087338[surface]) */
 #define gSurfaceSoundPriority D_8006E960 /* (medium) Per surface priority; RacerSurfaceSoundTask keeps the higher-priority wheel surface of each axle */
+#define gSurfaceParticleTemplates D_8006E9E8 /* per surface pointer to 4 particle templates (picked by gObjSerial & 3), or 0 */
+#define gSurfaceParticleImageOffs D_8006EA20 /* (medium) per surface image offset (0/0x20) added to D_80097088 in ParticleInitWheel */
+#define gSurfaceParticleMode D_8006EA58 /* (medium) per surface value for particle word 23 (255 = none, else ORed with 0x60000000) */
+#define gSurfaceParticleAltImageOffs D_8006EA90 /* (medium) per surface image offset added to D_80096970 in ParticleInitWheelAlt */
+#define gSurfaceParticleFlags D_8006EAC8 /* (medium) per surface flags (0 or 2) passed to ParticleInitWheel */
+#define gRandomParticleTemplates D_8006EB00 /* (medium) 4 templates chosen at random by ParticleSpawnRandom */
+#define gTrackSpriteSheets D_8006EB10 /* (medium) per-track sheet descriptor unpacked by HudLoadTrackSprite */
+#define gTrackSpriteDescs D_8006EB34 /* (medium) per-track sprite pointer (sheet + 0x10) set by HudLoadTrackSprite */
+#define gTrackSpriteSlideY D_8006EB58 /* (medium) 9 y keys interpolated by HudDrawTrackSprite */
+#define gWheelTriSetPtr D_8006EBC0 /* (medium) ROM pointer 0x801033F8: WheelFindGround's list of distinct wheel triangles (+0x40 counts) */
+#define gWheelObjSetPtr D_8006EBC4 /* (medium) ROM pointer 0x80103558: WheelFindGround's list of distinct wheel objects */
+#define gWheelTriWheelLists D_8006EBC8 /* (medium) pointer to 8 per-triangle wheel-id lists used by WheelFindGround */
+#define gWheelObjWheelLists D_8006EBCC /* (medium) pointer to 8 per-object wheel-id lists used by WheelFindGround */
+#define gTruckAssetIds D_8006EBE0 /* asset id per truck loaded by TruckLoadAsset */
 #define gFrameFuncRace D_8006EC10 /* (medium) ROM pointer to FrameOnePlayer (adjacent table entry) */
 #define gFrameFuncDefault D_8006EC14 /* ROM value 0x80041148, copied to gFrameLoopFn by RaceLeaveTask */
+#define gMusicOnDefault D_8006EC18 /* (medium) 1 in ROM; copied to gMusicEnabled for attract/results and 1P races */
+#define gEffectsOnDefault D_8006EC1C /* (medium) 1 in ROM; copied to gEffectsEnabled for attract/results and races */
 #define gPausePlayer D_8006EC20 /* 0 = not paused, else 1-based pad that paused (set by 800419B8) */
 #define gReciprocals D_8006EDC0 /* 1/n table with FLT_MAX at 0 (1,0.5,0.333,...) */
+#define gAtanAxisZ D_8006EE00 /* AngleAtan2 results when x == 0, by z sign {0, 0x80000000} */
+#define gAtanAxisX D_8006EE08 /* AngleAtan2 results when z == 0, by x sign {0x40000000, 0xC0000000} */
+#define gAtanOctants D_8006EE10 /* AngleAtan2 per-octant {sign, offset} pairs applied to the table angle */
 #define gAsinTable D_8007EE5C /* 257 floats, asin in 2^32-per-turn units ([256] = 0x40000000) */
 #define gAtanTable D_8007F264 /* 257 floats, atan of ratio in angle units ([256] = 2^29) */
 #define gSinTablePtr D_8007F668 /* Pointer to the 16384-entry quarter-wave sine table (0x8006EE54) */
+#define gDrawModelRadius D_8007F7C4 /* (medium) ObjDrawAll stores model->radius, ObjDrawWheel the wheel header value; no reader in C */
+#define gBspVerts D_8007F7C8 /* (medium) model->verts set by ObjDrawAll for ModelDrawBsp's node eye tests */
 #define gXformCursor D_8007F7D0 /* (medium) {dst, src} cursor pair passed to func_80017370; D_8007F7D4 is its src word */
 #define gObjLod D_8007F7F4 /* LOD 0-2 chosen by track distance in ObjDrawAll; selects model+0x14*lod */
+#define gObjDrawExtraPart D_8007F804 /* (medium) set 1 at race/demo start; ObjDrawAll copies it (0 if flag 0x20000000) to D_8007F808 */
+#define gObjDrawExtraPartCur D_8007F808 /* (medium) per-object copy of gObjDrawExtraPart; nonzero draws part unkD0 of 0x2000 objects via ObjDrawPlaneCulledPart */
+#define gObjSortEnabled D_8007F830 /* (medium) ObjSortAll sets 1 and stops its pass once cleared; ObjPoolInit writes it */
 #define gObjFreeList D_8007F834 /* Free list of 0x60-byte objects (ObjAlloc pops it) */
 #define gVehObjFreeList D_8007F838 /* (medium) Free list of 0xEC-byte vehicle objects (VehObjAlloc) */
 #define gObjPool D_8007F840 /* Pointer to the 1600-record 0x60-byte object pool (0x80106820) */
 #define gVehObjPool D_8007F844 /* (medium) Pointer to the 16-record 0xEC-byte pool (0x800D5930) */
 #define gObjActiveSentinel D_8007F848 /* (medium) ROM pointer to gObjActiveHead */
 #define gObjDormantSentinel D_8007F84C /* (medium) ROM pointer to gObjDormantHead */
+#define gObjFreeListPtr D_8007F850 /* ROM pointer 0x8007F834 = &gObjFreeList used by ObjPoolInit */
+#define gVehObjFreeListPtr D_8007F854 /* ROM pointer 0x8007F838 = &gVehObjFreeList used by VehObjPoolInit */
+#define gObjList100Ptr D_8007F85C /* (medium) ROM pointer 0x80101F64: list searched by ObjFindTaggedInList for flag-0x100 objects */
+#define gObjList200Ptr D_8007F860 /* (medium) ROM pointer 0x80103ABC: list searched by ObjFindTaggedInList for flag-0x200 objects */
+#define gPickupListPtr D_8007F864 /* ROM pointer 0x801067B8 = gPickupList (flag-0x400 objects); ObjAddDormant pushes, ObjFreeTagged400 */
+#define gObjLinkedListPtr D_8007F868 /* (medium) ROM pointer 0x800970B0: 0x800 objects whose link resolved (ObjListMoveToLinked target, ObjRelinkChildren list) */
+#define gObjUnlinkedListPtr D_8007F86C /* (medium) ROM pointer 0x8010223C: 0x800 objects still waiting for their link (ObjListMoveToLinked source) */
+#define gObjList1000Ptr D_8007F870 /* ROM pointer 0x8015E688, the flag-0x1000 object list (ObjLink, ObjFreeTagged1000) */
+#define gObjList2000Ptr D_8007F874 /* ROM pointer 0x80095988, the flag-0x2000 object list (ObjLink, ObjFreeFromList2000) */
+#define gObjList4000Ptr D_8007F878 /* ROM pointer 0x800970C4, the flag-0x4000 object list (ObjLink); ObjFreeWhenAllPassed default list */
+#define gXformVertsPtr D_8007F87C /* ROM pointer 0x800FE110 = gXformVerts; collision code borrows it as a scratch Vec3f array (box corners, offsets) */
+#define gSubXformVertsPtr D_8007F880 /* ROM pointer 0x801033F8 = gSubXformVerts; BoxLowestCorner/MtxRotateVecs output corners */
+#define gObjDeactivateFar D_8007F88C /* 0x275B24: ObjDeactivateOutside drops objects whose axis distance minus radius exceeds it */
+#define gObjDeactivateNear D_8007F890 /* -0x4000: ObjDeactivateOutside lower bound (behind) for keeping objects active */
+#define gObjActivateFar D_8007F894 /* 0x244824: ObjActivateInside upper bound (tighter than deactivate: hysteresis) */
+#define gObjActivateNear D_8007F898 /* -0x1000: ObjActivateInside lower bound */
+#define gModelViewMtxPtr D_8007F89C /* ROM pointer 0x80103BB8 = gModelViewMtx; read by ObjXformVertsOffsetY */
 #define gScratchMtx D_8007F8A8 /* (medium) Pointer to a shared scratch 3x4 matrix (collision, 80006228, 80009C68) */
+#define gCollPropMtxPtr D_8007F8B8 /* (medium) ROM pointer 0x80103B80; RacerCollideProps builds the prop rotation (MtxEuler) in it */
 #define gRacerMatrices D_8007F8C8 /* (medium) 3x4 float matrix per racer index (Racer+8) */
 #define gRacerInvMtx D_8007F8CC /* (medium) pointer to per-racer Mtx34 array, world-to-body rotation (func_80042E70 output 2) */
 #define gRacerMtxPtrs D_8007F8D0 /* (medium) per-racer-id pointer to its gRacerMtx entry, set in RacerCrashPhysics orientation update */
 #define gRacerInvMtxPtrs D_8007F8D4 /* (medium) per-racer-id pointer to its gRacerInvMtx entry */
+#define gCameraProbeOffset D_8007F8E0 /* (medium) 184.0f: CameraAdjustToRoad offsets probe point along matrix column 2 and subtracts from target height */
+#define gOneOver32 D_8007F94C /* 0.03125f: ObjViewDistSq scales view coords; ObjSoundZoneStep scales distance */
+#define gLow16Mask D_8007F954 /* ROM constant 0x0000FFFF; masks low halfwords (object kind, surface id, path link, packed pairs) */
 #define gObjFlagActive D_8007F95C /* Mask constant 0x80000000: object is on the active list */
+#define gObjFlagPersistent D_8007F964 /* (medium) mask 0x10000000: freeing only unresolves links (ObjSubListFreeTagged), section loads skip them, relink keeps ids */
 #define gObjFlagHasTask D_8007F96C /* object flags (0x14) bit set while object word 0x58 links a behaviour task */
+#define gObjFlagHasAnim D_8007F970 /* (medium) mask 0x04000000 on object flags: every release/free path calls AnimStop when set; ObjAdd attaches 800041AC */
+#define gObjFlagCameraSettled D_8007F974 /* (medium) mask 0x20000000 on camera-target object: set when mode-0 transition ends, cleared by CameraSetMode/RacerResetAll */
+#define gObjNearDrawMask D_8007F97C /* (medium) 0x01001000: billboard objects without both bits are skipped when view z < 640 (ObjDrawAll) */
+#define gObjFlagKnockable D_8007F980 /* (medium) 0x00800000: TrackLoadSections calls PropApplyKnocked for flagged non-0x1000 objects */
+#define gObjFlagBreakable D_8007F984 /* (medium) 0x00400000: RacerCollideProps skips func_80007AB0 for it; 0x400000 objects spawn debris */
+#define gObjFlagRound D_8007F988 /* (medium) 0x00200000: round posts tested against the car footprint (RacerCollideProps/Objects) */
+#define gObjRelinkSkipMask D_8007F994 /* (medium) 0x00080000: ObjRelinkChildren skip mask; ObjRelinkChildrenSel visits only these */
+#define gObjDoubleListMask D_8007F9A0 /* (medium) 0x00030000: ObjLink/ObjAddDormant push such persistent objects on list D_80096140 */
+#define gPropFallStartClear D_8007F9A8 /* (medium) 0x00800015: flag bits PropFallTask/PropFallAngledTask clear when the fall starts */
+#define gPropFallEndClear D_8007F9AC /* (medium) 0x04800015: flag bits cleared when a prop finishes falling (also PropApplyKnocked) */
 #define gObjAllocFailures D_8007F9BC /* Counts ObjAlloc calls with an empty free list */
+#define gObjTemplates D_8007F9C0 /* (medium) {base, offset} template entries used by ObjAllocIndexed */
+#define gTruckWheelVerts D_8007FC70 /* (medium) per object kind (8 trucks) vertex buffer for the 4 wheel parts at LOD 0 (ObjDrawAll) */
+#define gSortGridPoints D_8007FCA0 /* (medium) 27 points of a 3x3x3 grid (+-256): view distances sort the model's face groups (ObjDrawAll) */
 #define gObjFreeLowWater D_8007FDE8 /* Lowest free-object count seen (ObjTrackFreeLow) */
 #define gPickupTemplates D_8007FFE8 /* Object templates per reward kind (flags 0x10000404 = pickup) */
 #define gPickupRingX D_8007FFF8 /* (medium) X offsets (unit) of PickupSpawnRing positions */
@@ -721,21 +848,35 @@
 #define gPickupKindOdds D_80080020 /* (medium) Cumulative thresholds (0.6, 1.0) for random pickup kind (nitro, cash) */
 #define gRewardFuncs D_80080028 /* Reward apply table: nitro, cash, supernitro, helmet */
 #define gRewardNames D_80080038 /* Reward label strings: NITRO, 0K CASH, SUPERNITRO, ANTI-CRUSH HELMET */
+#define gPickupVariantCounts D_80080048 /* (medium) per pickup kind number of schedule variants (PickupSpawnTask picks one at random) */
 #define gPickupSchedules D_800806E8 /* (medium) Per-track pointers to the timed pickup lists */
 #define gRandTable D_80080720 /* 1024 floats in [-1, 1) read by the Rand functions */
+#define gFinishCountdown D_8008173C /* (medium) mirror of RaceFinishCountdownTask's remaining count */
 #define gCoinSettings D_80082730 /* (medium) word 5 coins per credit, 8 credits to start, 9 credits to continue */
 #define gFreePlay D_80082734 /* (medium) non-zero skips credit checks; "PRESS START" shown */
+#define gFrontEndSound D_80082738 /* (medium) 1 in ROM; GameModeStartTask copies it to gMusicEnabled and gEffectsEnabled */
 #define gArcadeValue30 D_8008273C /* (medium) ArcadeValueGet(30); +1 up to 9 by a button combo in 80011A3C */
 #define gArcadeValue40 D_80082740 /* (medium) ArcadeValueGet(40); +2 up to 10 by a button combo */
 #define gArcadeValue31 D_80082744 /* (medium) ArcadeValueGet(31); +5 up to 20 by a button combo; added to D_800907EC */
 #define gArcadeValue32 D_80082748 /* (medium) ArcadeValueGet(32); +5 up to 20 by a button combo; added to the checkpoint time bonus */
 #define gLinkSlot D_8008274C /* (medium) This machine's slot in gLinkPackets */
+#define gLinkDisabled D_80082750 /* (medium) 0 in ROM: zero runs the (stubbed) link calls/LinkWaitTask; bit 2 set when linked players drop */
 #define gLinkPackets D_8008277C /* (medium) Ptr to 4 x 0x24 slot records: state/flags, rng seed, racer flags, controls; arcade link remnant */
+#define gSpawnAllPlacements D_80082780 /* (medium) 0 in ROM, never written: nonzero would spawn placements marked in D_8008708C */
 #define gSectionObjCounts D_80082784 /* objects per track section; bounds the walk in RacerCollideObjects and grows when pieces are spawned */
 #define gTrackExtraAssets D_80082788 /* (medium) Per-track asset index (-1 none) DMA'd first by TrackLoad */
 #define gTrackAssets D_800827AC /* (medium) Per-track asset index DMA'd by TrackLoad */
+#define gSlideSpawnTemplates D_800827D0 /* (medium) 4 templates cycled by ObjSlideTask for 0x30000 spawns (zero in ROM) */
+#define gFullScreenSprite D_800827E0 /* (medium) sprite state filled with (0,0)-(511,399) by SpriteDrawFullScreen */
 #define gRumbleOn D_800827F4 /* Per port: motor currently on */
 #define gPadButtonRemap D_800827FC /* 14 {N64 button, internal bit} pairs used by func_8004D910 (A->4, B->1, Z->0x100, Start->0x800...) */
+#define gDlInitFullScreen D_80082870 /* RSP/RDP init display list with viewport and scissor 320x240 (menu frames) */
+#define gDlInitTopHalf D_80082940 /* RSP/RDP init display list with scissor (0,0)-(320,120): race frame, gViewIndex odd */
+#define gDlInitBottomHalf D_80082A10 /* RSP/RDP init display list with scissor (0,120)-(320,240): race frame, gViewIndex even */
+#define gDlClearFrame D_80082B20 /* (medium) fills the segment-1 framebuffer 320x240 with colour 0x0001 (two identical copies: also D_80083260) */
+#define gDlCopyBottomHalf D_80082B58 /* (medium) texture-rect copies the other framebuffer's lower half (from 0x12C00) into this one */
+#define gDlClearFrame2 D_80083260 /* (medium) identical copy of gDlClearFrame used for even gViewIndex */
+#define gDlCopyTopHalf D_80083298 /* (medium) texture-rect copies the other framebuffer's upper half into this one */
 #define gAssetLastIndex D_800839A0 /* Highest valid asset index (AssetLoad rejects index > it) */
 #define gAssetTable D_800839A4 /* {romStart, romEnd, ram, flags} entries used by AssetLoad */
 #define gPakGameName D_800839B0 /* Note name in N64 font codes: "OFF ROAD" */
@@ -749,82 +890,331 @@
 #define gAudioTaskActive D_800849FC /* Audio task started or waiting for the gfx yield */
 #define gViFirstFrame D_80084A00 /* (medium) Cleared by VideoOnDpDone after applying VI tweaks and unblanking once */
 #define gGfxTask D_80084A08 /* Graphics OSTask filled by GfxPrepareTask */
+#define gViModeMpal D_80085600 /* (medium) VI mode passed to osViSetMode-like call when D_80000300 (TV type) == 2 (MPAL) in IdleThread; D_800851A0 for PAL, D_80084D40 NTSC */
+#define gRacerHitSounds D_80086A00 /* (medium) 2 sound ids (111,165) indexed by RacerHitInline (in-line vs side hit) in RacerCollideRacers */
+#define gRacerImpactSounds D_80086A08 /* 10 sound ids indexed by relative impact speed*9 (clamped 0..9) in RacerCollideRacers */
+#define gPropHitSounds D_80086A30 /* 13 sound ids indexed by knocked prop kind (<13) in RacerCollideProps/RacerCollideLooseProps */
+#define gBounceObjDragByKind D_80086A64 /* (medium) per-object-kind negative factor (-0.025..-0.25) x (2.25-grip) applied to racer vel when it bounces an object */
+#define gBounceObjHitSounds D_80086A88 /* (medium) per-object-kind sound played for player when racer bounces an object away (RacerCollideObjects) */
+#define gBounceObjLandSounds D_80086AAC /* (medium) per-kind sound given to ObjBounce50Task (task->color is really the landing sound id, alpha = volume) */
+#define gTumbleObjHitSounds D_80086AD0 /* (medium) per-kind hit sound for objects with D_8007F988 flag (tumble branch) in RacerCollideObjects */
+#define gTumbleObjLandSounds D_80086AEC /* (medium) per-kind landing sound handed to ObjTumbleTask (task sound/volume fields) */
+#define gTumbleObjAttachByKind D_80086B08 /* (medium) s8 per kind: nonzero lets a racer with flag 0x100000 attach a clone of the object (RacerAttachWheelObj) */
+#define gEdgeScrapeSounds D_80086B0C /* (medium) sound id per wheel surface played when a front wheel scrapes the track edge (RacerCollideEdge) */
+#define gBreakObjDragByKind D_80086E88 /* (medium) per-kind negative vel factor x (2.25-grip) when racer smashes a breakable (0x400000) object */
+#define gBreakObjHitSounds D_80086F34 /* (medium) per-kind sound when racer smashes a breakable (0x400000) object into debris */
+#define gBreakDebrisLandSounds D_80086FE0 /* (medium) per-kind landing sound for the first debris piece (ObjBounce75Task) of a smashed object */
+#define gPlacementSkipByKind D_8008708C /* (medium) u32[43] per object kind: TrackSpawnPlacements skips kinds with 1 unless D_80082780 is set */
+#define gTruckFrontRadius D_80087138 /* 12 floats per truck kind: front collision sphere radius (D_80087198 holds the squares) */
+#define gTruckRearRadius D_80087168 /* 12 floats per truck kind: rear collision sphere radius (D_800871C8 holds the squares) */
+#define gTruckFrontSphereZ D_800871F8 /* 12 floats per truck kind (+112..152): front sphere offset along body z axis */
+#define gTruckRearSphereZ D_80087228 /* 12 floats per truck kind (-96..-147): rear sphere offset along body z axis */
 #define gSkyFillColors D_80087258 /* (medium) 12 colour indices for the sky fill quad (|0x1000 flags) */
+#define gSurfaceGrip D_80087290 /* (medium) Vec3f[14] per wheel surface {peak grip ~1.1, slide grip ~0.7, rolling drag 0.01-0.27} summed per axle */
+#define gSurfaceLooseFlags D_80087338 /* (medium) s8[16] per surface: nonzero spawns wheel spray particles / surface sound; bit 2 counted as deep surface */
+#define gSurfaceGripTyreAdj D_80087348 /* (medium) Vec3f[14] per surface added to gSurfaceGrip scaled by truck params f5C (tyre factor) */
 #define gBitCount2 D_800873F0 /* {0,1,1,2}: number of set bits in a 2-bit value (racer+0xC8/0xCC pairs) */
 #define gGearTorqueScale D_8008742C /* (medium) per-gear factor (0.75,1.1,1.6,2.3 for gears 1-4) times gear ratio for wheel torque */
 #define gEngineTorqueCurve D_80087440 /* 20 floats indexed by rpm/500, lerped, times params+0x90 for drive torque */
+#define gRpmBrakeCurve D_80087488 /* (medium) 17 floats indexed by rpm/500 (0 to 2500 rpm, up to 3.0 at 8000) used for engine braking with gear>0 */
 #define gCrashImpactSounds D_800874D0 /* (medium) 9 sound ids chosen by landing speed in RacerCrashPhysics, passed to 80017F10 */
+#define gSpinOutSound D_800874F0 /* (medium) sound 0x336 played when a landing racer spins (yaw rate >0.06): grip zeroed, vel halved */
+#define gLandThudSounds D_800874F4 /* (medium) 3 sounds (0x1BC..0x1CE) picked by RandUpToA(2) on light landings of the player truck */
+#define gFltMaxFlip D_80087500 /* (medium) FLT_MAX constant: initial minimum in RacerStartFlip */
+#define gFltMaxRoll D_80087504 /* (medium) FLT_MAX constant: initial minimum in RacerStartRoll */
+#define gFltMaxPreRace D_80087508 /* (medium) FLT_MAX constant stored to the wheel-count reciprocals when no wheel touches (RacerPhysicsPreRace) */
+#define gFltMaxDrive D_8008750C /* (medium) FLT_MAX constant stored to the wheel-count reciprocals when no wheel touches (RacerPhysicsDrive) */
+#define gFltMaxCrash D_8008754C /* (medium) FLT_MAX constant stored to the wheel-count reciprocals when no wheel touches (RacerCrashPhysics) */
+#define gTextAamaRating D_80087560 /* "AAMA RATING: SUITABLE FOR ALL AGES" drawn by TextDrawAamaRating */
+#define gTextBonusSuffix D_80087584 /* " BONUS!" suffix for TextDrawBonus */
+#define gTuningWeights D_80087590 /* (medium) float[5] {10,10,10,10,12} scaled by blended difficulty into the five racer tuning values (RacerTuneByDifficulty) */
+#define gFinishDifficultyStep D_800875A4 /* (medium) float[8] {+.15,+.1,+.05,0,0,0,-.05,-.1} by racers finished ahead of player, added to D_80090408 (RaceResultsStep) */
 #define gTrackDifficulty D_800875C4 /* (medium) 9 floats 0.2-0.7, one per track, copied to gDifficulty */
+#define gTrackTaskLists D_800875F4 /* (medium) {count,tasks} per track started with TaskCreate(0x800) by RaceStartTask (track 2: TrackResetPathFlagsTask) */
+#define gTrackRawTaskLists D_8008763C /* (medium) {count,tasks} per track started with TaskCreateRaw(0x800) by RaceStartTask */
 #define gPlaceSounds D_80087684 /* (medium) Sound ids 0x46B..0x480 step 3 indexed by player's place (event 0x4000) */
+#define gDefaultRacerTrucks D_800876B4 /* u32[8] truck ids {1,0,2,3,5,4,6,7}: default grid trucks (RaceSetupEntrants, RacerObjsResetDefault) */
+#define gDemoRacerTrucks D_800876D4 /* u32[8] truck ids {1,0,2,3,1,0,2,3} spawned by DemoRaceStartTask */
+#define gTextPressStart D_80087704 /* "PRESS START" drawn by CreditsPromptShow */
+#define gTextInsertCoins D_80087710 /* "INSERT COINS" drawn by CreditsPromptShow */
+#define gTextCreditsToStart D_80087734 /* " CREDITS TO START" stored into D_80088298 by CreditsLayoutInit */
+#define gTextNewTrackRecord D_80087770 /* "NEW TRACK RECORD!" drawn by HudNewRecordStep */
+#define gTextNewHotDriver D_80087784 /* "NEW HOT DRIVER!" drawn by HudNewRecordStep */
+#define gTextInsert D_800877E8 /* "INSERT" drawn by CreditsInsertCoinsStep */
+#define gTextCoins D_800877F0 /* "COINS" drawn by CreditsInsertCoinsStep */
+#define gTextPressA D_800877F8 /* "PRESS  \"A\"" drawn by ContinueStep */
+#define gTextContinueInsertCoins D_80087804 /* "INSERT COINS" (ContinueStep copy) */
+#define gTextInsertCoin D_80087814 /* "INSERT COIN" drawn by ContinueStep */
+#define gTextToContinue D_80087820 /* "TO CONTINUE" drawn by ContinueStep */
+#define gTextPressBToExit D_8008782C /* "PRESS  \"B\"  TO EXIT" drawn by ContinueStep */
+#define gTextFreeRace D_80087840 /* "FREE RACE" drawn by HudFreeRaceStep */
+#define gTextForFirstPlace D_8008784C /* "FOR FIRST PLACE!" drawn by HudFreeRaceStep */
+#define gTextFreeRaceBang D_80087860 /* "FREE RACE!" drawn by HudFreeRaceBanner */
+#define gTextJoin D_8008786C /* "JOIN" drawn by HudJoinNowStep */
+#define gTextNow D_80087874 /* "NOW!" drawn by HudJoinNowStep */
+#define gTextWaySuffix D_8008787C /* "-WAY" suffix after the player count in HudJoinNowStep */
+#define gTextYouPlaced D_80087918 /* "YOU PLACED " drawn by RaceResultsStep */
+#define gTextTimeExpired D_80087924 /* "TIME EXPIRED!" drawn by RaceResultsStep */
+#define gTextYouRanked D_80087934 /* "YOU RANKED " drawn by RaceResultsStep */
+#define gTextOverallRank D_80087940 /* "OVERALL RANK " drawn by RaceResultsStep */
+#define gTextOrdinalTh D_8008795C /* "TH" default ordinal suffix in TextDrawOrdinal */
+#define gTextPaused D_80087970 /* "PAUSED" pause menu line 1 (PauseMenuDraw) */
+#define gTextContinue D_80087978 /* "CONTINUE" pause menu line 2 */
+#define gTextQuit D_80087984 /* "QUIT" pause menu line 3 */
+#define gTextQuitQuery D_8008798C /* "QUIT?" quit-confirm line 1 (PauseMenuDraw) */
+#define gTextNo D_80087994 /* "NO" quit-confirm line 2 */
+#define gTextYes D_80087998 /* "YES" quit-confirm line 3 */
+#define gPathPrevPoint D_80087FC0 /* (medium) path point index behind the racer (edge pair) in PathUpdateProgress */
+#define gPathCurPoint D_80087FC4 /* (medium) path point index ahead of the racer in PathUpdateProgress */
+#define gPathSegProgress D_80087FC8 /* (medium) racer distance along current path segment, clamped to its length, added to r->base as r->progress */
+#define gPathScratchDir D_80087FCC /* (medium) Vec3f (x,z only) segment direction/normal scratch in PathUpdateProgress */
+#define gPathScratchOfs D_80087FD8 /* (medium) Vec3f (x,z only) racer-to-edge offset scratch in PathUpdateProgress */
+#define gAiLookLastPoint D_80087FE4 /* (medium) last path point index summed in AiSteer's look-ahead loop */
+#define gAiLookCount D_80087FE8 /* (medium) look-ahead point count in AiSteer: speed*0.034 clamped to 7, then +1 */
+#define gAiLookStart D_80087FEC /* (medium) look-ahead start offset from D_8006BFC8[speed bucket] in AiSteer */
+#define gAiLookDistSum D_80087FF0 /* (medium) sum of path distance deltas over the look-ahead points; averaged into r->unk60 (AiSteer) */
+#define gAiLookDist D_80087FF4 /* (medium) gCurPath->dist[k] of current look-ahead point (AiSteer) */
+#define gAiLookDistBase D_80087FF8 /* (medium) path distance of first look-ahead point (AiSteer) */
+#define gAiSteerAngleErr D_80087FFC /* (medium) atan2 of averaged target vector minus racer heading; squared into r->steer (AiSteer) */
+#define gAiLaneWeightA D_80088000 /* (medium) 1 - r->lane: weight of gPathEdgeA when blending lane target points (AiSteer) */
+#define gAiLaneWeightB D_80088004 /* (medium) r->lane: weight of gPathEdgeB when blending lane target points (AiSteer) */
+#define gAiEdgeA D_80088008 /* (medium) Vec3f* into gPathEdgeA used by AiSteer */
+#define gAiEdgeB D_8008800C /* (medium) Vec3f* into gPathEdgeB used by AiSteer */
+#define gAiSteerTarget D_80088010 /* (medium) Vec3f averaged look-ahead target offset (x,z) whose atan2 drives steering (AiSteer) */
+#define gAiLaneOccupied D_80088020 /* s32 per lane: set to 1 for lanes taken by nearby racers, AiPickLane picks nearest 0 entry */
+#define gPrevCheckpointA D_8008805C /* (medium) racer unk174 saved before PathSelectCurrent; change triggers RacerCheckCheckpoint (RacerPhysicsTask) */
+#define gPrevCheckpointB D_80088060 /* (medium) racer unk1DC saved before PathSelectCurrent; change triggers RacerCheckCheckpoint (RacerPhysicsTask) */
+#define gCatchUpWork D_80088064 /* (medium) catch-up boost step/value: lead gap scaled by difficulty, then temporarily added to tuning fields (RacerPhysicsTask) */
+#define gCameraGroundNormal D_80088070 /* (medium) normal output buffer (4th arg -> gCollNormalOut) of CollGroundHeight in CameraProbeGround */
+#define gCollRacerDelta D_80088080 /* (medium) Vec3f other-minus-self racer position in RacerCollideRacers */
+#define gCollRacerAxisWeight D_8008808C /* (medium) Vec3f per-axis push weights (0.1..1, y 0.2) in RacerCollideRacers */
+#define gEdgeOffset D_80088098 /* (medium) Vec2f offset out-param of TrackEdgeTest, then edge push vector (RacerCollideEdge) */
+#define gEdgeDir D_800880A0 /* (medium) Vec2f edge direction out-param of TrackEdgeTest (RacerCollideEdge) */
+#define gEdgeNormal D_800880A8 /* (medium) Vec2f edge normal out-param of TrackEdgeTest; velocity pushed along it (RacerCollideEdge) */
+#define gCollPosFix D_800880B0 /* (medium) Vec3f positional correction added to racer x/z after prop contact (RacerCollideProps) */
+#define gCollVelDelta D_800880BC /* (medium) Vec3f collision velocity change added to r->vel and stored in r->push/bump (prop and object collisions) */
+#define gCollRelVel D_800880C8 /* (medium) Vec3f relative velocity (other-self, or contact-point velocity) in racer/prop collisions */
+#define gCollSpinImpulse D_800880D4 /* (medium) Vec3f accumulated angular impulse (cross products x tyre inertia) in RacerCollideProps */
+#define gCollTmp0 D_800880E0 /* (medium) collision-module float scratch (edge dot products, impact speed 0..1 in RacerCollideRacers) */
+#define gCollTmp1 D_800880E4 /* (medium) collision-module float scratch (edge closing speed in RacerCollideEdge) */
+#define gCollTmp2 D_800880E8 /* (medium) collision-module float scratch (max contact depth in RacerCollideProps) */
+#define gCollTmp3 D_800880EC /* (medium) collision-module float scratch (RacerCollideProps) */
+#define gCollTmp4 D_800880F0 /* (medium) collision float scratch: point dx in quad tests, cos in knock code, self front radius in RacerCollideRacers */
+#define gCollTmp5 D_800880F4 /* (medium) collision float scratch: point dz in quad tests, sin in knock code, self rear radius */
+#define gCollTmp6 D_800880F8 /* (medium) collision float scratch: quad edge x, other front radius in RacerCollideRacers */
+#define gCollTmp7 D_800880FC /* (medium) collision float scratch: quad edge z, other rear radius in RacerCollideRacers */
+#define gCollTmp8 D_80088100 /* (medium) collision float scratch: second quad edge x (point-in-quad barycentric test) */
+#define gCollTmp9 D_80088104 /* (medium) collision float scratch: second quad edge z */
+#define gCollTmp10 D_80088108 /* (medium) collision float scratch: triangle-B edge x of point-in-quad test */
+#define gCollTmp11 D_8008810C /* (medium) collision float scratch: triangle-B edge z */
+#define gCollTmp12 D_80088110 /* (medium) collision float scratch: triangle-B second edge x */
+#define gCollTmp13 D_80088114 /* (medium) collision float scratch: triangle-B second edge z */
+#define gCollTmp14 D_80088118 /* (medium) collision float scratch: barycentric v / random spin / velocity scale */
+#define gCollTmp15 D_8008811C /* (medium) collision float scratch: barycentric u / grip scale */
+#define gCollTmp16 D_80088120 /* (medium) collision float scratch: reciprocal determinant (triangle A, v) */
+#define gCollTmp17 D_80088124 /* (medium) collision float scratch: reciprocal determinant (triangle A, u) */
+#define gCollTmp18 D_80088128 /* (medium) collision float scratch: reciprocal determinant (triangle B, v) */
+#define gCollTmp19 D_8008812C /* (medium) collision float scratch: reciprocal determinant (triangle B, u) */
+#define gCollPoints D_80088130 /* (medium) Vec3f[4] collision points: bounds corners (edge test), sphere centres (racers), quad corners (props) */
 #define gPrevGear D_80088160 /* (medium) Gear before this frame's shift in PlayerUpdateInput */
+#define gPreRaceRpmDelta D_80088164 /* (medium) smoothed throttle*8000 target minus r->rpm, added at 1/8 or 1/16 (RacerPhysicsPreRace) */
+#define gAxleRollDrag D_80088168 /* (medium) per-axle sum of surface rolling drag (gSurfaceGrip.z + tyre adj), scaled; brake term in RacerPhysicsDrive */
+#define gFrontAxleLoad D_80088170 /* (medium) front axle load from steering/pitch split; split into the two front wheel loads (RacerPhysicsDrive) */
+#define gRearAxleLoad D_80088174 /* (medium) rear axle load; split into the two rear wheel loads (RacerPhysicsDrive) */
+#define gFrontWheelLoad0 D_80088178 /* (medium) load on first front wheel (gCurWheel); clamped <=0, feeds suspension force (RacerPhysicsDrive) */
+#define gFrontWheelLoad1 D_8008817C /* (medium) load on second front wheel (gCurWheelPair) (RacerPhysicsDrive) */
+#define gRearWheelLoad0 D_80088180 /* (medium) load on first rear wheel (RacerPhysicsDrive) */
+#define gRearWheelLoad1 D_80088184 /* (medium) load on second rear wheel (RacerPhysicsDrive) */
+#define gAxleGrip D_80088188 /* (medium) axle grip: lerp of slide->peak surface grip by r->grip[axle]*1.052 (RacerPhysicsDrive) */
+#define gAxleGripPeak D_80088190 /* (medium) per-axle sum of surface peak grip (gSurfaceGrip.x + tyre adj) (RacerPhysicsDrive) */
+#define gAxleGripSlide D_80088194 /* (medium) per-axle sum of surface slide grip (gSurfaceGrip.y + tyre adj) (RacerPhysicsDrive) */
+#define gGripSum D_80088198 /* (medium) sum of both axle grips, halved, damps yaw rate angvel[1] (RacerPhysicsDrive) */
+#define gAxleForce D_800881A4 /* (medium) Vec3f per-axle tyre force (local x/z), rotated into D_800903FC total force (RacerPhysicsDrive) */
+#define gEngineTorque D_800881BC /* (medium) params f90 x gEngineTorqueCurve(rpm), zero at throttle<0.05 (RacerPhysicsDrive) */
+#define gDriveTorque D_800881C0 /* (medium) gEngineTorque x gear ratio x unk2D8; compared with rear brake torque (RacerPhysicsDrive) */
+#define gRpmWork D_800881C4 /* (medium) engine rpm scratch: wheel-speed rpm / throttle target, then the step added to r->rpm (RacerPhysicsDrive) */
+#define gFrontBrakeTorque D_800881C8 /* (medium) brake^3 x 5500 applied to the front wheels (RacerPhysicsDrive) */
+#define gRearBrakeTorque D_800881CC /* (medium) brake^3 x 5500 plus engine braking (gRpmBrakeCurve), applied to rear wheels (RacerPhysicsDrive) */
+#define gSideDragForce D_800881DC /* (medium) sideSpeed^2 x 0.00175 with sign, subtracted from D_800903FC (RacerPhysicsDrive) */
+#define gFwdDragForce D_800881E0 /* (medium) forwardSpeed^2 x 0.00175 x params f58 with sign (halved when airborne) (RacerPhysicsDrive) */
+#define gFwdDragSum D_800881E4 /* (medium) sum of positive gFwdDragForce minus axle force z (RacerPhysicsDrive) */
+#define gYawDelta D_800881EC /* (medium) start-of-step yaw, then yaw change in degrees accumulated into r->unk110 (RacerPhysicsDrive) */
+#define gCrashEngineTorque D_800881F0 /* (medium) params f90 x torque curve in RacerCrashPhysics (same role as gEngineTorque) */
+#define gCrashDriveTorque D_800881F4 /* (medium) drive torque compared with gCrashRearBrake in RacerCrashPhysics */
+#define gCrashWheelRpm D_800881F8 /* (medium) |forwardSpeed / wheel radius x 572.96 x gear ratio| in RacerCrashPhysics */
+#define gCrashFrontBrake D_800881FC /* (medium) brake^3 x 5500 front brake torque in RacerCrashPhysics */
+#define gCrashRearBrake D_80088200 /* (medium) brake^3 x 5500 rear brake torque in RacerCrashPhysics */
+#define gCrashAngleDelta D_80088208 /* (medium) start-of-step angle[0], then its change in degrees accumulated into r->unk110 (RacerCrashPhysics) */
+#define gTextScratchQuad D_80088210 /* (medium) TextQuad used by TextDraw when gTextMode bit 0x10000 is clear (instead of gTextQuads) */
+#define gTextGlyphBuf D_80088250 /* (medium) s8[40] glyph indices (gTextCharMap of each char) built by TextDraw */
+#define gTunedValues D_80088280 /* (medium) u32[5] difficulty-scaled tuning values passed to RacerApplyTuning (RacerTuneByDifficulty) */
+#define gCreditsPromptSuffix D_80088298 /* (medium) text pointer (" CREDITS TO START") appended after the credit count by TextDrawIntSuffix */
+#define gPickupScratchVec D_80088340 /* (medium) Vec3f: edge offset in PickupSpawnAhead, ground normal out-param in PickupSpawnRing */
+#define gPickupSpawnPos D_8008834C /* (medium) Vec3f randomised spawn point between track edges (PickupSpawnAhead) */
 #define gDmaReadState D_80088368 /* (medium) DmaRead's running {rom, ram, size, flags} */
 #define gDmaQueue D_8008837C /* Normal DMA request queue */
 #define gDmaQueueHigh D_80088384 /* High-priority DMA request queue (flag 8), served first */
 #define gTickCallback D_80088390 /* Callback run each retrace (NTSC/MPAL) or PAL timer tick; set by VideoSetTickCallback */
+#define gIdleThread D_80088398 /* OSThread created id 1 with IdleThread entry by BootMain (stack top D_800886C8) */
+#define gMainThread D_800886C8 /* OSThread id 2 running MainThread (IdleThread); its address also ends the idle stack */
+#define gMainThreadStack D_80088880 /* 0x1000-byte stack for MainThread (top = D_80088880+0x1000) */
+#define gPiCmdBuf D_80089880 /* 480 OSMesg buffer for the PI manager (osCreatePiManager(150, D_8008A000, D_80089880, 480)) */
+#define gPiCmdQueue D_8008A000 /* OSMesgQueue for the PI manager in IdleThread */
+#define gVideoThread D_8008A018 /* OSThread id 4 running VideoEventThread (VideoInit) */
+#define gVideoThreadStack D_8008A1D0 /* 0x1000-byte stack of VideoEventThread */
+#define gPalTimerThread D_8008B1D0 /* OSThread id 8 running PalTimerThread (VideoInit); stack ends at D_8008B500 */
 #define gPadInputPressed D_800903BC /* newly set input flags: gPadInput & ~previous */
 #define gPadButtons D_800903D0 /* remapped button bits per player [2], from func_8004D910 */
+#define gHudBlinkTimer D_800903D8 /* (medium) counter for HudBlinkSprite (draw while >0, restart 20 after -10); RacerFinish sets delay */
 #define gDifficulty D_800903E0 /* (medium) per-track value D_800875C4[track]; scales AI start delay, catch-up coefficients and catch-up boost */
+#define gPathWrapLength D_800903E4 /* (medium) track description[8] (D_8012C250 = negative) added to object path deltas to wrap them (TrackLoad, ObjDrawAll) */
+#define gSharedFxAsset D_800903EC /* (medium) AssetDescUnpack(D_801EAE00) primary address, copied into word 19 of particles/markers/clones */
+#define gRaceEndReady D_800903F4 /* (medium) set from race-over flag D_8015E5D0 (or all link slots done); DemoRaceEnd waits for it */
 #define gDrawObj D_800903F8 /* (medium) object being drawn, read by ModelDrawBsp for wheel leaves */
+#define gRacerForce D_800903FC /* (medium) Vec3f total chassis force accumulator (drag, suspension, tyre forces) in racer physics */
+#define gCarriedDifficulty D_80090408 /* (medium) float 0..1 difficulty floor between races: raised to gDifficulty, + gFinishDifficultyStep; RaceStartTask uses max */
 #define gPathEdgeB D_8009040C /* other edge point array of gCurPath */
+#define gPathObjKnocked D_8009042C /* (medium) set when a racer knocks a kind-1 object; ObjFollowPathTwoPointTask then throws its object off */
+#define gTrackObjAsset D_80090430 /* (medium) AssetDescUnpack(track assets[0]) primary address read by TrackObjCreate (TrackLoad) */
+#define gHudRateTimer D_80090434 /* (medium) 15-tick period timer in HUD draw (mode 3) stepping D_800970E8 up/down */
+#define gSavedPhysicsFuncs D_80090440 /* (medium) u32[8] racer physicsFunc (0x14) saved and cleared by func_80031364, restored by func_800313CC */
 #define gPathLeaderEndPos D_80090468 /* Vec3 of the leader's last path node, objects move here in PathEnd tasks */
 #define gSinCosTmp D_80090474 /* (medium) Cosine out-slot used by MtxSetRotY/MtxSetRotYTrans */
+#define gFrontWheelsDown D_8009047C /* (medium) count of front wheels (0,1) on ground: gBitCount2[unkC8 & 3]; == 2 picks damping */
+#define gPromptMsgRecord D_80090480 /* (medium) record with three string pointers (+0x34/38/3C) drawn by HudDrawMessageLines; writer not in C */
 #define gRumbleOffTime D_80090484 /* Per port: ticks per off pulse */
+#define gSpriteQuadDepth D_80090488 /* (medium) added to z before perspective divide in SpriteQuadDraw3D; set by SpriteQuadSetView */
 #define gCollSectionProps D_80090490 /* (medium) section data + 0x28: count header then 0x24-byte prop records walked by RacerCollideProps */
 #define gAudioTaskRunning D_800904B8 /* Audio task on the RSP (vs. waiting for the gfx task to yield) */
 #define gCountdownSprite D_800904BC /* 1-3 during the countdown (0 none); HUD draws HudDrawCentredSprite(gCountdownSprite-1, scale) */
 #define gTextMode D_800907C0 /* text render mode: bit 0x10000 batch, 0x2C00 render bits copied into quad mode */
+#define gDigitTexels D_800907E4 /* AssetDescUnpack(D_801ACC30) primary; texels for HudDrawNumber/HudDrawTime digits and gear sprites */
 #define gCatchUpBase D_800907E8 /* (medium) base of gAiThrottleScale target in AiUpdateCatchUp */
+#define gTrackTimeLimit D_800907EC /* (medium) track desc word 7 (TrackLoad); -5 in link; RaceIntroTask ClockResetTime(it + ArcadeValueGet(31)) */
+#define gObjSheetData D_800907F0 /* (medium) [2] object +0x48 base: [0] D_801D0560 common, [1] D_8006E16C[track]; with D_80105F64/D_8009697C */
 #define gNumFinished D_800907F8 /* u16 count of finished racers; next finishing place in RacerFinish, reset by race setup */
+#define gFontSlotPalettes D_800920B8 /* (medium) per font slot: func_80040E4C(word3, word2) handle; TextSetFont -> D_80102114 */
+#define gPromptMsgEnabled D_800920C0 /* (medium) ArcadeValueGet(26)!=0 (not free play); 0 zeroes gPromptMsgTimer in the credits prompt */
 #define gCurWheel D_800920C4 /* (medium) Wheel* being processed in physics/RacerSyncBody */
+#define gViSavedVStart D_800928D0 /* (medium) PAL mode-table +0x30 saved before patch; its address is also DmaThread's stack top */
+#define gSlopeEulerAngles D_800928D4 /* (medium) [3] path slope pitch, body yaw, 0 passed to MtxEuler in RacerPhysicsDrive */
+#define gHudTexels D_800928E0 /* AssetDescUnpack(D_801BE768) primary; texels arg of every HudDrawSprite with HUD sheet (named so in HudRaceInit note) */
 #define gParticleFree D_800928E4 /* Free list of 0x28-byte particle links (ParticleInit, ParticleAlloc, ParticleUpdateTask) */
 #define gIdentityMtx D_800928E8 /* (medium) guMtxIdent target loaded as the frame's modelview */
 #define gContStatus D_80092928 /* OSContStatus[4] filled by osContInit/GetQuery */
 #define gHudSpeed D_80092938 /* Speedometer value smoothed 0.75/0.25 from racer 0xF4 */
+#define gPromptMsgTimer D_80092940 /* (medium) 900 at boot/attract; credits prompt counts it down and draws HudDrawMessageLines while >0 */
 #define gFinishTime D_80092944 /* Player's finish time {min,sec,hund} copied from gRaceTime; ranked by ScoreBestTimeRank */
+#define gObjAllocObject D_80092950 /* (medium) object just popped by ObjAlloc/ObjAllocClear */
+#define gCabinetLamps D_80094960 /* (medium) u8 bits: 1 start/nitro prompt, 2/4/8 chosen view 0/1/2 (CameraPick*), 0xC0 link-slot blink; never read in C */
+#define gNitroCamFrames D_80094968 /* (medium) set 15 by RacerStartNitro; CameraNitroPullback counts it down at max pull, pull shrinks at 0 */
+#define gTimeUpLocal D_80094970 /* (medium) set by RaceTimerStep when time left hits 0 (1P); sets link packet header bit 0x800 */
+#define gContinuing D_800949AC /* (medium) 1 after a race (mode 4) or continue; 0 when credits start new game; keeps saved camera mode, continue audits */
 #define gCollNormalsOffset D_800949FC /* Byte offset from mesh to its normals, (word7+1)*12, used by 80040648 and samplers */
 #define gCameraKeyParams D_80094A08 /* per-view params interpolated by CameraKeyframeStep/CameraEaseKeyParams */
+#define gContinueBonus D_80094A60 /* (medium) ArcadeValueGet(40); drawn x10000 on continue screen and added to player cash on continue */
 #define gGfxYielded D_80094A64 /* Gfx task was yielded for audio and must be resumed */
+#define gTrackLenNegHalf D_80094A68 /* (medium) -(desc word 8)/2 (D_800903E4 is the length); ObjDrawAll wraps distance by length when n <= it */
 #define gCameras D_80094A70 /* two 0x48-byte cameras (angles 0x0, pos 0x3C) */
+#define gWheelsDown D_80094B48 /* (medium) front + rear wheels on ground; gReciprocals index; gates force terms */
 #define gRumbleOffStep D_80094B4C /* Per port: added to off time every gRumbleOffRepeat pulses */
 #define gObjBehaviorMap D_80094B54 /* per-track pointer (track descriptor word 5) to (object key, starter index) pairs ended by 0xFFFF */
+#define gTaskGp D_80094B58 /* (medium) copied to each new task's context.gp by TaskCreateRaw; writer not in C */
 #define gSkyPitchScale D_80094B60 /* (medium) Set 0.0079 by SkyLoad; scales pitch offset in SkyDraw */
 #define gPathEdgeA D_80095780 /* edge point array of gCurPath (word 2 or 3 by direction) */
+#define gObjList2000 D_80095988 /* (medium) list head for flag-0x2000 objects (ObjLink/ObjAddDormant/ObjRelinkList2000) */
 #define gCurRacerParams D_80095994 /* (medium) racer+0x6C params of the racer being simulated */
+#define gLocalRaceStarted D_80095998 /* (medium) 1 at CountdownShowGo / demo music; link packet ready flag 0x100; copied to gRaceStarted when link ends */
 #define gFrameParity D_8009599C /* (medium) Toggled each frame; selects the view rendered in FrameTwoPlayer */
 #define gRewardShowing D_800959A0 /* Per-player flag: RewardDisplayTask running */
+#define gWheel1GripLoad D_800959A4 /* (medium) -wheel1 load * 0.91 */
+#define gGridEntryFlags D_800959B0 /* (medium) per grid slot: 0x80000000 human, 0x40000000 manual, 0x08000000 link, low 16 tuning slot; RacerInitAll flags */
+#define gBspStack D_800959E0 /* (medium) node stack for the BSP walk in ModelDrawBsp */
+#define gHudPrevThrottle D_80095F80 /* (medium) per-player throttle saved each frame by HUD engine-sound code; cleared in HudRaceInit */
+#define gCameraTerrainFlags D_80095F88 /* (medium) per-view OR of section flag 2, wheel flags, ground surface flags 0xFF0000 */
+#define gDigitPalette D_80095F90 /* secondary of AssetDescUnpack(D_801ACC30); palette paired with gDigitTexels */
 #define gCollRadius D_80095F9C /* gCollBounds->radius; added to object radius for the distance prefilter */
+#define gStickSatMargin D_80096134 /* (medium) u8[2]: |stick x| above 75 - margin is treated as 75; 4 at PadInit */
+#define gWheel1WorldPos D_8009614C /* RacerSyncBody copies wheel[1] world x/y/z */
+#define gCreditsAvail D_8009615C /* (medium) gCredits + D_80101F58; compared with gCreditsNeeded by CreditsSpend/prompts (coins in CreditsSpendCoins) */
+#define gPlayerTruckPick D_80096168 /* (medium) [2] per-player truck selection: D_80096378[pick] -> D_800876B4 truck; -1 at boot, 0 in demo */
 #define gCameraKeyIndex D_80096170 /* per-view current key in CameraKeyframeStep */
+#define gDemoSegment D_80096178 /* (medium) demo laps on one track: 0 picks next track, 1 grid start, else resume; reset at >=3; picks camera mode 6/9 */
+#define gTrackSprite D_80096180 /* (medium) sprite def D_8006EB34[track] drawn by HudDrawTrackSprite */
 #define gStartTime D_80096288 /* (medium) passed to ClockResetTime at race setup; mode-9 camera halves it */
+#define gEngineVolCamBias D_8009628C /* (medium) smoothed (0.33/0.67) engine volume offset from camera mode (40/16) and nitro (+24) */
 #define gRaceTime D_800962F8 /* {minutes, seconds +4, hundredths +8} advanced by ClockTick */
 #define gCollProposedPos D_80096310 /* proposed next position tested by the collision passes, copied to racer pos if no hit */
+#define gWheel0WorldPos D_8009631C /* RacerSyncBody copies wheel[0] world x/y/z for pitch/roll/centroid */
+#define gWheel2GripLoad D_80096328 /* (medium) -wheel2 load * 0.91; with D_80101F80 (wheel 3) into rear grip D_801021B4 */
+#define gNumHumanRacers D_8009632C /* (medium) = gNumPlayers at setup, -- when a link player drops; loops/launch judge/finisher count over human racers */
 #define gCameraNitroPull D_80096330 /* (medium) per-view value of CameraNitroPullback */
 #define gTrackPlacements D_80096338 /* Track-wide placement list (descriptor word 4) spawned by TrackObjectsInit */
+#define gFontSlotIds D_80096340 /* (medium) per font slot: gFontTable index, set by TextFontAdd, read by TextSetFont */
 #define gSkyTexture D_80096348 /* (medium) Backdrop texture base; tiles at +row*0x4D00 and +0xE700 */
 #define gMarkers D_80096350 /* (medium) Four marker objects created by MarkerCreate, updated by MarkerUpdateTask, drawn by MarkerDraw */
 #define gCollHitFace D_80096364 /* Face record set by CollPointInFace on a hit */
 #define gRumbleOnTime D_80096368 /* Per port: ticks per on pulse */
 #define gRecordTrack D_80096370 /* (medium) Track index of the last finish (set from D_8012C594), selects the best-times table */
+#define gTruckPickMap D_80096378 /* (medium) selection index -> default truck slot (identity reset in RacerObjsResetDefault) */
+#define gCameraPitchDist D_800963A0 /* (medium) per-view eased ground distance feeding AngleAtan2Lerp pitch in CameraAdjustToRoad */
 #define gGfxListRunning D_800963A8 /* Slot of the list the RSP is running, -1 none */
+#define gSpriteQuadOffsetS D_800963B0 /* (medium) s offset (frame&1)*86 added in SpriteQuadSetTexture (t is D_80103A5C) */
+#define gCreditsTextX D_800963B4 /* (medium) x for credits/continue prompt text (CreditsLayoutInit); D_801021B8 is the y */
 #define gRaceTimeLeft D_800963B8 /* decremented per clock second while counting down, raised by checkpoint bonuses */
 #define gCollFaceCache D_800963BC /* (medium) Pointer to cached face offsets tried first by 80040554 (negative = empty) */
+#define gLinkPlayerCount D_800963C0 /* (medium) active link players: 1 at mode start, -- when a slot drops; all-ready when ready count == it */
+#define gTrackSpriteX D_800963D0 /* (medium) x origin (180) added by HudDrawSpriteScaled */
+#define gTrackSpriteY D_800963D4 /* (medium) y origin (-154), slid through D_8006EB58 keys by HudDrawTrackSprite */
+#define gViUnblanked D_800963D8 /* (medium) 1 right before osViBlack(0) on first frame; 0 before osViBlack(1) at boot/pre-NMI */
 #define gTruckAssetLoaded D_800963E0 /* (medium) 12 flags: which truck id's asset was last DMA-loaded into its shared buffer */
 #define gTextY D_80096410 /* text cursor y set by TextDraw */
+#define gBspLeafList D_80096420 /* (medium) leaves listed back to front by ModelDrawBsp, then drawn */
+#define gParticleTexels2 D_80096970 /* (medium) ParticleInit second sheet primary (palette D_80105FA4); used by ParticleInitWheelAlt */
+#define gObjSheetPalettes D_8009697C /* (medium) [2] secondary of AssetDescUnpack(D_801D2728 / D_8006E148[track]); object +0x50 of spawned pieces */
+#define gCollHitCellIndex D_80096984 /* (medium) CollGroundHeight(Skip) store the hit cell's index (0 on miss); callers pass it to ObjFindTaggedInList */
+#define gViModeCurrent D_80096988 /* (medium) mode pointer passed to osViSetMode in IdleThread */
+#define gViSavedHStart D_8009698C /* (medium) mode-table +0x1C saved before patch (+0xFFFF0), restored in VideoOnPreNmi */
 #define gCollNormalOut D_80096990 /* Pointer the height samplers write the face normal (s8/128) to */
 #define gGfxListReady D_80096998 /* Slot of the finished list waiting to run, -1 none */
+#define gRaceEndedByTimeout D_800969A0 /* (medium) 1 when RaceEndCountdownTask (time-up path) sets game mode 4, 0 when RaceFinishCountdownTask does */
 #define gSoundZoneFindKey D_800969A4 /* key compared by SoundZoneTaskMatch, set by SoundZoneTaskFind */
 #define gFrameTicks D_800969AC
 #define gPropKnockedCount D_800969B0 /* (medium) Descriptor word 17: number of knock bits to clear */
+#define gSpriteQuadCenterY D_800969B4 /* (medium) screen centre y (+200) for SpriteQuadDraw3D; set by SpriteQuadSetView */
+#define gCameraGroundHit D_800969B8 /* (medium) per-view hit cache (6th arg) of CameraProbeGround; -1 at reset */
 #define gObjRotMtx D_800969C0 /* (medium) object rotation matrix (from angles or a stored slot) multiplied into the view in ObjDrawAll */
 #define gBlitCmd D_800969F0 /* Shared 15-word quad/blit command filled by HUD draw functions and submitted to func_80015160 */
+#define gFontSlotTexels D_80096A2C /* (medium) per loaded font slot: primary image (func_80040E44); TextSetFont -> D_8012C228 */
 #define gNumParticles D_80096A34 /* Live particle count; spawns refused at 90 (100 for ParticleSpawnAt) */
+#define gFrontAxleBaseLoad D_80096A3C /* (medium) front axle load (clamped <= 0), twin of D_800903B8 gRearAxleBaseLoad; split to wheel 0/1 loads by roll */
 #define gPlayerSection D_80096A48 /* Per player: pointer to the player's current TrackSection record */
 #define gRacerObjs D_80096A50 /* truck object per racer slot, filled by RacerSpawnTruckObjs, passed to RacerInit */
+#define gMarkerTexels D_80096A78 /* (medium) AssetDescUnpack(D_801E4060) in link sessions; MarkerCreate object image (palette D_801067A8) */
 #define gCollHitVertex D_80096A80 /* First vertex of the last hit face (its y is the plane base) */
+#define gStartLineDist D_80096A8C /* (medium) track desc word 12; racers' progress init to it; lap counted when path base equals it */
 #define gTextLineHeight D_80096A90 /* line height of current font; used for line spacing */
 #define gRaceHudActive D_80096A98 /* (medium) Set at countdown start; gates tach/engine sound part of HudDrawRace1P/2P; cleared by HudRaceInit */
+#define gRearWheelsDownPrev D_80096A9C /* (medium) gBitCount2[(unkCC >> 2) & 3]: rear count from previous contact mask */
 #define gCameraFollower D_80096AA0 /* per-view 0x2F4 racer-shaped record run through path code for the camera */
+#define gParticleTexels D_80097088 /* (medium) ParticleInit first sheet primary (palette D_80103B78); used by ParticleInitWheel, ObjCloneCurrent */
+#define gWheel3Load D_8009709C /* (medium) wheel 3 vertical load (r->unkC4), eased 0.75/0.25; wheels 0-2 are D_8015E5C4/D_80103BB4/D_8010336C */
+#define gObjChildLinked D_800970B0 /* (medium) flag-0x800 objects whose parent resolved; ObjChildrenUnresolve moves them back to D_8010223C */
+#define gPropObjList D_800970B4 /* (medium) object list searched by prop tag when a loose prop is hit (starts PropFall task); head cleared in ObjPoolInit */
+#define gCameraRoadHeading D_800970BC /* (medium) per-view segment heading from PathRoadFractionEx (angle out) */
+#define gObjList4000 D_800970C4 /* (medium) list head for flag-0x4000 objects (ObjLink/ObjAddDormant/ObjRelinkList4000) */
+#define gLeadHuman D_800970D0 /* (medium) first racer by place with flag 1 (human); trailing humans' catch-up from its progress */
+#define gContPattern D_800970D4 /* bit-pattern out arg of osContInit in PadSiInit */
+#define gRearWheelsDownRecip D_800970D8 /* (medium) gReciprocals[rear count] (fallback const); scales averaged rear contact vector */
+#define gTotalLoadRecip D_800970DC /* (medium) FloatRecipSafe(D_8012C488 = sum of wheel grip loads); accel = force * it */
+#define gDmaMesgs D_800970E0 /* message buffer (1) of gDmaMesgQueue in MainThread */
+#define gEngineSoundVolume D_800970E8 /* (medium) engine volume base: 16..40 by start state, +9 on shift/rev events; SoundUpdateEngine volume arg */
 #define gBillboardMtx D_800970F0 /* (medium) built by GfxBuildBillboardMtx; rotation for flag-4 objects and ObjDrawSpriteList */
 #define gPadViewFlag D_80097120 /* (medium) per-player cycle 0x100000->0x200000->0x400000; 0x400000 set with camera mode 2 in 800072BC */
+#define gDemoRacer D_80097128 /* (medium) demo: camera/player racer index, ++ mod 4 in DemoRaceEnd; gRacerObjs[D_80097128] is demo camera target */
+#define gWheel2Penetration D_8009712C /* (medium) ground intrusion of wheel 2 (-b); averaged with three siblings to push the body out */
+#define gNitroIconFrame D_80097130 /* (medium) counts 0..5 while nitroTimer runs; >>1 selects nitro HUD sprite D_801BE8F8[i] */
+#define gViSavedYScale D_80097134 /* (medium) PAL mode-table +0x2C saved before patch, restored in VideoOnPreNmi */
 #define gWindowAheadEnd D_8009713C /* Per player: last section record marked ahead */
 #define gFinishedBeforePlayer D_80097148 /* (medium) Counts non-player finishers while player 1 has not finished; results show "YOU RANKED" +1 */
 #define gCollFaceStride D_8009714C /* Face record stride (0x18 or 0x1C) for the face scans */
@@ -832,57 +1222,110 @@
 #define gCollProbeZ D_80097158 /* World Z of the current height probe */
 #define gPlayerCash D_80097168 /* (medium) Per-player cash, increased by RewardCash */
 #define gCameraKeyClock D_80097174 /* per-view key clock in CameraKeyframeStep */
+#define gHudPrevGear D_8009717C /* (medium) per-player gear (float) saved each frame; downshift test gear < prev plays shift sound */
 #define gNewRecordRank D_80097184 /* (medium) ScoreBestTimeRank result; -1 none; enables record-entry task in RacerFinish/func_80032630 */
+#define gNewRecordTime D_8009718C /* (medium) {min,sec,hund} copy of gFinishTime when gNewRecordRank != -1 (1P) before name-entry overlay task */
+#define gNewRecordTruck D_80097198 /* (medium) gRacers[player].truck stored with gNewRecordTime */
+#define gViSavedXScale D_800971A0 /* (medium) mode-table +0x20 saved before first-frame patch, restored in VideoOnPreNmi */
 #define gFramebuffers D_800971A8 /* Two {address, free} framebuffers at D_803B5000 + i*0x25800 */
+#define gTrackSpriteTexels D_800971B8 /* (medium) AssetDescUnpack(D_8006EB10[track]) primary; image base in HudDrawSpriteScaled */
+#define gFxSheetData D_800971BC /* (medium) object +0x48 (= D_801E44C0) for particles/clones; texels D_800903EC, palette D_80102118 */
 #define gPathLeaderDone D_800971C0 /* set by ObjPathLeaderStep at the path end; awaited by the PathEnd/Topple tasks */
 #define gVtxHead D_800971C4 /* Vtx* filled with face vertices and advanced by 3/4/count after gSPVertex */
+#define gHudRacerCount D_800971C8 /* (medium) "/N" total drawn after place on HUD; gNumRacers (2/8) or link-adjusted count */
 #define gPrimColorG D_800971CC /* (medium) second color byte of gDPSetPrimColor in face renderers */
+#define gCameraRoadWidth D_800971D4 /* (medium) per-view road width from PathRoadFractionEx (width out) */
+#define gPalTimerMesgs D_800971E0 /* message buffer (2) of gPalTimerQueue */
+#define gAudioHeapMem D_800971F0 /* memory given to alHeapInit (0x38400 bytes) in AudioStartup */
+#define gPalTimerQueue D_800CF5F0 /* PAL timer queue: created in VideoInit, osSetTimer target, PalTimerThread waits on it */
 #define gPlayerSectionId D_800CF60C /* Per player: id of the section the player is in (window centre); read as [0] for the sky choice */
 #define gClockRunning D_800CF614 /* ClockTick does nothing while clear */
+#define gHudPalette D_800CF618 /* secondary of AssetDescUnpack(D_801BE768); palette arg paired with gHudTexels in all HUD blits */
 #define gCurRacerInvMtx D_800CF61C /* (medium) &D_8007F8CC[id]: rows dotted with velocity to get local speeds */
 #define gTextQuads D_800CF630 /* queued text quads (15 words each) */
 #define gObjSoundZoneTask D_800D425C /* (medium) sound-zone task just created by ObjStartThreadSoundZone/ObjStartTaskSoundZone */
+#define gCreditsNeeded D_800D4264 /* (medium) cost: gCoinSettings[8] (start) in CreditsStartWatchTask, [9] (continue) in ContinueTask; shown by prompt */
+#define gObjAllocTemplate D_800D426C /* (medium) template passed to the last ObjAlloc/ObjAllocClear */
+#define gVideoMesgs D_800D42B0 /* message buffer (32) of gVideoQueue in VideoInit */
 #define gParticlePool D_800D4330 /* Backing store of 0x28-byte particle links chained by ParticleInit */
 #define gPickupCount D_800D52D0 /* Pickups on the track: ++ in ObjLink, spawn cap 15 in PickupSpawnTask */
 #define gNumPaths D_800D52D4 /* count of gPaths searched in PathSnapNearest/RacerPlaceOnGrid/CameraSnapFollower */
+#define gCameraModeChoice D_800D52D8 /* per-player saved camera mode: CameraPick*Task store 0/1/2, CameraForceMode4 4, RacerStartCrashTask switches on it */
 #define gTextQuadCount D_800D52E0 /* queued quad count, limit 0x145, emptied by TextFlushBatch */
 #define gAiThrottleScale D_800D52E4 /* multiplies CPU throttle in AiThrottle; eased in AiUpdateCatchUp */
 #define gPlayerRacers D_800D5310
 #define gPakFs D_800D5328 /* OSPfs[2] (0x68 each) for the Controller Pak per port */
+#define gLinkPresentMask D_800D5410 /* (medium) bit per link slot present; slots missing here are dropped from D_8012C204 */
+#define gCollShapeCos D_800D5414 /* (medium) cosine out-param of AngleSinCosLerp(shape angle) in Coll*HeightRot/Local/Mesh */
+#define gTimeUpAll D_800D541C /* (medium) all link slots flagged time-up (0x800); starts RaceEndCountdownTask then cleared; set by RaceTimerStep 1P */
 #define gRaceWinner D_800D5420 /* Set to the first racer to finish (when gNumFinished == 0) in RacerFinish */
 #define gDrawAlpha D_800D5500 /* 0-255 alpha from distance fade or object; written into vertex alpha and prim color by face renderers */
 #define gMarkerRacers D_800D5508 /* (medium) Racer for each marker (MarkerCreate source) */
+#define gShifterInverted D_800D5920 /* (medium) D_80102334 & 2; when set shifter buttons (0x3C00) are XORed */
+#define gFullScreenQuad D_800D67F8 /* (medium) blit command filled to 0..511 x 0..399 by GfxFullScreenQuad */
 #define gXformVerts D_800FE110 /* output buffer of transformed/projected object vertices (6 words each) consumed by face renderers */
+#define gAvgWheelNormal D_801000F0 /* mean of the four wheels' ground normals (x0.25) in RacerPhysicsDrive/RacerCrashPhysics */
+#define gCatchUpActive D_801000FC /* (medium) RacerPhysicsTask: = gRaceStarted, cleared while D_80101D54 timer runs; gates catch-up boost */
 #define gCamera D_80100100 /* pointer to gCameras[gCameraView] */
+#define gPhysSin D_80100108 /* (medium) sine returned by AngleSinCosLerp in racer physics (cos in gPhysCos) */
 #define gCollYawSin D_8010010C /* (medium) sin of racer object yaw (func_8004239C result) for rotating footprint corners */
+#define gTrackSpriteKey D_8010011C /* (medium) current y-key index for the track sprite slide (HudDrawTrackSprite) */
+#define gWheel0GripLoad D_80100120 /* (medium) -wheel0 load * 0.91; summed with gWheel1GripLoad into front grip D_801021B0 */
+#define gAttractTrack D_80100124 /* (medium) demo track cycled 0..5 by DemoRaceStartTask (gTrack = it); 6 at boot, 8 after results; gRecordTrack source */
 #define gTextFlags D_80100130 /* 1 proportional, 2 right-to-left, 4 centre x, 8 centre y, 0x10 hex, 0x20 unsigned */
+#define gDmaRecvMesg D_80100134 /* (medium) osRecvMesg target in DmaThread */
+#define gSiMesgs D_80100148 /* message buffer (2) of gSiQueue in PadSiInit osCreateMesgQueue */
 #define gCameraRacer D_80100198 /* per-view racer index followed */
 #define gCameraTrackDist D_801001A0 /* per-view camera distance along track (CameraProgressDelta) */
 #define gPickupSchedule D_801001A8 /* (medium) Cursor into the per-track timed pickup list {time, x, z, kind} */
 #define gWindowBackCount D_801001AC /* Per player: sections marked behind */
+#define gCollShapeSin D_801001B4 /* (medium) sine of shape/item angle (AngleSinCosLerp return) for the rotated height probe */
 #define gRumbleOnStep D_801001B8 /* Per port: added to on time every gRumbleOnRepeat pulses */
 #define gWindowAheadCount D_801001BC /* Per player: sections marked ahead */
+#define gTrackSpritePalette D_801001C8 /* (medium) secondary of the same unpack; palette base in HudDrawSpriteScaled */
 #define gRetraceCount D_801001CC /* Incremented by RetraceCallback, consumed each frame into gFrameTicks */
+#define gSpritePingPongFrame D_801001D4 /* (medium) frame 0..3..0 stepped every 6 ticks by SpritePingPongStep */
+#define gTrackObjPalette D_801001D8 /* (medium) secondary of each track asset unpack (TrackLoad); TrackObjCreate stores it at object +0x50 */
+#define gCameraGroundCell D_801001DC /* (medium) per-view cell/shape out (5th arg) of CameraProbeGround; read as Surface flags */
 #define gGfxBufferIndex D_801001E8 /* (medium) Volatile index of the graphics buffer in use; selects gVtxBuffers area */
 #define gNumLaps D_801001EC /* RacerCountLap returns ++lap >= this (u16) */
+#define gPhysCos D_801001F0 /* (medium) cosine out-param of the same AngleSinCosLerp calls */
 #define gCameraView D_801001F4 /* view index the camera code is working on (set from task word 5) */
 #define gPropKnockedAngle D_80100200 /* Per prop: the angle it was knocked at (Racer +0xF8), used to lay it down on respawn */
 #define gNextCheckpoint D_80101B04 /* index into the track's checkpoint section list, wraps at count */
+#define gCoinsNeeded D_80101B08 /* (medium) (need-avail)*coinsPerCredit - gCoins; >=2 picks plural INSERT COINS text */
 #define gNumRacers D_80101B1C /* loop bound over gRacers everywhere in this range */
+#define gArcadeValue30Frac D_80101B24 /* (medium) ArcadeValueGet(30) * 0.1 at boot; lowers the catch-up speed term (1 - x) in RacerPhysicsTask */
 #define gRaceStarted D_80101B28 /* Set at GO by CountdownShowGo; RaceJudgeLaunchStep waits for it; HUD engine pitch logic uses it */
 #define gSkyQuads D_80101B30 /* (medium) Sprite[9] (0x3C each): 8 backdrop tiles + fill quad, filled by SkyLoad, drawn by SkyDraw */
+#define gCatchUpTimer D_80101D54 /* (medium) 300 at RacerInitRaceControls; counts gFrameTicks down, then catch-up boost runs every 2 ticks */
 #define gCurWheelPair D_80101D64 /* (medium) scratch second wheel pointer (wheel 1/3) in racer physics */
+#define gInvContacts D_80101D68 /* gReciprocals[grounded wheel count D_80094B48] (FLT_MAX-like default when none) */
 #define gRandIndexA D_80101D6C /* Cursor into gRandTable for RandSignedA */
+#define gDmaThreadObj D_80101D70 /* OSThread for DmaThread (osCreateThread/osStartThread in MainThread) */
 #define gEyeObjSpace D_80101F20 /* camera eye minus object position rotated into object space; BSP side tests in ModelDrawBsp */
+#define gSavedControlFns D_80101F30 /* (medium) per racer saved control callback (+0x18) while demo race waits; restored by DemoRaceWait */
+#define gExtraCredits D_80101F58 /* (medium) second credit pool (CMOS 0xF7): covers a negative gCredits after spending; counted in totals with gCredits */
 #define gCollSection D_80101F5C /* racer's track section (Racer+0x34) set by RacerMoveCollide; matched against object tag byte (tag>>16) */
 #define gObjLodModel D_80101F60 /* (medium) model record after LOD offset, set per object in ObjDrawAll */
+#define gObjList100 D_80101F64 /* (medium) doubly linked list sentinel for active flag-0x100 objects (ObjLink); head at +4 */
 #define gWinnerTime D_80101F70 /* Copy of gRaceTime when the first racer finishes (RacerFinish) */
 #define gCountdownActive D_80101F7C /* gRaceTimeLeft counts down each second while set */
+#define gWheelForce3 D_80101F80 /* (medium) -D_8009709C (wheel 3 load) * 0.91; added into gRearAxleForce */
 #define gRewardTask D_80101F84 /* Per-player RewardDisplayTask pointer */
 #define gPropKnockedBits D_80101F90 /* Bit per placement prop: knocked down (persists across section reloads; cleared at load) */
+#define gTrackSectionCount D_80102058 /* TrackLoad desc[6]; section-id differences wrap by adding it; TrackObjectsRestart copies count+1 init words */
+#define gTrackHalfLength D_8010205C /* TrackLoad: track length (desc[8]) >> 1; distances above it wrap by gTrackLengthNeg in ObjDrawAll */
+#define gTrackSectionInit D_80102060 /* (medium) TrackLoad: descriptor+18, per-section words copied into D_800D5520 by TrackObjectsRestart */
 #define gPartMtx D_80102070 /* (medium) 3x4 scratch product for wheels/submodels/sprites (MtxMulRot34 output) before vertex transform */
+#define gKnockedObjVel D_801020A0 /* (medium) Vec3 reached through ROM pointer D_8006D460: set on kind-1 object hit; ObjFollowPathTwoPointTask flies with it */
 #define gObjDormantHead D_801020B0 /* Head of the dormant (out-of-window) object list */
+#define gTextFontTexels D_80102114 /* TextSetFont: current font texture (D_800920B8[slot]); TextDraw stores it as the quad texture */
+#define gFxSheetPalette D_80102118 /* (medium) palette of effects sheet D_801EAE00; +0x50 of hit effects, path markers, spawned particles */
+#define gFrontAxleForce D_801021B0 /* (medium) sum of wheel 0+1 forces (D_80100120 + D_800959A4) in racer physics; weights grip on wheel[0] */
+#define gRearAxleForce D_801021B4 /* (medium) sum of wheel 2+3 forces (D_80096328 + D_80101F80); weights grip on wheel[2] */
 #define gRumbleOnRepeat D_801021BC /* Per port: pulses between on-time steps */
+#define gTrackLapRef D_801021C4 /* (medium) TrackLoad desc[15]; AI final-stretch tests use racer lap (0x68) >= this - 2 */
 #define gRearWheelMtx D_801021C8 /* (medium) rotation from obj+0x74 angle for wheel parts 2-3 */
 #define gPadInput D_801021FC /* per-player input flags built each frame (0x20 accel, 0x10000 brake, 4 start, view, gear bits...) */
 #define gObjSerial D_80102208 /* (medium) Counter stamped into object tag word 0x18 as (serial << 16) | 0x1000 */
@@ -890,106 +1333,196 @@
 #define gGameMode D_80102210 /* (medium) 0 new race,1 demo race,2 menu,3 racing,4 race over,6 boot,7 attract (from assignments/tests) */
 #define gRewardShown D_80102218 /* (medium) [player][kind] reward amounts shown by RewardDisplayTask */
 #define gRandIndex D_80102238 /* Cursor into gRandTable for RandSigned (masked 0x3FF) */
+#define gObjOrphanList D_8010223C /* (medium) list sentinel for flag-0x800 child objects whose parent is not active; head at +4 (D_80102240) */
 #define gRumblePriority D_80102250 /* Per port: running rumble priority, -1 idle */
 #define gPauseSelection D_80102278 /* Pause menu cursor: 0 CONTINUE, 1 QUIT, 2 QUIT? NO, 3 QUIT? YES */
 #define gCameraMode D_8010227C /* per-view mode indexing gCameraModeFuncs/gCameraPresets */
+#define gFinishLinePos D_80102284 /* (medium) TrackLoad desc[16]; path base equal to it counts a lap/finish; nitro and pickup spawns compare progress to it */
 #define gCameraTarget D_80102288 /* per-view 44-byte camera params passed to CameraFollow */
 #define gProjMtx D_801022E0 /* Mtx loaded as G_MTX_PROJECTION in GfxBeginFrame */
 #define gTrackStartCamPos D_80102320 /* (medium) Descriptor words 13-14: camera x/z at race start (copied to camera +0x3C/+0x44) */
 #define gPrimColorB D_80102328 /* (medium) third color byte of gDPSetPrimColor in face renderers */
 #define gAnimPool D_80102340 /* 200 20-byte anim states linked by AnimInitPool */
+#define gWheelPos3 D_801032E0 /* RacerSyncBody: world position of wheel 3 for pitch/roll and centroid */
+#define gObjSlotRotMtx D_801032F0 /* (medium) [16] one-shot rotation-matrix pointers by obj slot; ObjDrawAll copies and clears; ObjPoolInit zeroes */
+#define gUphillFactor D_80103330 /* (medium) -0.91*dot(heading, avg ground normal) when negative; raises wheel loads; feeds racer +0xE4 */
 #define gPadButtonMaps D_80103338 /* [4][10] button-bit maps (steer L/R, accel, brake, shift up/down, ...); [0..1] in race, [2..3] otherwise */
+#define gBodyScratchVec D_80103360 /* (medium) scratch Vec3 for atan2 inputs in RacerSyncBody and RacerAutoSteer */
+#define gWheelLoad2 D_8010336C /* (medium) wheel 2 load: smoothed with racer +0xC0; force D_80096328 = -load*0.91 */
 #define gHudBlitMode D_80103370 /* (medium) When nonzero sprite blits use flags | 0x2200 instead of | 0x200 */
+#define gQualifyStage D_80103378 /* (medium) index into place-limit table D_8006D9C8 {4,3,2,1,1} and AI pace table D_8006C0D8; no C writer */
 #define gCollProbeX D_8010337C /* World X of the current height probe */
 #define gTextPalette D_801033E0 /* (medium) added to font texture base for each quad (0x20/0x40/0x60 used as colour choices) */
+#define gRacerGroundNormal D_801033E4 /* (medium) sum of grounded wheel normals * gInvFrontContacts; normal-out arg of CollGroundHeight in crash physics */
 #define gCameraRoadClearance D_801033F0 /* (medium) per-view camera height over road (CameraUpdateRoadClear, mode 7) */
 #define gSubXformVerts D_801033F8 /* (medium) projected vertex buffer for wheels, plane-culled parts and sprites (13908, 13AC8, 13C70) */
 #define gTextGlyphs D_801037B8 /* per-glyph {packed uv, width} table of current font */
 #define gRumbleFs D_801037C0 /* OSPfs[2] used by osMotorInit/Start/Stop per port */
 #define gDisplayListHead D_80103894 /* Gfx* advanced by every gSP/gDP macro in GfxDrawFace/GfxDrawMesh */
+#define gAirTimeRecord D_80103898 /* (medium) largest airborne counter (racer +0x104) seen this race, starts at 30 */
 #define gWindowBackEndId D_8010389C /* Per player: id of gWindowBackEnd */
 #define gCurRacerMtx D_801038A8 /* (medium) &D_8007F8C8[id]: body-to-world rotation (columns transform wheel offsets) */
+#define gSpriteViewX D_801038AC /* (medium) SpriteQuadSetView screen x offset (+256) used by SpriteQuadDraw3D */
 #define gCurPath D_801038B0 /* path node selected by PathSelectCurrent; +0x3C distances, +0x40 base distance */
 #define gCollYawCos D_80103948 /* (medium) cos of racer object yaw (written through func_8004239C out pointer) */
+#define gRacerInitMask D_8010394C /* (medium) bit i set by RacerInit(racer i); cleared by RacerInitAll; sent in link packets (+0x20) */
 #define gDmaIoMesg D_80103950 /* OSIoMesg passed to osPiStartDma */
 #define gContPads D_80103988 /* OSContPad array filled by osContGetReadData in func_8004D910; stick_x/stick_y read for steering */
 #define gVideoQueue D_801039A0 /* Video event queue: SP=1, DP=2, VI=3, kick=4, pre-NMI=5 */
 #define gObjBoxCorners D_801039B8 /* 8 transformed bounding-box corners written by ObjBoxLowestCorner */
+#define gSpriteViewAngleX D_80103A18 /* (medium) SpriteQuadSetView angle 0 for VecRotEulerInt in SpriteQuadDraw3D */
 #define gClockFraction D_80103A1C /* fractional hundredth carry in ClockTick */
+#define gSpriteSrcY D_80103A5C /* (medium) SpritePingPongStep: source row offset (frame>>1)*82 used by SpriteQuadSetTexture */
+#define gAirTimeBonus D_80103A60 /* (medium) airtime gained past gAirTimeRecord; on landing RandUpToA(20) < it sets announcer event 8 */
 #define gPadControls D_80103A68 /* per-player 0x10 record: steer, throttle, brake floats and selected gear (see fields) */
+#define gPalTimer D_80103A88 /* OSTimer set in VideoInit (PAL only) to post to D_800CF5F0 for PalTimerThread */
 #define gWindowForwardPrev D_80103AAC /* (medium) Per player: last frame's gWindowForward, to detect changes in TrackStreamTask */
+#define gRaceTimeExpired D_80103AB4 /* (medium) set when RaceEndCountdownTask (time-up path) ends the race; ContinueStep then counts stat 121 */
+#define gObjList200 D_80103ABC /* (medium) doubly linked list sentinel for active flag-0x200 objects (ObjLink); head at +4 */
 #define gWheelDrawn D_80103AC8 /* (medium) four flags cleared per object; ModelDrawBsp draws each wheel leaf once */
 #define gWindowBackEnd D_80103AD8 /* Per player: last section record marked behind */
+#define gWheelEulerAngles D_80103AE4 /* (medium) angle triple for MtxEuler of front/rear wheel matrices in ObjDrawAll ([2] = D_80103AEC) */
 #define gCollRacerMtx D_80103AF0 /* (medium) D_8007F8C8 + racer index*12: racer's 3x4 matrix during collision */
 #define gRumbleTime D_80103AF8 /* Per port: remaining rumble duration */
 #define gTrackSections D_80103AFC /* (medium) 0x10-byte section records: flags at +0 (bit 2 tested by RacerCollideCeiling), data pointer at +0xC */
 #define gSkyPalette D_80103B74 /* (medium) Backdrop palette from func_80040DE8, used by fill quad */
+#define gParticlePalette D_80103B78 /* ParticleInit: palette of particle sheet D_801DF530; +0x50 of wheel particles and clones */
 #define gPaths D_80103BB0 /* array of path node pointers (count +4, edges +8/+0xC, prev/next links +0x10/+0x20) */
+#define gWheelLoad1 D_80103BB4 /* (medium) wheel 1 load: smoothed with racer +0xBC; force D_800959A4 = -load*0.91 */
 #define gModelViewMtx D_80103BB8 /* 3x4 object-to-view matrix built per object in ObjDrawAll; translation column = view-space position */
+#define gNitroBlinkTimer D_80103BE8 /* (medium) 30-tick cycle blinking D_80094960 bit 1 while nitro is held but not in use */
 #define gRacers D_80103BF0
 #define gWindowForward D_80105978 /* (medium) Per player: 1 = window looks ahead (forward count), else behind; reset from D_801067A4 */
+#define gCreditsTextFlags D_80105D80 /* (medium) 4 from CreditsLayoutInit; OR'ed into gTextFlags and passed to TextDrawTruncated for the credits prompt */
+#define gLinkSession D_80105D84 /* (medium) nonzero in a link race: marker sheet loaded, link stats; compared as a count vs ArcadeValueGet(41); cleared when link lost */
+#define gBodyTorque D_80105D88 /* accumulated x/z torques; angaccel[0]/[2] = .x*f6C / .z*f7C in RacerPhysicsPreRace */
+#define gPrevFrontContacts D_80105D94 /* (medium) front grounded-wheel count of the previous substep (gBitCount2[+0xCC&3] or old D_8009047C) */
 #define gManualShift D_80105D98 /* (medium) per-player: enables shift up/down stepping of gPadControls gear 1-4 */
 #define gSectionFlags D_80105DA8 /* u8[256] per section: 1 = objects spawned, 2 = in a player's window */
 #define gPhysicsStep D_80105EA8 /* float time step: pos += D_80105EA8 * vel in RacerStepPosition and RacerCollideCeiling */
 #define gAnimActiveList D_80105EAC /* active anim states run by AnimTask */
 #define gGfxLists D_80105EB0 /* Two 0x14-byte display-list slots {start, ?, length, free, ?} */
+#define gSpriteFrameReverse D_80105ED8 /* (medium) SpritePingPongStep direction flag: 1 counting down after frame 3, 0 after frame 0 */
+#define gCreditsCountY D_80105EE0 /* (medium) 332 from CreditsLayoutInit; y of the credit count line; HudDrawMessageLines starts there */
 #define gDmaMesgQueue D_80105EE8 /* PI completion queue received by DmaThread */
 #define gCameraPrevPos D_80105F00 /* per-view camera position of the previous frame (velocity) */
 #define gCameraTargets D_80105F18 /* per-view followed object (pos 0x30, angles 0x3C) */
+#define gAiTuningBase D_80105F20 /* (medium) per-index max of human gPlayerTuning values in mode 3; passed to RacerTuneByDifficulty for CPU racers */
+#define gObjSheetTexels D_80105F64 /* (medium) [2] texels of common sheet D_801D2728 and per-track sheet D_8006E148[track]; +0x4C of debris objects */
 #define gFrontWheelMtx D_80105F70 /* (medium) rotation from obj+0x68/+0x64 angles for wheel parts 0-1 */
 #define gTextCellWidth D_80105FA0 /* fixed advance width of current font */
 #define gRacersByPlace D_80105FA8 /* racer pointers indexed by place; written in RacerPlaceOnGrid/RacerCheckOvertake */
+#define gShiftSoundCooldown D_80105FD0 /* (medium) per player [2]: 60-tick cooldown for the missed-shift / over-rev sounds in HudDrawRace1P/2P */
 #define gPhysicsSubsteps D_80105FFC /* (medium) gFrameTicks capped at 4, set by both racer tasks */
 #define gCurrentTask D_80106000
+#define gWheelSink0 D_80106004 /* (medium) wheel 0 ground penetration depth in RacerPhysicsDrive; >0 sets contact bit 1, pushes body out */
 #define gSpriteQuad D_8010600C /* (medium) Pointer to the scratch Sprite record filled by 80043784/800436F8 */
+#define gPlayerFinished D_80106010 /* set by RacerFinish when the first human racer finishes; cleared by RaceStartTask */
 #define gDmaRequests D_80106020 /* Request array used by DmaRead (one per 0x6000 chunk) */
 #define gParticleList D_80106720 /* Active particle link list, walked by ParticleUpdateTask */
+#define gInvFrontContacts D_80106724 /* gReciprocals[front grounded count D_8009047C]; scales the summed ground normal */
 #define gTextBuf D_80106770 /* 40-byte scratch for number/character strings */
+#define gTextNumBuf D_80106788 /* 16-byte digit buffer filled from the end by TextFormatIntSuffix and HudDrawNumber */
 #define gCameraYawSin D_80106798 /* (medium) written by 80004420 from camera yaw (+4); multiplies like sin in GfxBuildBillboardMtx */
 #define gRumbleOffRepeat D_801067A0 /* Per port: pulses between off-time steps */
 #define gPathDirection D_801067A4 /* (medium) 1: prevPoint = point-1 (travel toward higher indices), edges unswapped; else reversed and swapped */
+#define gMarkerPalette D_801067A8 /* (medium) palette of marker sheet D_801E4060 (link races); +0x50 of MarkerCreate objects */
 #define gCountdownScale D_801067B4 /* Scale of the countdown sprite, grown 0.1 per tick to 1.0 */
 #define gPickupList D_801067B8 /* List sentinel for flag-0x400 objects (pickups), head word at +4 */
 #define gCameraEasing D_801067C4 /* per-view flag: ease toward params (else snap); cleared when deltas are 0 */
 #define gFbWaiting D_801067CC /* Framebuffer drawn and waiting to be shown, -1 none */
 #define gSiQueue D_801067D8 /* SI OSMesgQueue (osContInit, osPfs*, osMotor*) */
+#define gCullPartMtx D_801067F0 /* (medium) matrix built by ObjDrawAll for a plane-culled part; ObjDrawPlaneCulledPart tests camera vs its plane */
 #define gCheckpointBonusIdx D_8012C120 /* (medium) index into the bonus table, capped at its count-1 */
+#define gCollFaceOut D_8012C128 /* (medium) CollGroundHeight arg 6 (face-offset out pointer); WheelFindGround reuses it as a cached face index */
 #define gProjMtxF D_8012C130 /* float[4][4] guFrustumF output, z row negated, converted to gProjMtx */
 #define gPrimColorR D_8012C170 /* (medium) first color byte of gDPSetPrimColor with gDrawAlpha in face renderers */
 #define gFrameTicksMax D_8012C1F0 /* (medium) Largest gFrameTicks seen (updated in frame functions, zeroed by 80046D4C) */
 #define gCollLocalProbe D_8012C1F4 /* (medium) Probe in mesh-local space (x at [0], y = D_8012C1F8, z at [2]); 80040648 tests -[0],-[2] */
+#define gTrackObjBase D_8012C200 /* (medium) TrackLoad desc[2]; stored at +0x48 of every object TrackObjCreate makes */
+#define gLinkSlotMask D_8012C204 /* (medium) bit per link slot in play (from D_8009496C); LinkWaitTask/RaceInputTask clear bits of dropped slots */
 #define gDmaStopped D_8012C208 /* Set at pre-NMI; DmaStart then no longer calls osPiStartDma */
 #define gCameraYawCos D_8012C210 /* (medium) written by 80004420 from camera yaw (+4); multiplies like cos in GfxBuildBillboardMtx */
+#define gCollSectionOut D_8012C21C /* (medium) CollGroundHeight(Skip) arg 3: pointer to caller's section id, read and updated during the search */
 #define gFbDrawing D_8012C220 /* Framebuffer being drawn, -1 none */
+#define gTextFontPalette D_8012C228 /* TextSetFont: current font palette base (D_80096A2C[slot]); quad palette = this + gTextPalette */
 #define gLastFinishTime D_8012C22C /* gRaceTime at the previous racer's finish; used for the close-finish announcer bits */
 #define gCatchUpGain D_8012C24C /* (medium) gain on human's relative position in AiUpdateCatchUp */
+#define gTrackLengthNeg D_8012C250 /* TrackLoad: -track length (desc[8]); wrap adjustment for track distances in ObjDrawAll */
+#define gPrevContacts D_8012C258 /* (medium) previous substep grounded-wheel total (D_80105D94 + D_80096A9C or old D_80094B48) */
 #define gCollBounds D_8012C264 /* gCollObj->model: radius and box extents used for the car footprint */
 #define gCredits D_8012C268 /* (medium) whole credits; spent by CreditsSpend, CMOS value 0xF5 */
 #define gObjActiveList D_8012C270 /* head of the object list walked by ObjDrawAll (next at +0, reset from +0xC after drawing) */
 #define gCollObj D_8012C2D4 /* racer's object (Racer+0x10) during collision: pos +0x30, angles +0x3C, model +0x54 */
+#define gRearContacts D_8012C2D8 /* count of grounded rear wheels (i>=2) / gBitCount2 of racer +0xC8 bits 2-3 */
+#define gWheelSink1 D_8012C2DC /* (medium) wheel 1 ground penetration depth (contact bit 2) in RacerPhysicsDrive */
 #define gCoins D_8012C2E0 /* (medium) coins towards the next credit (D_80082730[5] per credit), CMOS 0xF6 */
+#define gWheelPos2 D_8012C328 /* RacerSyncBody: world position of wheel 2 (wx,wy,wz) for pitch/roll and centroid */
 #define gObjLastAlloc D_8012C334 /* (medium) Set by every allocator; also read as a hit flag by 8003FA8C/8003FE94/8003E9DC */
 #define gAnimFreeList D_8012C338 /* free anim state list (AnimStart pops, AnimStop pushes) */
+#define gLinkHeaderFlags D_8012C33C /* (medium) OR'ed into every gLinkPackets header (RadioOpenTask sets 0x400, RaceInputTask clears it); zeroed by mode changes */
 #define gCollPointOut D_8012C340 /* Pointer the height samplers write the world-space hit point to */
 #define gTrackStartSection D_8012C348 /* (medium) Descriptor word 12: start section index, also used for every window at load */
 #define gFrameFunc D_8012C350 /* Frame function called forever by GameLoop; swapped by 80041444/80041AC4 */
+#define gObjLowCorner D_8012C354 /* (medium) copy of ObjBoxLowestCorner(o) in bounce/drop tasks; ground test uses .y + o->y */
 #define gWindowAheadEndId D_8012C368 /* Per player: id of gWindowAheadEnd */
+#define gTotalAxleForce D_8012C488 /* (medium) gFrontAxleForce + gRearAxleForce; vertical accel = force sum / this */
 #define gTextGlyphHeight D_8012C48C /* font glyph height (rows), from gFontTable entry word 2 */
 #define gObjDriftSpeed D_8012C490 /* (medium) random speed set by ObjPickDriftSpeedTask, scales ObjDrift velocity */
+#define gSpriteViewAngleZ D_8012C494 /* (medium) SpriteQuadSetView angle 2 for VecRotEulerInt in SpriteQuadDraw3D */
 #define gPlayerTuning D_8012C498 /* (medium) per-player six tuning words, applied in RacerInitAll, decayed in RacerDecayTuning */
 #define gCollHitFaceOffset D_8012C4FC /* Byte offset of the face found by the face scans */
 #define gFrameCount D_8012C500 /* Incremented at the end of every frame function */
+#define gSpriteViewAngleY D_8012C504 /* (medium) SpriteQuadSetView angle 1 for VecRotEulerInt in SpriteQuadDraw3D */
+#define gAudioHeap D_8012C508 /* ALHeap passed to alHeapInit and all alHeapDBAlloc calls in AudioStartup and 80050128 */
 #define gFbShown D_8012C518 /* Framebuffer on screen (osViGetCurrentFramebuffer), -1 none */
 #define gTrack D_8012C594 /* index of per-track tables (9 entries) and MusicForceTrack(D_8012C594) */
 #define gVtxBuffers D_8012C5B0 /* u8[][0x19000] per-buffer vertex work areas (GfxBeginFrame) */
 #define gMinRetraces D_8015E5B0 /* (medium) Frames wait until gRetraceCount reaches this before swapping */
+#define gScreenBlanked D_8015E5B4 /* (medium) set by GfxFullScreenQuad; while set sprites, quads and objects are not drawn and pause is refused */
+#define gTotalWheelLoad D_8015E5BC /* (medium) -mass param f64 * 1.1 split front/rear in physics; pre-race sums loads of grounded wheels */
+#define gGfxListSize D_8015E5C0 /* (medium) GfxPlaceListBuffers: size of each of the two display-list buffers */
+#define gWheelLoad0 D_8015E5C4 /* (medium) wheel 0 load: smoothed with racer +0xB8 (0.75/0.25); force = -load*0.91 */
+#define gStepSection D_8015E5CC /* (medium) section record chosen by TrackSectionStep (TrackSectionAt returns its word 1); saved/restored by height samplers */
+#define gRaceTimeUp D_8015E5D0 /* (medium) set by RaceTimerStep at time up and by DemoRaceWaitTimer; published as link header bit 0x200; cleared by RaceFinishTask */
 #define gCollFaceCacheCount D_8015E5D4 /* (medium) Count passed to 80040554 by 80040404/80040438 */
 #define gCollRadiusSq D_8015E5D8 /* gCollRadius squared, pickup distance prefilter */
+#define gObjGroundNormal D_8015E5DC /* normal-out vector passed to CollGroundHeight(Skip) by object bounce/drop tasks; copied to settle velocity */
+#define gSavedCameraModes D_8015E600 /* per-player camera mode kept from D_800D52D8 at race end; CameraStartRace restores it on continue */
+#define gWheelSink2 D_8015E628 /* (medium) wheel 2 ground penetration depth (contact bit 4) in RacerPhysicsDrive */
+#define gSpriteFrameTimer D_8015E62C /* (medium) SpritePingPongStep 6-tick frame timer */
 #define gCurRacerBody D_8015E630 /* (medium) racer+0x10 body object of the racer being simulated */
+#define gTrackSpriteTimer D_8015E63C /* (medium) 10 from HudLoadTrackSprite; HudDrawTrackSprite counts it by gFrameTicks per y key */
+#define gPickupTexels D_8015E640 /* (medium) [4] by pickup kind: HUD sheet texels + 0x1E0/0x240/0x200/0x260; +0x4C of PickupSpawnRing objects */
+#define gPrevRpm D_8015E674 /* per player [2]: last frame's rpm; a 450+ jump at gear 0 plays the over-rev sound */
+#define gPathBoostVel D_8015E67C /* (medium) velocity along path slope * racer +0x2E4 boost, added to vel around the collide move, then removed */
+#define gTrackObjSentinel D_8015E688 /* list sentinel for flag-0x1000 objects (ObjLink); head word at +4 is gTrackObjList */
 #define gTrackObjList D_8015E68C /* (medium) list (next at +4) of knockable trackside objects walked by RacerCollideObjects */
 #define gCameraSmoothed D_8015E698 /* per-view eased params in CameraFollow */
 #define gHexDigits D_801A9DC0 /* (medium) 16 hex digit characters used by TextFormatHex */
 #define gFontTable D_801A9E00 /* font descriptors indexed by TextFontAdd/TextSetFont */
 #define gTextCharMap D_801A9E48 /* maps character-0x20 to glyph index (D_801A9DC8 is this minus 0x80) */
+#define gHudGlyphSheetDesc D_801ACC30 /* (medium) HudRaceInit: glyph sheet descriptor (texels D_800907E4, palette D_80095F90); gHudGlyphSprites follow */
+#define gHudGlyphSprites D_801ACC40 /* (medium) 0x18-byte sprite defs after desc D_801ACC30: digits via gGlyphMap, gear letters, ordinal suffixes */
+#define gHudSheetDesc D_801BE768 /* (medium) HudRaceInit: HUD sheet descriptor (texels D_800928E0, palette D_800CF618); sprite defs follow */
+#define gHudSprites D_801BE778 /* 0x18-byte HUD sprite defs drawn with the D_800928E0 sheet; other D_801BE7xx/8xx are its elements */
+#define gObjSheetDesc D_801D2728 /* (medium) common object sheet descriptor unpacked into gObjSheetTexels[0] / D_8009697C[0] in race setup */
+#define gParticleSheetDesc D_801DF530 /* ParticleInit: first particle sheet descriptor (texels D_80097088) */
+#define gParticleSheet2Desc D_801E3180 /* ParticleInit: second particle sheet descriptor (texels D_80096970, palette into D_80105FA4) */
+#define gMarkerSheetDesc D_801E4060 /* (medium) HudRaceInit (link race only): marker sheet descriptor into D_80096A78 / gMarkerPalette */
+#define gFxSheetDesc D_801EAE00 /* (medium) asset descriptor unpacked in race setup into D_800903EC (texels) and gFxSheetPalette */
+#define gLaunchedPieceTemplate D_801EC270 /* (medium) template of pieces thrown by ObjEmitLaunchedPiece / ObjPathSpawnerStep; ObjCloneCurrent sets +0x5C for it */
+#define gHitEffectTemplate D_801EC9C4 /* (medium) object template cloned at edge/prop/object hits (ObjCloneFrom); debris gets 0.9x racer velocity */
+#define gTrack7DataEnd D_80297200 /* (medium) GfxPlaceListBuffers case 7: end of track 7 data */
+#define gTrack8DataEnd D_802B07B0 /* (medium) GfxPlaceListBuffers case 8: end of track 8 data */
+#define gTrack6DataEnd D_802BB8C0 /* (medium) GfxPlaceListBuffers case 6: end of track 6 data */
+#define gTrack0DataEnd D_802EA480 /* (medium) GfxPlaceListBuffers case 0: end of track 0 data; display lists start after it */
+#define gTrack1DataEnd D_802EEA60 /* (medium) GfxPlaceListBuffers case 1: end of track 1 data */
+#define gTrack5DataEnd D_802F2B70 /* (medium) GfxPlaceListBuffers case 5: end of track 5 data */
+#define gTrack4DataEnd D_80311870 /* (medium) GfxPlaceListBuffers case 4: end of track 4 data */
+#define gMenuDataEnd D_80322CE0 /* (medium) GfxPlaceListBuffers case 9 (menus): end of menu overlay data */
+#define gTrack3DataEnd D_8032C100 /* (medium) GfxPlaceListBuffers case 3: end of track 3 data */
+#define gTrack2DataEnd D_80333C30 /* (medium) GfxPlaceListBuffers case 2: end of track 2 data */
+#define gFramebufferMem D_803B5000 /* framebuffers at this + i*0x25800; display-list space ends here */
 
 #endif

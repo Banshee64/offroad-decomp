@@ -20,7 +20,7 @@ typedef struct {
 
 extern QuadCommand gBlitCmd;
 extern float gTextScale; /* text scale */
-extern u32 D_800928E0;
+extern u32 gHudTexels;
 extern s32 gNumRacers;
 extern Record80103BF0 gRacers[];
 extern void TextSetFont(s32);
@@ -44,7 +44,7 @@ void HudDrawProgressStrip(s32 unused, Record80103BF0 *self)
     gTextFlags |= 0xC;
     gTextScale = 0.6875f;
     HudFillRect(0, 16, 256, 64, 128);
-    gBlitCmd.image = D_800928E0 + 288;
+    gBlitCmd.image = gHudTexels + 288;
     for (i = 0; i < gNumRacers; i++) {
         rec = &gRacers[i];
         if (rec->flags & 2) {

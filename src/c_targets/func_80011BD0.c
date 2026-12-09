@@ -19,7 +19,7 @@
  * - Depth key: obj->x and the squared-term temporaries share w, the sum is
  *   accumulated in y; the fade is `y = z - 42566.4f; y /= 4729.6f;`.
  * - `z = gModelViewMtx[2][3] = expr;` gives retail's mov.s;
- *   `v = D_8007F804; if (flags & 0x20000000) v = 0;` gives sltiu/negu/and.
+ *   `v = gObjDrawExtraPart; if (flags & 0x20000000) v = 0;` gives sltiu/negu/and.
  * - Chained vertex stores `dst[3] = dst[0] = ...`; gXformCursor/D_8007F7D4
  *   are one struct {dst, src}; the dist slot is read through t[1] (a giv)
  *   and the key slot through p. */
@@ -91,7 +91,7 @@ typedef struct {
     float dist;
 } SortEntry;
 
-extern s32 D_8015E5B4;
+extern s32 gScreenBlanked;
 extern Object *gObjActiveList;
 extern Camera *gCamera;
 extern float gModelViewMtx[3][4];
@@ -100,36 +100,36 @@ extern float gBillboardMtx[3][4];
 extern float gEyeObjSpace[3];
 extern s32 gViewIndex;
 extern u8 gDrawAlpha;
-extern s32 D_8007F7C4;
+extern s32 gDrawModelRadius;
 extern float gFocalLength;
 extern s32 gCameraTrackDist[];
 extern s32 gWindowForward[];
 extern s32 gPathDirection;
-extern s32 D_8010205C;
-extern s32 D_8012C250;
-extern s32 D_80094A68;
-extern s32 D_800903E4;
+extern s32 gTrackHalfLength;
+extern s32 gTrackLengthNeg;
+extern s32 gTrackLenNegHalf;
+extern s32 gPathWrapLength;
 extern s32 gObjLod;
 extern Model *gObjLodModel;
-extern s32 D_8007F804;
-extern s32 D_8007F808;
-extern float *D_801032F0[];
+extern s32 gObjDrawExtraPart;
+extern s32 gObjDrawExtraPartCur;
+extern float *gObjSlotRotMtx[];
 extern s32 gXformVerts[];
-extern u32 D_8007F97C;
+extern u32 gObjNearDrawMask;
 extern struct {
     s32 *dst;
     float *src;
 } gXformCursor;
-extern float *D_8007F7C8;
-extern s32 D_801067F0[];
-extern s32 *D_8007FC70[];
-extern s32 D_80103AE4[2];
+extern float *gBspVerts;
+extern s32 gCullPartMtx[];
+extern s32 *gTruckWheelVerts[];
+extern s32 gWheelEulerAngles[2];
 extern float gFrontWheelMtx[];
 extern float gRearWheelMtx[];
-extern u32 D_8007F964;
+extern u32 gObjFlagPersistent;
 extern s32 D_8007F814;
 extern s32 D_8007F818;
-extern float D_8007FCA0[27][3];
+extern float gSortGridPoints[27][3];
 extern SortEntry D_800D5428[27];
 extern s32 gWheelDrawn[4];
 extern Object *gDrawObj;
@@ -194,7 +194,7 @@ void ObjDrawAll(void)
     s32 *face;
     float *m;
 
-    if (D_8015E5B4 != 0) {
+    if (gScreenBlanked != 0) {
         return;
     }
     GfxBuildBillboardMtx();
@@ -251,7 +251,7 @@ top:
             }
         }
         y = model->radius;
-        D_8007F7C4 = y;
+        gDrawModelRadius = y;
         if (!(z - y >= 47296.0f)) {
             z += y;
             if (!(z < 0.0f)) {
@@ -279,11 +279,11 @@ top:
                     n -= gCameraTrackDist[gViewIndex];
                     if (gWindowForward[gViewIndex] == gPathDirection) {
                         adjust = 0;
-                        if (D_8010205C < n) {
-                            adjust = D_8012C250;
+                        if (gTrackHalfLength < n) {
+                            adjust = gTrackLengthNeg;
                         }
-                        if (n <= D_80094A68) {
-                            adjust = D_800903E4;
+                        if (n <= gTrackLenNegHalf) {
+                            adjust = gPathWrapLength;
                         }
                         n += adjust;
                         obj->trackDelta = n;
@@ -320,11 +320,11 @@ top:
                 }
                 gObjLod = level;
                 gObjLodModel = model;
-                level = D_8007F804;
+                level = gObjDrawExtraPart;
                 if (obj->flags & 0x20000000) {
                     level = 0;
                 }
-                D_8007F808 = level;
+                gObjDrawExtraPartCur = level;
                 mode = obj->flags;
                 if (!(mode & 4)) {
                     if (!(mode & 2)) {
@@ -369,9 +369,9 @@ top:
                             goto mul;
                         test2000:
                             if (mode & 0x2000) {
-                                slot = D_801032F0[obj->slot];
+                                slot = gObjSlotRotMtx[obj->slot];
                                 if (slot != NULL) {
-                                    D_801032F0[obj->slot] = NULL;
+                                    gObjSlotRotMtx[obj->slot] = NULL;
                                     gObjRotMtx[0][0] = slot[0];
                                     gObjRotMtx[0][1] = slot[1];
                                     gObjRotMtx[0][2] = slot[2];
@@ -430,7 +430,7 @@ top:
                     dst = gXformVerts;
                     if (!(obj->flags & 2)) {
                         c = gModelViewMtx[2][3];
-                        if ((obj->flags & D_8007F97C) != D_8007F97C && gModelViewMtx[2][3] < 640.0f) {
+                        if ((obj->flags & gObjNearDrawMask) != gObjNearDrawMask && gModelViewMtx[2][3] < 640.0f) {
                             goto skip;
                         }
                         src = model->verts;
@@ -495,18 +495,18 @@ top:
                 ModelDrawBsp(obj, model->faces);
                 goto skip;
             wheels:
-                D_80103AE4[0] = obj->angle68;
+                gWheelEulerAngles[0] = obj->angle68;
                 if (obj->flags & 0x800000) {
                     if (gObjLod == 2) {
                         goto wheels0;
                     }
-                        D_80103AE4[1] = obj->angle64;
-                        MtxEuler(D_80103AE4, gFrontWheelMtx);
+                        gWheelEulerAngles[1] = obj->angle64;
+                        MtxEuler(gWheelEulerAngles, gFrontWheelMtx);
                         ObjXformWheelFull(obj->scale0, &obj->parts[0], gFrontWheelMtx, obj, gModelViewMtx);
                         ObjXformWheelFull(obj->scale0, &obj->parts[1], gFrontWheelMtx, obj, gModelViewMtx);
-                        D_80103AE4[0] = obj->angle74;
-                        D_80103AE4[1] = 0;
-                        MtxEuler(D_80103AE4, gRearWheelMtx);
+                        gWheelEulerAngles[0] = obj->angle74;
+                        gWheelEulerAngles[1] = 0;
+                        MtxEuler(gWheelEulerAngles, gRearWheelMtx);
                         ObjXformWheelFull(obj->scale1, &obj->parts[2], gRearWheelMtx, obj, gModelViewMtx);
                         ObjXformWheelFull(obj->scale1, &obj->parts[3], gRearWheelMtx, obj, gModelViewMtx);
                     goto draw;
@@ -515,22 +515,22 @@ top:
                     goto draw;
                 }
             wheels0:
-                    D_80103AE4[1] = 0;
-                    MtxEuler(D_80103AE4, gFrontWheelMtx);
+                    gWheelEulerAngles[1] = 0;
+                    MtxEuler(gWheelEulerAngles, gFrontWheelMtx);
                     ObjXformWheelQuad(obj->scale0, &obj->parts[0], gFrontWheelMtx, obj, gModelViewMtx);
                     ObjXformWheelQuad(obj->scale0, &obj->parts[1], gFrontWheelMtx, obj, gModelViewMtx);
-                    D_80103AE4[0] = obj->angle74;
-                    MtxEuler(D_80103AE4, gRearWheelMtx);
+                    gWheelEulerAngles[0] = obj->angle74;
+                    MtxEuler(gWheelEulerAngles, gRearWheelMtx);
                     ObjXformWheelQuad(obj->scale1, &obj->parts[2], gRearWheelMtx, obj, gModelViewMtx);
                     ObjXformWheelQuad(obj->scale1, &obj->parts[3], gRearWheelMtx, obj, gModelViewMtx);
                 goto draw;
             big:
-                D_8007F7C8 = model->verts;
+                gBspVerts = model->verts;
                 if (!(obj->flags & 0x2000)) {
                     goto eye;
                 }
-                if (D_8007F808 != 0) {
-                    MtxEulerTrans(obj->unkE0, obj->unkD4, D_801067F0);
+                if (gObjDrawExtraPartCur != 0) {
+                    MtxEulerTrans(obj->unkE0, obj->unkD4, gCullPartMtx);
                     ObjDrawPlaneCulledPart(obj, *(s32 *)obj->unkD0);
                 }
                 if (obj->flags & 0x800000) {
@@ -547,7 +547,7 @@ top:
                 gEyeObjSpace[1] = x * gObjRotMtx[0][1] + s * gObjRotMtx[1][1] + ez2 * gObjRotMtx[2][1];
                 gEyeObjSpace[2] = x * gObjRotMtx[0][2] + s * gObjRotMtx[1][2] + ez2 * gObjRotMtx[2][2];
                 if (gObjLod == 0) {
-                    dst = D_8007FC70[obj->kind];
+                    dst = gTruckWheelVerts[obj->kind];
                     if (dst != NULL) {
                         ObjXformVertsOffsetY(obj->parts[0].dist - *obj->base, obj->model->verts, &dst, obj);
                         ObjXformVertsOffsetY(obj->parts[1].dist - *obj->base, obj->model->verts, &dst, obj);
@@ -555,18 +555,18 @@ top:
                         ObjXformVertsOffsetY(obj->parts[3].dist - *obj->base, obj->model->verts, &dst, obj);
                     }
                 }
-                D_80103AE4[0] = obj->angle68;
-                D_80103AE4[1] = obj->angle64;
-                MtxEuler(D_80103AE4, gFrontWheelMtx);
-                D_80103AE4[0] = obj->angle74;
-                D_80103AE4[1] = 0;
-                MtxEuler(D_80103AE4, gRearWheelMtx);
-                if (obj->flags & D_8007F964) {
+                gWheelEulerAngles[0] = obj->angle68;
+                gWheelEulerAngles[1] = obj->angle64;
+                MtxEuler(gWheelEulerAngles, gFrontWheelMtx);
+                gWheelEulerAngles[0] = obj->angle74;
+                gWheelEulerAngles[1] = 0;
+                MtxEuler(gWheelEulerAngles, gRearWheelMtx);
+                if (obj->flags & gObjFlagPersistent) {
                     D_8007F814 = (obj->flags >> 20) & 2;
                     D_8007F818 = (obj->flags >> 19) & 2;
                 }
                 i = 26;
-                p = D_8007FCA0[0];
+                p = gSortGridPoints[0];
                 dst = (s32 *)D_800D5428;
                 m = gModelViewMtx[0];
                 q = p + 2;

@@ -58,10 +58,10 @@ extern s32 gFrameTicks;
 extern Vec3f gPathLeaderEndPos;
 extern u32 gObjFlagHasTask, gObjFlagActive;
 extern s32 gPathLeaderDone;
-extern Vec3f *D_8007F87C;
-extern s32 D_8006D464, D_80096984;
+extern Vec3f *gXformVertsPtr;
+extern s32 gObjGroundNormalPtr, gCollHitCellIndex;
 extern u8 D_801EC91C[], D_801E44C0[];
-extern void *D_800903EC, *D_80102118;
+extern void *gSharedFxAsset, *gFxSheetPalette;
 extern void ObjFree(Obj *);
 extern void ObjListMoveToLinked(Obj *);
 extern float CollGroundHeightSkip(float, float, s32 *, s32, Thing **, s32 *);
@@ -110,35 +110,35 @@ void ObjPathLeaderStep(void)
         return;
     }
     n += gCurrentTask->idx;
-    D_8007F87C->x = n[1].pos.x - n->pos.x;
-    D_8007F87C->y = n[1].pos.y - n->pos.y;
-    D_8007F87C->z = n[1].pos.z - n->pos.z;
+    gXformVertsPtr->x = n[1].pos.x - n->pos.x;
+    gXformVertsPtr->y = n[1].pos.y - n->pos.y;
+    gXformVertsPtr->z = n[1].pos.z - n->pos.z;
     t = gCurrentTask->timer * 0.5f;
-    gCurrentTask->obj->pos.x = n->pos.x + t * D_8007F87C->x;
-    gCurrentTask->obj->pos.y = n->pos.y + t * D_8007F87C->y;
-    gCurrentTask->obj->pos.z = n->pos.z + t * D_8007F87C->z;
-    D_8007F87C->x = n[1].rot.x - n->rot.x;
-    D_8007F87C->z = n[1].rot.z - n->rot.z;
-    while (D_8007F87C->x > 180.0f) {
-        D_8007F87C->x -= 360.0f;
+    gCurrentTask->obj->pos.x = n->pos.x + t * gXformVertsPtr->x;
+    gCurrentTask->obj->pos.y = n->pos.y + t * gXformVertsPtr->y;
+    gCurrentTask->obj->pos.z = n->pos.z + t * gXformVertsPtr->z;
+    gXformVertsPtr->x = n[1].rot.x - n->rot.x;
+    gXformVertsPtr->z = n[1].rot.z - n->rot.z;
+    while (gXformVertsPtr->x > 180.0f) {
+        gXformVertsPtr->x -= 360.0f;
     }
-    while (D_8007F87C->x < -180.0f) {
-        D_8007F87C->x += 360.0f;
+    while (gXformVertsPtr->x < -180.0f) {
+        gXformVertsPtr->x += 360.0f;
     }
-    while (D_8007F87C->z > 180.0f) {
-        D_8007F87C->z -= 360.0f;
+    while (gXformVertsPtr->z > 180.0f) {
+        gXformVertsPtr->z -= 360.0f;
     }
-    while (D_8007F87C->z < -180.0f) {
-        D_8007F87C->z += 360.0f;
+    while (gXformVertsPtr->z < -180.0f) {
+        gXformVertsPtr->z += 360.0f;
     }
-    D_8007F87C->x = n->rot.x + t * D_8007F87C->x;
-    D_8007F87C->z = n->rot.z + t * D_8007F87C->z;
-    gCurrentTask->obj->rotX = D_8007F87C->x * 11930465.0f;
-    gCurrentTask->obj->rotZ = D_8007F87C->z * 11930465.0f;
+    gXformVertsPtr->x = n->rot.x + t * gXformVertsPtr->x;
+    gXformVertsPtr->z = n->rot.z + t * gXformVertsPtr->z;
+    gCurrentTask->obj->rotX = gXformVertsPtr->x * 11930465.0f;
+    gCurrentTask->obj->rotZ = gXformVertsPtr->z * 11930465.0f;
     t = gFrameTicks * 71582792.0f;
     gCurrentTask->obj->rotY += (s32)t;
-    if (CollGroundHeightSkip(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->unk28, D_8006D464, &gCurrentTask->unk2C, &gCurrentTask->unk30) != 1.1754942e-38f) {
-        type = ObjFindTaggedInList(gCurrentTask->unk2C, D_80096984, gCurrentTask->unk28, gCurrentTask->obj->unk10);
+    if (CollGroundHeightSkip(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->unk28, gObjGroundNormalPtr, &gCurrentTask->unk2C, &gCurrentTask->unk30) != 1.1754942e-38f) {
+        type = ObjFindTaggedInList(gCurrentTask->unk2C, gCollHitCellIndex, gCurrentTask->unk28, gCurrentTask->obj->unk10);
         mask = 0x80000000;
         if (type < 0 && !(gCurrentTask->obj->unk10 & mask)) {
             ObjListMoveToLinked(gCurrentTask->obj);
@@ -173,8 +173,8 @@ void ObjPathLeaderStep(void)
             o->pos.y = n->pos.y;
             o->pos.z = n->pos.z;
             o->unk48 = D_801E44C0;
-            o->unk4C = D_800903EC;
-            o->unk50 = D_80102118;
+            o->unk4C = gSharedFxAsset;
+            o->unk50 = gFxSheetPalette;
         }
     } else if (step < 0) {
         o = ObjCloneCurrent(D_801EC91C, gCurrentTask->unk28);
@@ -184,8 +184,8 @@ void ObjPathLeaderStep(void)
             o->pos.y = n->pos.y;
             o->pos.z = n->pos.z;
             o->unk48 = D_801E44C0;
-            o->unk4C = D_800903EC;
-            o->unk50 = D_80102118;
+            o->unk4C = gSharedFxAsset;
+            o->unk50 = gFxSheetPalette;
         }
     }
     TaskSetNext(gCurrentTask->callback, 1);

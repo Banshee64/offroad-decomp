@@ -2,9 +2,9 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 extern u32 *gCurrentTask; /* current scheduler context */
-extern u8 D_801EC270[];
-extern s32 D_80097088;
-extern s32 D_80103B78;
+extern u8 gLaunchedPieceTemplate[];
+extern s32 gParticleTexels;
+extern s32 gParticlePalette;
 extern s32 D_8006E658;
 extern u32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
@@ -22,7 +22,7 @@ u32 *ObjCloneCurrent(u8 *model, s32 slot)
     u32 *task;
 
     if (object != 0) {
-        if (model == D_801EC270) {
+        if (model == gLaunchedPieceTemplate) {
             object[23] = 0x60000290;
         }
         ((float *)object)[12] = ((float *)source)[12];
@@ -36,8 +36,8 @@ u32 *ObjCloneCurrent(u8 *model, s32 slot)
         object[16] = 0;
         object[15] = 0;
         object[18] = D_8006E658;
-        object[19] = D_80097088;
-        object[20] = D_80103B78;
+        object[19] = gParticleTexels;
+        object[20] = gParticlePalette;
         object[5] |= 0x01001000;
         ObjAdd(object);
         gSectionObjCounts[slot]++;

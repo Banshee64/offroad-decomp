@@ -1,14 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern volatile s32 D_80000300;
-extern s32 D_800963D8, D_80100138;
-extern u32 D_8006D0C4;
-extern void *D_80096988;
-extern u8 D_80084D40[], D_800851A0[], D_80085600[];
-extern u8 D_8008A000[];
-extern u32 D_80089880[480];         /* PI manager message buffer */
-extern u8 D_80088880[0x1000];       /* idle thread stack, ends at D_80089880 */
-extern u8 D_800886C8[];             /* idle thread */
+extern s32 gViUnblanked, D_80100138;
+extern u32 gViSpecialFeatures;
+extern void *gViModeCurrent;
+extern u8 D_80084D40[], D_800851A0[], gViModeMpal[];
+extern u8 gPiCmdQueue[];
+extern u32 gPiCmdBuf[480];         /* PI manager message buffer */
+extern u8 gMainThreadStack[0x1000];       /* idle thread stack, ends at gPiCmdBuf */
+extern u8 gMainThread[];             /* idle thread */
 extern void func_8005DB70(s32), func_8005DF00(void *), func_8005E400(s32);
 extern void func_8005DF50(u32), func_800609F0(s32, void *, void *, s32);
 extern void func_80061F20(void *, s32, void (*)(void *), void *, void *, s32);
@@ -28,18 +28,18 @@ void IdleThread(void *argument)
         mode = D_80084D40;
     } else {
         mode = D_800851A0;
-        if (region == 2) mode = D_80085600;
+        if (region == 2) mode = gViModeMpal;
     }
     func_8005DF00(mode);
-    D_80096988 = mode;
-    D_800963D8 = 0;
+    gViModeCurrent = mode;
+    gViUnblanked = 0;
     func_8005E400(1);
-    features = D_8006D0C4;
+    features = gViSpecialFeatures;
     D_80100138 = 1;
     func_8005DF50(features);
-    func_800609F0(150, D_8008A000, D_80089880, 480);
-    func_80061F20(D_800886C8, 2, MainThread, 0, D_80088880 + 0x1000, 10);
-    func_800628B0(D_800886C8);
+    func_800609F0(150, gPiCmdQueue, gPiCmdBuf, 480);
+    func_80061F20(gMainThread, 2, MainThread, 0, gMainThreadStack + 0x1000, 10);
+    func_800628B0(gMainThread);
     for (;;) {
     }
 }

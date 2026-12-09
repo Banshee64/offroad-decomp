@@ -27,8 +27,8 @@ typedef struct {
 
 extern NeedleKey gTachNeedleKeys[];
 extern Blit gBlitCmd;
-extern s32 D_800928E0;
-extern s32 D_800CF618;
+extern s32 gHudTexels;
+extern s32 gHudPalette;
 extern float AngleSinCosLerp(s32, float *);
 extern void GfxDrawSprite(Blit *);
 
@@ -57,8 +57,8 @@ void HudDrawTachNeedle(s32 i, float t, s32 dy)
     gBlitCmd.u1 = 0xB5;
     gBlitCmd.tile0 = 0xAB5;
     gBlitCmd.tile1 = 0xAA8;
-    gBlitCmd.image = D_800928E0 + 0x60;
-    gBlitCmd.palette = D_800CF618 + 0x7800;
+    gBlitCmd.image = gHudTexels + 0x60;
+    gBlitCmd.palette = gHudPalette + 0x7800;
     gBlitCmd.x0 = x0;
     gBlitCmd.x1 = x1;
     gBlitCmd.x2 = x2;

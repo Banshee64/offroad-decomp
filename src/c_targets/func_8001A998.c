@@ -39,8 +39,8 @@ struct Player {
 
 #define WHEEL(p, i) ((Wheel *)((u8 *)(p) + 0x138) + (i))
 
-extern float D_80087504;
-extern u32 D_8006D068;
+extern float gFltMaxRoll;
+extern u32 gPadEnableMask;
 extern s32 gCameraMode[];
 extern float FloatRecipSafe(float);
 extern float RandSigned(void);
@@ -68,7 +68,7 @@ void RacerStartRoll(Player *p, s32 a, s32 b)
     } else {
         k = 0.0f;
     }
-    min = D_80087504;
+    min = gFltMaxRoll;
     for (i = 0; i < 4; i++) {
         v = WHEEL(p, i)->unk0 - WHEEL(p, i)->unk20;
         if (v < min) {
@@ -112,6 +112,6 @@ void RacerStartRoll(Player *p, s32 a, s32 b)
         if (gCameraMode[pad] == 0) {
             TaskCreateRaw(CameraMode1Task, 0xC00)[5] = pad;
         }
-        D_8006D068 &= 0xBF8FFFFF;
+        gPadEnableMask &= 0xBF8FFFFF;
     }
 }

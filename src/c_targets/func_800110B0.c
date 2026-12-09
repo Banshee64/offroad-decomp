@@ -2,7 +2,7 @@
 #include "offroad_sound.h"
 
 extern int gGameMode, gNumPlayers;
-extern u32 D_8006D008;
+extern u32 gRaceInputActive;
 extern volatile u32 gPadInputPressed[];
 extern void CameraPickMode0Task(void), CameraPickMode1Task(void), CameraPickMode2Task(void);
 extern OffroadSchedulerItem *TaskCreateRaw(OffroadSchedulerCallback, u32);
@@ -18,7 +18,7 @@ void PadRaceViewRadioButtons(void) {
     OffroadSchedulerItem *item;
 
     if (gGameMode != 3) return;
-    if (!(D_8006D008 & 1)) return;
+    if (!(gRaceInputActive & 1)) return;
     i = 0;
     if (gNumPlayers <= 0) return;
     first = 0x00100000;

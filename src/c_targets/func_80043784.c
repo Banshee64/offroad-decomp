@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern s32 D_80103A18;
-extern s32 D_8012C504;
-extern s32 D_8012C494;
-extern s32 D_80090488;
-extern s32 D_801038AC;
-extern s32 D_800969B4;
+extern s32 gSpriteViewAngleX;
+extern s32 gSpriteViewAngleY;
+extern s32 gSpriteViewAngleZ;
+extern s32 gSpriteQuadDepth;
+extern s32 gSpriteViewX;
+extern s32 gSpriteQuadCenterY;
 extern u32 *gSpriteQuad;
 extern void VecRotEulerInt(s32 *, s32 *, s32 *);
 extern float FloatRecipSafe(float);
@@ -26,9 +26,9 @@ void SpriteQuadDraw3D(FourCornerInput *input, u32 field4, u32 field38) {
     s32 vector[3];
     float factor;
 
-    phases[1] = D_8012C504;
-    phases[0] = D_80103A18;
-    phases[2] = D_8012C494;
+    phases[1] = gSpriteViewAngleY;
+    phases[0] = gSpriteViewAngleX;
+    phases[2] = gSpriteViewAngleZ;
 
 #define PROJECT_CORNER(index, offset) { \
     s32 screenX, screenY, t; \
@@ -36,12 +36,12 @@ void SpriteQuadDraw3D(FourCornerInput *input, u32 field4, u32 field38) {
     vector[1] = input->corner[index][1] + input->originY - 200; \
     vector[2] = input->corner[index][2]; \
     VecRotEulerInt(transformed, vector, phases); \
-    factor = FloatRecipSafe((float)(transformed[2] + D_80090488) + 256.0f) * 256.0f; \
+    factor = FloatRecipSafe((float)(transformed[2] + gSpriteQuadDepth) + 256.0f) * 256.0f; \
     if (factor < 0.0f) factor = -factor; \
-    screenX = D_801038AC + 256; \
+    screenX = gSpriteViewX + 256; \
     gSpriteQuad[offset] = (s32)(factor * (float)transformed[0] + 0.01f) + screenX; \
     t = (s32)(factor * (float)transformed[1] + 0.01f); \
-    screenY = D_800969B4 + 200; \
+    screenY = gSpriteQuadCenterY + 200; \
     gSpriteQuad[offset + 1] = t + screenY; }
 
     PROJECT_CORNER(0, 2);

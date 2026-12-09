@@ -51,7 +51,7 @@ extern Vehicle gRacers[];
 extern s32 gPlayerRacers[];
 extern s32 D_8006D708;
 extern s32 gNumPlayers;
-extern float D_8007F94C;
+extern float gOneOver32;
 extern SoundSlot *gSoundSlotsPtr;
 extern s32 gGameMode;
 extern u8 D_8002F2FC[];
@@ -138,7 +138,7 @@ void ObjSoundZoneStep(void)
                             }
                             dist = dist2;
                         }
-                        pos -= (s32)(dist * D_8007F94C);
+                        pos -= (s32)(dist * gOneOver32);
                         if (pos < z->lo) {
                             pos = z->lo;
                         }
@@ -164,7 +164,7 @@ void ObjSoundZoneStep(void)
                             }
                             dist = dist2;
                         }
-                        pos += (s32)(dist * D_8007F94C);
+                        pos += (s32)(dist * gOneOver32);
                         if (pos > z->hi) {
                             pos = z->hi;
                         }

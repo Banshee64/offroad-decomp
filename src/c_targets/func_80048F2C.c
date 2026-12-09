@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 extern s32 gNumPlayers;
 extern float *gCameraTargets[];
-extern u32 *gPlayerSection[], *D_8015E5CC;
+extern u32 *gPlayerSection[], *gStepSection;
 extern s32 gWindowForward[];
 extern s32 TrackSectionStep(u32 *, s32, s32);
 extern void TrackMarkWindow(u32 *, s32, s32);
@@ -18,7 +18,7 @@ void TrackSettleSections(void)
     for (i = 0; i < gNumPlayers; i++) {
         do {
             result = TrackSectionStep(gPlayerSection[i], gCameraTargets[i][12], gCameraTargets[i][14]);
-            gPlayerSection[i] = D_8015E5CC;
+            gPlayerSection[i] = gStepSection;
         } while (result);
     }
     for (i = 0; i < gNumPlayers; i++) {

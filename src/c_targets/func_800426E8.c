@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern s32 D_8006EE00[];      /* results on the z axis, by octant >> 1 */
-extern s32 D_8006EE08[];      /* results on the x axis, by octant >> 2 */
-extern s32 D_8006EE10[];      /* per-octant scale/offset pairs */
+extern s32 gAtanAxisZ[];      /* results on the z axis, by octant >> 1 */
+extern s32 gAtanAxisX[];      /* results on the x axis, by octant >> 2 */
+extern s32 gAtanOctants[];      /* per-octant scale/offset pairs */
 extern float gAtanTable[];    /* 257-entry ratio table */
 extern float FloatRecipSafe(float);
 
@@ -46,7 +46,7 @@ s32 AngleAtan2(float x, float z)
     zero = FloatRecipSafe(x);
     zero *= z;
     zero *= 256.0f;
-    map = D_8006EE10;
+    map = gAtanOctants;
     zq = (s32)zero;
     zero = gAtanTable[zq];
     map += octant * 2;
@@ -55,8 +55,8 @@ s32 AngleAtan2(float x, float z)
     return zq + map[1];
 on_z_axis:
     octant >>= 1;
-    return D_8006EE00[octant];
+    return gAtanAxisZ[octant];
 on_x_axis:
     octant >>= 2;
-    return D_8006EE08[octant];
+    return gAtanAxisX[octant];
 }

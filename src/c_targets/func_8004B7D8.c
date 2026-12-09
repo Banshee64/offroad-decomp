@@ -2,7 +2,7 @@
 /* Thread that throws an object with a random speed and spin, lets it fall
    onto the collision grid and respawns it at its home triangle. The scratch
    float f is address-taken (sp+0x18); spinx is stored before f is set from
-   it, n carries the tri test and the walk counter, D_80096984 is read as an
+   it, n carries the tri test and the walk counter, gCollHitCellIndex is read as an
    array element and the bounce factor through a pointer, which keeps the
    retail order of those loads against the stores before them. */
 #include "offroad_types.h"
@@ -71,9 +71,9 @@ extern float AngleSin(s32);
 extern void TaskWait(s32, s32);
 extern float RandSigned(void);
 extern float *ObjBoxLowestCorner(Obj *);
-extern float D_8006D17C;
+extern float gGravity;
 extern s32 *gSectionObjCounts;
-extern s32 D_80096984[];
+extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
 extern Cell *gTrackSections;
 extern Self *gCurrentTask;
@@ -83,8 +83,8 @@ typedef struct {
     float z;
 } Vec3;
 
-extern Vec3 D_8012C354;
-extern s32 D_8015E5DC;
+extern Vec3 gObjLowCorner;
+extern s32 gObjGroundNormal;
 
 void ObjHopTask(void)
 {
@@ -114,7 +114,7 @@ void ObjHopTask(void)
     self->spiny = 0.0f;
     speed = 6.0f;
     self->spinz = 71582792.0f;
-    f = f * D_8006D17C;
+    f = f * gGravity;
     self->vy = f;
     f = 71582792.0f;
     self->spinx = RandSigned() * speed;
@@ -149,19 +149,19 @@ fall:
             o->x += dt * self->vx;
             f = dt * self->vy;
             o->y += f;
-            f = -D_8006D17C;
+            f = -gGravity;
             f = dt * (f * 0.8f);
             self->vy += f;
             o->z += dt * self->vz;
             self->pos = pos = ObjBoxLowestCorner(o);
-            D_8012C354.x = pos[0];
-            D_8012C354.y = pos[1];
-            D_8012C354.z = pos[2];
+            gObjLowCorner.x = pos[0];
+            gObjLowCorner.y = pos[1];
+            gObjLowCorner.z = pos[2];
             gSectionObjCounts[self->cell]--;
-            f = CollGroundHeightSkip(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
+            f = CollGroundHeightSkip(o->x, o->z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
             if (f != 1.1754942e-38f) {
                 self->ground = f;
-                o->unk8 = ObjFindTaggedInList(self->tri, D_80096984[0], self->cell, o->unk8);
+                o->unk8 = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->unk8);
             } else {
                 self->tri = 0;
                 self->surface = -1;
@@ -180,7 +180,7 @@ fall:
                 self->ground = 1e-05f;
             }
             f = self->ground;
-            f = f - (D_8012C354.y + o->y);
+            f = f - (gObjLowCorner.y + o->y);
             if (f >= 0.0f) {
                 f = f + o->y;
                 o->y = f;

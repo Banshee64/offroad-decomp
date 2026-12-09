@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 
 extern s32 gTruckAssetLoaded[12];
-extern s32 D_8006EBE0[];
+extern s32 gTruckAssetIds[];
 extern void AssetLoad(s32, s32);
 
 void TruckLoadAsset(s32 channel)
@@ -25,7 +25,7 @@ void TruckLoadAsset(s32 channel)
         gTruckAssetLoaded[11] = 0;
     }
     gTruckAssetLoaded[channel] = 1;
-    AssetLoad(D_8006EBE0[channel], 0);
+    AssetLoad(gTruckAssetIds[channel], 0);
 }
 
 void func_80040FBC(void)

@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern s32 gNumRacers;
-extern u32 gRacers[], D_8007F974;
+extern u32 gRacers[], gObjFlagCameraSettled;
 extern u32 *gRacerObjs[];
 extern void ObjAdd(u32 *);
 
@@ -17,7 +17,7 @@ void RacerResetAll(void)
         record = &gRacers[i * 189];
         object[2] = 0;
         object[8] = 0;
-        object[5] &= ~D_8007F974;
+        object[5] &= ~gObjFlagCameraSettled;
         record[0x178 / 4] = -1;
         record[0x16C / 4] = 0; record[0x170 / 4] = 0;
         record[0x1E0 / 4] = -1;

@@ -4,8 +4,8 @@
 extern s32 gPausePlayer;
 extern s32 gViewIndex, gPauseSelection, gTextPalette;
 extern u32 gTextFlags;
-extern char D_80087970[], D_80087978[], D_80087984[];
-extern char D_8008798C[], D_80087994[], D_80087998[];
+extern char gTextPaused[], gTextContinue[], gTextQuit[];
+extern char gTextQuitQuery[], gTextNo[], gTextYes[];
 extern void TextSetFont(s32), TextDraw(s32, s32, const char *);
 
 void PauseMenuDraw(s32 mode)
@@ -23,32 +23,32 @@ void PauseMenuDraw(s32 mode)
     }
     switch (gPauseSelection) {
     case 0:
-        TextDraw(256, 170, D_80087970);
+        TextDraw(256, 170, gTextPaused);
         gTextPalette = 32;
-        TextDraw(256, 200, D_80087978);
+        TextDraw(256, 200, gTextContinue);
         gTextPalette = 0;
-        TextDraw(256, 230, D_80087984);
+        TextDraw(256, 230, gTextQuit);
         break;
     case 1:
-        TextDraw(256, 170, D_80087970);
+        TextDraw(256, 170, gTextPaused);
         gTextPalette = 0;
-        TextDraw(256, 200, D_80087978);
+        TextDraw(256, 200, gTextContinue);
         gTextPalette = 32;
-        TextDraw(256, 230, D_80087984);
+        TextDraw(256, 230, gTextQuit);
         break;
     case 2:
-        TextDraw(256, 170, D_8008798C);
+        TextDraw(256, 170, gTextQuitQuery);
         gTextPalette = 32;
-        TextDraw(256, 200, D_80087994);
+        TextDraw(256, 200, gTextNo);
         gTextPalette = 0;
-        TextDraw(256, 230, D_80087998);
+        TextDraw(256, 230, gTextYes);
         break;
     case 3:
-        TextDraw(256, 170, D_8008798C);
+        TextDraw(256, 170, gTextQuitQuery);
         gTextPalette = 0;
-        TextDraw(256, 200, D_80087994);
+        TextDraw(256, 200, gTextNo);
         gTextPalette = 32;
-        TextDraw(256, 230, D_80087998);
+        TextDraw(256, 230, gTextYes);
         break;
     }
 done:

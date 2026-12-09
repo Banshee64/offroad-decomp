@@ -50,8 +50,8 @@ typedef struct {
     float x, y, z;
 } Vec3f;
 
-extern Vec3f D_80103360;
-extern u32 D_8006D068;
+extern Vec3f gBodyScratchVec;
+extern u32 gPadEnableMask;
 extern u32 gPadInputPressed[];
 extern s32 RacerPlayerIndex(Racer *);
 extern s32 AngleAtan2Lerp(float, float);
@@ -92,9 +92,9 @@ void RacerAutoSteer(Racer *r)
         base = r->course->right;
     }
     pt = (float *)(i * 8 + base);
-    D_80103360.x = pt[0] - r->x;
-    D_80103360.z = pt[1] - r->z;
-    ang = AngleAtan2Lerp(D_80103360.x, D_80103360.z) - 0x80000000;
+    gBodyScratchVec.x = pt[0] - r->x;
+    gBodyScratchVec.z = pt[1] - r->z;
+    ang = AngleAtan2Lerp(gBodyScratchVec.x, gBodyScratchVec.z) - 0x80000000;
     a = r->model->rotY - ang;
     a *= 8.38190317e-08f;
     if (a > 180.0f) {
@@ -114,7 +114,7 @@ void RacerAutoSteer(Racer *r)
         r->unk18 = r->unk1C;
         r->flags |= (r->flags & 0x80000000) >> 1;
         if (r->flags & 2) {
-            D_8006D068 |= 0x40000000;
+            gPadEnableMask |= 0x40000000;
             gPadInputPressed[id] &= ~0x40000000;
         }
     }

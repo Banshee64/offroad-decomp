@@ -10,7 +10,7 @@ typedef struct {
 } Record80102288; /* 44 bytes */
 
 extern s32 gCameraView;
-extern u8 D_8006C5A8[];
+extern u8 gCameraKeysMode7[];
 extern Record80102288 gCameraKeyParams[];
 extern Record80102288 gCameraTarget[];
 extern float gCameraRoadClearance[];
@@ -19,7 +19,7 @@ extern void CameraFollow(Record80102288 *);
 
 void CameraModeKeyframe(void)
 {
-    CameraKeyframeStep(D_8006C5A8);
+    CameraKeyframeStep(gCameraKeysMode7);
     gCameraTarget[gCameraView] = gCameraKeyParams[gCameraView];
     CameraFollow(&gCameraTarget[gCameraView]);
     gCameraRoadClearance[gCameraView] = gCameraTarget[gCameraView].unk10 + 9000.0f;

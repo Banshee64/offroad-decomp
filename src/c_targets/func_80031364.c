@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern s32 gNumRacers;
-extern u32 gRacers[], D_80090440[], D_80101F30[];
+extern u32 gRacers[], gSavedPhysicsFuncs[], gSavedControlFns[];
 
-/* Saves each racer's two split counters into D_80090440/D_80101F30 and clears them. */
+/* Saves each racer's two split counters into gSavedPhysicsFuncs/gSavedControlFns and clears them. */
 void func_80031364(void)
 {
     s32 i;
@@ -12,10 +12,10 @@ void func_80031364(void)
 
     for (i = 0; i < gNumRacers; i++) {
         record = &gRacers[i * 189];
-        D_80090440[i] = record[5];
+        gSavedPhysicsFuncs[i] = record[5];
         saved = record[6];
         record[5] = 0;
-        D_80101F30[i] = saved;
+        gSavedControlFns[i] = saved;
         record[6] = 0;
     }
 }

@@ -11,7 +11,7 @@
  *   `(use reg)` at a CODE_LABEL; see the m2c notes). */
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern s16 D_8006BFC6;
+extern s16 gAiPacing;
 extern s32 gGameMode;
 extern s32 D_801067D0;
 extern s32 gNumRacers;       /* racer count */
@@ -26,7 +26,7 @@ extern float FloatRecipSafe(float);
    word 21); outside mode 3 it is 1.0. */
 void AiUpdateCatchUp(void)
 {
-    if (D_8006BFC6 == 0 && gGameMode == 3 && D_801067D0 == 0) {
+    if (gAiPacing == 0 && gGameMode == 3 && D_801067D0 == 0) {
         s32 *flagged;
         s32 *front;
         s32 *back;

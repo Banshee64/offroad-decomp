@@ -14,7 +14,7 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 extern float *gCamera;
-extern float D_8007F94C;
+extern float gOneOver32;
 
 s32 ObjViewDistSq(u32 *object, s32 slot)
 {
@@ -37,9 +37,9 @@ s32 ObjViewDistSq(u32 *object, s32 slot)
     x += m[14];
     z = px * m[7] + py * m[8] + pz * m[9] + m[10];
     px = x;
-    x *= D_8007F94C;
-    y *= D_8007F94C;
-    z *= D_8007F94C;
+    x *= gOneOver32;
+    y *= gOneOver32;
+    z *= gOneOver32;
     sum = x * x + y * y + z * z;
 
     y = 1.0f;

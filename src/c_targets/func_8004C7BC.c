@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
 #include "offroad_object_lifecycle.h"
 void ObjFreeFromList2000(OffroadListObject *object) {
-    ObjFreeFromList(object, D_8007F874);
+    ObjFreeFromList(object, gObjList2000Ptr);
 }

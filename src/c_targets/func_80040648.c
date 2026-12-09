@@ -16,15 +16,15 @@ typedef struct {
 
 extern s32 gCollNormalsOffset;
 extern float gCollLocalProbe[3];
-extern float *D_8007F87C;
+extern float *gXformVertsPtr;
 extern Face *gCollHitFace;
-extern float *D_8015E5CC;
+extern float *gStepSection;
 extern float *gCollHitVertex;
 
 /* Return whether the query point (-gCollLocalProbe[0], -gCollLocalProbe[2]) lies
    inside the face's triangle or quad in the X/Z plane (even-odd rule).
    With a nonzero `facing`, faces whose normal Y points the other way are
-   rejected. On a hit the face's corners are copied to D_8007F87C and the
+   rejected. On a hit the face's corners are copied to gXformVertsPtr and the
    face is remembered. The normal address is built in two steps, as retail
    adds gCollNormalsOffset to the vertex base before the normal offset. */
 s32 CollPointInFace(Face *face, float *points, float facing)
@@ -70,13 +70,13 @@ s32 CollPointInFace(Face *face, float *points, float facing)
         }
     }
     if (inside == 1) {
-        out = D_8007F87C;
+        out = gXformVertsPtr;
         for (i = 0; i < n; i++) {
             out[i * 2] = gCollLocalProbe[0] + points[idx[i]];
             out[i * 2 + 1] = gCollLocalProbe[2] + points[idx[i] + 2];
         }
         gCollHitFace = face;
-        D_8015E5CC = points;
+        gStepSection = points;
         gCollHitVertex = points + idx[0];
     }
     return inside;

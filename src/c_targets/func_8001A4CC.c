@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 D_8006D068;
+extern u32 gPadEnableMask;
 extern s32 RacerPlayerIndex(void);
 extern float RacerTrackHeadingDiff(u32 *);
 extern u32 *TaskCreateRaw(void (*)(void), u32);
@@ -32,6 +32,6 @@ void RacerStartSpinOut(u32 *object, s32 lap)
         u32 *task = TaskCreateRaw(CameraMode4Task, 0xC00);
 
         task[5] = value;
-        D_8006D068 &= 0xBF8FFFFF;
+        gPadEnableMask &= 0xBF8FFFFF;
     }
 }

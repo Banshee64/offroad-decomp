@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 D_80082780, D_8007F954, D_8008708C[], D_8007F980, gObjFlagHasTask;
+extern u32 gSpawnAllPlacements, gLow16Mask, gPlacementSkipByKind[], gObjFlagKnockable, gObjFlagHasTask;
 extern u32 *TrackObjCreate(u32 *);
 extern void ObjAddDormant(u32 *), PropApplyKnocked(u32 *), ObjStartBehavior(u32 *);
 
@@ -18,7 +18,7 @@ void TrackSpawnPlacements(u32 *cursor)
         description = (u32 *)(unsigned long)*cursor++;
         if (remaining >= 0) {
             do {
-                if (!D_80082780 && D_8008708C[description[3] & D_8007F954]) {
+                if (!gSpawnAllPlacements && gPlacementSkipByKind[description[3] & gLow16Mask]) {
                     cursor++;
                 } else {
                     object = TrackObjCreate(description);
@@ -26,7 +26,7 @@ void TrackSpawnPlacements(u32 *cursor)
                     object[8] = description[2];
                     object[7] = description[3];
                     first = description[4];
-                    mask = D_8007F954;
+                    mask = gLow16Mask;
                     second = first;
                     first &= mask;
                     cursor++;
@@ -54,7 +54,7 @@ void TrackSpawnPlacements(u32 *cursor)
                     object[16] = value;
                     ObjAddDormant(object);
                     flags = object[5];
-                    if (!(flags & 0x1000) && (flags & D_8007F980)) {
+                    if (!(flags & 0x1000) && (flags & gObjFlagKnockable)) {
                         PropApplyKnocked(object);
                         flags = object[5];
                     }

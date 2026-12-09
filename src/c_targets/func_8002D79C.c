@@ -55,7 +55,7 @@ struct Ctx {
 
 extern Ctx *gCurrentTask; /* current scheduler context */
 extern u32 gObjFlagHasTask;
-extern s32 D_8006D464, D_80096984;
+extern s32 gObjGroundNormalPtr, gCollHitCellIndex;
 extern s32 ObjFollowKeyframes(s32, float, s32);
 extern void ObjFree(Obj *);
 extern void ObjListMoveToLinked(Obj *);
@@ -84,8 +84,8 @@ void ObjPathFollowerStep(void)
         TaskSetNext(gCurrentTask->callback, -1);
         return;
     }
-    if (CollGroundHeightSkip(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->unk28, D_8006D464, &gCurrentTask->unk2C, &gCurrentTask->unk30) != 1.1754942e-38f) {
-        type = ObjFindTaggedInList(gCurrentTask->unk2C, D_80096984, gCurrentTask->unk28, gCurrentTask->obj->unk10);
+    if (CollGroundHeightSkip(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->unk28, gObjGroundNormalPtr, &gCurrentTask->unk2C, &gCurrentTask->unk30) != 1.1754942e-38f) {
+        type = ObjFindTaggedInList(gCurrentTask->unk2C, gCollHitCellIndex, gCurrentTask->unk28, gCurrentTask->obj->unk10);
         bits = 0x80000000;
         if (type < 0 && !(gCurrentTask->obj->unk10 & bits)) {
             ObjListMoveToLinked(gCurrentTask->obj);

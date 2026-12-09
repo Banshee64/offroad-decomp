@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern volatile u32 D_80105D80, D_801032EC, D_80088298, D_800963B4, D_801021B8, D_800970A4, D_8012C20C, D_8015E638, D_80105EE0;
-extern u32 D_80087734[];
+extern volatile u32 gCreditsTextFlags, D_801032EC, gCreditsPromptSuffix, gCreditsTextX, D_801021B8, D_800970A4, D_8012C20C, D_8015E638, gCreditsCountY;
+extern u32 gTextCreditsToStart[];
 
 /* QUESTIONABLE (judgement call): exact only with the three values held in
    single-member union locals. Retail materialises 4/256/352 at the top
@@ -18,13 +18,13 @@ void CreditsLayoutInit(void)
     Word m = {4};
     Word x = {256};
     Word y = {352};
-    D_80105D80 = m.v;
+    gCreditsTextFlags = m.v;
     D_801032EC = 20;
-    D_80088298 = (u32)(unsigned long)D_80087734;
-    D_800963B4 = x.v;
+    gCreditsPromptSuffix = (u32)(unsigned long)gTextCreditsToStart;
+    gCreditsTextX = x.v;
     D_801021B8 = y.v;
     D_800970A4 = 0;
     D_8012C20C = y.v;
     D_8015E638 = x.v;
-    D_80105EE0 = 332;
+    gCreditsCountY = 332;
 }

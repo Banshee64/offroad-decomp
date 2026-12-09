@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 #define OBJECT_REGISTER(type, name, reg) type name
 
-extern u32 *gObjFreeList, *D_80092950, *D_800D426C, *gObjLastAlloc;
+extern u32 *gObjFreeList, *gObjAllocObject, *gObjAllocTemplate, *gObjLastAlloc;
 extern u32 gObjAllocFailures;
 
 void func_80044450(void) {}
@@ -21,8 +21,8 @@ u32 *ObjAllocClear(u32 *template)
         return 0;
     }
     result = (u32 *)(unsigned long)object[0];
-    D_80092950 = object;
-    D_800D426C = template;
+    gObjAllocObject = object;
+    gObjAllocTemplate = template;
     gObjFreeList = result;
     value = template[0];
     object[0x14 / 4] = value;

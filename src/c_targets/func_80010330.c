@@ -50,13 +50,13 @@ extern float gCollRadiusSq;
 extern Bounds *gCollBounds;
 extern float gCollYawCos;
 extern float gCollYawSin;
-extern u32 D_8007F954;
-extern Vec3f D_80088130[4];
-extern float D_800880F0, D_800880F4;
-extern float D_800880F8, D_800880FC, D_80088100, D_80088104;
-extern float D_80088108, D_8008810C, D_80088110, D_80088114;
-extern float D_80088118, D_8008811C;
-extern float D_80088120, D_80088124, D_80088128, D_8008812C;
+extern u32 gLow16Mask;
+extern Vec3f gCollPoints[4];
+extern float gCollTmp4, gCollTmp5;
+extern float gCollTmp6, gCollTmp7, gCollTmp8, gCollTmp9;
+extern float gCollTmp10, gCollTmp11, gCollTmp12, gCollTmp13;
+extern float gCollTmp14, gCollTmp15;
+extern float gCollTmp16, gCollTmp17, gCollTmp18, gCollTmp19;
 extern float FloatRecipSafe(float);
 extern void RewardGive(Racer *, u32, s32);
 extern void ObjFree(Pickup *);
@@ -103,73 +103,73 @@ void RacerCollectPickups(Racer *r)
                             sx = 2.0125f;
                             sz = 1.6099999f;
                         }
-                        D_80088130[0].x = sx * gCollBounds->x1 * gCollYawCos + sz * gCollBounds->z1 * gCollYawSin;
-                        D_80088130[0].z = sx * gCollBounds->x1 * -gCollYawSin + sz * gCollBounds->z1 * gCollYawCos;
-                        D_80088130[1].x = sx * gCollBounds->x0 * gCollYawCos + sz * gCollBounds->z1 * gCollYawSin;
-                        D_80088130[1].z = sx * gCollBounds->x0 * -gCollYawSin + sz * gCollBounds->z1 * gCollYawCos;
-                        D_80088130[2].x = sx * gCollBounds->x0 * gCollYawCos + sz * gCollBounds->z0 * gCollYawSin;
-                        D_80088130[2].z = sx * gCollBounds->x0 * -gCollYawSin + sz * gCollBounds->z0 * gCollYawCos;
-                        D_80088130[3].x = sx * gCollBounds->x1 * gCollYawCos + sz * gCollBounds->z0 * gCollYawSin;
-                        D_80088130[3].z = sx * gCollBounds->x1 * -gCollYawSin + sz * gCollBounds->z0 * gCollYawCos;
-                        D_800880F8 = D_80088130[1].x - D_80088130[0].x;
-                        D_800880FC = D_80088130[1].z - D_80088130[0].z;
-                        D_80088100 = D_80088130[3].x - D_80088130[0].x;
-                        D_80088104 = D_80088130[3].z - D_80088130[0].z;
-                        if (D_800880F8 != 0.0f) {
-                            D_80088124 = FloatRecipSafe(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
+                        gCollPoints[0].x = sx * gCollBounds->x1 * gCollYawCos + sz * gCollBounds->z1 * gCollYawSin;
+                        gCollPoints[0].z = sx * gCollBounds->x1 * -gCollYawSin + sz * gCollBounds->z1 * gCollYawCos;
+                        gCollPoints[1].x = sx * gCollBounds->x0 * gCollYawCos + sz * gCollBounds->z1 * gCollYawSin;
+                        gCollPoints[1].z = sx * gCollBounds->x0 * -gCollYawSin + sz * gCollBounds->z1 * gCollYawCos;
+                        gCollPoints[2].x = sx * gCollBounds->x0 * gCollYawCos + sz * gCollBounds->z0 * gCollYawSin;
+                        gCollPoints[2].z = sx * gCollBounds->x0 * -gCollYawSin + sz * gCollBounds->z0 * gCollYawCos;
+                        gCollPoints[3].x = sx * gCollBounds->x1 * gCollYawCos + sz * gCollBounds->z0 * gCollYawSin;
+                        gCollPoints[3].z = sx * gCollBounds->x1 * -gCollYawSin + sz * gCollBounds->z0 * gCollYawCos;
+                        gCollTmp6 = gCollPoints[1].x - gCollPoints[0].x;
+                        gCollTmp7 = gCollPoints[1].z - gCollPoints[0].z;
+                        gCollTmp8 = gCollPoints[3].x - gCollPoints[0].x;
+                        gCollTmp9 = gCollPoints[3].z - gCollPoints[0].z;
+                        if (gCollTmp6 != 0.0f) {
+                            gCollTmp17 = FloatRecipSafe(gCollTmp9 * gCollTmp6 - gCollTmp8 * gCollTmp7);
                         } else {
-                            D_80088124 = FloatRecipSafe(D_80088100);
+                            gCollTmp17 = FloatRecipSafe(gCollTmp8);
                         }
-                        if (D_80088100 == 0.0f) {
-                            D_80088120 = FloatRecipSafe(D_800880F8);
+                        if (gCollTmp8 == 0.0f) {
+                            gCollTmp16 = FloatRecipSafe(gCollTmp6);
                         } else {
-                            D_80088120 = FloatRecipSafe(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
+                            gCollTmp16 = FloatRecipSafe(gCollTmp9 * gCollTmp6 - gCollTmp8 * gCollTmp7);
                         }
-                        D_80088108 = D_80088130[3].x - D_80088130[2].x;
-                        D_8008810C = D_80088130[3].z - D_80088130[2].z;
-                        D_80088110 = D_80088130[1].x - D_80088130[2].x;
-                        D_80088114 = D_80088130[1].z - D_80088130[2].z;
-                        if (D_80088108 != 0.0f) {
-                            D_8008812C = FloatRecipSafe(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
+                        gCollTmp10 = gCollPoints[3].x - gCollPoints[2].x;
+                        gCollTmp11 = gCollPoints[3].z - gCollPoints[2].z;
+                        gCollTmp12 = gCollPoints[1].x - gCollPoints[2].x;
+                        gCollTmp13 = gCollPoints[1].z - gCollPoints[2].z;
+                        if (gCollTmp10 != 0.0f) {
+                            gCollTmp19 = FloatRecipSafe(gCollTmp13 * gCollTmp10 - gCollTmp12 * gCollTmp11);
                         } else {
-                            D_8008812C = FloatRecipSafe(D_80088110);
+                            gCollTmp19 = FloatRecipSafe(gCollTmp12);
                         }
-                        if (D_80088110 == 0.0f) {
-                            D_80088128 = FloatRecipSafe(D_80088108);
+                        if (gCollTmp12 == 0.0f) {
+                            gCollTmp18 = FloatRecipSafe(gCollTmp10);
                         } else {
-                            D_80088128 = FloatRecipSafe(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
+                            gCollTmp18 = FloatRecipSafe(gCollTmp13 * gCollTmp10 - gCollTmp12 * gCollTmp11);
                         }
                     }
-                    D_800880F0 = dx - D_80088130[0].x;
-                    D_800880F4 = dz - D_80088130[0].z;
-                    if (D_800880F8 == 0.0f) {
-                        D_8008811C = D_800880F0 * D_80088124;
+                    gCollTmp4 = dx - gCollPoints[0].x;
+                    gCollTmp5 = dz - gCollPoints[0].z;
+                    if (gCollTmp6 == 0.0f) {
+                        gCollTmp15 = gCollTmp4 * gCollTmp17;
                     } else {
-                        D_8008811C = (D_800880F4 * D_800880F8 - D_800880F0 * D_800880FC) * D_80088124;
+                        gCollTmp15 = (gCollTmp5 * gCollTmp6 - gCollTmp4 * gCollTmp7) * gCollTmp17;
                     }
-                    if (D_80088100 == 0.0f) {
-                        D_80088118 = D_800880F0 * D_80088120;
+                    if (gCollTmp8 == 0.0f) {
+                        gCollTmp14 = gCollTmp4 * gCollTmp16;
                     } else {
-                        D_80088118 = (D_80088104 * D_800880F0 - D_80088100 * D_800880F4) * D_80088120;
+                        gCollTmp14 = (gCollTmp9 * gCollTmp4 - gCollTmp8 * gCollTmp5) * gCollTmp16;
                     }
-                    if (D_8008811C < 0.0f || D_80088118 < 0.0f || D_8008811C > 1.0f || D_80088118 > 1.0f) {
-                        D_800880F0 = dx - D_80088130[2].x;
-                        D_800880F4 = dz - D_80088130[2].z;
-                        if (D_80088108 == 0.0f) {
-                            D_8008811C = D_800880F0 * D_8008812C;
+                    if (gCollTmp15 < 0.0f || gCollTmp14 < 0.0f || gCollTmp15 > 1.0f || gCollTmp14 > 1.0f) {
+                        gCollTmp4 = dx - gCollPoints[2].x;
+                        gCollTmp5 = dz - gCollPoints[2].z;
+                        if (gCollTmp10 == 0.0f) {
+                            gCollTmp15 = gCollTmp4 * gCollTmp19;
                         } else {
-                            D_8008811C = (D_800880F4 * D_80088108 - D_800880F0 * D_8008810C) * D_8008812C;
+                            gCollTmp15 = (gCollTmp5 * gCollTmp10 - gCollTmp4 * gCollTmp11) * gCollTmp19;
                         }
-                        if (D_80088110 == 0.0f) {
-                            D_80088118 = D_800880F0 * D_80088128;
+                        if (gCollTmp12 == 0.0f) {
+                            gCollTmp14 = gCollTmp4 * gCollTmp18;
                         } else {
-                            D_80088118 = (D_80088114 * D_800880F0 - D_80088110 * D_800880F4) * D_80088128;
+                            gCollTmp14 = (gCollTmp13 * gCollTmp4 - gCollTmp12 * gCollTmp5) * gCollTmp18;
                         }
-                        if (D_8008811C < 0.0f || D_80088118 < 0.0f || D_8008811C > 1.0f || D_80088118 > 1.0f) {
+                        if (gCollTmp15 < 0.0f || gCollTmp14 < 0.0f || gCollTmp15 > 1.0f || gCollTmp14 > 1.0f) {
                             goto skip;
                         }
                     }
-                    RewardGive(r, o->kind & D_8007F954, 1);
+                    RewardGive(r, o->kind & gLow16Mask, 1);
                     ObjFree(o);
                 }
             }

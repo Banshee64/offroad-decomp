@@ -1,15 +1,15 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern u32 D_800970B0[], D_8007F994, gObjFlagActive, D_8007F964;
+extern u32 gObjChildLinked[], gObjRelinkSkipMask, gObjFlagActive, gObjFlagPersistent;
 
-/* Twin of ObjListRelink over the D_800970B0 list, visiting only records with
-   a D_8007F994 bit. When both nodes are active and the second is nearer on
+/* Twin of ObjListRelink over the gObjChildLinked list, visiting only records with
+   a gObjRelinkSkipMask bit. When both nodes are active and the second is nearer on
    axis, retail links the record into its own chain (unlike the twin). */
 void ObjRelinkChildrenSel(s32 axis)
 {
-    u32 *record = D_800970B0;
-    u32 select_mask = D_8007F994;
+    u32 *record = gObjChildLinked;
+    u32 select_mask = gObjRelinkSkipMask;
     u32 value;
     u32 *first;
     u32 *second;
@@ -29,7 +29,7 @@ again:
     bits = gObjFlagActive;
     if (value & bits) goto first_active;
     value = first[6] >> 16;
-    if (record[5] & D_8007F964) record[2] = value;
+    if (record[5] & gObjFlagPersistent) record[2] = value;
     value = record[4];
     if (!(value & 0x80000000)) goto deactivate;
     first = (u32 *)(unsigned long)value;
@@ -37,7 +37,7 @@ again:
     if (value & gObjFlagActive) goto link_first;
     bits = record[5];
     value = first[6] >> 16;
-    if (bits & D_8007F964) record[4] = value;
+    if (bits & gObjFlagPersistent) record[4] = value;
 deactivate:
     mask = gObjFlagActive;
     value = record[5];
@@ -52,7 +52,7 @@ first_active:
     if (value & bits) goto choose;
     bits = record[5];
     value = second[6] >> 16;
-    if (bits & D_8007F964) record[4] = value;
+    if (bits & gObjFlagPersistent) record[4] = value;
 link_first:
     mask = gObjFlagActive;
     value = first[0];
@@ -77,7 +77,7 @@ only_second:
     value = first[5];
     if (value & gObjFlagActive) goto link_first;
     value = record[5];
-    if (!(value & D_8007F964)) goto deactivate;
+    if (!(value & gObjFlagPersistent)) goto deactivate;
     value = first[6] >> 16;
     record[4] = value;
     goto deactivate;

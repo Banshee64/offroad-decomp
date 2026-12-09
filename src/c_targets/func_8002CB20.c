@@ -54,9 +54,9 @@ struct Ctx {
 extern Ctx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern float *gScratchMtx; /* 3x4 matrix */
-extern Vec3f *D_8007F87C;
-extern s32 D_8006D498[], D_8006D4C4[];
-extern s32 D_800907F0[2], D_80105F64[2], D_8009697C[2];
+extern Vec3f *gXformVertsPtr;
+extern s32 gToppleDebris[], gToppleDebris2[];
+extern s32 gObjSheetData[2], gObjSheetTexels[2], gObjSheetPalettes[2];
 extern s32 *gSectionObjCounts;
 extern u32 gObjFlagHasTask, gObjFlagActive;
 extern void MtxEuler(s32 *, float *);
@@ -72,9 +72,9 @@ extern void TaskSetNext(u32 callback, s32 delay);
 /* Falling/bouncing object task: integrates the context's fall speed into a
    binary-angle tilt (rotX). On each impact (angle below -60 degrees) it
    computes the impact point from the object's matrix, spawns the debris
-   objects listed in D_8006D498 ({model, heading} pairs, 0-terminated)
+   objects listed in gToppleDebris ({model, heading} pairs, 0-terminated)
    with ObjDebrisTask motion tasks, kicks the already-spawned pieces in
-   D_8006D4C4, and bounces back with -0.15x speed until the bounce count
+   gToppleDebris2, and bounces back with -0.15x speed until the bounce count
    runs out, then hands over to ObjFreeWhenAllPassed. */
 void ObjToppleStep(void)
 {
@@ -93,17 +93,17 @@ void ObjToppleStep(void)
             gCurrentTask->obj->rotX = 0xD5555540;
             MtxEuler(&gCurrentTask->obj->rotX, gScratchMtx);
             m = gScratchMtx;
-            D_8007F87C->x = m[0] * 0.0f + m[1] * 3840.0f + m[2] * 1280.0f + gCurrentTask->obj->pos.x;
-            D_8007F87C->y = m[4] * 0.0f + m[5] * 3840.0f + m[6] * 1280.0f + gCurrentTask->obj->pos.y;
-            D_8007F87C->z = m[8] * 0.0f + m[9] * 3840.0f + m[10] * 1280.0f + gCurrentTask->obj->pos.z;
-            p = D_8006D498;
+            gXformVertsPtr->x = m[0] * 0.0f + m[1] * 3840.0f + m[2] * 1280.0f + gCurrentTask->obj->pos.x;
+            gXformVertsPtr->y = m[4] * 0.0f + m[5] * 3840.0f + m[6] * 1280.0f + gCurrentTask->obj->pos.y;
+            gXformVertsPtr->z = m[8] * 0.0f + m[9] * 3840.0f + m[10] * 1280.0f + gCurrentTask->obj->pos.z;
+            p = gToppleDebris;
             while ((model = *p++) != 0) {
                 angle = gCurrentTask->obj->rotY - 0x80000000 + *p++;
                 o = ObjAlloc(model);
                 if (o == 0) {
                     continue;
                 }
-                o->pos = *D_8007F87C;
+                o->pos = *gXformVertsPtr;
                 o->rotX = 0;
                 o->rotY = 0;
                 o->rotZ = 0;
@@ -111,9 +111,9 @@ void ObjToppleStep(void)
                 o->unk20 = gCurrentTask->obj->unk20;
                 o->unk18 = gCurrentTask->obj->unk18;
                 o->unk1C = 7;
-                o->unk48 = D_800907F0[1];
-                o->unk4C = D_80105F64[1];
-                o->unk50 = D_8009697C[1];
+                o->unk48 = gObjSheetData[1];
+                o->unk4C = gObjSheetTexels[1];
+                o->unk50 = gObjSheetPalettes[1];
                 o->flags |= 0x10801000;
                 ObjAdd(o);
                 gSectionObjCounts[gCurrentTask->unk24]++;
@@ -136,14 +136,14 @@ void ObjToppleStep(void)
                 o->pos.y += gFrameTicks * d->vel.y;
                 o->pos.z += gFrameTicks * d->vel.z;
             }
-            p = D_8006D4C4;
+            p = gToppleDebris2;
             while ((model = *p++) != 0) {
                 angle = gCurrentTask->obj->rotY - 0x80000000 + *p++;
                 o = ObjCloneCurrent(model, gCurrentTask->unk24);
                 if (o == 0) {
                     continue;
                 }
-                o->pos = *D_8007F87C;
+                o->pos = *gXformVertsPtr;
                 o->unk4C += 32;
                 d = o->debris;
                 if (d == 0) {

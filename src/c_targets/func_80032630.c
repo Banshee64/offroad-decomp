@@ -14,31 +14,31 @@ typedef struct {
 } Record80103BF0; /* 0x2F4 bytes */
 
 extern u32 *gCurrentTask; /* current scheduler context */
-extern s32 D_80082750, D_80082738;
-extern u8 gPrimColorR, gPrimColorG, gPrimColorB, D_80094960, D_8012C5A4;
+extern s32 gLinkDisabled, gFrontEndSound;
+extern u8 gPrimColorR, gPrimColorG, gPrimColorB, gCabinetLamps, D_8012C5A4;
 extern s32 gMinRetraces;
 extern s32 gRacerTrucks, D_8006D9EC, D_8006D9F0, D_8006D9F4;
-extern u8 D_800876B4[];
-extern s32 D_8007F804;
-extern u32 D_8006D068;
+extern u8 gDefaultRacerTrucks[];
+extern s32 gObjDrawExtraPart;
+extern u32 gPadEnableMask;
 extern s32 gGameMode;
-extern s32 D_800CF620, D_8012C33C, D_800963C0, D_800949AC;
+extern s32 D_800CF620, gLinkHeaderFlags, gLinkPlayerCount, gContinuing;
 extern s32 gCameraMode[];
-extern s32 D_8012C204, D_8009496C;
-extern s32 D_8006EC18, D_8006EC1C;
+extern s32 gLinkSlotMask, D_8009496C;
+extern s32 gMusicOnDefault, gEffectsOnDefault;
 extern s32 gNewRecordRank;
 extern s32 gNumPlayers;
-extern Time3 D_8009718C, gFinishTime;
-extern s32 D_80097198;
+extern Time3 gNewRecordTime, gFinishTime;
+extern s32 gNewRecordTruck;
 extern s32 gPlayerRacers[];
 extern Record80103BF0 gRacers[];
-extern s32 D_80092940, D_800949F8;
-extern float D_80090408;
+extern s32 gPromptMsgTimer, D_800949F8;
+extern float gCarriedDifficulty;
 extern float gTrackDifficulty[];
 extern volatile s32 D_800D530C;
 extern s32 D_8012C218;
 extern s32 D_8006D9B0;
-extern s32 gRecordTrack, D_80100124;
+extern s32 gRecordTrack, gAttractTrack;
 extern void GfxPlaceListBuffers(s32);
 extern void func_80048340(void);
 extern void AssetLoad(s32, s32);
@@ -70,44 +70,44 @@ void GameModeStartTask(void)
     gPrimColorR = 255;
     gPrimColorG = 255;
     gPrimColorB = 255;
-    if (D_80082750 == 0) {
+    if (gLinkDisabled == 0) {
         func_80048340();
     }
     AssetLoad(5, 0);
     func_80030FD0();
     gMinRetraces = 2;
-    D_80094960 &= 0x3F;
+    gCabinetLamps &= 0x3F;
     func_80048380();
     D_8012C5A4 = 127;
     gRacerTrucks = 0;
     D_8006D9EC = 1;
     D_8006D9F0 = 2;
     D_8006D9F4 = 3;
-    RacerSpawnTruckObjs(D_800876B4, 8);
+    RacerSpawnTruckObjs(gDefaultRacerTrucks, 8);
     CreditsLayoutInit();
     func_8030EF04();
     ObjPoolInit();
-    D_8007F804 = 1;
-    D_8006D068 = 832;
-    gMusicEnabled = D_80082738;
-    gEffectsEnabled = D_80082738;
-    if (D_80082750 == 0) {
+    gObjDrawExtraPart = 1;
+    gPadEnableMask = 832;
+    gMusicEnabled = gFrontEndSound;
+    gEffectsEnabled = gFrontEndSound;
+    if (gLinkDisabled == 0) {
         func_80048348();
     }
     switch (gGameMode) {
     case 4:
         D_800CF620 = 0;
-        D_8012C33C = 0;
-        D_800963C0 = 1;
-        D_800949AC = 1;
+        gLinkHeaderFlags = 0;
+        gLinkPlayerCount = 1;
+        gContinuing = 1;
         gCameraMode[0] = 8;
-        D_8012C204 = D_8009496C;
-        gMusicEnabled = D_8006EC18;
-        gEffectsEnabled = D_8006EC1C;
+        gLinkSlotMask = D_8009496C;
+        gMusicEnabled = gMusicOnDefault;
+        gEffectsEnabled = gEffectsOnDefault;
         TaskCreate(CameraTask, 0xC000)[5] = 0;
         if (gNewRecordRank != -1 && gNumPlayers == 1) {
-            D_8009718C = gFinishTime;
-            D_80097198 = gRacers[gPlayerRacers[0]].truck;
+            gNewRecordTime = gFinishTime;
+            gNewRecordTruck = gRacers[gPlayerRacers[0]].truck;
             TaskCreateRaw(func_8030D4F8, 0xC000);
         } else {
             RacerObjsResetDefault();
@@ -117,26 +117,26 @@ void GameModeStartTask(void)
         break;
     case 6:
         SoundStopAll();
-        D_80092940 = 900;
+        gPromptMsgTimer = 900;
         D_800949F8 = 0;
         gGameMode = 0;
-        D_80090408 = gTrackDifficulty[0];
+        gCarriedDifficulty = gTrackDifficulty[0];
         while (D_800D530C != 0) {
         }
         goto race;
     case 2:
         FrameCountersReset();
-        if (D_80082750 & 2) {
+        if (gLinkDisabled & 2) {
             func_80048310();
         }
         D_800CF620 = 0;
-        D_8012C33C = 0;
-        D_800963C0 = 1;
-        D_8012C204 = D_8009496C;
+        gLinkHeaderFlags = 0;
+        gLinkPlayerCount = 1;
+        gLinkSlotMask = D_8009496C;
         SoundStopSlot(0);
-        D_8006D068 = 832;
-        gMusicEnabled = D_8006EC18;
-        gEffectsEnabled = D_8006EC1C;
+        gPadEnableMask = 832;
+        gMusicEnabled = gMusicOnDefault;
+        gEffectsEnabled = gEffectsOnDefault;
         RacerObjsResetDefault();
         gCameraMode[0] = 8;
         TaskCreate(CameraTask, 0xC000)[5] = 0;
@@ -148,16 +148,16 @@ void GameModeStartTask(void)
         }
         break;
     case 0:
-        if (D_80082750 & 2) {
+        if (gLinkDisabled & 2) {
             func_80048310();
-            if (D_80082750 == 0) {
+            if (gLinkDisabled == 0) {
                 TaskCreateRaw(func_80048320, 17);
                 break;
             }
         }
     race:
         D_800CF620 = 6;
-        D_8012C33C = 0;
+        gLinkHeaderFlags = 0;
         if (D_8006D9B0 == 1) {
             D_8012C218 = D_8006D9B0;
             t = TaskCreateRaw(func_8031C454, 0xC000);
@@ -171,14 +171,14 @@ void GameModeStartTask(void)
         break;
     case 7:
         D_800CF620 = 6;
-        D_8012C33C = 0;
-        if (D_80082750 == 0) {
+        gLinkHeaderFlags = 0;
+        if (gLinkDisabled == 0) {
             TaskCreate(PlayerSlotCycleTask, 0xC000);
         }
         TaskCreate(CreditsPromptTask, 0xC000);
         TaskCreate(CreditsStartWatchTask, 0xC000);
         gCameraMode[0] = 8;
-        gRecordTrack = D_80100124;
+        gRecordTrack = gAttractTrack;
         TaskCreate(CameraTask, 0xC000)[5] = 0;
         TaskCreateRaw(func_8030D4F8, 0xC000);
         break;

@@ -5,9 +5,9 @@ typedef struct {
     float x, y, z;
 } Vec3f;
 
-extern Vec3f D_800880BC;
-extern float D_800880F0;
-extern float D_800880F4;
+extern Vec3f gCollVelDelta;
+extern float gCollTmp4;
+extern float gCollTmp5;
 extern float FloatRecipSafe(float);
 
 /* Project v and b onto the matrix's first and third columns and return the
@@ -16,9 +16,9 @@ float ObjKnockSpinRate(float *v, float bx, float by, float bz, float r)
 {
     float *m = gScratchMtx;
 
-    D_800880BC.x = v[0] * m[0] + v[1] * m[4] + v[2] * m[8];
-    D_800880BC.z = v[0] * m[2] + v[1] * m[6] + v[2] * m[10];
-    D_800880F0 = bx * m[0] + by * m[4] + bz * m[8];
-    D_800880F4 = bx * m[2] + by * m[6] + bz * m[10];
-    return FloatRecipSafe(r * r) * 683565248.0f * (D_800880BC.x * D_800880F4 - D_800880BC.z * D_800880F0);
+    gCollVelDelta.x = v[0] * m[0] + v[1] * m[4] + v[2] * m[8];
+    gCollVelDelta.z = v[0] * m[2] + v[1] * m[6] + v[2] * m[10];
+    gCollTmp4 = bx * m[0] + by * m[4] + bz * m[8];
+    gCollTmp5 = bx * m[2] + by * m[6] + bz * m[10];
+    return FloatRecipSafe(r * r) * 683565248.0f * (gCollVelDelta.x * gCollTmp5 - gCollVelDelta.z * gCollTmp4);
 }

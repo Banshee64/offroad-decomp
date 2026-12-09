@@ -12,7 +12,7 @@ extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern s32 gPickupCount;
 extern float gPickupKindOdds[];
-extern s32 D_80080048[];
+extern s32 gPickupVariantCounts[];
 extern Event801001A8 *gPickupSchedule;
 extern u8 *gRacersByPlace;
 extern float RandSigned(void);
@@ -26,7 +26,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    on a coin flip pick a bucket from the gPickupKindOdds thresholds and pass it
    to PickupSpawnAhead. Then, if the next timed event in gPickupSchedule is due
    (before field 0x34 of gRacersByPlace + 4), spawn it (or one of its
-   D_80080048[kind] variants) and advance past the group when spawning
+   gPickupVariantCounts[kind] variants) and advance past the group when spawning
    succeeds or the event is overdue. Re-arms itself for the next tick. */
 void PickupSpawnTask(void)
 {
@@ -48,7 +48,7 @@ void PickupSpawnTask(void)
     }
     if (gPickupSchedule->time != 0 && gPickupSchedule->time < *(s32 *)(gRacersByPlace + 0x34) + 4) {
         event = gPickupSchedule;
-        n = D_80080048[event->kind];
+        n = gPickupVariantCounts[event->kind];
         if (n != 0) {
             event += RandUpTo(n);
         }

@@ -6,8 +6,8 @@ typedef struct {
 } Vec3f;
 
 extern u32 *gCurrentTask; /* current scheduler context */
-extern s32 *D_8006D480; /* point list: count, then 4-float points */
-extern Vec3f *D_8007F87C;
+extern s32 *gFlyPathPoints; /* point list: count, then 4-float points */
+extern Vec3f *gXformVertsPtr;
 extern s32 RaceAnyPlayerPast(s32);
 extern s32 AngleAtan2Lerp(float, float);
 extern float FloatRecipSafe(float);
@@ -27,7 +27,7 @@ void ObjFlyPathStartTask(void)
 
         *(float *)(context + 11) = 156.44444f;
         *(float *)(context + 10) = 0.0f;
-        list = D_8006D480;
+        list = gFlyPathPoints;
         *(context + 9) = 0;
         *(context + 12) = 0;
         *(context + 13) = -1;
@@ -40,12 +40,12 @@ void ObjFlyPathStartTask(void)
         ((float *)context[5])[12] = p[0];
         ((float *)context[5])[13] = p[1] + 320.0f;
         ((float *)context[5])[14] = p[2];
-        D_8007F87C->x = p[4] - p[0];
-        D_8007F87C->y = p[5] - p[1];
-        D_8007F87C->z = p[6] - p[2];
+        gXformVertsPtr->x = p[4] - p[0];
+        gXformVertsPtr->y = p[5] - p[1];
+        gXformVertsPtr->z = p[6] - p[2];
         w = p[7] - p[3];
-        ((s32 *)gCurrentTask[5])[16] = AngleAtan2Lerp(D_8007F87C->x, D_8007F87C->z);
-        ((s32 *)gCurrentTask[5])[15] = AngleAsinLerp(D_8007F87C->y * FloatRecipSafe(w));
+        ((s32 *)gCurrentTask[5])[16] = AngleAtan2Lerp(gXformVertsPtr->x, gXformVertsPtr->z);
+        ((s32 *)gCurrentTask[5])[15] = AngleAsinLerp(gXformVertsPtr->y * FloatRecipSafe(w));
         ((s32 *)gCurrentTask[5])[17] = 0x1C71C728;
         ((u32 *)gCurrentTask[5])[5] &= ~0x11;
         TaskSetNext((u32)ObjFlyPathStep, 0);

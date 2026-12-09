@@ -15,8 +15,8 @@ extern volatile s32 gCameraKeyClock;
 extern s32 gCameraMode;
 extern s32 gCameraTargets;
 extern s32 gRacerObjs[];
-extern s32 D_80097128;
-extern Record44 D_8006C4C4;   /* template */
+extern s32 gDemoRacer;
+extern Record44 gCameraPreset8;   /* template */
 extern Record44 gCameraTarget[];
 extern Record44 gCameraKeyParams[];
 extern Record44 gCameraSmoothed;
@@ -39,10 +39,10 @@ void CameraStartKeyTrack(void)
     gCameraKeyIndex = 0;
     gCameraKeyClock = 0;
     gCameraMode = 7;
-    gCameraTargets = gRacerObjs[D_80097128];
-    gCameraTarget[0] = D_8006C4C4;
-    gCameraKeyParams[0] = D_8006C4C4;
-    gCameraSmoothed = D_8006C4C4;
+    gCameraTargets = gRacerObjs[gDemoRacer];
+    gCameraTarget[0] = gCameraPreset8;
+    gCameraKeyParams[0] = gCameraPreset8;
+    gCameraSmoothed = gCameraPreset8;
     CameraFollow(&gCameraTarget[0]);
     TaskCreate(CameraTask, 0xC000)[5] = 0;
 }

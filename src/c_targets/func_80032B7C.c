@@ -14,39 +14,39 @@ typedef struct {
 typedef void (*Task)(void);
 
 extern u32 *gCurrentTask; /* current scheduler context */
-extern s32 D_80096178, D_80100124, D_8009616C, D_80096168;
-extern s32 D_80097128;
+extern s32 gDemoSegment, gAttractTrack, D_8009616C, gPlayerTruckPick;
+extern s32 gDemoRacer;
 extern s32 gPlayerRacers[];
 extern s32 gTrack;
-extern s32 D_80082750;
-extern s32 D_80090408, gMinRetraces;
-extern u8 D_80094960;
+extern s32 gLinkDisabled;
+extern s32 gCarriedDifficulty, gMinRetraces;
+extern u8 gCabinetLamps;
 extern float gDifficulty;
 extern float gTrackDifficulty[];
 extern u8 D_8012C5A4;
-extern u8 D_800876D4[];
-extern u8 D_801EAE00[], D_801D2728[], D_801E44C0[], D_801D0560[];
-extern s32 D_80102118;
-extern s32 D_8009697C[];
-extern s32 D_800903EC;
-extern s32 D_80105F64[];
-extern u8 *D_800971BC;
-extern u32 D_800907F0[];
-extern u8 *D_8006E148[];
-extern s32 D_8006E16C[];
+extern u8 gDemoRacerTrucks[];
+extern u8 gFxSheetDesc[], gObjSheetDesc[], D_801E44C0[], D_801D0560[];
+extern s32 gFxSheetPalette;
+extern s32 gObjSheetPalettes[];
+extern s32 gSharedFxAsset;
+extern s32 gObjSheetTexels[];
+extern u8 *gFxSheetData;
+extern u32 gObjSheetData[];
+extern u8 *gTrackSlot1Descs[];
+extern s32 gTrackSlot1Words[];
 extern s16 gNumLaps;
-extern s32 gRaceStarted, D_80095998, D_800903F4, D_8015E5D0, D_800D541C, D_80094970;
+extern s32 gRaceStarted, gLocalRaceStarted, gRaceEndReady, gRaceTimeUp, gTimeUpAll, gTimeUpLocal;
 extern u32 gAnnouncerEvents;
 extern s32 gPathDirection;
 extern u8 *gCamera;
 extern s32 gTrackStartCamPos[];
-extern s32 D_8006D18C;
+extern s32 gIdleRpmWobbleIndex;
 extern s32 gNumRacers;
 extern Record80103BF0 gRacers[];
 extern s32 gTrackDescs[];
 extern s32 gGameMode, gRaceWinner;
 extern s16 gNumFinished;
-extern s32 D_8007F804;
+extern s32 gObjDrawExtraPart;
 extern s32 gCameraRacer[];
 extern s32 gCameraTargets[];
 extern s32 gRacerObjs[];
@@ -83,7 +83,7 @@ extern void func_80048328(s32);
 extern void ClockResetTime(s32);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Race start task: picks the course variant (cycling D_80100124 0..5 on a
+/* Race start task: picks the course variant (cycling gAttractTrack 0..5 on a
    fresh start), resets race state, loads the course assets, places the
    camera (from the start grid on the first race, else from the player's
    record), and starts the race tasks before ending itself. */
@@ -91,28 +91,28 @@ void DemoRaceStartTask(void)
 {
     s32 n;
 
-    if (D_80096178 == 0) {
-        if (++D_80100124 >= 6) {
-            D_80100124 = 0;
+    if (gDemoSegment == 0) {
+        if (++gAttractTrack >= 6) {
+            gAttractTrack = 0;
         }
     }
     D_8009616C = 0;
-    D_80096168 = 0;
-    gPlayerRacers[0] = D_80097128;
-    gTrack = D_80100124;
-    if (D_80082750 == 0) {
+    gPlayerTruckPick = 0;
+    gPlayerRacers[0] = gDemoRacer;
+    gTrack = gAttractTrack;
+    if (gLinkDisabled == 0) {
         func_80048340();
     }
     func_80030FD0();
-    D_80090408 = 0;
+    gCarriedDifficulty = 0;
     gMinRetraces = 2;
-    D_80094960 &= 0x3F;
+    gCabinetLamps &= 0x3F;
     gDifficulty = gTrackDifficulty[gTrack];
     func_80048380();
     D_8012C5A4 = 127;
     gEffectsEnabled = 0;
     AssetLoad(36, 0);
-    RacerSpawnTruckObjs(D_800876D4, 8);
+    RacerSpawnTruckObjs(gDemoRacerTrucks, 8);
     if (gTrack == 5) {
         SkyLoad(RandUpToA(2) + 9);
     } else {
@@ -121,37 +121,37 @@ void DemoRaceStartTask(void)
     ParticleInit();
     TrackLoad(gTrack);
     GfxPlaceListBuffers(gTrack);
-    D_800903EC = AssetDescUnpack(D_801EAE00, &D_80102118);
-    D_800971BC = D_801E44C0;
-    D_80105F64[0] = AssetDescUnpack(D_801D2728, &D_8009697C[0]);
-    D_800907F0[0] = (u32)D_801D0560;
-    D_80105F64[1] = AssetDescUnpack(D_8006E148[gTrack], &D_8009697C[1]);
-    D_800907F0[1] = D_8006E16C[gTrack];
+    gSharedFxAsset = AssetDescUnpack(gFxSheetDesc, &gFxSheetPalette);
+    gFxSheetData = D_801E44C0;
+    gObjSheetTexels[0] = AssetDescUnpack(gObjSheetDesc, &gObjSheetPalettes[0]);
+    gObjSheetData[0] = (u32)D_801D0560;
+    gObjSheetTexels[1] = AssetDescUnpack(gTrackSlot1Descs[gTrack], &gObjSheetPalettes[1]);
+    gObjSheetData[1] = gTrackSlot1Words[gTrack];
     CreditsLayoutInit();
     gNumLaps = 1;
     gRaceStarted = 0;
-    D_80095998 = 0;
-    D_800903F4 = 0;
-    D_8015E5D0 = 0;
-    D_800D541C = 0;
-    D_80094970 = 0;
+    gLocalRaceStarted = 0;
+    gRaceEndReady = 0;
+    gRaceTimeUp = 0;
+    gTimeUpAll = 0;
+    gTimeUpLocal = 0;
     gAnnouncerEvents = 0;
     gPathDirection = 1;
-    if (++D_80096178 == 1) {
+    if (++gDemoSegment == 1) {
         *(float *)(gCamera + 0x3C) = gTrackStartCamPos[0];
         *(float *)(gCamera + 0x44) = gTrackStartCamPos[1];
         TrackObjectsInit();
-        D_8006D18C = 0;
+        gIdleRpmWobbleIndex = 0;
         gNumRacers = 8;
         RacerInitAll();
         RacerInitDemoControls();
         RacerPlaceOnGrid(gTrackStartCamPos);
     } else {
         n = gTrack;
-        *(float *)(gCamera + 0x3C) = gRacers[D_80097128].x;
-        *(float *)(gCamera + 0x44) = gRacers[D_80097128].z;
+        *(float *)(gCamera + 0x3C) = gRacers[gDemoRacer].x;
+        *(float *)(gCamera + 0x44) = gRacers[gDemoRacer].z;
         n = gTrackDescs[n];
-        TrackObjectsRestart(n, gRacers[D_80097128].key);
+        TrackObjectsRestart(n, gRacers[gDemoRacer].key);
         RacerResetAll();
     }
     RacerUpdateWheels();
@@ -159,12 +159,12 @@ void DemoRaceStartTask(void)
     gGameMode = 1;
     gRaceWinner = 0;
     gNumFinished = 0;
-    D_8007F804 = 1;
+    gObjDrawExtraPart = 1;
     TaskCreate(DemoRaceMusicTask, 0x8801);
-    gCameraRacer[0] = D_80097128;
-    gCameraTargets[0] = gRacerObjs[D_80097128];
-    gCameraRacer[1] = D_80097128 + 1;
-    gCameraTargets[1] = gRacerObjs[D_80097128 + 1];
+    gCameraRacer[0] = gDemoRacer;
+    gCameraTargets[0] = gRacerObjs[gDemoRacer];
+    gCameraRacer[1] = gDemoRacer + 1;
+    gCameraTargets[1] = gRacerObjs[gDemoRacer + 1];
     TaskCreate(CreditsPromptTask, 0x8801);
     TaskCreate(CreditsStartWatchTask, 0x8801);
     if (D_8009577C >= 0) {
@@ -175,13 +175,13 @@ void DemoRaceStartTask(void)
     TaskCreateRaw(TrackStreamTask, 0x8801);
     CameraStartDemo();
     TaskCreate(RacerPhysicsTask, 0x8C00);
-    if (D_80082750 == 0) {
+    if (gLinkDisabled == 0) {
         TaskCreate(LinkWaitTask, 0x8C00);
     }
     TaskCreate(RacerControlTask, 0x8C00);
-    if (D_80082750 == 0) {
+    if (gLinkDisabled == 0) {
         func_80048348();
-        if (D_80082750 == 0) {
+        if (gLinkDisabled == 0) {
             func_80048328(7);
         }
     }

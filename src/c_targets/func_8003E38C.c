@@ -13,8 +13,8 @@
  * - Separate first/second tests (retail does not merge 0x100/0x200). */
 #include "offroad_types.h"
 extern s32 gNumPlayers;
-extern u32 D_80102058, gWindowBackEndId[], gWindowBackCount[], gWindowAheadCount[];
-extern u32 D_8007F85C, D_8007F860, D_8007F868;
+extern u32 gTrackSectionCount, gWindowBackEndId[], gWindowBackCount[], gWindowAheadCount[];
+extern u32 gObjList100Ptr, gObjList200Ptr, gObjLinkedListPtr;
 
 /* Returns the input ID when unresolved, otherwise a cached or linked address. */
 u32 ObjFindTaggedInList(u32 *object, s32 id, u32 position, u32 flags)
@@ -34,7 +34,7 @@ u32 ObjFindTaggedInList(u32 *object, s32 id, u32 position, u32 flags)
     }
     for (i = 0; i < gNumPlayers; i++) {
         flags = position - gWindowBackEndId[i];
-        if ((s32)flags < 0) flags += D_80102058;
+        if ((s32)flags < 0) flags += gTrackSectionCount;
         flags -= gWindowBackCount[i];
         if ((s32)gWindowAheadCount[i] >= (s32)flags) break;
     }
@@ -43,12 +43,12 @@ u32 ObjFindTaggedInList(u32 *object, s32 id, u32 position, u32 flags)
     flags = object[0];
     first = flags & 0x100;
     id = second | 0x8000;
-    if (first) node = D_8007F85C;
+    if (first) node = gObjList100Ptr;
     second = flags & 0x200;
-    if (second) node = D_8007F860;
+    if (second) node = gObjList200Ptr;
     if (first) goto search;
     if (second) goto search;
-    node = D_8007F868;
+    node = gObjLinkedListPtr;
 search:
     flags = ((u32 *)(unsigned long)node)[1];
     if (!flags) goto done;

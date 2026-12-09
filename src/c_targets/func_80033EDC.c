@@ -5,21 +5,21 @@ extern s32 *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern float gTextScale; /* text scale */
 extern u32 gTextFlags;   /* text flags */
-extern u8 D_80094960;
+extern u8 gCabinetLamps;
 extern s32 gFreePlay;
-extern s32 D_8009615C;
-extern s32 D_800D4264;
-extern u32 D_800963B4;
+extern s32 gCreditsAvail;
+extern s32 gCreditsNeeded;
+extern u32 gCreditsTextX;
 extern u32 D_801021B8;
-extern u32 D_80105D80;
+extern u32 gCreditsTextFlags;
 extern u32 D_8015E638;
-extern u32 D_80105EE0;
-extern u32 D_80088298;
-extern s32 D_80101B08;
-extern s32 D_800920C0;
-extern s32 D_80092940;
-extern char D_80087704[];
-extern char D_80087710[];
+extern u32 gCreditsCountY;
+extern u32 gCreditsPromptSuffix;
+extern s32 gCoinsNeeded;
+extern s32 gPromptMsgEnabled;
+extern s32 gPromptMsgTimer;
+extern char gTextPressStart[];
+extern char gTextInsertCoins[];
 extern void TextSetFont(s32);
 extern void TextDrawTruncated(char *, s32, u32, u32, u32);
 extern void TextDrawIntSuffix(u32, u32, u32, u32);
@@ -30,10 +30,10 @@ extern void TaskSetNext(u32 callback, s32 delay);
 
 /* HUD task: counts down context word 6 and then hands over to
    CreditsPromptHide (re-arming the count at 30 and clearing bit 0 of
-   D_80094960). While running, either shows the D_80087704 message (sound
-   1209 once, sets bit 0 of D_80094960) when gFreePlay is set or
-   D_8009615C has reached D_800D4264, or draws the counter at 13/16 scale
-   followed by the D_80087710 message. Then runs down the D_80092940
+   gCabinetLamps). While running, either shows the gTextPressStart message (sound
+   1209 once, sets bit 0 of gCabinetLamps) when gFreePlay is set or
+   gCreditsAvail has reached gCreditsNeeded, or draws the counter at 13/16 scale
+   followed by the gTextInsertCoins message. Then runs down the gPromptMsgTimer
    timer. */
 void CreditsPromptShow(void)
 {
@@ -41,38 +41,38 @@ void CreditsPromptShow(void)
     gTextScale = 1.0f;
     if (gCurrentTask[6] <= 0) {
         gCurrentTask[6] = 30;
-        D_80094960 &= ~1;
+        gCabinetLamps &= ~1;
         TaskSetNext((u32)CreditsPromptHide, 0);
         return;
     }
     gCurrentTask[6] -= gFrameTicks;
-    if (gFreePlay != 0 || D_8009615C >= D_800D4264) {
+    if (gFreePlay != 0 || gCreditsAvail >= gCreditsNeeded) {
         if (gCurrentTask[5] == 0) {
             gCurrentTask[5] = 1;
             SoundPlayInOwnSlot(1209);
         }
-        TextDrawTruncated(D_80087704, 0, D_800963B4, D_801021B8, D_80105D80);
-        D_80094960 |= 1;
+        TextDrawTruncated(gTextPressStart, 0, gCreditsTextX, D_801021B8, gCreditsTextFlags);
+        gCabinetLamps |= 1;
     } else {
         gTextScale = 0.8125f;
-        gTextFlags |= D_80105D80;
-        TextDrawIntSuffix(D_8015E638, D_80105EE0, D_800D4264, D_80088298);
+        gTextFlags |= gCreditsTextFlags;
+        TextDrawIntSuffix(D_8015E638, gCreditsCountY, gCreditsNeeded, gCreditsPromptSuffix);
         gTextScale = 1.0f;
-        gTextFlags &= ~D_80105D80;
-        if (D_80101B08 >= 2) {
-            TextDrawTruncated(D_80087710, 0, D_800963B4, D_801021B8, D_80105D80);
+        gTextFlags &= ~gCreditsTextFlags;
+        if (gCoinsNeeded >= 2) {
+            TextDrawTruncated(gTextInsertCoins, 0, gCreditsTextX, D_801021B8, gCreditsTextFlags);
         } else {
-            TextDrawTruncated(D_80087710, 1, D_800963B4, D_801021B8, D_80105D80);
+            TextDrawTruncated(gTextInsertCoins, 1, gCreditsTextX, D_801021B8, gCreditsTextFlags);
         }
     }
     func_80034524();
-    if (D_800920C0 == 0) {
-        D_80092940 = 0;
+    if (gPromptMsgEnabled == 0) {
+        gPromptMsgTimer = 0;
     }
-    if (D_80092940 != 0) {
-        D_80092940 -= gFrameTicks;
-        if (D_80092940 < 0) {
-            D_80092940 = 0;
+    if (gPromptMsgTimer != 0) {
+        gPromptMsgTimer -= gFrameTicks;
+        if (gPromptMsgTimer < 0) {
+            gPromptMsgTimer = 0;
         }
         HudDrawMessageLines();
     }

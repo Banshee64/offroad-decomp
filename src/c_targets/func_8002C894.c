@@ -1,19 +1,19 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *gCurrentTask; /* current scheduler context */
-extern u8 D_801EC270[];
+extern u8 gLaunchedPieceTemplate[];
 extern s32 gFrameTicks;
 extern u32 *ObjCloneCurrent(u8 *model, s32 slot);
 extern float RandSignedA(void);
 extern float AngleSinCosLerp(s32, float *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Spawn a piece (model D_801EC270) and give its task a random launch
+/* Spawn a piece (model gLaunchedPieceTemplate) and give its task a random launch
    velocity (task floats 6..8) along context angle word 9, then move it one
    step. */
 void ObjEmitLaunchedPiece(void)
 {
-    u32 *object = ObjCloneCurrent(D_801EC270, gCurrentTask[6]);
+    u32 *object = ObjCloneCurrent(gLaunchedPieceTemplate, gCurrentTask[6]);
     float *v;
 
     if (object != 0 && (v = (float *)object[22]) != 0) {

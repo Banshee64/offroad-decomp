@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
-extern s32 D_800971BC;
-extern s32 D_800903EC;
-extern s32 D_80102118;
+extern s32 gFxSheetData;
+extern s32 gSharedFxAsset;
+extern s32 gFxSheetPalette;
 extern u32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
 extern u32 *ObjAlloc(u8 *);
@@ -27,9 +27,9 @@ u32 *ObjCloneFrom(u8 *model, s32 slot, u32 *source)
         ((float *)object)[14] = ((float *)source)[14];
         object[2] = source[2];
         object[8] = source[8];
-        object[18] = D_800971BC;
-        object[19] = D_800903EC;
-        object[20] = D_80102118;
+        object[18] = gFxSheetData;
+        object[19] = gSharedFxAsset;
+        object[20] = gFxSheetPalette;
         object[5] |= 0x01001000;
         ObjAdd(object);
         gSectionObjCounts[slot]++;

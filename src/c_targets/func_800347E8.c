@@ -6,8 +6,8 @@ extern s32 gFrameTicks;
 extern s32 gNewRecordRank;
 extern s32 gTextFlags;
 extern s32 gTextPalette;
-extern u8 D_80087770[];
-extern u8 D_80087784[];
+extern u8 gTextNewTrackRecord[];
+extern u8 gTextNewHotDriver[];
 extern void TextSetFont(s32);
 extern void TextDraw(s32, s32, void *);
 
@@ -21,9 +21,9 @@ void HudNewRecordStep(void)
         gTextPalette = 0x20;
         gTextFlags |= 4;
         if (gNewRecordRank == 0) {
-            TextDraw(0x100, 82, D_80087770);
+            TextDraw(0x100, 82, gTextNewTrackRecord);
         } else {
-            TextDraw(0x100, 82, D_80087784);
+            TextDraw(0x100, 82, gTextNewHotDriver);
         }
         TextSetFont(0);
     } else if (remaining < -10) {

@@ -1,15 +1,15 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *ObjAlloc(u32 *);
-extern u32 D_801001D8, D_8012C200, D_80090430;
+extern u32 gTrackObjPalette, gTrackObjBase, gTrackObjAsset;
 u32 *TrackObjCreate(u32 *description)
 {
     u32 *object = ObjAlloc(description);
     u32 a, b, c, f;
-    b = D_8012C200;
+    b = gTrackObjBase;
     f = object[5];
-    a = D_801001D8;
-    c = D_80090430;
+    a = gTrackObjPalette;
+    c = gTrackObjAsset;
     object[18] = b;
     object[20] = a;
     object[19] = c;

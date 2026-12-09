@@ -51,10 +51,10 @@ struct Ctx {
 
 extern Ctx *gCurrentTask;
 extern s32 gFrameTicks;
-extern u32 gObjFlagHasTask, D_8007F998, D_8007F9A0;
-extern s32 D_80096984[];
-extern s32 D_8015E5DC;
-extern s32 D_800827D0[];
+extern u32 gObjFlagHasTask, D_8007F998, gObjDoubleListMask;
+extern s32 gCollHitCellIndex[];
+extern s32 gObjGroundNormal;
+extern s32 gSlideSpawnTemplates[];
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern void ObjFree(Obj *);
@@ -111,10 +111,10 @@ loop:
         dt = gFrameTicks;
         obj->x += dt * ctx->vx;
         obj->z += dt * ctx->vz;
-        h = CollGroundHeightSkip(obj->x, obj->z, &ctx->cell, &D_8015E5DC, &ctx->ground, &ctx->unk40);
+        h = CollGroundHeightSkip(obj->x, obj->z, &ctx->cell, &gObjGroundNormal, &ctx->ground, &ctx->unk40);
         if (h != 1.1754942e-38f) {
             ctx->height = h;
-            obj->unk8 = ObjFindTaggedInList(ctx->ground, D_80096984[0], ctx->cell, obj->unk8);
+            obj->unk8 = ObjFindTaggedInList(ctx->ground, gCollHitCellIndex[0], ctx->cell, obj->unk8);
         } else {
             ctx->ground = 0;
             ctx->unk40 = -1;
@@ -143,10 +143,10 @@ loop:
                     SoundPlayAtObject(0xC9, obj, 0xFF);
                     obj->unk20 = v;
                 }
-            } else if (spawned->type & D_8007F9A0) {
+            } else if (spawned->type & gObjDoubleListMask) {
                 /* Retail tests spawned before assigning it (s3 holds the
                    object spawned on an earlier frame). */
-                n = D_800827D0[v];
+                n = gSlideSpawnTemplates[v];
                 v++;
                 v &= 3;
                 ctx->spawn = v;

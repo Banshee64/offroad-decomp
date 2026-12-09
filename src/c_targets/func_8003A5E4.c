@@ -1,19 +1,19 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern signed char D_80106788[16], gGlyphMap[];
+extern signed char gTextNumBuf[16], gGlyphMap[];
 extern volatile u32 gTextFlags, gTextX;
-extern s32 D_801ACC40[][6];
+extern s32 gHudGlyphSprites[][6];
 extern void HudDrawSprite(void *, u32, u32, u32, u32);
 
 void HudDrawNumber(s32 value, u32 x, u32 y, u32 texels, u32 palettes, s32 bank)
 {
-    signed char *cursor = &D_80106788[15];
+    signed char *cursor = &gTextNumBuf[15];
     s32 width = 0;
     if (value < 0) value = 0;
     *cursor = 0;
     if (!value) {
         *--cursor = '0';
-        width = D_801ACC40[gGlyphMap[bank + '0']][2];
+        width = gHudGlyphSprites[gGlyphMap[bank + '0']][2];
     } else {
         float tenth;
         float bias;
@@ -23,7 +23,7 @@ void HudDrawNumber(s32 value, u32 x, u32 y, u32 texels, u32 palettes, s32 bank)
             s32 quotient = (s32)((float)value * tenth + bias);
             s32 digit = (u32)value - (u32)quotient * 10;
             *--cursor = digit + '0';
-            width += D_801ACC40[gGlyphMap[digit + bank + '0']][2];
+            width += gHudGlyphSprites[gGlyphMap[digit + bank + '0']][2];
             value = quotient;
         } while (value);
     }
@@ -39,7 +39,7 @@ void HudDrawNumber(s32 value, u32 x, u32 y, u32 texels, u32 palettes, s32 bank)
         do {
             s32 glyph = map[ch];
             cursor++;
-            HudDrawSprite(D_801ACC40[glyph], gTextX, y, texels, palettes);
+            HudDrawSprite(gHudGlyphSprites[glyph], gTextX, y, texels, palettes);
             ch = *cursor;
         } while (ch);
       }

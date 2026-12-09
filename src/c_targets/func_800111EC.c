@@ -32,7 +32,7 @@ extern volatile Controls gPadControls[];
 extern ButtonMap D_8010334C[];
 extern ButtonMap gPadButtonMaps[];
 extern s32 gGameMode;
-extern s32 D_8006D008;
+extern s32 gRaceInputActive;
 extern s32 gPausePlayer;
 extern s32 gRaceStarted;
 extern s32 PadRead(u8 *);
@@ -50,7 +50,7 @@ void PadUpdateControls(void)
 
     gPadButtons[0] = PadRead(D_800903D4);
     gPadInput[0] = gPadInput[1] = 0;
-    if (gGameMode != 3 || !(D_8006D008 & 1) || gPausePlayer != 0) {
+    if (gGameMode != 3 || !(gRaceInputActive & 1) || gPausePlayer != 0) {
         map = D_8010334C;
     } else {
         map = gPadButtonMaps;
@@ -108,7 +108,7 @@ void PadUpdateControls(void)
         gPadInputPressed[i] = gPadInput[i] ^ (gPadInputPrev[i] & gPadInput[i]);
         gPadInputPrev[i] = gPadInput[i];
         if (gPausePlayer == 0) {
-            if ((gPadInputPressed[i] & 0x40000000) && gGameMode == 3 && (D_8006D008 & 1) && gRaceStarted != 0) {
+            if ((gPadInputPressed[i] & 0x40000000) && gGameMode == 3 && (gRaceInputActive & 1) && gRaceStarted != 0) {
                 PlayerNitroButton(i);
             }
             if (gManualShift[i] != 0) {

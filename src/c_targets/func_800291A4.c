@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *gCurrentTask; /* current scheduler context */
-extern float D_8006D470;
+extern float gStraightFlipShift;
 extern s32 TimeGetLow32(void);
 extern float AngleSinCosLerp(s32, float *);
 extern void RandSetIndex(s32);
@@ -23,8 +23,8 @@ void ObjMoveStraightFlipTask(void)
     if (!(RandAbs() < 0.5f)) {
         float z;
 
-        x = position[12] + D_8006D470 * AngleSinCosLerp(object[16], &other);
-        z = position[14] + D_8006D470 * other;
+        x = position[12] + gStraightFlipShift * AngleSinCosLerp(object[16], &other);
+        z = position[14] + gStraightFlipShift * other;
 
         object[16] -= 0x80000000;
         position[12] = x;

@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern s32 gNumParticles;
-extern u32 *D_8006EB00[];
+extern u32 *gRandomParticleTemplates[];
 extern s32 RandUpToA(s32);
 extern u32 *ObjAlloc(u32 *);
 extern u32 *ParticleInitWheelAlt(u32 *, u32 *, u32 *, s32, u32);
@@ -14,7 +14,7 @@ void ParticleSpawnRandom(u32 *object, s32 slot)
             u32 *created;
             if (choice >= 4) choice = 3;
             {
-                u32 *template = D_8006EB00[choice];
+                u32 *template = gRandomParticleTemplates[choice];
                 created = ObjAlloc(template);
             }
             if (created) ParticleInitWheelAlt(created, object, owner, slot, 32);

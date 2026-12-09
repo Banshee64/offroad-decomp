@@ -22,24 +22,24 @@ typedef struct {
 
 extern Record80094A70 gCameras[];
 extern s32 gCameraMode[];
-extern s32 D_800D52D8[];
+extern s32 gCameraModeChoice[];
 extern Record80094A70 *gCamera;
 extern Record44 *gCameraPresets[];
 extern Record44 gCameraSmoothed[];
 extern Record44 gCameraTarget[];
 extern Record44 gCameraKeyParams[];
-extern Record44 D_8006C398;
+extern Record44 gCameraPreset5;
 extern s32 gCameraTrackDist[];
-extern s32 D_800963A0[];
-extern s32 D_801001DC[];
-extern s32 D_800969B8[];
-extern s32 D_80095F88[];
+extern s32 gCameraPitchDist[];
+extern s32 gCameraGroundCell[];
+extern s32 gCameraGroundHit[];
+extern s32 gCameraTerrainFlags[];
 extern s32 gCameraNitroPull[];
 extern s32 gCameraTargets[];
 extern s32 gCameraRacer[];
 extern s32 gCameraEasing[];
 extern s32 gCameraRoadClearance[];
-extern s32 D_80094968;
+extern s32 gNitroCamFrames;
 extern Position gCameraPrevPos[];
 
 /* Reset both players' state records and per-player tables. */
@@ -57,22 +57,22 @@ void CameraResetAll(void)
         obj->unk0 = 0xFD27D27C;
         obj->unk8 = 0;
         gCameraMode[i] = 1;
-        D_800D52D8[i] = 1;
+        gCameraModeChoice[i] = 1;
         gCamera = obj;
         gCameraSmoothed[i] = *gCameraPresets[gCameraMode[i]];
-        gCameraTarget[i] = D_8006C398;
-        gCameraKeyParams[i] = D_8006C398;
+        gCameraTarget[i] = gCameraPreset5;
+        gCameraKeyParams[i] = gCameraPreset5;
         gCameraTrackDist[i] = 0;
-        D_800963A0[i] = 0;
-        D_801001DC[i] = 0;
-        D_800969B8[i] = -1;
-        D_80095F88[i] = 0;
+        gCameraPitchDist[i] = 0;
+        gCameraGroundCell[i] = 0;
+        gCameraGroundHit[i] = -1;
+        gCameraTerrainFlags[i] = 0;
         gCameraNitroPull[i] = 0;
         gCameraTargets[i] = 0;
         gCameraRacer[i] = 0;
         gCameraEasing[i] = 0;
         gCameraRoadClearance[i] = 0;
-        D_80094968 = 0;
+        gNitroCamFrames = 0;
         gCameraPrevPos[i] = gCamera->pos;
     }
 }

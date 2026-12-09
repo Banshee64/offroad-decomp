@@ -1,13 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern s32 gGameMode, D_8015E5B4, gPausePlayer, gPauseSelection;
+extern s32 gGameMode, gScreenBlanked, gPausePlayer, gPauseSelection;
 extern volatile u32 gPadInputPressed[2];
 extern void RumbleStop(s32), func_80053AC4(s32, s32);
 
 s32 PauseCheckStart(s32 allowSecond)
 {
     s32 result;
-    if (gGameMode != 3 || D_8015E5B4 != 0) {
+    if (gGameMode != 3 || gScreenBlanked != 0) {
         result = 0;
     } else {
         if (allowSecond == 0) {

@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 extern u32 *gCurrentTask; /* current scheduler context */
-extern s32 D_800903F4;
+extern s32 gRaceEndReady;
 extern s32 gGameMode;
-extern s32 D_80096178;
-extern s32 D_80097128;
+extern s32 gDemoSegment;
+extern s32 gDemoRacer;
 extern s32 gFrameFunc;
 extern s32 gFrameFuncDefault;
 extern void GfxFullScreenQuad(void);
@@ -15,13 +15,13 @@ extern void TaskSetNext(u32 callback, s32 delay);
 
 void DemoRaceEnd(void)
 {
-    if (D_800903F4 == 0) {
+    if (gRaceEndReady == 0) {
         TaskSetNext(gCurrentTask[1], 1);
         return;
     }
     if (gGameMode != 2) {
-        if (D_80096178 >= 3) {
-            D_80096178 = 0;
+        if (gDemoSegment >= 3) {
+            gDemoSegment = 0;
         }
         gGameMode = 7;
     }
@@ -29,8 +29,8 @@ void DemoRaceEnd(void)
     GfxFullScreenQuad();
     TaskKillClass(0x800, 0x800);
     TaskKillClass(0xA00, 0xA00);
-    if (++D_80097128 >= 4) {
-        D_80097128 = 0;
+    if (++gDemoRacer >= 4) {
+        gDemoRacer = 0;
     }
     gFrameFunc = gFrameFuncDefault;
     TaskCreate(GameModeStartTask, 0xC000);

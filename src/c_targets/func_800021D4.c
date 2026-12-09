@@ -22,7 +22,7 @@ typedef struct Racer {
     u8 unk60[0x2F4 - 0x60];
 } Racer; /* 0x2F4 bytes */
 
-extern s32 D_80088020[];
+extern s32 gAiLaneOccupied[];
 extern Vec3f *gPathEdgeB;
 extern Vec3f *gPathEdgeA;
 extern s32 gNumRacers;
@@ -61,7 +61,7 @@ void AiPickLane(Racer *r)
     hit = 0;
     if (m > 0) {
         for (i = 0; i < n; i++) {
-            D_80088020[i] = 0;
+            gAiLaneOccupied[i] = 0;
         }
         for (i = 0; i < gNumRacers; i++) {
             o = &gRacers[i];
@@ -82,7 +82,7 @@ void AiPickLane(Racer *r)
             if (d < 3200) {
                 hit = 1;
                 cur = o->lane * m;
-                D_80088020[cur] = 1;
+                gAiLaneOccupied[cur] = 1;
             }
         }
     }
@@ -94,7 +94,7 @@ void AiPickLane(Racer *r)
         last = 0;
         for (i = cur; i < n; i++) {
             k = i - cur;
-            if (D_80088020[i] == 0) {
+            if (gAiLaneOccupied[i] == 0) {
                 if (k < hit) {
                     hit = k;
                     best = i;
@@ -110,7 +110,7 @@ void AiPickLane(Racer *r)
         if (i >= 0) {
             d = cur - i;
             do {
-                if (D_80088020[i] == 0) {
+                if (gAiLaneOccupied[i] == 0) {
                     if (d < hit) {
                         hit = d;
                         best = i;

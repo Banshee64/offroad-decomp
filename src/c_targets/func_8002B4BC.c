@@ -5,8 +5,8 @@ extern u32 gObjFlagHasTask;
 extern float *gScratchMtx; /* 3x4 matrix */
 extern s32 gFrameTicks;
 extern s32 *gSectionObjCounts;
-extern s32 D_8006D464;
-extern s32 D_80096984;
+extern s32 gObjGroundNormalPtr;
+extern s32 gCollHitCellIndex;
 extern s32 gNumRacers;
 extern u8 *D_80105FA4[];
 extern void ObjFree(u32 *);
@@ -45,8 +45,8 @@ void ObjFlyPathExit(void)
     OBJF[13] += gScratchMtx[6] * (float)gFrameTicks * CTXF[11];
     OBJF[14] += gScratchMtx[10] * (float)gFrameTicks * CTXF[11];
     gSectionObjCounts[CTX[7]]--;
-    if (CollGroundHeight(OBJF[12], OBJF[14], &CTX[7], D_8006D464, &CTX[10], &CTX[13]) != 1.17549421e-38f) {
-        OBJ[2] = ObjFindTaggedInList(CTX[10], D_80096984, CTX[7], OBJ[2]);
+    if (CollGroundHeight(OBJF[12], OBJF[14], &CTX[7], gObjGroundNormalPtr, &CTX[10], &CTX[13]) != 1.17549421e-38f) {
+        OBJ[2] = ObjFindTaggedInList(CTX[10], gCollHitCellIndex, CTX[7], OBJ[2]);
         OBJ[8] = ((u32 *)CTX[10])[2];
     }
     for (i = 0; i < gFrameTicks; i++) {

@@ -11,9 +11,9 @@ typedef struct {
 extern u32 gTextFlags; /* text flags */
 extern s32 gTextX; /* text cursor x */
 extern char gTextBuf[];
-extern signed char D_8006E854[];
-extern Glyph D_801ACC40[];
-extern s32 D_8006E600[]; /* (a, b) pairs per digit */
+extern signed char gSizedDigitSprites[];
+extern Glyph gHudGlyphSprites[];
+extern s32 gDigitSizes[]; /* (a, b) pairs per digit */
 extern void HudDrawSpriteSized(s32, s32, s32, s32, Glyph *, s32, s32);
 
 /* Draw `value` (negative values as 0) in decimal with the digit glyphs of
@@ -32,13 +32,13 @@ void HudDrawNumberSized(s32 value, s32 x, s32 y, s32 arg3, s32 arg4, s32 font)
     *p = 0;
     if (value == 0) {
         *--p = '0';
-        width = D_801ACC40[D_8006E854[font]].width;
+        width = gHudGlyphSprites[gSizedDigitSprites[font]].width;
     } else {
         do {
             q = (s32)((float)value * 0.1f + 0.01f);
             d = value - q * 10;
             *--p = d + '0';
-            width += D_801ACC40[D_8006E854[d + font]].width;
+            width += gHudGlyphSprites[gSizedDigitSprites[d + font]].width;
             value = q;
         } while (value != 0);
     }
@@ -48,8 +48,8 @@ void HudDrawNumberSized(s32 value, s32 x, s32 y, s32 arg3, s32 arg4, s32 font)
     }
     while (*p != 0) {
         c = *p;
-        HudDrawSpriteSized(gTextX, y, D_8006E600[(c - '0') << 1], D_8006E600[((c - '0') << 1) + 1],
-                      &D_801ACC40[D_8006E854[c - '0' + font]], arg3, arg4);
+        HudDrawSpriteSized(gTextX, y, gDigitSizes[(c - '0') << 1], gDigitSizes[((c - '0') << 1) + 1],
+                      &gHudGlyphSprites[gSizedDigitSprites[c - '0' + font]], arg3, arg4);
         p++;
     }
 }

@@ -20,7 +20,7 @@ extern s32 gNumRacers;
 extern s32 gPlayerRacers[];
 extern Record80103BF0 gRacers[];
 extern volatile u32 gPadInputPressed[];
-extern u32 D_8006D068;
+extern u32 gPadEnableMask;
 extern s32 gCountdownSprite;
 extern float gCountdownScale;
 extern void RacerRequestNitro(Record80103BF0 *);
@@ -54,7 +54,7 @@ void RaceReleaseGridStep(void)
             }
             if (gCurrentTask[5]-- == gPlayerRacers[0]) {
                 gPadInputPressed[0] &= ~0x40000000;
-                D_8006D068 |= 0x40000000;
+                gPadEnableMask |= 0x40000000;
                 gPadInputPressed[1] &= ~0x40000000;
             }
             rec->unk18 = rec->unk1C;

@@ -29,10 +29,10 @@ typedef struct {
     float bias;
 } CourseTune;
 
-extern s16 D_8006BFC4;
-extern s16 D_8006BFC6;
+extern s16 gAiDifficulty;
+extern s16 gAiPacing;
 extern float D_8006BFF4[][4];
-extern CourseTune D_8006C068[];
+extern CourseTune gAiDifficultyPace[];
 extern s32 gRacers;
 extern float D_80103EC8;
 extern float D_80103ED4;
@@ -56,16 +56,16 @@ void AiStartControl(Racer *r)
     AiSteer(r);
     slot = r->slot & 0xF;
     if (r->timer == 0) {
-        if (D_8006BFC6 != 0) {
-            r->unk2D8 = D_8006BFF4[slot][0] + D_8006C068[D_8006BFC4].bias;
-            if (D_8006C068[D_8006BFC4].count >= slot) {
+        if (gAiPacing != 0) {
+            r->unk2D8 = D_8006BFF4[slot][0] + gAiDifficultyPace[gAiDifficulty].bias;
+            if (gAiDifficultyPace[gAiDifficulty].count >= slot) {
                 if (r->unk2D8 < D_80103EC8) {
                     r->unk2D8 = D_80103EC8 * 0.85f;
                 }
                 if (r->unk2E4 < D_80103ED4) {
                     r->unk2E4 = D_80103ED4 * 0.85f;
                 }
-                if (D_8006BFC4 >= 3 && r->place == 0) {
+                if (gAiDifficulty >= 3 && r->place == 0) {
                     r->unk2E4 += -0.02f;
                     r->unk2D8 += -0.02f;
                 }
@@ -74,12 +74,12 @@ void AiStartControl(Racer *r)
         r->next = r->update = D_80002DA4;
         return;
     }
-    if ((gRacers & 0x400001) == 0x400001 && D_8006BFC6 != 0) {
-        r->unk2D8 = 2.0f * D_8006BFF4[slot][0] + D_8006C068[D_8006BFC4].bias;
+    if ((gRacers & 0x400001) == 0x400001 && gAiPacing != 0) {
+        r->unk2D8 = 2.0f * D_8006BFF4[slot][0] + gAiDifficultyPace[gAiDifficulty].bias;
     }
     if (r->timer >= 61) {
-        if (D_8006BFC6 != 0) {
-            go = D_8006C068[D_8006BFC4].count < slot;
+        if (gAiPacing != 0) {
+            go = gAiDifficultyPace[gAiDifficulty].count < slot;
         } else {
             go = slot >= 2;
         }

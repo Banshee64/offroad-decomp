@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_projection.h"
 
-extern float *D_8007F89C;
-extern OffroadProjectedRecord *D_8007F87C;
+extern float *gModelViewMtxPtr;
+extern OffroadProjectedRecord *gXformVertsPtr;
 extern float gFocalLength;
 
 /* Full 0x1FC-byte retail span. The stream starts with an inclusive last index;
@@ -27,12 +27,12 @@ void ObjXformVertsOffsetY(float y, float vertices[][3], const s32 **streamCursor
 
     do {
         index = *stream;
-        m = D_8007F89C;
+        m = gModelViewMtxPtr;
         v = vertices[index];
         x = v[0];
         z = v[k];
         y = v[1] + height;
-        p = (float *)D_8007F87C;
+        p = (float *)gXformVertsPtr;
         p += index * 6;
         a = *m++ * x;
         b = *m++ * y;

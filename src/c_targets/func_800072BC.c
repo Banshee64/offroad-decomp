@@ -26,23 +26,23 @@ typedef struct {
     s32 pitch;
 } Object;
 
-extern s32 D_8006C238;
+extern s32 gCameraPreset1;
 extern float D_8006C244;
 extern float D_8006C258;
-extern s32 D_8006C264;
+extern s32 gCameraPreset2;
 extern float D_8006C270;
 extern float D_8006C284;
 extern float D_8006C2C8;
 extern Record80102288 *gCameraPresets[];
 extern s32 gNumPlayers;
-extern u32 D_8007F974;
-extern u8 D_80094960;
-extern s32 D_800949AC;
+extern u32 gObjFlagCameraSettled;
+extern u8 gCabinetLamps;
+extern s32 gContinuing;
 extern Camera gCameras[];
 extern Object *gRacerObjs[];
 extern s32 gPadViewFlag;
 extern s32 D_80097124;
-extern s32 D_800D52D8[];
+extern s32 gCameraModeChoice[];
 extern s32 gPlayerRacers[];
 extern Camera *gCamera;
 extern s32 gCameraRacer[];
@@ -52,7 +52,7 @@ extern Record80102288 gCameraTarget[];
 extern Object *gCameraTargets[];
 extern s32 gCameraEasing[];
 extern s32 gTrack;
-extern s32 D_8015E600[];
+extern s32 gSavedCameraModes[];
 extern Record80102288 gCameraSmoothed[];
 extern void CameraTask(void);
 extern void CameraFollow(Record80102288 *);
@@ -64,12 +64,12 @@ extern void TrackSettleSections(void);
 
 /* Race camera setup: pick the follow-camera constants for one or two
    players, then for each player bind its camera and car object, choose the
-   camera mode (from D_8015E600, or 2 when D_800949AC is clear), load that
+   camera mode (from gSavedCameraModes, or 2 when gContinuing is clear), load that
    mode's preset and seed the camera from it, and start its task. The
    per-branch stores cross-jump into the shared tail retail has. */
 /* Race camera setup: pick the follow-camera constants for one or two
    players, then for each player bind its camera and car object, choose the
-   camera mode (from D_8015E600, or 2 when D_800949AC is clear), load that
+   camera mode (from gSavedCameraModes, or 2 when gContinuing is clear), load that
    mode's preset and seed the camera from it, and start its task. The
    per-branch stores cross-jump into the shared tail retail has. */
 void CameraStartRace(void)
@@ -77,17 +77,17 @@ void CameraStartRace(void)
     s32 i;
     Object *obj;
 
-    D_80094960 &= 0xF1;
+    gCabinetLamps &= 0xF1;
     if (gNumPlayers < 2) {
-        D_8006C238 = 0xFDDDDDDD;
-        D_8006C264 = 0xF8E38E36;
+        gCameraPreset1 = 0xFDDDDDDD;
+        gCameraPreset2 = 0xF8E38E36;
         D_8006C244 = 896.0f;
         D_8006C258 = 0.2f;
         D_8006C270 = 1408.0f;
         D_8006C284 = 0.15f;
         D_8006C2C8 = 896.0f;
     } else {
-        D_8006C238 = 0xFE93E93E;
+        gCameraPreset1 = 0xFE93E93E;
         D_8006C244 = 1568.0f;
         if (gTrack == 3) {
             D_8006C258 = 0.4f;
@@ -96,7 +96,7 @@ void CameraStartRace(void)
             D_8006C258 = 0.2f;
             D_8006C284 = 0.2f;
         }
-        D_8006C264 = 0xFDDDDDDD;
+        gCameraPreset2 = 0xFDDDDDDD;
         D_8006C270 = 2208.0f;
         D_8006C2C8 = 1568.0f;
     }
@@ -106,10 +106,10 @@ void CameraStartRace(void)
         gCamera = &gCameras[i];
         gCameraTargets[i] = obj;
         gCameraView = i;
-        obj->flags &= ~D_8007F974;
+        obj->flags &= ~gObjFlagCameraSettled;
         gCameraEasing[i] = 1;
-        if (D_800949AC != 0) {
-            gCameraMode[i] = D_8015E600[i];
+        if (gContinuing != 0) {
+            gCameraMode[i] = gSavedCameraModes[i];
         } else {
             gCameraMode[i] = 2;
             D_80097124 = 0x400000;
@@ -117,18 +117,18 @@ void CameraStartRace(void)
         }
         switch (gCameraMode[gCameraView]) {
         case 0:
-            D_80094960 |= 2;
+            gCabinetLamps |= 2;
             break;
         case 2:
-            D_80094960 |= 8;
+            gCabinetLamps |= 8;
             break;
         default:
             gCameraMode[gCameraView] = 1;
-            D_80094960 |= 4;
+            gCabinetLamps |= 4;
             break;
         }
-        D_800D52D8[gCameraView] = gCameraMode[gCameraView];
-        D_8015E600[gCameraView] = gCameraMode[gCameraView];
+        gCameraModeChoice[gCameraView] = gCameraMode[gCameraView];
+        gSavedCameraModes[gCameraView] = gCameraMode[gCameraView];
         CameraLoadParams(gCameraPresets[gCameraMode[gCameraView]], 1);
         gCameraSmoothed[gCameraView] = gCameraTarget[gCameraView];
         gCamera->yaw = gCameraTargets[gCameraView]->yaw + gCameraSmoothed[gCameraView].yaw;

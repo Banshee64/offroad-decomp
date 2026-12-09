@@ -8,14 +8,14 @@ extern s32 gPakNoteCreated;
 extern u8 gPakGameName[];
 extern u8 gPakExtName[];
 extern u8 gPakFs[][104];
-extern u8 D_80094960[];
+extern u8 gCabinetLamps[];
 extern s32 PakInitPort(s32);
 extern s32 PakFindFile(void *, u32, u32, void *, void *, s32 *);
 extern s32 PakAllocateFile(void *, u32, u32, void *, void *, s32 *);
 extern s32 PakWriteNote(void *, s32 *, u32 *);
 
 /* Run the pak routine on the separate pak stack that grows down from
-   D_80094960; retail keeps the stack top in a frame slot (sp+0x18) and
+   gCabinetLamps; retail keeps the stack top in a frame slot (sp+0x18) and
    switches through $8 around each call. */
 #define PAK_STACK_ENTER(top) \
     __asm__ volatile("lw $8, %0\n\tsw $29, 0($8)\n\taddiu $8, $8, -8\n\taddu $29, $8, $0" : : "m"(top) : "$8", "memory")
@@ -32,7 +32,7 @@ s32 PakWriteSave(s32 port, u32 *block)
     u32 game;
     s32 result;
 
-    top = D_80094960;
+    top = gCabinetLamps;
     state = 0;
     game = 0x4E4F4645;
     gPakNoteCreated = 0;

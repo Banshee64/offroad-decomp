@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gRaceStarted;
-extern s32 D_80082750;
+extern s32 gLinkDisabled;
 extern void PlayerSlotCycleTask(void);
 extern void DemoRaceWaitTimer(void);
 extern void ClockStartCountdown(void);
@@ -13,7 +13,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void DemoRaceWait(void)
 {
     if (gRaceStarted != 0) {
-        if (D_80082750 == 0) {
+        if (gLinkDisabled == 0) {
             TaskCreate(PlayerSlotCycleTask, 0x8C00);
         }
         ClockStartCountdown();

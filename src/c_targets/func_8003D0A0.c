@@ -16,7 +16,7 @@
  * - `dz = x; h = z;` before the radius tests are retail's f12/f0 argument
  *   copies; nrm/pnt are set at each call, so loop.c does not reduce them.
  * - Block-scoped `dist` goes through local-alloc first and takes f0.
- * - D_8012C128 is volatile: retail loads it twice before loopR. */
+ * - gCollFaceOut is volatile: retail loads it twice before loopR. */
 #include "offroad_types.h"
 
 typedef struct {
@@ -89,20 +89,20 @@ typedef struct {
     s32 cell;
 } Probe;
 
-extern Probe *D_8015E5CC;
-extern TriList *D_8006EBC0;
-extern TriList *D_8006EBC4;
-extern s32 **D_8006EBC8;
-extern s32 **D_8006EBCC;
+extern Probe *gStepSection;
+extern TriList *gWheelTriSetPtr;
+extern TriList *gWheelObjSetPtr;
+extern s32 **gWheelTriWheelLists;
+extern s32 **gWheelObjWheelLists;
 extern s32 D_800903F0;
 extern s32 D_8015E6F4;
 extern Cell *gTrackSections;
 extern s32 gCollFaceCacheCount;
 extern s32 *gCollFaceCache;
 extern Tri *D_80097150;
-extern volatile s32 D_8012C128;
+extern volatile s32 gCollFaceOut;
 extern s32 gCollHitFaceOffset;
-extern u32 D_8007F954;
+extern u32 gLow16Mask;
 extern void TrackSectionStep(Cell *, s32, s32);
 extern float CollObjContactHeight(float, float, Obj *, float *, float *);
 extern float CollContactHeight(float, float, Tri *, float *, float *);
@@ -142,21 +142,21 @@ void WheelFindGround(Wheel *wheel)
     float *nrm;
     float *pnt;
 
-    saved = D_8015E5CC;
+    saved = gStepSection;
     nB = -1;
     nA = -1;
     for (j = 3, v = wheel; j >= 0; j--, v++) {
         key = (s32)v->tri;
         c = v->cell;
         if (key != 0) {
-            m = (s32)D_8006EBC0->tri;
+            m = (s32)gWheelTriSetPtr->tri;
             for (k = nA; k >= 0; k--, m += 4) {
                 if (*(s32 *)m == key) {
                     goto foundA;
                 }
             }
             *(s32 *)m = key;
-            k = (s32)D_8006EBC8;
+            k = (s32)gWheelTriWheelLists;
             nA++;
             key = 1;
             ((s32 *)m)[8] = c;
@@ -170,7 +170,7 @@ void WheelFindGround(Wheel *wheel)
             c = v->id;
             m += 64;
             key = *(s32 *)m;
-            k = (s32)D_8006EBC8 + k * 4;
+            k = (s32)gWheelTriWheelLists + k * 4;
             k = *(s32 *)k;
             vc = key - 1;
             do {
@@ -183,7 +183,7 @@ void WheelFindGround(Wheel *wheel)
             goto inc;
         } else {
             key = (s32)v->obj;
-            m = (s32)D_8006EBC4->tri;
+            m = (s32)gWheelObjSetPtr->tri;
             if (key == 0) {
                 continue;
             }
@@ -193,7 +193,7 @@ void WheelFindGround(Wheel *wheel)
                 }
             }
             *(s32 *)m = key;
-            k = (s32)D_8006EBCC;
+            k = (s32)gWheelObjWheelLists;
             nB++;
             ((s32 *)m)[8] = c;
             key = 1;
@@ -208,7 +208,7 @@ void WheelFindGround(Wheel *wheel)
             key = *(s32 *)m;
             k = nB - k;
             vc = key - 1;
-            k = (s32)D_8006EBCC + k * 4;
+            k = (s32)gWheelObjWheelLists + k * 4;
             k = *(s32 *)k;
             do {
                 if (*(s32 *)k == c) {
@@ -232,12 +232,12 @@ void WheelFindGround(Wheel *wheel)
         TrackSectionStep(&gTrackSections[(s32)p], (s32)wheel->x, (s32)wheel->z);
         x = wheel->x;
         z = wheel->z;
-        p = (s32 *)D_8015E5CC;
+        p = (s32 *)gStepSection;
         key = p[1];
         nA = key;
         nB = nA != wheel->cell;
         wheel->cell = nA;
-        list = D_8006EBC4;
+        list = gWheelObjSetPtr;
         p = (s32 *)list->tri;
         key = D_8015E6F4;
         k = key;
@@ -259,7 +259,7 @@ void WheelFindGround(Wheel *wheel)
                 m = k;
                 if (!(r < dz)) {
                     m = D_8015E6F4 - m;
-                    m = (s32)D_8006EBCC + m * 4;
+                    m = (s32)gWheelObjWheelLists + m * 4;
                     n = *(s32 *)m;
                     gCollFaceCache = (s32 *)n;
                     nrm = &wheel->nx;
@@ -324,7 +324,7 @@ void WheelFindGround(Wheel *wheel)
             }
         }
         D_80097150 = tri;
-        list = D_8006EBC0;
+        list = gWheelTriSetPtr;
         key = D_800903F0;
         p = (s32 *)list->tri;
         tri = (Tri *)*p;
@@ -348,7 +348,7 @@ void WheelFindGround(Wheel *wheel)
                 m = k;
                 if (!(r < dz)) {
                     m = D_800903F0 - m;
-                    m = (s32)D_8006EBC8 + m * 4;
+                    m = (s32)gWheelTriWheelLists + m * 4;
                     n = *(s32 *)m;
                     gCollFaceCache = (s32 *)n;
                     nrm = &wheel->nx;
@@ -372,7 +372,7 @@ void WheelFindGround(Wheel *wheel)
         gCollFaceCacheCount = 0;
         if (!nB) {
             n = (s32)wheel->tri;
-            D_8012C128 = 0;
+            gCollFaceOut = 0;
             tri = (Tri *)n + 1;
             if (n != 0) {
                 key = n;
@@ -381,13 +381,13 @@ void WheelFindGround(Wheel *wheel)
                 key = (key < 0) ? 0 : key;
                 D_80097150 = (Tri *)n;
                 key = (u32)key / sizeof(Tri);
-                D_8012C128 = key;
+                gCollFaceOut = key;
                 key = k - key;
                 key--;
                 goto forward;
             }
         } else {
-            D_8012C128 = 0;
+            gCollFaceOut = 0;
         }
         tri = D_80097150;
         key = k;
@@ -426,10 +426,10 @@ void WheelFindGround(Wheel *wheel)
                 goto loopF;
             }
         }
-        key = D_8012C128;
+        key = gCollFaceOut;
         k = key - 1;
         tri = D_80097150;
-        if (D_8012C128 > 0) {
+        if (gCollFaceOut > 0) {
             float dist;
 
             m = (s32)tri->shape;
@@ -501,14 +501,14 @@ void WheelFindGround(Wheel *wheel)
         wheel->miss = 0;
         wheel->tri = 0;
         n = ((Obj *)tri)->info;
-        key = n & D_8007F954;
+        key = n & gLow16Mask;
         wheel->surface = key;
         n >>= 16;
         wheel->unk50 = n;
         wheel->type = ((Obj *)tri)->flags;
         goto found;
     hitA:
-        p = (s32 *)D_8006EBC0->tri;
+        p = (s32 *)gWheelTriSetPtr->tri;
         key = D_800903F0;
         for (m = key; m >= 0; m--, p++) {
             if ((s32)tri == *p) {
@@ -519,7 +519,7 @@ void WheelFindGround(Wheel *wheel)
         key++;
         D_800903F0 = key;
         *p = (s32)tri;
-        m = (s32)D_8006EBC8 + key * 4;
+        m = (s32)gWheelTriWheelLists + key * 4;
         key = gCollHitFaceOffset;
         *(s32 *)((s32)p + 32) = nA;
         m = *(s32 *)m;
@@ -527,7 +527,7 @@ void WheelFindGround(Wheel *wheel)
         goto storeA;
     knownA:
         m = D_800903F0 - m;
-        m = (s32)D_8006EBC8 + m * 4;
+        m = (s32)gWheelTriWheelLists + m * 4;
         m = *(s32 *)m;
     addA:
         k = p[16];
@@ -552,12 +552,12 @@ void WheelFindGround(Wheel *wheel)
         wheel->miss = 0;
         wheel->obj = 0;
         n = tri->info;
-        wheel->surface = n & D_8007F954;
+        wheel->surface = n & gLow16Mask;
         n >>= 16;
         wheel->unk50 = n;
         wheel->type = tri->flags;
     found:
         wheel->flags &= ~1;
     }
-    D_8015E5CC = saved;
+    gStepSection = saved;
 }

@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 extern void ArcadeStubCount(u32), RumbleRacerNitro(u32 *, u32);
 extern float func_8001A0E0(u32 *, float);
-extern u32 D_80094968;
+extern u32 gNitroCamFrames;
 
 /* Start or extend a timed model state (180 or 360 frames). */
 void RacerStartNitro(u32 *object)
@@ -27,5 +27,5 @@ void RacerStartNitro(u32 *object)
         object[175] = timer + ((object[0] & 0x1000000) ? 360 : 180);
     }
     RumbleRacerNitro(object, object[175]);
-    D_80094968 = 15;
+    gNitroCamFrames = 15;
 }

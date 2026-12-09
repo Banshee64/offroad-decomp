@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 D_8006D068;
+extern u32 gPadEnableMask;
 extern void RacerAutoSteer(void);
 
 /* Switch a racer to CPU steering (RacerAutoSteer) unless flag 8 is set:
- * clear the 0x40000000 flag (also in D_8006D068 for flag-2 racers) and
+ * clear the 0x40000000 flag (also in gPadEnableMask for flag-2 racers) and
  * pick the lane target from the speed field. */
 void RacerStartRecovery(u32 *object, s32 base)
 {
@@ -16,7 +16,7 @@ void RacerStartRecovery(u32 *object, s32 base)
         flags = object[0];
         object[0] = flags & ~0x40000000;
         if (flags & 2) {
-            D_8006D068 &= ~0x40000000;
+            gPadEnableMask &= ~0x40000000;
         }
         v = ((float *)object)[58];
         object[12] = base + 10;

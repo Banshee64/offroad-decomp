@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *gTrackSections, *D_8015E5CC;
+extern u32 *gTrackSections, *gStepSection;
 extern s32 TrackSectionStep(u32 *, s32, s32);
 
 u32 TrackObjSectionAt(float *object, s32 index)
@@ -19,6 +19,6 @@ u32 TrackObjSectionAt(float *object, s32 index)
     ix = (s32)x;
     iz = (s32)z;
     TrackSectionStep(record, ix, iz);
-    result = D_8015E5CC[1];
+    result = gStepSection[1];
     return result;
 }

@@ -18,7 +18,7 @@ typedef struct {
 
 extern Record80103BF0 gRacers[];
 extern s32 gNumRacers;
-extern s32 D_80101D54;
+extern s32 gCatchUpTimer;
 extern float gDifficulty;
 extern void AiInitCatchUp(void);
 extern void RacerPhysicsPreRace(void);
@@ -30,7 +30,7 @@ void RacerInitRaceControls(void)
     s32 i;
 
     AiInitCatchUp();
-    D_80101D54 = 300;
+    gCatchUpTimer = 300;
     for (i = 0; i < gNumRacers; i++) {
         Record80103BF0 *record = &gRacers[i];
 

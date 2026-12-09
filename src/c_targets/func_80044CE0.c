@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 gObjFlagActive, gObjActiveList;
-extern s32 D_80102058, gWindowBackEndId[];
+extern s32 gTrackSectionCount, gWindowBackEndId[];
 
 /* The caller supplies a wrapped spatial-record ID span, not elapsed time.
    Resolve each in-window record's two packed IDs (fields 2 and 4) to objects. */
@@ -25,7 +25,7 @@ next:
         flags = record[5];
         value = ((u8 *)record)[0x19];
     } while (flags & gObjFlagActive);
-    wrapped = value + D_80102058 - gWindowBackEndId[index];
+    wrapped = value + gTrackSectionCount - gWindowBackEndId[index];
     value -= gWindowBackEndId[index];
     if ((s32)value < 0) {
         value = wrapped;

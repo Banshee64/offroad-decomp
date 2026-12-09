@@ -2,8 +2,8 @@
 #include "offroad_types.h"
 extern u32 gNumParticles;
 extern u16 gObjSerial;
-extern u32 *D_8006E9E8[];
-extern u32 D_8006EAC8[];
+extern u32 *gSurfaceParticleTemplates[];
+extern u32 gSurfaceParticleFlags[];
 extern u32 D_801EC758[], D_801EC7AC[];
 extern s32 ParticleSpawnTemplate(u32 *, u32 *, u32, u32 *);
 extern u32 *ObjAlloc(u32);
@@ -32,11 +32,11 @@ u32 *ParticleSpawnSurface(u32 *model, u32 slot)
     if ((s32)gNumParticles >= 90) {
         return 0;
     }
-    variants = D_8006E9E8[part[18]];
+    variants = gSurfaceParticleTemplates[part[18]];
     if (variants) {
         object = ObjAlloc(variants[gObjSerial & 3]);
         if (object) {
-            ParticleInitWheel(object, model, owner, slot, D_8006EAC8[part[18]]);
+            ParticleInitWheel(object, model, owner, slot, gSurfaceParticleFlags[part[18]]);
         } else {
             variants = 0;
         }

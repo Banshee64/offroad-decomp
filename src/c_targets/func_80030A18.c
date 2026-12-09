@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern char D_80106788[16];
+extern char gTextNumBuf[16];
 extern s32 StrLen(char *);
 extern void StrCopy(char *, char *), TextPrependDigits(char **, s32);
 char *TextFormatIntSuffix(s32 value, char *suffix)
@@ -8,7 +8,7 @@ char *TextFormatIntSuffix(s32 value, char *suffix)
     char *text;
     char * result;
     s32 length = StrLen(suffix);
-    text = D_80106788 + 15 - length;
+    text = gTextNumBuf + 15 - length;
     StrCopy(text, suffix);
     if (value <= 0) {
         *--text = '0';

@@ -20,7 +20,7 @@ typedef struct {
 } Steering; /* 16 bytes */
 
 extern Pad gContPads[];
-extern u8 D_80096134[];
+extern u8 gStickSatMargin[];
 extern s32 gSteerSensitivity[];
 extern float gSteerSensitivityScale[];
 extern float gSteerCurve[];
@@ -43,7 +43,7 @@ void PadReadSteering(u32 *buttons, s32 p, u8 (*binds)[10])
 
     if (buttons[p] & ((1 << binds[p][0]) | (1 << binds[p][1]))) {
         a = abs(gContPads[p].stick_x);
-        if (75 - D_80096134[p] < a) {
+        if (75 - gStickSatMargin[p] < a) {
             a = 75;
         }
         gPadControls[p].steer = gSteerSensitivityScale[gSteerSensitivity[p]] * gSteerCurve[a / 5];

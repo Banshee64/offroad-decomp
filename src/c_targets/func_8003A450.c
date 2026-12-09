@@ -5,7 +5,7 @@ typedef struct {
     u8 data[24];
 } Suffix801ACC40;
 
-extern Suffix801ACC40 D_801ACC40[]; /* [3] is the default ("th") suffix */
+extern Suffix801ACC40 gHudGlyphSprites[]; /* [3] is the default ("th") suffix */
 extern s32 gOrdinalSuffixSprite[];            /* last digit -> suffix index */
 extern s32 gTextX;              /* text x */
 extern void HudDrawNumber(s32, s32, s32, s32, s32, s32);
@@ -20,13 +20,13 @@ void HudDrawPlace(s32 n, s32 x, s32 b, s32 c, s32 d, s32 e)
         n -= (s32)(n * 0.01f + 0.001f) * 100;
     }
     if ((u32)(n - 10) < 11) {
-        HudDrawSprite(&D_801ACC40[3], x, b, c, d);
+        HudDrawSprite(&gHudGlyphSprites[3], x, b, c, d);
         return;
     }
     n -= (s32)(n * 0.1f + 0.0100000007f) * 10;
     if (n != 0 && n < 4) {
-        HudDrawSprite(&D_801ACC40[gOrdinalSuffixSprite[n]], x, b, c, d);
+        HudDrawSprite(&gHudGlyphSprites[gOrdinalSuffixSprite[n]], x, b, c, d);
         return;
     }
-    HudDrawSprite(&D_801ACC40[3], x, b, c, d);
+    HudDrawSprite(&gHudGlyphSprites[3], x, b, c, d);
 }

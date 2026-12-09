@@ -10,30 +10,30 @@ typedef struct {
 
 extern Vehicle gRacers[];
 extern s32 *gCurrentTask;
-extern s32 D_8006D008;
+extern s32 gRaceInputActive;
 extern float gTextScale;
 extern s32 gNumPlayers;
-extern float D_800875A4[];
-extern u8 D_80087918[];
-extern u8 D_80087924[];
-extern u8 D_80087934[];
-extern u8 D_80087940[];
+extern float gFinishDifficultyStep[];
+extern u8 gTextYouPlaced[];
+extern u8 gTextTimeExpired[];
+extern u8 gTextYouRanked[];
+extern u8 gTextOverallRank[];
 extern float gDifficulty;
-extern float D_80090408;
+extern float gCarriedDifficulty;
 extern s32 gCountdownSprite;
-extern s32 D_80096178;
+extern s32 gDemoSegment;
 extern s32 gTextY;
 extern s32 gFrameTicks;
-extern s32 D_80097128;
+extern s32 gDemoRacer;
 extern s32 gFinishedBeforePlayer;
 extern volatile s32 D_800D530C;
 extern s32 gPlayerRacers[]; /* selected vehicle per human player */
-extern s32 D_80100124;
+extern s32 gAttractTrack;
 extern s32 gTextFlags;
 extern s32 D_801001C4;
 extern s32 gTextX;
-extern s32 D_80105D84;
-extern s32 D_80106010;
+extern s32 gLinkSession;
+extern s32 gPlayerFinished;
 extern float gCountdownScale;
 extern s32 D_801067D0;
 extern u8 D_80035F70[];
@@ -50,7 +50,7 @@ void RaceResultsStep(void)
 {
     s32 i;
 
-    D_8006D008 &= ~1;
+    gRaceInputActive &= ~1;
     if (gCurrentTask[8] > 0) {
         if (gCurrentTask[8] < gMasterVolume) {
             MasterVolumeSet(gCurrentTask[8]);
@@ -71,7 +71,7 @@ void RaceResultsStep(void)
                 if (gRacers[gPlayerRacers[0]].place >= 9) {
                     gTextX = 0xE6;
                 }
-                TextDraw(gTextX, 0x131, D_80087918);
+                TextDraw(gTextX, 0x131, gTextYouPlaced);
                 gTextScale = 1.0f;
                 gTextFlags &= ~4;
                 gTextY = (float)gTextY - 3.25f;
@@ -83,11 +83,11 @@ void RaceResultsStep(void)
                     TextDrawBonus(0x100, 0x14F, gCurrentTask[7]);
                     gTextFlags &= ~4;
                 }
-            } else if (D_80105D84 == 0 || D_80106010 == 0) {
+            } else if (gLinkSession == 0 || gPlayerFinished == 0) {
                 gTextX = 0x100;
                 gTextScale = 0.75f;
                 gTextFlags |= 4;
-                TextDraw(0x100, 0x131, D_80087924);
+                TextDraw(0x100, 0x131, gTextTimeExpired);
                 gTextFlags &= ~4;
             } else {
                 gTextX = 0xF3;
@@ -96,7 +96,7 @@ void RaceResultsStep(void)
                 if (gRacers[gPlayerRacers[0]].place >= 9) {
                     gTextX = 0xE6;
                 }
-                TextDraw(gTextX, 0x131, D_80087934);
+                TextDraw(gTextX, 0x131, gTextYouRanked);
                 gTextScale = 1.0f;
                 gTextFlags &= ~4;
                 gTextY = (float)gTextY - 3.25f;
@@ -109,7 +109,7 @@ void RaceResultsStep(void)
                     gTextFlags &= ~4;
                 }
             }
-            if (D_80105D84 != 0 && D_801067D0 == 0) {
+            if (gLinkSession != 0 && D_801067D0 == 0) {
                 gTextX = 0xF3;
                 gTextScale = 0.75f;
                 gTextFlags |= 4;
@@ -117,7 +117,7 @@ void RaceResultsStep(void)
                 if (gFinishedBeforePlayer >= 9) {
                     gTextX = 0xE6;
                 }
-                TextDraw(gTextX, gTextY, D_80087940);
+                TextDraw(gTextX, gTextY, gTextOverallRank);
                 gTextFlags &= ~4;
                 gTextScale = 1.0f;
                 gTextY = (float)gTextY - 3.25f;
@@ -139,24 +139,24 @@ void RaceResultsStep(void)
         GfxFullScreenQuad();
         TaskKillClass(0x800, 0x800);
         TaskKillClass(0xA00, 0xA00);
-        D_80097128 = 0;
-        D_80105D84 = 0;
-        D_80096178 = 0;
-        D_80100124 = 8;
+        gDemoRacer = 0;
+        gLinkSession = 0;
+        gDemoSegment = 0;
+        gAttractTrack = 8;
         for (i = 0; i < gNumPlayers; i++) {
             RacerDecayTuning(i);
         }
         if (gNumPlayers == 1 && (gRacers[gPlayerRacers[0]].flags & 8) && D_801067D0 == 0) {
-            if (D_80090408 < gDifficulty && gFinishedBeforePlayer < 4) {
-                D_80090408 = gDifficulty;
+            if (gCarriedDifficulty < gDifficulty && gFinishedBeforePlayer < 4) {
+                gCarriedDifficulty = gDifficulty;
             }
             if (D_801001C4 != 1) {
-                D_80090408 += D_800875A4[gFinishedBeforePlayer];
+                gCarriedDifficulty += gFinishDifficultyStep[gFinishedBeforePlayer];
             }
-            if (D_80090408 > 1.0f) {
-                D_80090408 = 1.0f;
-            } else if (D_80090408 < 0.0f) {
-                D_80090408 = 0.0f;
+            if (gCarriedDifficulty > 1.0f) {
+                gCarriedDifficulty = 1.0f;
+            } else if (gCarriedDifficulty < 0.0f) {
+                gCarriedDifficulty = 0.0f;
             }
         }
         TaskSetNext(D_80035F70, 2);

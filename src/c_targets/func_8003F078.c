@@ -54,12 +54,12 @@ extern s32 gCollNormalsOffset;
 extern Surface *D_80094B40;
 extern float *gCollPointOut;
 extern float *gCollNormalOut;
-extern float *D_8007F87C;
+extern float *gXformVertsPtr;
 extern Surface *gCollHitFace;
 extern Level *gCollHitVertex;
-extern s8 *D_8015E5CC;
-extern float D_800D5414;
-extern float D_801001B4;
+extern s8 *gStepSection;
+extern float gCollShapeCos;
+extern float gCollShapeSin;
 extern float gCollProbeX;
 extern float gCollProbeZ;
 extern s32 CollFindFace24Cached(float *);
@@ -109,14 +109,14 @@ float CollContactHeightLocal(float x, float z, s32 a, s32 b, s32 d, Shape *shape
                 hit++;
                 gCollNormalsOffset = hit * 12;
                 hit = CollFindFace24Cached(p);
-                normal = D_8015E5CC;
+                normal = gStepSection;
                 lvl = gCollHitVertex;
                 surf = gCollHitFace;
                 if (hit != 0) {
                     base = lvl->y;
                     hit = surf->index;
                     p = gCollNormalOut;
-                    cam = D_8007F87C;
+                    cam = gXformVertsPtr;
                     base += D_8012C1F8;
                     D_80094B40 = surf;
                     hit = gCollNormalsOffset + hit * 4;
@@ -144,9 +144,9 @@ float CollContactHeightLocal(float x, float z, s32 a, s32 b, s32 d, Shape *shape
                     } else {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;
-                        dx = D_800D5414;
+                        dx = gCollShapeCos;
                         x = dx * nx;
-                        dz = D_801001B4;
+                        dz = gCollShapeSin;
                         nx *= dz;
                         p++;
                         p[0] = ny;

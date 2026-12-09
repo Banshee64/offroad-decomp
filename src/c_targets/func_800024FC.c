@@ -1,6 +1,6 @@
 /* 2026-10-22 (pass 29): exact (1,008 bytes, no padding marker). Keys:
  * - bits is not volatile (retail puts the stores in branch delay slots);
- *   the D_8006BFC6 case stores in both arms, so the mode test reloads it.
+ *   the gAiPacing case stores in both arms, so the mode test reloads it.
  * - ref and the later racer pointers are one variable (o, retail t0).
  * - The progress-gap limit reuses `place` (dead there), so it shares a3.
  * - The 0x3F place resets compute `(x << 24) | 0x3F` into d first (fold
@@ -27,15 +27,15 @@ typedef struct {
 extern Racer gRacers[];
 extern s32 gPlayerRacers;
 extern s32 D_800D5314;
-extern s16 D_8006BFC6;
+extern s16 gAiPacing;
 extern s32 gNumPlayers;
 typedef struct {
     s32 mode;
 } GameMode;
 extern GameMode gGameMode;
-extern s32 D_80105D84;
+extern s32 gLinkSession;
 extern s32 gNumRacers;
-extern s32 D_801021C4;
+extern s32 gTrackLapRef;
 extern Racer *D_80105FA4[];
 extern Racer *D_80105FAC[];
 
@@ -60,7 +60,7 @@ void AiUpdatePlaceBits(Racer *r)
     o = &gRacers[gPlayerRacers];
     old = r->bits;
     place = (old >> 24) & 0xF;
-    if (D_8006BFC6 != 0) {
+    if (gAiPacing != 0) {
         if (place >= r->place) {
             r->bits = old | 0x20000000;
         } else {
@@ -74,7 +74,7 @@ void AiUpdatePlaceBits(Racer *r)
     if (gNumPlayers == 2 && gRacers[D_800D5314].place > o->place) {
         o = &gRacers[D_800D5314];
     }
-    if (gGameMode.mode == 3 && D_80105D84 == 0) {
+    if (gGameMode.mode == 3 && gLinkSession == 0) {
         n = o->place;
         if (n >= gNumRacers - 1 && (n - 1 == r->place || n - 2 == r->place)) {
             b = r->bits & ~0x40000000;
@@ -122,7 +122,7 @@ void AiUpdatePlaceBits(Racer *r)
     if (place > 0) {
         o = D_80105FA4[place];
         k = o->progress - r->progress;
-        if ((k <= 0x4E1FF || (o->flags & 1)) && (k >= 0x3201 || r->lap >= D_801021C4 - 2)) {
+        if ((k <= 0x4E1FF || (o->flags & 1)) && (k >= 0x3201 || r->lap >= gTrackLapRef - 2)) {
             r->bits = b | 0x10000000;
         } else {
             r->bits &= ~0x10000000;
@@ -130,7 +130,7 @@ void AiUpdatePlaceBits(Racer *r)
     } else {
         o = D_80105FAC[place];
         k = r->progress - o->progress;
-        if ((r->lap >= D_801021C4 - 2) & (k < 0xC80)) {
+        if ((r->lap >= gTrackLapRef - 2) & (k < 0xC80)) {
             r->bits = b | 0x10000000;
         } else {
             r->bits = b & ~0x10000000;
@@ -139,7 +139,7 @@ void AiUpdatePlaceBits(Racer *r)
     if (r->place < gNumRacers - 1) {
         o = D_80105FAC[r->place];
         k = r->progress - o->progress;
-        if (k >= 0x3201 && k <= 0x4E1FF && r->lap < D_801021C4 - 2) {
+        if (k >= 0x3201 && k <= 0x4E1FF && r->lap < gTrackLapRef - 2) {
             r->bits |= 0x20000000;
         } else {
             r->bits &= ~0x20000000;

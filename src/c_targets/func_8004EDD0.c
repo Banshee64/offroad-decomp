@@ -2,7 +2,7 @@
 #include "offroad_dma_matching.h"
 extern OffroadDmaRequestQueue gDmaQueueHigh, gDmaQueue;
 extern OffroadDmaRequest * volatile gDmaCurrent;
-extern u8 gDmaMesgQueue[], D_80100134[];
+extern u8 gDmaMesgQueue[], gDmaRecvMesg[];
 extern s32 func_800623F0(void *, void *, s32);
 
 void DmaThread(void *argument)
@@ -12,7 +12,7 @@ void DmaThread(void *argument)
     (void)argument;
     for (;;) {
         OffroadDmaRequestQueue *queue;
-        func_800623F0(gDmaMesgQueue, D_80100134, 1);
+        func_800623F0(gDmaMesgQueue, gDmaRecvMesg, 1);
         gDmaCurrent->flags |= OFFROAD_DMA_DONE;
         if (high->head) queue = high;
         else if (normal->head) queue = normal;

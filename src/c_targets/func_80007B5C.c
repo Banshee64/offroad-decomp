@@ -10,10 +10,10 @@
  *   makes CSE reload `kind` (retail's separate lw 4(sN)).
  * - inv holds the squared distance in the loop and again after it (f12);
  *   dist is the squared radius sum (f8) and r the squared length (f6).
- * - ey also carries D_8008808C.z into its clamp (f4, as ey elsewhere).
+ * - ey also carries gCollRacerAxisWeight.z into its clamp (f4, as ey elsewhere).
  * - The |v| + 0.1 clamps assign through cl in one statement, so the
  *   destination address is computed before the branch.
- * - The spark block writes D_80088130[0] directly; obj is the template
+ * - The spark block writes gCollPoints[0] directly; obj is the template
  *   object and then the spawned one (both a0, same object layout).
  * - Bump takes its vector through `v` so .x is read via a register. */
 #include "offroad_types.h"
@@ -89,22 +89,22 @@ extern s32 gNumRacers;
 extern float gCollRadius;
 extern float (*gCollRacerMtx)[4];
 extern float (*gRacerMatrices)[3][4];
-extern const float D_800871F8[];
-extern const float D_80087228[];
-extern const float D_80087138[];
-extern const float D_80087168[];
-extern Vec3f D_80088080;
-extern Vec3f D_8008808C;
-extern Vec3f D_800880BC;
-extern Vec3f D_800880C8;
-extern float D_800880E0;
-extern float D_800880F0, D_800880F4, D_800880F8, D_800880FC;
-extern Vec3f D_80088130[4];
-extern float D_8006D17C;
-extern s32 D_80086A00[];
-extern s32 D_80086A08[];
+extern const float gTruckFrontSphereZ[];
+extern const float gTruckRearSphereZ[];
+extern const float gTruckFrontRadius[];
+extern const float gTruckRearRadius[];
+extern Vec3f gCollRacerDelta;
+extern Vec3f gCollRacerAxisWeight;
+extern Vec3f gCollVelDelta;
+extern Vec3f gCollRelVel;
+extern float gCollTmp0;
+extern float gCollTmp4, gCollTmp5, gCollTmp6, gCollTmp7;
+extern Vec3f gCollPoints[4];
+extern float gGravity;
+extern s32 gRacerHitSounds[];
+extern s32 gRacerImpactSounds[];
 extern Player *gCameraTargets[];
-extern u32 D_8007F974;
+extern u32 gObjFlagCameraSettled;
 extern s32 gNumPlayers;
 extern RacerModel *gCollObj;
 extern float gPhysicsStep;
@@ -185,42 +185,42 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
         if (((d = other->progress - self->progress) < 0 ? -d : d) > 0x600) {
             continue;
         }
-        D_80088080.x = dx = other->pos.x - pos->x;
-        D_80088080.z = dz = other->pos.z - pos->z;
+        gCollRacerDelta.x = dx = other->pos.x - pos->x;
+        gCollRacerDelta.z = dz = other->pos.z - pos->z;
         inv = dx * dx + dz * dz;
         if (inv > 331776.0f) {
             continue;
         }
-        D_80088080.y = dy = other->pos.y - pos->y;
+        gCollRacerDelta.y = dy = other->pos.y - pos->y;
         r = gCollRadius + *other->model->radius;
         inv += dy * dy;
         if (inv > r * r) {
             continue;
         }
-        D_80088130[0].x = nx = other->noseX - self->noseX;
-        D_80088130[0].z = nz = other->noseZ - self->noseZ;
-        D_800880C8.x = vx = other->vel.x - self->vel.x;
-        D_800880C8.z = vz = other->vel.z - self->vel.z;
+        gCollPoints[0].x = nx = other->noseX - self->noseX;
+        gCollPoints[0].z = nz = other->noseZ - self->noseZ;
+        gCollRelVel.x = vx = other->vel.x - self->vel.x;
+        gCollRelVel.z = vz = other->vel.z - self->vel.z;
         a = nx * vx + nz * vz;
         if (a > 0.0f) {
             continue;
         }
         m = gRacerMatrices[other->frame];
-        D_800880F0 = fs = D_80087138[self->kind];
-        D_800880F4 = rs = D_80087168[self->kind];
-        r = D_800871F8[self->kind];
-        D_800880F8 = fo = D_80087138[other->kind];
-        D_800880FC = ro = D_80087168[other->kind];
-        D_80088130[0].x = r * gCollRacerMtx[0][2];
-        D_80088130[0].y = r * gCollRacerMtx[1][2];
-        D_80088130[0].z = r * gCollRacerMtx[2][2];
-        r = D_80087228[other->kind];
-        D_80088130[3].x = dx + r * m[0][2];
-        D_80088130[3].y = dy + r * m[1][2];
-        D_80088130[3].z = dz + r * m[2][2];
-        ex = D_80088130[3].x - D_80088130[0].x;
-        ey = D_80088130[3].y - D_80088130[0].y;
-        dv = D_80088130[3].z - D_80088130[0].z;
+        gCollTmp4 = fs = gTruckFrontRadius[self->kind];
+        gCollTmp5 = rs = gTruckRearRadius[self->kind];
+        r = gTruckFrontSphereZ[self->kind];
+        gCollTmp6 = fo = gTruckFrontRadius[other->kind];
+        gCollTmp7 = ro = gTruckRearRadius[other->kind];
+        gCollPoints[0].x = r * gCollRacerMtx[0][2];
+        gCollPoints[0].y = r * gCollRacerMtx[1][2];
+        gCollPoints[0].z = r * gCollRacerMtx[2][2];
+        r = gTruckRearSphereZ[other->kind];
+        gCollPoints[3].x = dx + r * m[0][2];
+        gCollPoints[3].y = dy + r * m[1][2];
+        gCollPoints[3].z = dz + r * m[2][2];
+        ex = gCollPoints[3].x - gCollPoints[0].x;
+        ey = gCollPoints[3].y - gCollPoints[0].y;
+        dv = gCollPoints[3].z - gCollPoints[0].z;
         dist = fs + ro;
         dist *= dist;
         r = ex * ex + ey * ey + dv * dv;
@@ -228,13 +228,13 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
             hit = 2;
             break;
         }
-        r = D_800871F8[other->kind];
-        D_80088130[2].x = dx + r * m[0][2];
-        D_80088130[2].y = dy + r * m[1][2];
-        D_80088130[2].z = dz + r * m[2][2];
-        ex = D_80088130[2].x - D_80088130[0].x;
-        ey = D_80088130[2].y - D_80088130[0].y;
-        dv = D_80088130[2].z - D_80088130[0].z;
+        r = gTruckFrontSphereZ[other->kind];
+        gCollPoints[2].x = dx + r * m[0][2];
+        gCollPoints[2].y = dy + r * m[1][2];
+        gCollPoints[2].z = dz + r * m[2][2];
+        ex = gCollPoints[2].x - gCollPoints[0].x;
+        ey = gCollPoints[2].y - gCollPoints[0].y;
+        dv = gCollPoints[2].z - gCollPoints[0].z;
         dist = fs + fo;
         dist *= dist;
         r = ex * ex + ey * ey + dv * dv;
@@ -242,13 +242,13 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
             hit = 1;
             break;
         }
-        r = D_80087228[self->kind];
-        D_80088130[1].x = r * gCollRacerMtx[0][2];
-        D_80088130[1].y = r * gCollRacerMtx[1][2];
-        D_80088130[1].z = r * gCollRacerMtx[2][2];
-        ex = D_80088130[2].x - D_80088130[1].x;
-        ey = D_80088130[2].y - D_80088130[1].y;
-        dv = D_80088130[2].z - D_80088130[1].z;
+        r = gTruckRearSphereZ[self->kind];
+        gCollPoints[1].x = r * gCollRacerMtx[0][2];
+        gCollPoints[1].y = r * gCollRacerMtx[1][2];
+        gCollPoints[1].z = r * gCollRacerMtx[2][2];
+        ex = gCollPoints[2].x - gCollPoints[1].x;
+        ey = gCollPoints[2].y - gCollPoints[1].y;
+        dv = gCollPoints[2].z - gCollPoints[1].z;
         dist = rs + fo;
         dist *= dist;
         r = ex * ex + ey * ey + dv * dv;
@@ -256,9 +256,9 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
             hit = 3;
             break;
         }
-        ex = D_80088130[3].x - D_80088130[1].x;
-        ey = D_80088130[3].y - D_80088130[1].y;
-        dv = D_80088130[3].z - D_80088130[1].z;
+        ex = gCollPoints[3].x - gCollPoints[1].x;
+        ey = gCollPoints[3].y - gCollPoints[1].y;
+        dv = gCollPoints[3].z - gCollPoints[1].z;
         dist = rs + ro;
         dist *= dist;
         r = ex * ex + ey * ey + dv * dv;
@@ -266,13 +266,13 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
             hit = 4;
             break;
         }
-        D_800880F0 = mid = (fs + rs) * 0.5f;
-        D_80088130[0].x = (D_80088130[1].x + D_80088130[0].x) * 0.5f;
-        D_80088130[0].y = (D_80088130[1].y + D_80088130[0].y) * 0.5f;
-        D_80088130[0].z = (D_80088130[1].z + D_80088130[0].z) * 0.5f;
-        ex = D_80088130[3].x - D_80088130[0].x;
-        ey = D_80088130[3].y - D_80088130[0].y;
-        dv = D_80088130[3].z - D_80088130[0].z;
+        gCollTmp4 = mid = (fs + rs) * 0.5f;
+        gCollPoints[0].x = (gCollPoints[1].x + gCollPoints[0].x) * 0.5f;
+        gCollPoints[0].y = (gCollPoints[1].y + gCollPoints[0].y) * 0.5f;
+        gCollPoints[0].z = (gCollPoints[1].z + gCollPoints[0].z) * 0.5f;
+        ex = gCollPoints[3].x - gCollPoints[0].x;
+        ey = gCollPoints[3].y - gCollPoints[0].y;
+        dv = gCollPoints[3].z - gCollPoints[0].z;
         dist = mid + fo;
         dist *= dist;
         r = ex * ex + ey * ey + dv * dv;
@@ -280,9 +280,9 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
             hit = 3;
             break;
         }
-        ex = D_80088130[2].x - D_80088130[0].x;
-        ey = D_80088130[2].y - D_80088130[0].y;
-        dv = D_80088130[2].z - D_80088130[0].z;
+        ex = gCollPoints[2].x - gCollPoints[0].x;
+        ey = gCollPoints[2].y - gCollPoints[0].y;
+        dv = gCollPoints[2].z - gCollPoints[0].z;
         dist = mid + ro;
         dist *= dist;
         r = ex * ex + ey * ey + dv * dv;
@@ -294,7 +294,7 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
     if (hit != 0) {
         other->flags |= 0x80;
         rv = self->speed - other->speed;
-        r = -D_80088080.y;
+        r = -gCollRacerDelta.y;
         if ((rv < 0.0f ? -rv : rv) < 7.822222f) {
             r = 0.0f;
         }
@@ -315,17 +315,17 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
         if (r >= 128.0f) {
             if (other->boosted == 0) {
                 if (!(f & 0x04000000)) {
-                    D_800880BC.x = other->vel.x * 0.85f - other->vel.x;
-                    D_800880BC.z = other->vel.z * 0.85f - other->vel.z;
+                    gCollVelDelta.x = other->vel.x * 0.85f - other->vel.x;
+                    gCollVelDelta.z = other->vel.z * 0.85f - other->vel.z;
                     if (other->vel.y > 0.0f) {
-                        D_800880BC.y = other->vel.y * 0.85f - other->vel.y;
+                        gCollVelDelta.y = other->vel.y * 0.85f - other->vel.y;
                     } else {
-                        D_800880BC.y = 0.0f;
+                        gCollVelDelta.y = 0.0f;
                     }
-                    v = &D_800880BC;
+                    v = &gCollVelDelta;
                     Bump(other, v);
                 }
-                other->vel.y -= self->speed * 0.05f + self->tyre->mass * FloatRecipSafe(other->tyre->mass) * D_8006D17C;
+                other->vel.y -= self->speed * 0.05f + self->tyre->mass * FloatRecipSafe(other->tyre->mass) * gGravity;
                 other->flags |= 0x04000000;
             }
             if (!(self->flags & 0x02000000)) {
@@ -343,9 +343,9 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
                     }
                     RacerAttachWheelObj(self, self->skid->kind);
                     if (other->flags & 2) {
-                        SoundPlayAtPlayerBody(D_80086A00[RacerHitInline(other, self)], other->model, 0xFF);
+                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(other, self)], other->model, 0xFF);
                     } else if (self->flags & 2) {
-                        SoundPlayAtPlayerBody(D_80086A00[RacerHitInline(other, self)], self->model, 0xFF);
+                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(other, self)], self->model, 0xFF);
                     }
                 }
             }
@@ -354,17 +354,17 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
         if (r <= -128.0f) {
             if (self->boosted == 0) {
                 if (!(g & 0x04000000)) {
-                    D_800880BC.x = self->vel.x * 0.85f - self->vel.x;
-                    D_800880BC.z = self->vel.z * 0.85f - self->vel.z;
+                    gCollVelDelta.x = self->vel.x * 0.85f - self->vel.x;
+                    gCollVelDelta.z = self->vel.z * 0.85f - self->vel.z;
                     if (self->vel.y > 0.0f) {
-                        D_800880BC.y = self->vel.y * 0.85f - self->vel.y;
+                        gCollVelDelta.y = self->vel.y * 0.85f - self->vel.y;
                     } else {
-                        D_800880BC.y = 0.0f;
+                        gCollVelDelta.y = 0.0f;
                     }
-                    v = &D_800880BC;
+                    v = &gCollVelDelta;
                     Bump(self, v);
                 }
-                self->vel.y -= other->speed * 0.05f + other->tyre->mass * FloatRecipSafe(self->tyre->mass) * D_8006D17C;
+                self->vel.y -= other->speed * 0.05f + other->tyre->mass * FloatRecipSafe(self->tyre->mass) * gGravity;
                 self->flags |= 0x04000000;
             }
             if (!(other->flags & 0x02000000)) {
@@ -382,9 +382,9 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
                     }
                     RacerAttachWheelObj(other, other->skid->kind);
                     if (other->flags & 2) {
-                        SoundPlayAtPlayerBody(D_80086A00[RacerHitInline(self, other)], other->model, 0xFF);
+                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(self, other)], other->model, 0xFF);
                     } else if (self->flags & 2) {
-                        SoundPlayAtPlayerBody(D_80086A00[RacerHitInline(self, other)], self->model, 0xFF);
+                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(self, other)], self->model, 0xFF);
                     }
                 }
             }
@@ -397,73 +397,73 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
             }
             return j;
         }
-        D_800880C8.y = sm = other->vel.y - self->vel.y;
-        a = sqrtf(D_800880C8.x * D_800880C8.x + sm * sm + D_800880C8.z * D_800880C8.z);
-        D_800880E0 = a * 0.0036525426f;
-        if (D_800880E0 > 1.0f) {
-            D_800880E0 = 1.0f;
+        gCollRelVel.y = sm = other->vel.y - self->vel.y;
+        a = sqrtf(gCollRelVel.x * gCollRelVel.x + sm * sm + gCollRelVel.z * gCollRelVel.z);
+        gCollTmp0 = a * 0.0036525426f;
+        if (gCollTmp0 > 1.0f) {
+            gCollTmp0 = 1.0f;
         }
-        n = D_800880E0 * 9.0f;
+        n = gCollTmp0 * 9.0f;
         if (other->flags & 2) {
-            SoundPlayAtRacer(D_80086A08[n], other, 0xFF);
+            SoundPlayAtRacer(gRacerImpactSounds[n], other, 0xFF);
         } else {
-            SoundPlayAtRacer(D_80086A08[n], self, 0xFF);
+            SoundPlayAtRacer(gRacerImpactSounds[n], self, 0xFF);
         }
-        RumbleRacerCollide(self, D_800880E0);
-        RumbleRacerCollide(other, D_800880E0);
+        RumbleRacerCollide(self, gCollTmp0);
+        RumbleRacerCollide(other, gCollTmp0);
         if ((self->flags | other->flags) & 2) {
-            D_80088130[0].x = self->vel.x;
-            D_80088130[0].y = self->vel.y;
-            D_80088130[0].z = self->vel.z;
+            gCollPoints[0].x = self->vel.x;
+            gCollPoints[0].y = self->vel.y;
+            gCollPoints[0].z = self->vel.z;
             if (self->progress <= other->progress) {
                 obj = other->model;
-                D_80088130[0].x += D_800880C8.x * 0.2f;
-                D_80088130[0].y += D_800880C8.y * 0.2f;
-                D_80088130[0].z += D_800880C8.z * 0.2f;
+                gCollPoints[0].x += gCollRelVel.x * 0.2f;
+                gCollPoints[0].y += gCollRelVel.y * 0.2f;
+                gCollPoints[0].z += gCollRelVel.z * 0.2f;
             } else {
                 obj = gCollObj;
-                D_80088130[0].x += D_800880C8.x * 0.8f;
-                D_80088130[0].y += D_800880C8.y * 0.8f;
-                D_80088130[0].z += D_800880C8.z * 0.8f;
+                gCollPoints[0].x += gCollRelVel.x * 0.8f;
+                gCollPoints[0].y += gCollRelVel.y * 0.8f;
+                gCollPoints[0].z += gCollRelVel.z * 0.8f;
             }
-            obj = ParticleSpawnAt(obj, &D_80088130[0]);
+            obj = ParticleSpawnAt(obj, &gCollPoints[0]);
             if (obj != NULL) {
-                obj->x = pos->x + D_80088080.x * 0.5f;
-                obj->y = pos->y + D_80088080.y * 0.5f;
-                obj->z = pos->z + D_80088080.z * 0.5f;
-                if ((obj->owner != (s32)gCameraTargets[0] && (gCameraTargets[0]->flags & D_8007F974)) || gNumPlayers == 2) {
+                obj->x = pos->x + gCollRacerDelta.x * 0.5f;
+                obj->y = pos->y + gCollRacerDelta.y * 0.5f;
+                obj->z = pos->z + gCollRacerDelta.z * 0.5f;
+                if ((obj->owner != (s32)gCameraTargets[0] && (gCameraTargets[0]->flags & gObjFlagCameraSettled)) || gNumPlayers == 2) {
                     obj->x += gCollRacerMtx[0][2] * 256.0f;
                     obj->y += gCollRacerMtx[1][2] * 256.0f;
                     obj->z += gCollRacerMtx[2][2] * 256.0f;
                 }
             }
         }
-        D_80088080.x = other->pos.x - self->pos.x;
-        D_80088080.y = other->pos.y - self->pos.y;
-        D_80088080.z = other->pos.z - self->pos.z;
-        inv = D_80088080.x * D_80088080.x + D_80088080.y * D_80088080.y + D_80088080.z * D_80088080.z;
+        gCollRacerDelta.x = other->pos.x - self->pos.x;
+        gCollRacerDelta.y = other->pos.y - self->pos.y;
+        gCollRacerDelta.z = other->pos.z - self->pos.z;
+        inv = gCollRacerDelta.x * gCollRacerDelta.x + gCollRacerDelta.y * gCollRacerDelta.y + gCollRacerDelta.z * gCollRacerDelta.z;
         inv = FloatRecipSafe(sqrtf(inv));
-        D_80088080.x *= inv;
-        D_80088080.y *= inv;
-        D_80088080.z *= inv;
+        gCollRacerDelta.x *= inv;
+        gCollRacerDelta.y *= inv;
+        gCollRacerDelta.z *= inv;
         a = FloatRecipSafe(a);
-        D_800880C8.x *= a;
-        D_800880C8.y *= a;
-        D_800880C8.z *= a;
-        D_800880F0 = self->speed + other->speed;
+        gCollRelVel.x *= a;
+        gCollRelVel.y *= a;
+        gCollRelVel.z *= a;
+        gCollTmp4 = self->speed + other->speed;
         if (!(other->flags & 0x20)) {
-            D_80088130[0].x = AngleSinCos(self->heading, &D_80088130[0].z);
-            D_80088130[2].x = AngleSinCos(MathAngleFromFloat(&other->yaw), &D_80088130[2].z);
-            r = D_80088130[0].x * D_80088130[2].x + D_80088130[0].z * D_80088130[2].z;
+            gCollPoints[0].x = AngleSinCos(self->heading, &gCollPoints[0].z);
+            gCollPoints[2].x = AngleSinCos(MathAngleFromFloat(&other->yaw), &gCollPoints[2].z);
+            r = gCollPoints[0].x * gCollPoints[2].x + gCollPoints[0].z * gCollPoints[2].z;
             if (r < 0.0f) {
                 a = (r + 1.0f) * 0.3926991f;
             } else {
                 a = (1.0f - r) * 0.3926991f;
             }
-            if (D_80088130[2].z * D_80088130[0].x - D_80088130[2].x * D_80088130[0].z < 0.0f) {
+            if (gCollPoints[2].z * gCollPoints[0].x - gCollPoints[2].x * gCollPoints[0].z < 0.0f) {
                 a = -a;
             }
-            a *= self->tyre->grip * self->speed * FloatRecipSafe(other->tyre->grip * D_800880F0);
+            a *= self->tyre->grip * self->speed * FloatRecipSafe(other->tyre->grip * gCollTmp4);
             if (other->boosted != 0) {
                 a *= 0.5f;
             }
@@ -490,18 +490,18 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
             other->yaw += gPhysicsStep * other->spin * 6.8356525e8f;
         }
         if (!(self->flags & 0x20)) {
-            D_80088130[0].x = AngleSinCos(other->heading, &D_80088130[0].z);
-            D_80088130[2].x = AngleSinCos(MathAngleFromFloat(&self->yaw), &D_80088130[2].z);
-            r = D_80088130[0].x * D_80088130[2].x + D_80088130[0].z * D_80088130[2].z;
+            gCollPoints[0].x = AngleSinCos(other->heading, &gCollPoints[0].z);
+            gCollPoints[2].x = AngleSinCos(MathAngleFromFloat(&self->yaw), &gCollPoints[2].z);
+            r = gCollPoints[0].x * gCollPoints[2].x + gCollPoints[0].z * gCollPoints[2].z;
             if (r < 0.0f) {
                 a = (r + 1.0f) * 0.3926991f;
             } else {
                 a = (1.0f - r) * 0.3926991f;
             }
-            if (D_80088130[2].z * D_80088130[0].x - D_80088130[2].x * D_80088130[0].z < 0.0f) {
+            if (gCollPoints[2].z * gCollPoints[0].x - gCollPoints[2].x * gCollPoints[0].z < 0.0f) {
                 a = -a;
             }
-            a *= other->tyre->grip * other->speed * FloatRecipSafe(self->tyre->grip * D_800880F0);
+            a *= other->tyre->grip * other->speed * FloatRecipSafe(self->tyre->grip * gCollTmp4);
             if (self->boosted != 0) {
                 a *= 0.5f;
             }
@@ -527,78 +527,78 @@ s32 RacerCollideRacers(Racer *self, Vec3f *pos)
             }
             self->yaw += gPhysicsStep * self->spin * 6.8356525e8f;
         }
-        D_80088130[1].x = self->vel.x;
-        D_80088130[1].y = self->vel.y;
-        D_80088130[1].z = self->vel.z;
+        gCollPoints[1].x = self->vel.x;
+        gCollPoints[1].y = self->vel.y;
+        gCollPoints[1].z = self->vel.z;
         mi = FloatRecipSafe(self->tyre->mass + other->tyre->mass);
         md = self->tyre->mass - other->tyre->mass;
-        D_8008808C.y = 0.2f;
-        D_8008808C.x = D_80088080.x * 0.6f * D_800880C8.x;
-        D_8008808C.z = D_80088080.z * 0.6f * D_800880C8.z;
-        D_80088130[0].x = (gCollYawCos * D_8008808C.x - gCollYawSin * D_8008808C.z) * 1.75f;
-        D_80088130[0].z = gCollYawSin * D_8008808C.x + gCollYawCos * D_8008808C.z;
-        D_8008808C.x = a = gCollYawCos * D_80088130[0].x + gCollYawSin * D_80088130[0].z;
-        D_8008808C.z = gCollYawCos * D_80088130[0].z - gCollYawSin * D_80088130[0].x;
-        D_8008808C.x = cl = a < 0.0f ? -a + 0.1f : a + 0.1f;
+        gCollRacerAxisWeight.y = 0.2f;
+        gCollRacerAxisWeight.x = gCollRacerDelta.x * 0.6f * gCollRelVel.x;
+        gCollRacerAxisWeight.z = gCollRacerDelta.z * 0.6f * gCollRelVel.z;
+        gCollPoints[0].x = (gCollYawCos * gCollRacerAxisWeight.x - gCollYawSin * gCollRacerAxisWeight.z) * 1.75f;
+        gCollPoints[0].z = gCollYawSin * gCollRacerAxisWeight.x + gCollYawCos * gCollRacerAxisWeight.z;
+        gCollRacerAxisWeight.x = a = gCollYawCos * gCollPoints[0].x + gCollYawSin * gCollPoints[0].z;
+        gCollRacerAxisWeight.z = gCollYawCos * gCollPoints[0].z - gCollYawSin * gCollPoints[0].x;
+        gCollRacerAxisWeight.x = cl = a < 0.0f ? -a + 0.1f : a + 0.1f;
         if (cl > 1.0f) {
-            D_8008808C.x = 1.0f;
+            gCollRacerAxisWeight.x = 1.0f;
         }
-        ey = D_8008808C.z;
-        D_8008808C.z = cl = ey < 0.0f ? -ey + 0.1f : ey + 0.1f;
+        ey = gCollRacerAxisWeight.z;
+        gCollRacerAxisWeight.z = cl = ey < 0.0f ? -ey + 0.1f : ey + 0.1f;
         if (cl > 1.0f) {
-            D_8008808C.z = 1.0f;
+            gCollRacerAxisWeight.z = 1.0f;
         }
-        D_800880BC.x = (self->vel.x * md + 2.0f * other->tyre->mass * other->vel.x) * mi * D_8008808C.x;
-        D_800880BC.y = (self->vel.y * md + 2.0f * other->tyre->mass * other->vel.y) * mi * D_8008808C.y;
-        D_800880BC.z = (self->vel.z * md + 2.0f * other->tyre->mass * other->vel.z) * mi * D_8008808C.z;
-        D_800880BC.x += self->vel.x * (1.0f - D_8008808C.x);
-        D_800880BC.y += self->vel.y * (1.0f - D_8008808C.y);
-        D_800880BC.z += self->vel.z * (1.0f - D_8008808C.z);
-        D_800880BC.x -= D_80088080.x * 7.822222f;
-        D_800880BC.z -= D_80088080.z * 7.822222f;
-        D_800880BC.x -= self->vel.x;
-        D_800880BC.y -= self->vel.y;
-        D_800880BC.z -= self->vel.z;
-        self->vel.x += D_800880BC.x;
-        self->vel.y += D_800880BC.y;
-        self->vel.z += D_800880BC.z;
-        self->bump.x = D_800880BC.x;
-        self->bump.y = D_800880BC.y;
-        self->bump.z = D_800880BC.z;
+        gCollVelDelta.x = (self->vel.x * md + 2.0f * other->tyre->mass * other->vel.x) * mi * gCollRacerAxisWeight.x;
+        gCollVelDelta.y = (self->vel.y * md + 2.0f * other->tyre->mass * other->vel.y) * mi * gCollRacerAxisWeight.y;
+        gCollVelDelta.z = (self->vel.z * md + 2.0f * other->tyre->mass * other->vel.z) * mi * gCollRacerAxisWeight.z;
+        gCollVelDelta.x += self->vel.x * (1.0f - gCollRacerAxisWeight.x);
+        gCollVelDelta.y += self->vel.y * (1.0f - gCollRacerAxisWeight.y);
+        gCollVelDelta.z += self->vel.z * (1.0f - gCollRacerAxisWeight.z);
+        gCollVelDelta.x -= gCollRacerDelta.x * 7.822222f;
+        gCollVelDelta.z -= gCollRacerDelta.z * 7.822222f;
+        gCollVelDelta.x -= self->vel.x;
+        gCollVelDelta.y -= self->vel.y;
+        gCollVelDelta.z -= self->vel.z;
+        self->vel.x += gCollVelDelta.x;
+        self->vel.y += gCollVelDelta.y;
+        self->vel.z += gCollVelDelta.z;
+        self->bump.x = gCollVelDelta.x;
+        self->bump.y = gCollVelDelta.y;
+        self->bump.z = gCollVelDelta.z;
         md = -md;
         c = AngleSinCos(MathAngleFromFloat(&other->yaw), &s);
-        D_8008808C.x = D_80088080.x * 0.6f * D_800880C8.x;
-        D_8008808C.z = D_80088080.z * 0.6f * D_800880C8.z;
-        D_80088130[0].x = (s * D_8008808C.x - c * D_8008808C.z) * 1.75f;
-        D_80088130[0].z = c * D_8008808C.x + s * D_8008808C.z;
-        D_8008808C.x = s * D_80088130[0].x + c * D_80088130[0].z;
-        D_8008808C.z = s * D_80088130[0].z - c * D_80088130[0].x;
-        D_8008808C.x = cl = D_8008808C.x < 0.0f ? -D_8008808C.x + 0.1f : D_8008808C.x + 0.1f;
+        gCollRacerAxisWeight.x = gCollRacerDelta.x * 0.6f * gCollRelVel.x;
+        gCollRacerAxisWeight.z = gCollRacerDelta.z * 0.6f * gCollRelVel.z;
+        gCollPoints[0].x = (s * gCollRacerAxisWeight.x - c * gCollRacerAxisWeight.z) * 1.75f;
+        gCollPoints[0].z = c * gCollRacerAxisWeight.x + s * gCollRacerAxisWeight.z;
+        gCollRacerAxisWeight.x = s * gCollPoints[0].x + c * gCollPoints[0].z;
+        gCollRacerAxisWeight.z = s * gCollPoints[0].z - c * gCollPoints[0].x;
+        gCollRacerAxisWeight.x = cl = gCollRacerAxisWeight.x < 0.0f ? -gCollRacerAxisWeight.x + 0.1f : gCollRacerAxisWeight.x + 0.1f;
         if (cl > 1.0f) {
-            D_8008808C.x = 1.0f;
+            gCollRacerAxisWeight.x = 1.0f;
         }
-        ey = D_8008808C.z;
-        D_8008808C.z = cl = ey < 0.0f ? -ey + 0.1f : ey + 0.1f;
+        ey = gCollRacerAxisWeight.z;
+        gCollRacerAxisWeight.z = cl = ey < 0.0f ? -ey + 0.1f : ey + 0.1f;
         if (cl > 1.0f) {
-            D_8008808C.z = 1.0f;
+            gCollRacerAxisWeight.z = 1.0f;
         }
-        D_800880BC.x = (other->vel.x * md + 2.0f * self->tyre->mass * D_80088130[1].x) * mi * D_8008808C.x;
-        D_800880BC.y = (other->vel.y * md + 2.0f * self->tyre->mass * D_80088130[1].y) * mi * D_8008808C.y;
-        D_800880BC.z = (other->vel.z * md + 2.0f * self->tyre->mass * D_80088130[1].z) * mi * D_8008808C.z;
-        D_800880BC.x += other->vel.x * (1.0f - D_8008808C.x);
-        D_800880BC.y += other->vel.y * (1.0f - D_8008808C.y);
-        D_800880BC.z += other->vel.z * (1.0f - D_8008808C.z);
-        D_800880BC.x += D_80088080.x * 7.822222f;
-        D_800880BC.z += D_80088080.z * 7.822222f;
-        D_800880BC.x -= other->vel.x;
-        D_800880BC.y -= other->vel.y;
-        D_800880BC.z -= other->vel.z;
-        other->vel.x += D_800880BC.x;
-        other->vel.y += D_800880BC.y;
-        other->vel.z += D_800880BC.z;
-        other->bump.x = D_800880BC.x;
-        other->bump.y = D_800880BC.y;
-        other->bump.z = D_800880BC.z;
+        gCollVelDelta.x = (other->vel.x * md + 2.0f * self->tyre->mass * gCollPoints[1].x) * mi * gCollRacerAxisWeight.x;
+        gCollVelDelta.y = (other->vel.y * md + 2.0f * self->tyre->mass * gCollPoints[1].y) * mi * gCollRacerAxisWeight.y;
+        gCollVelDelta.z = (other->vel.z * md + 2.0f * self->tyre->mass * gCollPoints[1].z) * mi * gCollRacerAxisWeight.z;
+        gCollVelDelta.x += other->vel.x * (1.0f - gCollRacerAxisWeight.x);
+        gCollVelDelta.y += other->vel.y * (1.0f - gCollRacerAxisWeight.y);
+        gCollVelDelta.z += other->vel.z * (1.0f - gCollRacerAxisWeight.z);
+        gCollVelDelta.x += gCollRacerDelta.x * 7.822222f;
+        gCollVelDelta.z += gCollRacerDelta.z * 7.822222f;
+        gCollVelDelta.x -= other->vel.x;
+        gCollVelDelta.y -= other->vel.y;
+        gCollVelDelta.z -= other->vel.z;
+        other->vel.x += gCollVelDelta.x;
+        other->vel.y += gCollVelDelta.y;
+        other->vel.z += gCollVelDelta.z;
+        other->bump.x = gCollVelDelta.x;
+        other->bump.y = gCollVelDelta.y;
+        other->bump.z = gCollVelDelta.z;
         self->pos.x = self->pos.x * 0.6f + pos->x * 0.4f;
         self->pos.y = self->pos.y * 0.6f + pos->y * 0.4f;
         self->pos.z = self->pos.z * 0.6f + pos->z * 0.4f;

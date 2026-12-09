@@ -1,13 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern s32 D_8007F898, D_8007F894;
+extern s32 gObjActivateNear, gObjActivateFar;
 extern u32 gObjDormantHead, gObjActiveList, gObjFlagActive;
 extern s32 ObjViewDistSq(u32 *, s32);
 
 /* Walk the list behind gObjDormantHead and move every node whose signed distance
    on axis (ObjViewDistSq), widened by its radius (word 21 points at a float),
-   falls inside [D_8007F898, D_8007F894] to the front of gObjActiveList, setting
+   falls inside [gObjActivateNear, gObjActivateFar] to the front of gObjActiveList, setting
    the gObjFlagActive flag in word 5 and the backup link in word 3. Returns the
    number of nodes moved. Written with labels like its siblings: the list
    test appears at the restart and after each move (jump2 cross-jumps the two
@@ -25,7 +25,7 @@ s32 ObjActivateInside(s32 axis)
 
     moved = 0;
     previous = &gObjDormantHead;
-    low = D_8007F898;
+    low = gObjActivateNear;
     destination = &gObjActiveList;
 again:
     value = *previous;
@@ -43,7 +43,7 @@ skip:
         goto again;
     }
     value -= radius;
-    if (D_8007F894 < (s32)value) goto skip;
+    if (gObjActivateFar < (s32)value) goto skip;
 insert:
     value = record[5];
     head = *destination;

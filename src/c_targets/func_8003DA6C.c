@@ -44,15 +44,15 @@ typedef struct {
     s32 grid; /* address of the Grid */
 } Area;
 
-extern Area *D_8015E5CC;
+extern Area *gStepSection;
 extern Area *gTrackSections;
-extern s32 D_8012C21C; /* address of the area index */
+extern s32 gCollSectionOut; /* address of the area index */
 extern s32 gCollNormalOut;
 extern s32 D_80097150; /* address of the cell word */
-extern s32 D_8012C128; /* address of the hit word */
+extern s32 gCollFaceOut; /* address of the hit word */
 extern s32 gCollFaceCache; /* address of the hit word */
 extern s32 gCollFaceCacheCount;
-extern s32 D_80096984;
+extern s32 gCollHitCellIndex;
 extern s32 gCollHitFaceOffset;
 extern float gCollProbeX;
 extern float gCollProbeZ;
@@ -64,7 +64,7 @@ extern s32 TrackSectionStep(Area *, s32, s32);
    area containing the point. Returns 1.1754942e-38f (FLT_MIN) on a miss. */
 float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
 {
-    Area *saved = D_8015E5CC;
+    Area *saved = gStepSection;
     float r;
     s32 *e;
     s32 i;
@@ -79,11 +79,11 @@ float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
 
     ax = x;
     az = z;
-    D_8012C21C = area;
+    gCollSectionOut = area;
     gCollNormalOut = key;
     D_80097150 = cell;
     cur = *(Cell **)cell;
-    D_8012C128 = hit;
+    gCollFaceOut = hit;
     if ((s32)cur < 0) {
         x -= cur->x;
         x *= x;
@@ -101,7 +101,7 @@ float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
             } else {
                 gCollFaceCacheCount = 0;
             }
-            i = D_8012C21C;
+            i = gCollSectionOut;
             i = *(s32 *)i;
             i = (s32)&gTrackSections[i];
             i = ((Area *)i)->grid;
@@ -110,12 +110,12 @@ float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
             cell = (u32)cell / sizeof(Cell);
             cell = ((s32 *)i)[-1] - cell;
             cell--;
-            D_80096984 = cell;
+            gCollHitCellIndex = cell;
             e = &D_80101B0C;
             key = gCollNormalOut;
             r = CollContactHeight(ax, az, cur, key, e);
             cell = gCollHitFaceOffset;
-            *(s32 *)D_8012C128 = cell;
+            *(s32 *)gCollFaceOut = cell;
             if (r != 1.1754942e-38f) {
                 goto cached;
             }
@@ -124,11 +124,11 @@ float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
     gCollFaceCacheCount = 0;
     gCollProbeX = ax;
     gCollProbeZ = az;
-    TrackSectionStep(&gTrackSections[*(s32 *)D_8012C21C], ax, az);
-    p = (s32 *)D_8015E5CC->grid;
+    TrackSectionStep(&gTrackSections[*(s32 *)gCollSectionOut], ax, az);
+    p = (s32 *)gStepSection->grid;
     p += 10;
-    cell = D_8015E5CC->id;
-    *(s32 *)D_8012C21C = cell;
+    cell = gStepSection->id;
+    *(s32 *)gCollSectionOut = cell;
     i = *p;
     p++;
     i += *p;
@@ -157,7 +157,7 @@ next:
         key = gCollNormalOut;
         r = CollContactHeight(x, z, (Cell *)p, key, e);
         cell = gCollHitFaceOffset;
-        q = D_8012C128;
+        q = gCollFaceOut;
         *(s32 *)q = cell;
         if (r != 1.1754942e-38f) {
             goto found;
@@ -171,24 +171,24 @@ next:
         goto next;
     }
     cell = -1;
-    q = D_8012C128;
+    q = gCollFaceOut;
     *(s32 *)q = cell;
-    D_80096984 = 0;
-    D_8015E5CC = saved;
+    gCollHitCellIndex = 0;
+    gStepSection = saved;
     return 1.1754942e-38f;
 found:
     q = D_80097150;
     *(s32 *)q = (s32)p;
-    i = D_8012C21C;
+    i = gCollSectionOut;
     n <<= 8;
     goto done;
 cached:
-    n = D_80096984;
-    i = D_8012C21C;
+    n = gCollHitCellIndex;
+    i = gCollSectionOut;
     n <<= 8;
 done:
     n |= *(s32 *)i;
-    D_8015E5CC = saved;
-    D_80096984 = n;
+    gStepSection = saved;
+    gCollHitCellIndex = n;
     return r;
 }

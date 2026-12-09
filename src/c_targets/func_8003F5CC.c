@@ -22,11 +22,11 @@ extern float D_8012C1F8;
 extern s32 gCollNormalsOffset;
 extern float *gCollNormalOut;
 extern float *gCollPointOut;
-extern float *D_8007F87C;
+extern float *gXformVertsPtr;
 extern float *gScratchMtx;
 extern Surface *gCollHitFace;
 extern float *gCollHitVertex;
-extern s8 *D_8015E5CC;
+extern s8 *gStepSection;
 extern float gCollProbeX;
 extern float gCollProbeZ;
 extern s32 CollFindFace24Cached(float *);
@@ -83,14 +83,14 @@ float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, Body *body,
                 hit = CollFindFace24Cached(p);
                 n = gCollHitFace->index;
                 level = gCollHitVertex;
-                normal = D_8015E5CC;
+                normal = gStepSection;
                 n = gCollNormalsOffset + n * 4;
                 if (hit != 0) {
                     normal += n;
                     n = body->flags;
                     p = gCollNormalOut;
                     out = gCollPointOut;
-                    cam = D_8007F87C;
+                    cam = gXformVertsPtr;
                     if (n & 1) {
                         base = level[1];
                         b = normal[2] * 0.0078125f;

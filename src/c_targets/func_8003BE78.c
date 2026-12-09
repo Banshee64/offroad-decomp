@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 D_8006E658, D_80103B78, D_80097088, D_8006EA20[], D_8006EA58[], D_8007F9B0;
+extern u32 D_8006E658, gParticlePalette, gParticleTexels, gSurfaceParticleImageOffs[], gSurfaceParticleMode[], D_8007F9B0;
 extern u32 *ParticleAlloc(u32 *, u32 *, u32);
 extern void ObjLink(u32 *);
 extern float AngleSinCosLerp(s32, float *);
@@ -14,14 +14,14 @@ u32 *ParticleInitWheel(u32 *object, u32 *model, u32 *owner, s32 slot, u32 flags)
     object[18] = D_8006E658;
     {
         u32 index = part[18];
-        u32 palette = D_80103B78;
-        u32 image = D_80097088;
-        u32 base = D_8006EA20[index];
+        u32 palette = gParticlePalette;
+        u32 image = gParticleTexels;
+        u32 base = gSurfaceParticleImageOffs[index];
 
         object[20] = palette;
         object[19] = image + base;
     }
-    mode = D_8006EA58[part[18]];
+    mode = gSurfaceParticleMode[part[18]];
     object[23] = mode;
     if (mode != 255) {
         object[23] = mode | 0x60000000;

@@ -2,8 +2,8 @@
 #include "offroad_types.h"
 
 extern u32 *gObjFreeList;
-extern u32 *D_80092950;
-extern u32 *D_800D426C;
+extern u32 *gObjAllocObject;
+extern u32 *gObjAllocTemplate;
 extern u32 *gObjLastAlloc;
 extern u32 gObjAllocFailures;
 
@@ -18,8 +18,8 @@ u32 *ObjAlloc(u32 *template)
         return 0;
     }
     result = (u32 *)object[0];
-    D_80092950 = object;
-    D_800D426C = template;
+    gObjAllocObject = object;
+    gObjAllocTemplate = template;
     gObjFreeList = result;
     object[0x14 / 4] = template[0];
     template = (u32 *)template[1];

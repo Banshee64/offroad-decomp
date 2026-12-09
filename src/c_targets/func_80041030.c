@@ -4,7 +4,7 @@
 extern void VideoInit(void), RetraceCallback(void);
 extern void VideoSetTickCallback(void (*callback)(void));
 extern volatile s32 gRetraceCount;
-extern u8 D_8006D710[];
+extern u8 gAssetRomTable[];
 extern void AssetTableSet(void *, s32);
 extern void func_80041004(void), PadInit(void), TaskInit(void);
 extern void func_80048350(void), func_80045940(void);
@@ -20,7 +20,7 @@ void GameMain(void)
     VideoSetTickCallback(RetraceCallback);
     while (gRetraceCount < 5) {}
     gRetraceCount = 0;
-    AssetTableSet(D_8006D710, 41);
+    AssetTableSet(gAssetRomTable, 41);
     func_80041004();
     PadInit();
     TaskInit();

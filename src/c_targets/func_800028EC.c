@@ -25,10 +25,10 @@ typedef struct {
     s32 unk2C8;
 } Racer;
 
-extern s16 D_8006BFC6;
-extern s32 D_801021C4;
+extern s16 gAiPacing;
+extern s32 gTrackLapRef;
 extern s32 gGameMode;
-extern s32 D_80102284;
+extern s32 gFinishLinePos;
 extern Racer *gRacersByPlace[];
 extern float gAiThrottleScale;
 extern s32 AiPaceMode(Racer *);
@@ -48,7 +48,7 @@ void AiThrottle(Racer *r)
     float scale;
     float f;
 
-    if (D_8006BFC6 != 0) {
+    if (gAiPacing != 0) {
         mode = AiPaceMode(r);
     } else if (r->state & 0x40000000) {
         if (r->speed > 136.888885f) {
@@ -71,7 +71,7 @@ void AiThrottle(Racer *r)
                 } else if (r->speed > 136.888885f) {
                     mode = 2;
                 }
-            } else if (r->lap >= D_801021C4 - 2 && (r->state & 0x10000000)) {
+            } else if (r->lap >= gTrackLapRef - 2 && (r->state & 0x10000000)) {
                 mode = 1;
             } else if (!(r->state & 0x20000000)) {
                 mode = 1;
@@ -148,7 +148,7 @@ done:
     if (r->throttle > 1.0f) {
         r->throttle = 1.0f;
         if (r->unk2BC == 0) {
-            if ((r->unk2C8 << 16) >= D_80102284 - r->progress
+            if ((r->unk2C8 << 16) >= gFinishLinePos - r->progress
                 || (r->unk2C8 >= 3 && gRacersByPlace[0]->progress - r->progress > 0xFFFF)) {
                 RacerRequestNitro(r);
             }

@@ -3,7 +3,7 @@
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gFrameFuncDefault;
 extern s32 D_800CF620;
-extern s32 D_8012C33C;
+extern s32 gLinkHeaderFlags;
 extern s32 gFrameFunc;
 extern void GameModeStartTask(void);
 extern void TaskCreate(void (*callback)(void), u32 mask);
@@ -12,7 +12,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void RaceLeaveTask(void)
 {
     D_800CF620 = 4;
-    D_8012C33C = 0;
+    gLinkHeaderFlags = 0;
     gFrameFunc = gFrameFuncDefault;
     TaskCreate(GameModeStartTask, 0xC000);
     TaskSetNext(gCurrentTask[1], -1);

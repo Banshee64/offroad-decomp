@@ -5,8 +5,8 @@ extern u32 gObjFlagHasTask;
 extern float *gScratchMtx; /* 3x4 matrix */
 extern s32 gFrameTicks;
 extern s32 *gSectionObjCounts;
-extern s32 D_8006D464;
-extern s32 D_80096984;
+extern s32 gObjGroundNormalPtr;
+extern s32 gCollHitCellIndex;
 extern s16 *gSoundSlotsPtr;
 extern void ObjFree(u32 *);
 extern void MtxEuler(u32 *, float *);
@@ -45,9 +45,9 @@ void ObjHoverRunStep(void)
     OBJF[12] += gScratchMtx[2] * step;
     OBJF[14] += gScratchMtx[10] * step;
     gSectionObjCounts[CTX[8]]--;
-    step = CollGroundHeightSkip(OBJF[12], OBJF[14], &CTX[8], D_8006D464, &CTX[9], &CTX[10]);
+    step = CollGroundHeightSkip(OBJF[12], OBJF[14], &CTX[8], gObjGroundNormalPtr, &CTX[9], &CTX[10]);
     if (step != 1.17549421e-38f) {
-        OBJ[2] = ObjFindTaggedInList(CTX[9], D_80096984, CTX[8], OBJ[2]);
+        OBJ[2] = ObjFindTaggedInList(CTX[9], gCollHitCellIndex, CTX[8], OBJ[2]);
         OBJ[8] = ((u32 *)CTX[9])[2];
         h = OBJF[13];
         step = h - step - 96.0f;

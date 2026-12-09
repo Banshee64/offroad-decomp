@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 /* Pace check for a racer against the leader: pick a target fraction from the
-   per-slot table D_8006BFE8 (column by the 0x10000000/0x20000000 flags),
+   per-slot table gAiPaceTable (column by the 0x10000000/0x20000000 flags),
    add the course bias (or subtract a fixed margin far back), scale by the
    leader's progress and compare with this racer's progress. Returns 1 when
    behind (or under 136.88889), else 2; clears flag bits 28-29.
@@ -42,14 +42,14 @@ typedef struct {
     float bias;
 } CourseTune;
 
-extern s16 D_8006BFC4;
-extern float D_8006BFE8[][4];
-extern CourseTune D_8006C068[];
-extern CourseTune D_8006C090[];
-extern CourseTune D_8006C0D8[];
+extern s16 gAiDifficulty;
+extern float gAiPaceTable[][4];
+extern CourseTune gAiDifficultyPace[];
+extern CourseTune gAiTrackPace[];
+extern CourseTune gAiStagePace[];
 extern s32 gPlayerRacers;
 extern s32 D_801001C4;
-extern s32 D_80103378;
+extern s32 gQualifyStage;
 extern Racer gRacers[];
 extern s32 gTrack;
 
@@ -64,47 +64,47 @@ s32 AiPaceMode(Racer *r)
     s32 i;
 
     slot = r->u48.slot & 0xF;
-    bias = D_8006C068[D_8006BFC4].bias;
+    bias = gAiDifficultyPace[gAiDifficulty].bias;
     lead = &gRacers[gPlayerRacers];
     if (D_801001C4 != 0) {
-        count = D_8006C0D8[D_80103378].count;
-        bias += D_8006C0D8[D_80103378].bias;
-        if (D_8006C090[gTrack].bias < 0.015f) {
-            bias -= 0.015f - D_8006C090[gTrack].bias;
+        count = gAiStagePace[gQualifyStage].count;
+        bias += gAiStagePace[gQualifyStage].bias;
+        if (gAiTrackPace[gTrack].bias < 0.015f) {
+            bias -= 0.015f - gAiTrackPace[gTrack].bias;
         }
     } else {
-        count = (i = D_8006C090[gTrack].count) < D_8006C068[D_8006BFC4].count ? D_8006C068[D_8006BFC4].count : i;
-        bias += D_8006C090[gTrack].bias;
+        count = (i = gAiTrackPace[gTrack].count) < gAiDifficultyPace[gAiDifficulty].count ? gAiDifficultyPace[gAiDifficulty].count : i;
+        bias += gAiTrackPace[gTrack].bias;
     }
     if (slot < count) {
         if (r->u48.flags & 0x10000000) {
-            target = D_8006BFE8[slot][0] + bias;
+            target = gAiPaceTable[slot][0] + bias;
             bias = lead->progress; target *= bias; bias = r->progress;
         } else {
-            target = D_8006BFE8[slot][1] + bias;
+            target = gAiPaceTable[slot][1] + bias;
             bias = lead->progress; target *= bias; bias = r->progress;
         }
     } else if (slot < count + 2) {
         if (r->u48.flags & 0x10000000) {
-            target = D_8006BFE8[slot][0] + bias;
+            target = gAiPaceTable[slot][0] + bias;
             bias = lead->progress; target *= bias; bias = r->progress;
         } else {
-            target = D_8006BFE8[slot][1] + bias;
+            target = gAiPaceTable[slot][1] + bias;
             bias = lead->progress; target *= bias; bias = r->progress;
         }
     } else {
         if (r->u48.flags & 0x20000000) {
-            target = D_8006BFE8[slot][1];
+            target = gAiPaceTable[slot][1];
             bias = 0.02f;
             target -= bias;
             bias = lead->progress; target *= bias; bias = r->progress;
         } else if (slot + 1 < r->place) {
-            target = D_8006BFE8[slot][0];
+            target = gAiPaceTable[slot][0];
             bias = 0.02f;
             target -= bias;
             bias = lead->progress; target *= bias; bias = r->progress;
         } else {
-            target = D_8006BFE8[slot][0] + bias;
+            target = gAiPaceTable[slot][0] + bias;
             bias = 0.04f;
             target -= bias;
             bias = lead->progress; target *= bias; bias = r->progress;

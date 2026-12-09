@@ -2,16 +2,16 @@
 #include "offroad_sound.h"
 extern u32 *gCurrentTask; /* current scheduler context */
 extern void TaskSetNext(u32 callback, s32 delay);
-extern s32 *D_8006D484;
+extern s32 *gSpinPathPoints;
 extern void ObjSpinPathStep(void);
 
-/* Start the path follower on the D_8006D484 path (count, then nodes):
+/* Start the path follower on the gSpinPathPoints path (count, then nodes):
  * reset the timers, store the object's surface byte, play sound 0x9C and
  * continue with ObjSpinPathStep after two ticks. */
 void ObjSpinPathTask(void)
 {
     u32 *context = gCurrentTask;
-    s32 *list = D_8006D484;
+    s32 *list = gSpinPathPoints;
     s32 count;
     u32 *object;
 

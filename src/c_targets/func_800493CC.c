@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u8 gSectionFlags[];
-extern u32 D_8007F964, D_8007F954, D_8007F980, gObjFlagHasTask;
+extern u32 gObjFlagPersistent, gLow16Mask, gObjFlagKnockable, gObjFlagHasTask;
 extern u32 *TrackObjCreate(u32 *);
 extern void ObjAddDormant(u32 *), PropApplyKnocked(u32 *), ObjStartBehavior(u32 *);
 
@@ -23,7 +23,7 @@ void TrackSpawnSection(u32 *description, u32 id)
     i = description[16] - 1;
     tag = (id << 16) | 0x8000;
     for (; i >= 0; entry += 9, i--) {
-        if (entry[0] & D_8007F964) continue;
+        if (entry[0] & gObjFlagPersistent) continue;
         object = TrackObjCreate(entry);
         object[6] = tag | (i << 24);
         object[5] &= 0xDCFFFFFF;
@@ -31,7 +31,7 @@ void TrackSpawnSection(u32 *description, u32 id)
         object[7] = entry[3];
         link = entry[4];
         back = link;
-        link &= D_8007F954;
+        link &= gLow16Mask;
         if (link != 0xFFFF) {
             link <<= 24;
             link |= tag;
@@ -54,7 +54,7 @@ void TrackSpawnSection(u32 *description, u32 id)
         object[16] = value;
         ObjAddDormant(object);
         flags = object[5];
-        if (!(flags & 0x1000) && (flags & D_8007F980)) {
+        if (!(flags & 0x1000) && (flags & gObjFlagKnockable)) {
             PropApplyKnocked(object);
             flags = object[5];
         }

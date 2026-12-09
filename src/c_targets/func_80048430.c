@@ -5,17 +5,17 @@ extern s32 gTrackExtraAssets[], gTrackAssets[];
 extern u32 *gTrackDescs[];
 extern void AssetLoad(s32, s32), HudLoadTrackSprite(s32);
 extern u32 AssetDescUnpack(u32, u32 *);
-extern u32 D_801001D8, D_80090430, D_8012C200, gTrackSections;
+extern u32 gTrackObjPalette, gTrackObjAsset, gTrackObjBase, gTrackSections;
 extern s32 gNumPlayers;
 extern u32 gPathDirection, gWindowForward[], gWindowForwardPrev[];
-extern u32 gTrackPlacements, gObjBehaviorMap, D_800907EC;
-extern s32 D_80102058, D_800903E4, D_8012C250, D_8010205C, D_80094A68;
-extern u32 gNumPaths, gPaths, gTrackStartSection, D_80096A8C;
+extern u32 gTrackPlacements, gObjBehaviorMap, gTrackTimeLimit;
+extern s32 gTrackSectionCount, gPathWrapLength, gTrackLengthNeg, gTrackHalfLength, gTrackLenNegHalf;
+extern u32 gNumPaths, gPaths, gTrackStartSection, gStartLineDist;
 extern u32 gWindowBackCount[], gWindowAheadCount[], gPlayerSectionId[], gWindowBackEndId[];
 extern u32 gWindowAheadEndId[], gWindowBackEnd[], gWindowAheadEnd[], gPlayerSection[];
-extern u32 gTrackStartCamPos[2], D_801021C4, D_80102284; /* gTrackStartCamPos[1] is D_80102324 */
+extern u32 gTrackStartCamPos[2], gTrackLapRef, gFinishLinePos; /* gTrackStartCamPos[1] is D_80102324 */
 extern s32 gPropKnockedCount;
-extern u32 *D_80102060;
+extern u32 *gTrackSectionInit;
 extern u32 gPropKnockedBits[], D_800D5520[];
 
 /* Apply descriptor `selection`: load its two asset lists, then copy its fields into the globals. */
@@ -37,20 +37,20 @@ void TrackLoad(s32 selection)
     assets = (u32 *)(unsigned long)description[1];
     pending = *assets++;
     while (pending != 0) {
-        D_80090430 = AssetDescUnpack(assets[0], &D_801001D8);
+        gTrackObjAsset = AssetDescUnpack(assets[0], &gTrackObjPalette);
         assets++;
         pending--;
     }
     remaining = *assets++;
     while (remaining != 0) {
-        D_80090430 = AssetDescUnpack(assets[0], &D_801001D8);
+        gTrackObjAsset = AssetDescUnpack(assets[0], &gTrackObjPalette);
         assets++;
         remaining--;
     }
     first = description[2];
     second = description[3];
     count = gNumPlayers;
-    D_8012C200 = first;
+    gTrackObjBase = first;
     gTrackSections = second;
     for (i = 0; i < count; i++) {
         gWindowForwardPrev[i] = gPathDirection;
@@ -69,17 +69,17 @@ void TrackLoad(s32 selection)
     v10 = description[12];
     gTrackPlacements = field4;
     negative = (s32)(0U - (u32)size);
-    D_800903E4 = size;
-    D_8012C250 = negative;
+    gPathWrapLength = size;
+    gTrackLengthNeg = negative;
     gObjBehaviorMap = v4;
-    D_80102058 = v5;
-    D_800907EC = v6;
-    D_8010205C = size >> 1;
-    D_80094A68 = negative >> 1;
+    gTrackSectionCount = v5;
+    gTrackTimeLimit = v6;
+    gTrackHalfLength = size >> 1;
+    gTrackLenNegHalf = negative >> 1;
     gNumPaths = v7;
     gPaths = v8;
     gTrackStartSection = v9;
-    D_80096A8C = v10;
+    gStartLineDist = v10;
     do {
         shared = description[11];
         gPlayerSectionId[j] = shared;
@@ -97,13 +97,13 @@ void TrackLoad(s32 selection)
     field15 = description[15];
     field16 = description[16];
     words = description[17];
-    D_80102060 = description + 18;
+    gTrackSectionInit = description + 18;
     gPropKnockedCount = words;
-    D_801021C4 = field15;
-    D_80102284 = field16;
+    gTrackLapRef = field15;
+    gFinishLinePos = field16;
     for (remaining = 0; (s32)remaining < (words >> 5); remaining++)
         gPropKnockedBits[remaining] = 0;
-    last = D_80102058;
+    last = gTrackSectionCount;
     for (remaining = 0; (s32)remaining < last; remaining++)
         D_800D5520[remaining] = description[18 + remaining];
     HudLoadTrackSprite(selection);

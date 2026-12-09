@@ -24,12 +24,12 @@ extern s32 gCameraView;
 extern s32 gCameraMode[];
 extern Record80102288 gCameraTarget[];
 extern Record80105F18 *gCameraTargets[];
-extern s32 *D_8006C160[];
-extern s32 *D_8006C1B0[];
+extern s32 *gCameraModeAdjC[];
+extern s32 *gCameraModeAdjValue[];
 
 /* Copy src into the current player's record (gCameraView), adding the
-   per-variant offsets from D_8006C160 (to field 0xC) and, when `withValue`
-   is set, D_8006C1B0 (to the value word) for the player's gCameraMode entry. */
+   per-variant offsets from gCameraModeAdjC (to field 0xC) and, when `withValue`
+   is set, gCameraModeAdjValue (to the value word) for the player's gCameraMode entry. */
 void CameraLoadParams(Record80102288 *src, s32 withValue)
 {
     s32 *table;
@@ -45,14 +45,14 @@ void CameraLoadParams(Record80102288 *src, s32 withValue)
     gCameraTarget[gCameraView].unk24 = src->unk24;
     gCameraTarget[gCameraView].unk28 = src->unk28;
     gCameraTarget[gCameraView].unkC = c = src->unkC;
-    table = D_8006C160[gCameraMode[gCameraView]];
+    table = gCameraModeAdjC[gCameraMode[gCameraView]];
     if (table != 0) {
         gCameraTarget[gCameraView].unkC = c + (float)table[gCameraTargets[gCameraView]->unk1C];
     }
     if (withValue) {
         gCameraTarget[gCameraView].unk4 = src->unk4;
         gCameraTarget[gCameraView].value = value = src->value;
-        table = D_8006C1B0[gCameraMode[gCameraView]];
+        table = gCameraModeAdjValue[gCameraMode[gCameraView]];
         if (table != 0) {
             gCameraTarget[gCameraView].value = value + table[gCameraTargets[gCameraView]->unk1C];
         }

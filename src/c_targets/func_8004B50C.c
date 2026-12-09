@@ -41,12 +41,12 @@ struct Ctx {
 extern Ctx *gCurrentTask;
 extern s32 gFrameTicks;
 extern s32 gNumPlayers;
-extern float D_8006D17C;
+extern float gGravity;
 extern u32 gObjFlagActive, gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
-extern s32 D_80096984[]; /* read as [0]: an array access keeps the height
+extern s32 gCollHitCellIndex[]; /* read as [0]: an array access keeps the height
                               store ahead of it, as in retail */
-extern s32 D_8015E5DC;
+extern s32 gObjGroundNormal;
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern void ObjFree(Obj *);
@@ -110,16 +110,16 @@ step:
     obj->x += dt * ctx->vx;
     h = dt * ctx->vy;
     obj->y += h;
-    h = -D_8006D17C;
+    h = -gGravity;
     h *= dt;
     h *= 0.33f;
     obj->y += h;
     obj->z += dt * ctx->vz;
     gSectionObjCounts[ctx->cell]--;
-    h = CollGroundHeightSkip(obj->x, obj->z, &ctx->cell, &D_8015E5DC, &ctx->unk3C, &ctx->unk40);
+    h = CollGroundHeightSkip(obj->x, obj->z, &ctx->cell, &gObjGroundNormal, &ctx->unk3C, &ctx->unk40);
     if (h != 1.1754942e-38f) {
         ctx->height = h;
-        obj->unk8 = ObjFindTaggedInList(ctx->unk3C, D_80096984[0], ctx->cell, obj->unk8);
+        obj->unk8 = ObjFindTaggedInList(ctx->unk3C, gCollHitCellIndex[0], ctx->cell, obj->unk8);
     } else {
         ctx->unk3C = 0;
         ctx->unk40 = -1;

@@ -20,24 +20,24 @@ typedef struct {
 
 extern s32 gTextX;
 extern s32 gTextY;
-extern s8 D_80088250[];
+extern s8 gTextGlyphBuf[];
 extern s32 gTextCharMap[];
 extern s32 gTextQuadCount;
 extern s32 gTextMode;
 extern s32 gTextCellWidth;
 extern TextQuad gTextQuads[];
-extern TextQuad D_80088210;
+extern TextQuad gTextScratchQuad;
 extern s32 gTextFlags;
 extern Glyph *gTextGlyphs;
 extern float gTextScale;
 extern s32 gTextGlyphHeight;
-extern s32 D_80102114;
-extern s32 D_8012C228;
+extern s32 gTextFontTexels;
+extern s32 gTextFontPalette;
 extern s32 gTextPalette;
 extern void GfxDrawSprite(TextQuad *);
 
 /* Text string -> glyph quads. Maps up to 40 characters through the
- * character table into D_80088250, applies the alignment flags in
+ * character table into gTextGlyphBuf, applies the alignment flags in
  * gTextFlags (4: centre horizontally, 1: proportional widths, 8: centre
  * vertically, 2: right-to-left), then fills one quad per glyph: appended to
  * the batch at gTextQuads when gTextMode bit 16 is set, otherwise drawn
@@ -75,7 +75,7 @@ void TextDraw(s32 x, s32 y, s8 *str)
             break;
         }
         str++;
-        D_80088250[len++] = gTextCharMap[c];
+        gTextGlyphBuf[len++] = gTextCharMap[c];
     }
     if (len + gTextQuadCount >= 0x145) {
         return;
@@ -85,13 +85,13 @@ void TextDraw(s32 x, s32 y, s8 *str)
         q = &gTextQuads[gTextQuadCount];
         gTextQuadCount = len + gTextQuadCount;
     } else {
-        q = &D_80088210;
+        q = &gTextScratchQuad;
     }
     if (gTextFlags & 4) {
         if (gTextFlags & 1) {
             total = 0;
             for (i = 0; i < len; i++) {
-                total += 1 + gTextGlyphs[D_80088250[i]].width;
+                total += 1 + gTextGlyphs[gTextGlyphBuf[i]].width;
             }
             gTextX -= (s32)((gTextScale * 0.5f * total + 0.5f) * 1.6f);
         } else {
@@ -115,8 +115,8 @@ void TextDraw(s32 x, s32 y, s8 *str)
     gap = 0;
     h = gTextGlyphHeight - 1;
     while (i != end) {
-        w = gTextGlyphs[D_80088250[i]].width;
-        packed = gTextGlyphs[D_80088250[i]].packed;
+        w = gTextGlyphs[gTextGlyphBuf[i]].width;
+        packed = gTextGlyphs[gTextGlyphBuf[i]].packed;
         if (gTextFlags & 1) {
             total = w;
         } else {
@@ -147,7 +147,7 @@ void TextDraw(s32 x, s32 y, s8 *str)
             } while (d != want);
         }
         bottom = top + (s32)(h * gTextScale * 1.67f + 0.5f);
-        q->color = D_80102114;
+        q->color = gTextFontTexels;
         q->x0 = cx;
         q->y0 = top;
         q->x1 = right;
@@ -156,7 +156,7 @@ void TextDraw(s32 x, s32 y, s8 *str)
         q->x3 = cx;
         q->y2 = bottom;
         q->y3 = bottom;
-        q->base = D_8012C228 + gTextPalette;
+        q->base = gTextFontPalette + gTextPalette;
         q->mode = (gTextMode & 0x2C00) | 0x300;
         if (gTextMode & 0x10000) {
             q++;

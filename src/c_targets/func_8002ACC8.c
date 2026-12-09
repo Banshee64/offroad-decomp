@@ -51,9 +51,9 @@ struct Ctx {
 extern Ctx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern float *gScratchMtx; /* 3x4 matrix */
-extern Vec3f *D_8007F87C;
+extern Vec3f *gXformVertsPtr;
 extern s32 *gSectionObjCounts;
-extern s32 D_8006D464, D_80096984;
+extern s32 gObjGroundNormalPtr, gCollHitCellIndex;
 extern float FloatRecipSafe(float);
 extern s32 AngleAtan2Lerp(float, float);
 extern s32 AngleAsinLerp(float);
@@ -85,14 +85,14 @@ void ObjFlyPathStep(void)
         return;
     }
     path = gCurrentTask->path;
-    D_8007F87C[0].x = path[gCurrentTask->idx + 1].x - path[gCurrentTask->idx].x;
-    D_8007F87C[0].y = path[gCurrentTask->idx + 1].y - path[gCurrentTask->idx].y;
-    D_8007F87C[0].z = path[gCurrentTask->idx + 1].z - path[gCurrentTask->idx].z;
-    D_8007F87C[1].x = gCurrentTask->obj->pos.x - path[gCurrentTask->idx].x;
-    D_8007F87C[1].y = gCurrentTask->obj->pos.y - 320.0f - path[gCurrentTask->idx].y;
-    D_8007F87C[1].z = gCurrentTask->obj->pos.z - path[gCurrentTask->idx].z;
+    gXformVertsPtr[0].x = path[gCurrentTask->idx + 1].x - path[gCurrentTask->idx].x;
+    gXformVertsPtr[0].y = path[gCurrentTask->idx + 1].y - path[gCurrentTask->idx].y;
+    gXformVertsPtr[0].z = path[gCurrentTask->idx + 1].z - path[gCurrentTask->idx].z;
+    gXformVertsPtr[1].x = gCurrentTask->obj->pos.x - path[gCurrentTask->idx].x;
+    gXformVertsPtr[1].y = gCurrentTask->obj->pos.y - 320.0f - path[gCurrentTask->idx].y;
+    gXformVertsPtr[1].z = gCurrentTask->obj->pos.z - path[gCurrentTask->idx].z;
     a = path[gCurrentTask->idx + 1].dist - path[gCurrentTask->idx].dist;
-    d = (D_8007F87C[0].x * D_8007F87C[1].x + D_8007F87C[0].y * D_8007F87C[1].y + D_8007F87C[0].z * D_8007F87C[1].z) * FloatRecipSafe(a) - a;
+    d = (gXformVertsPtr[0].x * gXformVertsPtr[1].x + gXformVertsPtr[0].y * gXformVertsPtr[1].y + gXformVertsPtr[0].z * gXformVertsPtr[1].z) * FloatRecipSafe(a) - a;
     if (d >= 0.0f) {
         if (++gCurrentTask->idx >= gCurrentTask->count - 1) {
             TaskSetNext((u32)ObjFlyPathExit, 0);
@@ -105,23 +105,23 @@ void ObjFlyPathStep(void)
                 return;
             }
         }
-        D_8007F87C[0].x = path[gCurrentTask->idx + 1].x - path[gCurrentTask->idx].x;
-        D_8007F87C[0].y = path[gCurrentTask->idx + 1].y - path[gCurrentTask->idx].y;
-        D_8007F87C[0].z = path[gCurrentTask->idx + 1].z - path[gCurrentTask->idx].z;
+        gXformVertsPtr[0].x = path[gCurrentTask->idx + 1].x - path[gCurrentTask->idx].x;
+        gXformVertsPtr[0].y = path[gCurrentTask->idx + 1].y - path[gCurrentTask->idx].y;
+        gXformVertsPtr[0].z = path[gCurrentTask->idx + 1].z - path[gCurrentTask->idx].z;
     }
-    gCurrentTask->obj->rotY = AngleAtan2Lerp(D_8007F87C[0].x, D_8007F87C[0].z);
-    gCurrentTask->obj->rotX = AngleAsinLerp(D_8007F87C[0].y * FloatRecipSafe(a));
+    gCurrentTask->obj->rotY = AngleAtan2Lerp(gXformVertsPtr[0].x, gXformVertsPtr[0].z);
+    gCurrentTask->obj->rotX = AngleAsinLerp(gXformVertsPtr[0].y * FloatRecipSafe(a));
     a = 0.0f;
     if (gCurrentTask->idx + 3 < gCurrentTask->count - 1) {
         i = gCurrentTask->idx - 1;
         if (i > 0) {
-            D_8007F87C[0].x = path[i + 1].x - path[i].x;
-            D_8007F87C[0].z = path[i + 1].z - path[i].z;
-            a = (float)AngleAtan2Lerp(D_8007F87C[0].x, D_8007F87C[0].z) - (float)gCurrentTask->obj->rotY + a;
+            gXformVertsPtr[0].x = path[i + 1].x - path[i].x;
+            gXformVertsPtr[0].z = path[i + 1].z - path[i].z;
+            a = (float)AngleAtan2Lerp(gXformVertsPtr[0].x, gXformVertsPtr[0].z) - (float)gCurrentTask->obj->rotY + a;
             for (i = 1; i < 3; i++) {
-                D_8007F87C[0].x = path[gCurrentTask->idx + i + 1].x - path[gCurrentTask->idx + i].x;
-                D_8007F87C[0].z = path[gCurrentTask->idx + i + 1].z - path[gCurrentTask->idx + i].z;
-                a += (float)AngleAtan2Lerp(D_8007F87C[0].x, D_8007F87C[0].z) - (float)gCurrentTask->obj->rotY;
+                gXformVertsPtr[0].x = path[gCurrentTask->idx + i + 1].x - path[gCurrentTask->idx + i].x;
+                gXformVertsPtr[0].z = path[gCurrentTask->idx + i + 1].z - path[gCurrentTask->idx + i].z;
+                a += (float)AngleAtan2Lerp(gXformVertsPtr[0].x, gXformVertsPtr[0].z) - (float)gCurrentTask->obj->rotY;
             }
             a *= 0.33333f;
         }
@@ -160,8 +160,8 @@ void ObjFlyPathStep(void)
         gCurrentTask->obj->pos.z += gScratchMtx[10] * s;
     }
     gSectionObjCounts[gCurrentTask->unk1C]--;
-    if (CollGroundHeight(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->unk1C, D_8006D464, &gCurrentTask->unk28, &gCurrentTask->unk34) != 1.1754942e-38f) {
-        gCurrentTask->obj->unk8 = ObjFindTaggedInList(gCurrentTask->unk28, D_80096984, gCurrentTask->unk1C, gCurrentTask->obj->unk8);
+    if (CollGroundHeight(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->unk1C, gObjGroundNormalPtr, &gCurrentTask->unk28, &gCurrentTask->unk34) != 1.1754942e-38f) {
+        gCurrentTask->obj->unk8 = ObjFindTaggedInList(gCurrentTask->unk28, gCollHitCellIndex, gCurrentTask->unk1C, gCurrentTask->obj->unk8);
         gCurrentTask->obj->unk20 = gCurrentTask->unk28->unk8;
     }
     if (gCurrentTask->unk30 == 0 && CameraProgressDelta(gCurrentTask->obj->unk20) < 19200) {

@@ -7,7 +7,7 @@ typedef struct {
 
 extern Vec3f *gPathEdgeA;
 extern Vec3f *gPathEdgeB;
-extern Vec3f *D_8007F87C;
+extern Vec3f *gXformVertsPtr;
 extern s32 AngleAtan2(float, float);
 
 /* Heading difference in degrees (wrapped to [-180, 180]) between the
@@ -17,11 +17,11 @@ float RacerTrackHeadingDiff(u8 *object)
 {
     float d;
 
-    D_8007F87C->x = ((gPathEdgeA[*(s32 *)(object + 0x40)].x + gPathEdgeB[*(s32 *)(object + 0x40)].x)
+    gXformVertsPtr->x = ((gPathEdgeA[*(s32 *)(object + 0x40)].x + gPathEdgeB[*(s32 *)(object + 0x40)].x)
                      - (gPathEdgeA[*(s32 *)(object + 0x3C)].x + gPathEdgeB[*(s32 *)(object + 0x3C)].x)) * 0.5f;
-    D_8007F87C->z = ((gPathEdgeA[*(s32 *)(object + 0x40)].z + gPathEdgeB[*(s32 *)(object + 0x40)].z)
+    gXformVertsPtr->z = ((gPathEdgeA[*(s32 *)(object + 0x40)].z + gPathEdgeB[*(s32 *)(object + 0x40)].z)
                      - (gPathEdgeA[*(s32 *)(object + 0x3C)].z + gPathEdgeB[*(s32 *)(object + 0x3C)].z)) * 0.5f;
-    d = AngleAtan2(D_8007F87C->x, D_8007F87C->z);
+    d = AngleAtan2(gXformVertsPtr->x, gXformVertsPtr->z);
     d = (d - *(float *)(object + 0x98)) * 8.38190317e-08f;
     if (d < -180.0f) {
         d += 360.0f;

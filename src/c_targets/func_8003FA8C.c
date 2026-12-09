@@ -29,11 +29,11 @@ extern s32 gCollNormalsOffset;
 extern s32 gObjLastAlloc;
 extern float *gCollPointOut;
 extern float *gCollNormalOut;
-extern float *D_8007F87C;
+extern float *gXformVertsPtr;
 extern Surface *gCollHitFace;
 extern Level *gCollHitVertex;
-extern float D_800D5414;
-extern float D_801001B4;
+extern float gCollShapeCos;
+extern float gCollShapeSin;
 extern float gCollProbeX;
 extern float gCollProbeZ;
 extern float AngleSinCosLerp(s32, float *);
@@ -43,7 +43,7 @@ extern float FloatRecipSafe(float);
 /* Ground height variant of CollShapeHeightMesh that also writes the world-space
    hit point to gCollPointOut. Bit 0 of `mode` selects local coordinates and the
    sign bit forces a miss. Retail adds the surface offset to `normal` without
-   ever initialising it (the table base D_8015E5CC is never loaded here); the
+   ever initialising it (the table base gStepSection is never loaded here); the
    C keeps that so the code matches. */
 float CollItemHeightYaw(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
 {
@@ -70,10 +70,10 @@ float CollItemHeightYaw(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
         z = shape->z - z;
     } else {
         p = shape->bounds;
-        nx = AngleSinCosLerp(shape->angle, &D_800D5414);
+        nx = AngleSinCosLerp(shape->angle, &gCollShapeCos);
         x = gCollProbeX;
         x -= shape->x;
-        base = D_800D5414;
+        base = gCollShapeCos;
         z = gCollProbeZ;
         z -= shape->z;
         pz = nx * x;
@@ -82,7 +82,7 @@ float CollItemHeightYaw(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
         z *= base;
         x = c - x;
         z += pz;
-        D_801001B4 = nx;
+        gCollShapeSin = nx;
         z = 0.0f - z;
     }
     outside = 0;
@@ -114,7 +114,7 @@ float CollItemHeightYaw(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
                     normal += mode;
                     p = gCollNormalOut;
                     out = gCollPointOut;
-                    cam = D_8007F87C;
+                    cam = gXformVertsPtr;
                     mode = shape->flags;
                     if (mode & 1) {
                         nx = normal[3] * 0.0078125f;
@@ -134,9 +134,9 @@ float CollItemHeightYaw(float x, float z, Shape *shape, s32 d, s32 e, s32 mode)
                     } else {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;
-                        dx = D_800D5414;
+                        dx = gCollShapeCos;
                         x = dx * nx;
-                        dz = D_801001B4;
+                        dz = gCollShapeSin;
                         nx *= dz;
                         p[1] = ny;
                         pz = normal[1] * 0.0078125f;

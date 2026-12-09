@@ -3,7 +3,7 @@
 extern float gTextScale;
 extern s32 gTextFlags;
 extern s32 gTextPalette;
-extern u8 D_80087560[];
+extern u8 gTextAamaRating[];
 extern void TextSetFont(s32);
 extern void TextDraw(s32, s32, void *);
 
@@ -16,7 +16,7 @@ void TextDrawAamaRating(void)
     gTextPalette = 0x40;
     gTextScale = 1.0f;
     gTextFlags |= 4;
-    TextDraw(0x100, 0x175, D_80087560);
+    TextDraw(0x100, 0x175, gTextAamaRating);
     TextSetFont(0);
     gTextScale = saved;
 }

@@ -61,10 +61,10 @@ extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern float *ObjBoxLowestCorner(Obj *);
-extern float D_8006D17C;
+extern float gGravity;
 extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
-extern s32 D_80096984[];
+extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
 extern Self *gCurrentTask;
 typedef struct {
@@ -73,8 +73,8 @@ typedef struct {
     float z;
 } Vec3;
 
-extern Vec3 D_8012C354;
-extern Vec3 D_8015E5DC;
+extern Vec3 gObjLowCorner;
+extern Vec3 gObjGroundNormal;
 
 void ObjDebrisTask(void)
 {
@@ -119,19 +119,19 @@ fall:
     o->x += dt * self->vx;
     f = dt * self->vy;
     o->y += f;
-    f = dt * -D_8006D17C;
+    f = dt * -gGravity;
     self->vy += f;
     dt *= self->vz;
     o->z += dt;
     self->pos = pos = ObjBoxLowestCorner(o);
-    D_8012C354.x = pos[0];
-    D_8012C354.y = pos[1];
-    D_8012C354.z = pos[2];
+    gObjLowCorner.x = pos[0];
+    gObjLowCorner.y = pos[1];
+    gObjLowCorner.z = pos[2];
     gSectionObjCounts[self->cell]--;
-    f = CollGroundHeightSkip(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
+    f = CollGroundHeightSkip(o->x, o->z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        o->unk8 = ObjFindTaggedInList(self->tri, D_80096984[0], self->cell, o->unk8);
+        o->unk8 = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->unk8);
     } else {
         self->tri = 0;
         self->surface = -1;
@@ -150,7 +150,7 @@ fall:
         self->ground = 1e-05f;
     }
     f = self->ground;
-    d = D_8012C354.y + o->y;
+    d = gObjLowCorner.y + o->y;
     f = f - d;
     if (!(f >= 0.0f)) {
 next:
@@ -180,7 +180,7 @@ next:
     d += d;
     self->vx = x;
     self->vz = z;
-    if (D_8006D17C < d) {
+    if (gGravity < d) {
         goto next;
     }
     o->self = 0;

@@ -16,7 +16,7 @@ typedef struct {
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gRaceStarted;
-extern s32 D_8009632C;
+extern s32 gNumHumanRacers;
 extern u32 gAnnouncerEvents;
 extern s32 gTrack;
 extern Record80103BF0 gRacers[];
@@ -36,7 +36,7 @@ void RaceJudgeLaunchStep(void)
     Record80103BF0 *rec;
 
     if (gRaceStarted != 0) {
-        for (i = 0; i < D_8009632C; i++) {
+        for (i = 0; i < gNumHumanRacers; i++) {
             if (gRacers[i].rpm >= 4000.0f) {
                 gRacers[i].unk100 = 0;
                 gRacers[i].flags |= 0x800000;

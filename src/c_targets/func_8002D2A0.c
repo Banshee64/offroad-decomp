@@ -15,9 +15,9 @@ extern u32 *gCurrentTask; /* current scheduler context */
 extern u32 gObjFlagHasTask;
 extern s32 gFrameTicks[];
 extern s32 *gSectionObjCounts;
-extern s32 D_8006D464;
-extern s32 D_80096984;
-extern u8 D_801EC270[];
+extern s32 gObjGroundNormalPtr;
+extern s32 gCollHitCellIndex;
+extern u8 gLaunchedPieceTemplate[];
 extern s32 ObjFollowKeyframes(s32, float, s32);
 extern float CollGroundHeightSkip(float, float, u32 *, s32, u32 *, u32 *);
 extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
@@ -34,7 +34,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    words 16 and 14, compared with word 9) toggle shedding (word 15) and
    allow restarting its sound (word 13); it follows the ground, plays
    sound 84 louder when nearer (within 25600), and while shedding spawns
-   D_801EC270 pieces thrown back along its heading. Stops when
+   gLaunchedPieceTemplate pieces thrown back along its heading. Stops when
    ObjFollowKeyframes says so. */
 /* Scale the x velocity, set z, and step the position by f. */
 #define OBJ_LAUNCH(pos, vel, s, up, f, c) do { \
@@ -64,8 +64,8 @@ void ObjPathSpawnerStep(void)
         CTX[13] = CTX[13] == 0;
     }
     gSectionObjCounts[CTX[10]]--;
-    if (CollGroundHeightSkip(OBJF[12], OBJF[14], &CTX[10], D_8006D464, &CTX[11], &CTX[12]) != 1.17549421e-38f) {
-        OBJ[2] = ObjFindTaggedInList(CTX[11], D_80096984, CTX[10], OBJ[2]);
+    if (CollGroundHeightSkip(OBJF[12], OBJF[14], &CTX[10], gObjGroundNormalPtr, &CTX[11], &CTX[12]) != 1.17549421e-38f) {
+        OBJ[2] = ObjFindTaggedInList(CTX[11], gCollHitCellIndex, CTX[10], OBJ[2]);
         OBJ[8] = ((u32 *)CTX[11])[2];
     }
     OBJ[6] &= 0xFF00FFFF;
@@ -81,7 +81,7 @@ void ObjPathSpawnerStep(void)
         }
     }
     if (CTX[15] != 0) {
-        u32 *object = ObjCloneCurrent(D_801EC270, CTX[10]);
+        u32 *object = ObjCloneCurrent(gLaunchedPieceTemplate, CTX[10]);
         float *v;
 
         if (object != 0 && (v = (float *)object[22]) != 0) {

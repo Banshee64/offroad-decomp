@@ -2,8 +2,8 @@
 #include "offroad_audio.h"
 #include "offroad_sound.h"
 
-extern u8 D_8012C508[];  /* audio heap (ALHeap) */
-extern u8 D_800971F0[];  /* its memory */
+extern u8 gAudioHeap[];  /* audio heap (ALHeap) */
+extern u8 gAudioHeapMem[];  /* its memory */
 extern u8 D_00C75030[], D_00C84340[], D_00C871C0[]; /* ROM: SN64, SSEQ, samples */
 extern s32 D_80000300;   /* osTvType; 0 is PAL */
 extern void AudioErrorStub(void); /* empty */
@@ -28,7 +28,7 @@ void AudioStartup(void)
     u32 tableSize;
     void *data;
 
-    alHeapInit(D_8012C508, D_800971F0, 0x38400);
+    alHeapInit(gAudioHeap, gAudioHeapMem, 0x38400);
     {
         typedef void (*Callback)(void);
         Callback callback;
@@ -39,7 +39,7 @@ void AudioStartup(void)
     else config.framesPerSecond = 60.0f;
     config.outputRate = 22050;
     config.maxCmds = 0x1000;
-    config.heap = D_8012C508;
+    config.heap = gAudioHeap;
     config.waveRom = (u32)(unsigned long)D_00C871C0;
     config.fxType = 0;
     config.fxParams = 0;
@@ -47,10 +47,10 @@ void AudioStartup(void)
     SeqSetEffectVolume(0);
     SeqSetMusicVolume(0);
     size = SeqGetMemorySize((u32)(unsigned long)D_00C75030);
-    data = alHeapDBAlloc(0, 0, D_8012C508, 1, size);
+    data = alHeapDBAlloc(0, 0, gAudioHeap, 1, size);
     SeqOpen((u32)(unsigned long)D_00C75030, data, size);
     tableSize = SeqGetTableSize(SeqGetPlayer(), (u32)(unsigned long)D_00C84340);
-    data = alHeapDBAlloc(0, 0, D_8012C508, 1, tableSize);
+    data = alHeapDBAlloc(0, 0, gAudioHeap, 1, tableSize);
     SeqLoadTable(SeqGetPlayer(), (u32)(unsigned long)D_00C84340, 0, data, tableSize);
     SeqStopAll();
     func_80050128();

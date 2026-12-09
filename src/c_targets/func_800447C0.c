@@ -2,17 +2,17 @@
 #include "offroad_types.h"
 
 typedef struct { u32 base, offset; } ObjectTemplateEntry;
-extern ObjectTemplateEntry D_8007F9C0[];
+extern ObjectTemplateEntry gObjTemplates[];
 extern u32 *gObjLastAlloc;
 extern volatile u32 gObjActiveList;
-extern u32 D_8007F970, gObjFlagActive;
+extern u32 gObjFlagHasAnim, gObjFlagActive;
 extern u32 *ObjAlloc(void *);
 extern u32 AnimStart(volatile u32 *, u32);
 
 u32 *ObjAllocIndexed(s32 index)
 {
     u32 *object = ObjAlloc((void *)(unsigned long)
-        (D_8007F9C0[index].offset + D_8007F9C0[index].base));
+        (gObjTemplates[index].offset + gObjTemplates[index].base));
     if (object != 0) object[5] = 0x10000;
     gObjLastAlloc = object;
     return object;
@@ -22,7 +22,7 @@ void ObjAddActive(volatile u32 *object)
 {
     volatile u32 *head;
     u32 flags;
-    if (object[5] & D_8007F970)
+    if (object[5] & gObjFlagHasAnim)
         object[22] = AnimStart(object, object[21]);
     flags = object[5] | gObjFlagActive;
     head = &gObjActiveList;

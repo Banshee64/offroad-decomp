@@ -2,7 +2,7 @@
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
-extern void *D_80094B58;
+extern void *gTaskGp;
 
 OffroadSchedulerItem *TaskCreateRaw(OffroadSchedulerCallback entry, u32 mask) {
     OffroadSchedulerItem *item;
@@ -20,7 +20,7 @@ OffroadSchedulerItem *TaskCreateRaw(OffroadSchedulerCallback entry, u32 mask) {
         item->context.sp = item + 1;
         item->context.fp = item + 1;
         item->context.ra = entry;
-        item->context.gp = D_80094B58;
+        item->context.gp = gTaskGp;
         return item;
     }
     return 0;

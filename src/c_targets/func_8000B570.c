@@ -1,9 +1,9 @@
 /* Prop collision for a racer (9,140 bytes): first the posts flagged
- * D_8007F988 (round footprint, then the two-triangle test of the car's
+ * gObjFlagRound (round footprint, then the two-triangle test of the car's
  * footprint, push-out and sounds/sparks), then the fences (line segments
  * tested against the car's corners in two passes). Matching notes:
  * - The car-footprint corners D_80088148/D_80088150/... are read as
- *   D_80088130[2].x etc. (one object): the shared base register changes
+ *   gCollPoints[2].x etc. (one object): the shared base register changes
  *   loop 1's movables so 1.0 stays inline and 0.15/31.288889 are hoisted.
  * - RandSignedA takes no arguments (random sample); a stray argument
  *   left a redundant `move a0` in a jal slot.
@@ -17,13 +17,13 @@
  *   s0, snd s1).
  * - Radius test through len (`len = radius; len += D; len *= len;`), as
  *   in loop 2.
- * - |D_800880E8| in the corner passes: the then-arm reads E4 into t first
+ * - |gCollTmp2| in the corner passes: the then-arm reads E4 into t first
  *   and takes |E8| through a pass-local variable (e8a / e8c), the else-arm
  *   through e8b; this gives retail's E8 load register and copy.
  * - Pass 2's first arm is `if (DOT >= 0.0f) goto hit; continue;` (the
  *   conditional jump around the continue is not inverted), as in
- *   8000DA7C's `goto hit`; `if (D_800880EC > D_800880E8)` loads EC first.
- * - D_80088128 is a conditional expression of the two FloatRecipSafe
+ *   8000DA7C's `goto hit`; `if (gCollTmp3 > gCollTmp2)` loads EC first.
+ * - gCollTmp18 is a conditional expression of the two FloatRecipSafe
  *   calls: one more RTL insn in loop 1 makes the int-truncated allocation
  *   priorities of 0.15 and 31.288889 tie, so 0.15 gets f28 as retail.
  */
@@ -141,43 +141,43 @@ typedef struct {
 } Racer;
 
 extern s32 *gCollSectionProps;
-extern u32 D_8007F988;
-extern u32 D_8007F984;
-extern u32 D_8007F954;
+extern u32 gObjFlagRound;
+extern u32 gObjFlagBreakable;
+extern u32 gLow16Mask;
 extern float gCollRadius;
 extern Bounds *gCollBounds;
 extern float gCollYawCos;
 extern float gCollYawSin;
-extern Vec3f D_80088130[4];
+extern Vec3f gCollPoints[4];
 extern float D_8008813C, D_80088144, D_80088148, D_80088150, D_80088154, D_8008815C;
-extern Vec3f D_800880B0;
-extern Vec3f D_800880BC;
-extern Vec3f D_800880C8;
-extern Vec3f D_800880D4;
-extern float D_800880E0, D_800880E4, D_800880E8, D_800880EC;
-extern float D_800880F0, D_800880F4;
-extern float D_800880F8, D_800880FC, D_80088100, D_80088104;
-extern float D_80088108, D_8008810C, D_80088110, D_80088114;
-extern float D_80088118, D_8008811C;
-extern float D_80088120, D_80088124, D_80088128, D_8008812C;
+extern Vec3f gCollPosFix;
+extern Vec3f gCollVelDelta;
+extern Vec3f gCollRelVel;
+extern Vec3f gCollSpinImpulse;
+extern float gCollTmp0, gCollTmp1, gCollTmp2, gCollTmp3;
+extern float gCollTmp4, gCollTmp5;
+extern float gCollTmp6, gCollTmp7, gCollTmp8, gCollTmp9;
+extern float gCollTmp10, gCollTmp11, gCollTmp12, gCollTmp13;
+extern float gCollTmp14, gCollTmp15;
+extern float gCollTmp16, gCollTmp17, gCollTmp18, gCollTmp19;
 extern Vec3f *gPathEdgeB;
 extern Vec3f *gPathEdgeA;
 extern s32 gCollSection;
 extern s32 gNumPlayers;
-extern s32 D_80102058;
+extern s32 gTrackSectionCount;
 extern s32 gWindowBackEndId[];
 extern s32 gWindowBackCount[];
 extern s32 gWindowAheadCount[];
-extern Sound *D_800970B4;
-extern s32 D_80086A30[];
+extern Sound *gPropObjList;
+extern s32 gPropHitSounds[];
 extern Camera *gCollObj;
-extern s32 D_801EC9C4;
+extern s32 gHitEffectTemplate;
 extern s32 D_801EC8B8;
 extern s32 gFrameTicks;
-extern Vec3f *D_8007F87C;
-extern Vec3f *D_8007F880;
+extern Vec3f *gXformVertsPtr;
+extern Vec3f *gSubXformVertsPtr;
 extern float *gScratchMtx;
-extern float *D_8007F8B8;
+extern float *gCollPropMtxPtr;
 extern float *gCollRacerMtx;
 extern s32 gTrack;
 extern float FloatRecipSafe(float);
@@ -195,10 +195,10 @@ extern void RacerStartSpinOut(Racer *, s32);
 extern float func_8005D190(float);
 extern float sqrtf(float);
 
-#define DOT (D_80088130[0].x * D_80088130[1].x + D_80088130[0].z * D_80088130[1].z)
+#define DOT (gCollPoints[0].x * gCollPoints[1].x + gCollPoints[0].z * gCollPoints[1].z)
 
 /* Collide the racer at `pos` with the solid track props: first the props
-   flagged D_8007F988 (round posts, tested against the car's footprint),
+   flagged gObjFlagRound (round posts, tested against the car's footprint),
    then the fences (line segments tested against the car's corners). */
 s32 RacerCollideProps(Racer *r, Vec3f *pos)
 {
@@ -250,7 +250,7 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
     i = *p - i;
     for (count--; count != -1; prop++, count--) {
         i--;
-        if (!(prop->flags & D_8007F988)) {
+        if (!(prop->flags & gObjFlagRound)) {
             continue;
         }
         dz = prop->z - pos->z;
@@ -266,75 +266,75 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
             continue;
         }
         if (!ready) {
-            D_80088130[0].x = gCollBounds->x1 * gCollYawCos + gCollBounds->z1 * 0.95f * gCollYawSin;
-            D_80088130[0].z = gCollBounds->x1 * -gCollYawSin + gCollBounds->z1 * 0.95f * gCollYawCos;
-            D_80088130[1].x = gCollBounds->x0 * gCollYawCos + gCollBounds->z1 * 0.95f * gCollYawSin;
-            D_80088130[1].z = gCollBounds->x0 * -gCollYawSin + gCollBounds->z1 * 0.95f * gCollYawCos;
-            D_80088130[2].x = gCollBounds->x0 * gCollYawCos + gCollBounds->z0 * 0.95f * gCollYawSin;
-            D_80088130[2].z = gCollBounds->x0 * -gCollYawSin + gCollBounds->z0 * 0.95f * gCollYawCos;
-            D_80088130[3].x = gCollBounds->x1 * gCollYawCos + gCollBounds->z0 * 0.95f * gCollYawSin;
-            D_80088130[3].z = gCollBounds->x1 * -gCollYawSin + gCollBounds->z0 * 0.95f * gCollYawCos;
-            D_800880F8 = D_80088130[1].x - D_80088130[0].x;
-            D_800880FC = D_80088130[1].z - D_80088130[0].z;
+            gCollPoints[0].x = gCollBounds->x1 * gCollYawCos + gCollBounds->z1 * 0.95f * gCollYawSin;
+            gCollPoints[0].z = gCollBounds->x1 * -gCollYawSin + gCollBounds->z1 * 0.95f * gCollYawCos;
+            gCollPoints[1].x = gCollBounds->x0 * gCollYawCos + gCollBounds->z1 * 0.95f * gCollYawSin;
+            gCollPoints[1].z = gCollBounds->x0 * -gCollYawSin + gCollBounds->z1 * 0.95f * gCollYawCos;
+            gCollPoints[2].x = gCollBounds->x0 * gCollYawCos + gCollBounds->z0 * 0.95f * gCollYawSin;
+            gCollPoints[2].z = gCollBounds->x0 * -gCollYawSin + gCollBounds->z0 * 0.95f * gCollYawCos;
+            gCollPoints[3].x = gCollBounds->x1 * gCollYawCos + gCollBounds->z0 * 0.95f * gCollYawSin;
+            gCollPoints[3].z = gCollBounds->x1 * -gCollYawSin + gCollBounds->z0 * 0.95f * gCollYawCos;
+            gCollTmp6 = gCollPoints[1].x - gCollPoints[0].x;
+            gCollTmp7 = gCollPoints[1].z - gCollPoints[0].z;
             ready = 1;
-            D_80088100 = D_80088130[3].x - D_80088130[0].x;
-            D_80088104 = D_80088130[3].z - D_80088130[0].z;
-            if (D_800880F8 == 0.0f) {
-                D_80088124 = FloatRecipSafe(D_80088100);
+            gCollTmp8 = gCollPoints[3].x - gCollPoints[0].x;
+            gCollTmp9 = gCollPoints[3].z - gCollPoints[0].z;
+            if (gCollTmp6 == 0.0f) {
+                gCollTmp17 = FloatRecipSafe(gCollTmp8);
             } else {
-                D_80088124 = FloatRecipSafe(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
+                gCollTmp17 = FloatRecipSafe(gCollTmp9 * gCollTmp6 - gCollTmp8 * gCollTmp7);
             }
-            if (D_80088100 == 0.0f) {
-                D_80088120 = FloatRecipSafe(D_800880F8);
+            if (gCollTmp8 == 0.0f) {
+                gCollTmp16 = FloatRecipSafe(gCollTmp6);
             } else {
-                D_80088120 = FloatRecipSafe(D_80088104 * D_800880F8 - D_80088100 * D_800880FC);
+                gCollTmp16 = FloatRecipSafe(gCollTmp9 * gCollTmp6 - gCollTmp8 * gCollTmp7);
             }
-            D_80088108 = D_80088130[3].x - D_80088130[2].x;
-            D_8008810C = D_80088130[3].z - D_80088130[2].z;
-            D_80088110 = D_80088130[1].x - D_80088130[2].x;
-            D_80088114 = D_80088130[1].z - D_80088130[2].z;
-            if (D_80088108 != 0.0f) {
-                D_8008812C = FloatRecipSafe(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
+            gCollTmp10 = gCollPoints[3].x - gCollPoints[2].x;
+            gCollTmp11 = gCollPoints[3].z - gCollPoints[2].z;
+            gCollTmp12 = gCollPoints[1].x - gCollPoints[2].x;
+            gCollTmp13 = gCollPoints[1].z - gCollPoints[2].z;
+            if (gCollTmp10 != 0.0f) {
+                gCollTmp19 = FloatRecipSafe(gCollTmp13 * gCollTmp10 - gCollTmp12 * gCollTmp11);
             } else {
-                D_8008812C = FloatRecipSafe(D_80088110);
+                gCollTmp19 = FloatRecipSafe(gCollTmp12);
             }
-            D_80088128 = (D_80088110 == 0.0f) ? FloatRecipSafe(D_80088108) : FloatRecipSafe(D_80088114 * D_80088108 - D_80088110 * D_8008810C);
+            gCollTmp18 = (gCollTmp12 == 0.0f) ? FloatRecipSafe(gCollTmp10) : FloatRecipSafe(gCollTmp13 * gCollTmp10 - gCollTmp12 * gCollTmp11);
         }
-        D_800880F0 = dx - D_80088130[0].x;
-        D_800880F4 = dz - D_80088130[0].z;
-        if (D_800880F8 == 0.0f) {
-            D_8008811C = D_800880F0 * D_80088124;
+        gCollTmp4 = dx - gCollPoints[0].x;
+        gCollTmp5 = dz - gCollPoints[0].z;
+        if (gCollTmp6 == 0.0f) {
+            gCollTmp15 = gCollTmp4 * gCollTmp17;
         } else {
-            D_8008811C = (D_800880F4 * D_800880F8 - D_800880F0 * D_800880FC) * D_80088124;
+            gCollTmp15 = (gCollTmp5 * gCollTmp6 - gCollTmp4 * gCollTmp7) * gCollTmp17;
         }
-        if (D_80088100 == 0.0f) {
-            D_80088118 = D_800880F0 * D_80088120;
+        if (gCollTmp8 == 0.0f) {
+            gCollTmp14 = gCollTmp4 * gCollTmp16;
         } else {
-            D_80088118 = (D_80088104 * D_800880F0 - D_80088100 * D_800880F4) * D_80088120;
+            gCollTmp14 = (gCollTmp9 * gCollTmp4 - gCollTmp8 * gCollTmp5) * gCollTmp16;
         }
-        if (D_8008811C < 0.0f || D_80088118 < 0.0f || D_8008811C > 1.0f || D_80088118 > 1.0f) {
-            D_800880F0 = dx - D_80088130[2].x;
-            D_800880F4 = dz - D_80088130[2].z;
-            if (D_80088108 == 0.0f) {
-                D_8008811C = D_800880F0 * D_8008812C;
+        if (gCollTmp15 < 0.0f || gCollTmp14 < 0.0f || gCollTmp15 > 1.0f || gCollTmp14 > 1.0f) {
+            gCollTmp4 = dx - gCollPoints[2].x;
+            gCollTmp5 = dz - gCollPoints[2].z;
+            if (gCollTmp10 == 0.0f) {
+                gCollTmp15 = gCollTmp4 * gCollTmp19;
             } else {
-                D_8008811C = (D_800880F4 * D_80088108 - D_800880F0 * D_8008810C) * D_8008812C;
+                gCollTmp15 = (gCollTmp5 * gCollTmp10 - gCollTmp4 * gCollTmp11) * gCollTmp19;
             }
-            if (D_80088110 == 0.0f) {
-                D_80088118 = D_800880F0 * D_80088128;
+            if (gCollTmp12 == 0.0f) {
+                gCollTmp14 = gCollTmp4 * gCollTmp18;
             } else {
-                D_80088118 = (D_80088114 * D_800880F0 - D_80088110 * D_800880F4) * D_80088128;
+                gCollTmp14 = (gCollTmp13 * gCollTmp4 - gCollTmp12 * gCollTmp5) * gCollTmp18;
             }
-            if (D_8008811C < 0.0f || D_80088118 < 0.0f || D_8008811C > 1.0f || D_80088118 > 1.0f) {
+            if (gCollTmp15 < 0.0f || gCollTmp14 < 0.0f || gCollTmp15 > 1.0f || gCollTmp14 > 1.0f) {
                 continue;
             }
         }
         result = 8;
         if (r->speed < 70.4f) {
-            D_800880BC.x = -((r->vx < 0.0f ? -r->vx : r->vx) * 0.15f + 31.288889f) * AngleSinCosLerp(AngleAtan2Lerp(dx, dz), &D_800880BC.z);
-            D_800880BC.z = D_800880BC.z * -((r->vz < 0.0f ? -r->vz : r->vz) * 0.15f + 31.288889f);
-            D_800880BC.x -= r->vx;
-            D_800880BC.z -= r->vz;
+            gCollVelDelta.x = -((r->vx < 0.0f ? -r->vx : r->vx) * 0.15f + 31.288889f) * AngleSinCosLerp(AngleAtan2Lerp(dx, dz), &gCollVelDelta.z);
+            gCollVelDelta.z = gCollVelDelta.z * -((r->vz < 0.0f ? -r->vz : r->vz) * 0.15f + 31.288889f);
+            gCollVelDelta.x -= r->vx;
+            gCollVelDelta.z -= r->vz;
         } else {
             if (r->side < 0.5f) {
                 dx = gPathEdgeB[r->node].x - pos->x;
@@ -343,10 +343,10 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
                 dx = gPathEdgeA[r->node].x - pos->x;
                 dz = gPathEdgeA[r->node].z - pos->z;
             }
-            D_800880BC.x = AngleSinCosLerp(AngleAtan2Lerp(dx, dz), &D_800880BC.z) * 70.4f;
-            D_800880BC.z *= 70.4f;
-            D_800880BC.x -= r->vx;
-            D_800880BC.z -= r->vz;
+            gCollVelDelta.x = AngleSinCosLerp(AngleAtan2Lerp(dx, dz), &gCollVelDelta.z) * 70.4f;
+            gCollVelDelta.z *= 70.4f;
+            gCollVelDelta.x -= r->vx;
+            gCollVelDelta.z -= r->vz;
             if (r->spinY >= 0.0f) {
                 r->spinY = 0.36f;
             } else {
@@ -358,14 +358,14 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
         i = 0;
         for (j = 0; j < gNumPlayers; j++) {
             d = gCollSection - gWindowBackEndId[j];
-            d = (d < 0) ? d + D_80102058 : d;
+            d = (d < 0) ? d + gTrackSectionCount : d;
             if (gWindowAheadCount[j] + gWindowBackCount[j] >= d) {
                 i = j + 1;
                 break;
             }
         }
         if (i != 0) {
-            snd = D_800970B4;
+            snd = gPropObjList;
             if (snd != 0) {
             find:
                 if (snd->tag != tag) {
@@ -376,13 +376,13 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
                 }
             }
             if (snd != 0) {
-                kind = snd->kind & D_8007F954;
+                kind = snd->kind & gLow16Mask;
                 if (r->flags & 2) {
                     if ((u32)kind < 13) {
-                        SoundPlayAtPlayerBody(D_80086A30[kind], gCollObj, 0xFF);
+                        SoundPlayAtPlayerBody(gPropHitSounds[kind], gCollObj, 0xFF);
                     }
                     if (r->flags & 2) {
-                        spark = ObjCloneFrom(&D_801EC9C4, gCollSection, snd);
+                        spark = ObjCloneFrom(&gHitEffectTemplate, gCollSection, snd);
                         if (spark != 0) {
                             spark->tag = (gCollSection << 16) | 0x8000;
                             debris = spark->debris;
@@ -409,16 +409,16 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
                         }
                     }
                 }
-                if (!(prop->flags & D_8007F984)) {
+                if (!(prop->flags & gObjFlagBreakable)) {
                     func_80007AB0(snd, r);
                 }
             }
         }
-        r->vx += D_800880BC.x;
-        r->vz += D_800880BC.z;
-        r->pushX = D_800880BC.x;
-        r->pushZ = D_800880BC.z;
-        if ((D_80088118 = r->vx * r->vx + r->vz * r->vz) < 1529.679f) {
+        r->vx += gCollVelDelta.x;
+        r->vz += gCollVelDelta.z;
+        r->pushX = gCollVelDelta.x;
+        r->pushZ = gCollVelDelta.z;
+        if ((gCollTmp14 = r->vx * r->vx + r->vz * r->vz) < 1529.679f) {
             RacerStartRecovery(r, 0x1E);
         } else if (r->flags & 2) {
             SoundPlayInOwnSlot(RandSignedA() > 0.0f ? 0x501 : 0x525);
@@ -437,7 +437,7 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
     i += n2;
     prop += i;
     for (count--; count != -1; prop++, count--) {
-        if (prop->flags & D_8007F988) {
+        if (prop->flags & gObjFlagRound) {
             continue;
         }
         len = prop->x;
@@ -462,132 +462,132 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
             continue;
         }
         if (!ready) {
-            D_8007F87C[0].x = gCollBounds->x0;
-            D_8007F87C[0].y = 0.0f;
-            D_8007F87C[0].z = gCollBounds->z1;
-            D_8007F87C[1].x = gCollBounds->x1;
-            D_8007F87C[1].y = 0.0f;
-            D_8007F87C[1].z = gCollBounds->z1;
-            D_8007F87C[2].x = gCollBounds->x0;
-            D_8007F87C[2].y = 0.0f;
-            D_8007F87C[2].z = gCollBounds->z0;
-            D_8007F87C[3].x = gCollBounds->x1;
-            D_8007F87C[3].y = 0.0f;
-            D_8007F87C[3].z = gCollBounds->z0;
+            gXformVertsPtr[0].x = gCollBounds->x0;
+            gXformVertsPtr[0].y = 0.0f;
+            gXformVertsPtr[0].z = gCollBounds->z1;
+            gXformVertsPtr[1].x = gCollBounds->x1;
+            gXformVertsPtr[1].y = 0.0f;
+            gXformVertsPtr[1].z = gCollBounds->z1;
+            gXformVertsPtr[2].x = gCollBounds->x0;
+            gXformVertsPtr[2].y = 0.0f;
+            gXformVertsPtr[2].z = gCollBounds->z0;
+            gXformVertsPtr[3].x = gCollBounds->x1;
+            gXformVertsPtr[3].y = 0.0f;
+            gXformVertsPtr[3].z = gCollBounds->z0;
             MtxEuler(&gCollObj->unk3C, gScratchMtx);
             ready = 1;
-            MtxRotateVecs(D_8007F87C, gScratchMtx, D_8007F880, 4);
+            MtxRotateVecs(gXformVertsPtr, gScratchMtx, gSubXformVertsPtr, 4);
         }
         if ((prop->flags & 1) || gTrack == 1) {
-            D_80088130[3].x = prop->model->x0 + prop->x;
-            D_80088130[3].z = prop->model->z0 + prop->z;
-            D_80088130[2].x = prop->model->x1 + prop->x;
-            D_80088130[2].z = prop->model->z1 + prop->z;
+            gCollPoints[3].x = prop->model->x0 + prop->x;
+            gCollPoints[3].z = prop->model->z0 + prop->z;
+            gCollPoints[2].x = prop->model->x1 + prop->x;
+            gCollPoints[2].z = prop->model->z1 + prop->z;
         } else {
             s32 ang[3];
 
             ang[0] = 0;
             ang[1] = prop->rotY;
             ang[2] = 0;
-            MtxEuler(ang, D_8007F8B8);
-            D_80088130[3].x = prop->model->x0 * D_8007F8B8[0] + prop->model->y0 * D_8007F8B8[1] + prop->x;
-            D_80088130[3].z = prop->model->x0 * D_8007F8B8[8] + prop->model->y0 * D_8007F8B8[9] + prop->z;
-            D_80088130[2].x = prop->model->x1 * D_8007F8B8[0] + prop->model->y0 * D_8007F8B8[1] + prop->x;
-            D_80088130[2].z = prop->model->x1 * D_8007F8B8[8] + prop->model->y0 * D_8007F8B8[9] + prop->z;
+            MtxEuler(ang, gCollPropMtxPtr);
+            gCollPoints[3].x = prop->model->x0 * gCollPropMtxPtr[0] + prop->model->y0 * gCollPropMtxPtr[1] + prop->x;
+            gCollPoints[3].z = prop->model->x0 * gCollPropMtxPtr[8] + prop->model->y0 * gCollPropMtxPtr[9] + prop->z;
+            gCollPoints[2].x = prop->model->x1 * gCollPropMtxPtr[0] + prop->model->y0 * gCollPropMtxPtr[1] + prop->x;
+            gCollPoints[2].z = prop->model->x1 * gCollPropMtxPtr[8] + prop->model->y0 * gCollPropMtxPtr[9] + prop->z;
         }
-        D_80088130[0].x = D_80088130[2].x - D_80088130[3].x;
-        D_80088130[0].z = D_80088130[2].z - D_80088130[3].z;
+        gCollPoints[0].x = gCollPoints[2].x - gCollPoints[3].x;
+        gCollPoints[0].z = gCollPoints[2].z - gCollPoints[3].z;
         scale = FloatRecipSafe(prop->model->x1 - prop->model->x0);
-        D_80088130[0].x *= scale;
-        D_80088130[0].z *= scale;
+        gCollPoints[0].x *= scale;
+        gCollPoints[0].z *= scale;
         hits = 0;
         n1 = -1;
-        D_80088130[1].x = gCollObj->x - D_80088130[3].x;
-        D_80088130[1].z = gCollObj->z - D_80088130[3].z;
-        D_8008811C = scale;
-        D_800880BC.x = 0.0f;
-        D_800880BC.z = 0.0f;
-        D_800880D4.x = 0.0f;
-        D_800880D4.y = 0.0f;
-        D_800880D4.z = 0.0f;
-        D_800880E8 = -1.0f;
-        D_800880E0 = D_80088130[0].z * D_80088130[1].x - D_80088130[0].x * D_80088130[1].z;
+        gCollPoints[1].x = gCollObj->x - gCollPoints[3].x;
+        gCollPoints[1].z = gCollObj->z - gCollPoints[3].z;
+        gCollTmp15 = scale;
+        gCollVelDelta.x = 0.0f;
+        gCollVelDelta.z = 0.0f;
+        gCollSpinImpulse.x = 0.0f;
+        gCollSpinImpulse.y = 0.0f;
+        gCollSpinImpulse.z = 0.0f;
+        gCollTmp2 = -1.0f;
+        gCollTmp0 = gCollPoints[0].z * gCollPoints[1].x - gCollPoints[0].x * gCollPoints[1].z;
         for (i = 0; i < 2; i++) {
-            c = &D_8007F880[i];
-            D_80088130[1].x = c->x + pos->x - D_80088130[3].x;
-            D_80088130[1].z = c->z + pos->z - D_80088130[3].z;
-            D_800880E4 = D_80088130[0].z * D_80088130[1].x - D_80088130[0].x * D_80088130[1].z;
-            if ((D_800880E4 < 0.0f) != (D_800880E0 < 0.0f)) {
+            c = &gSubXformVertsPtr[i];
+            gCollPoints[1].x = c->x + pos->x - gCollPoints[3].x;
+            gCollPoints[1].z = c->z + pos->z - gCollPoints[3].z;
+            gCollTmp1 = gCollPoints[0].z * gCollPoints[1].x - gCollPoints[0].x * gCollPoints[1].z;
+            if ((gCollTmp1 < 0.0f) != (gCollTmp0 < 0.0f)) {
                 if (DOT <= 0.0f && gTrack != 1) {
-                    D_80088130[1].x = (c + 2)->x + pos->x - D_80088130[3].x;
-                    D_80088130[1].z = (c + 2)->z + pos->z - D_80088130[3].z;
+                    gCollPoints[1].x = (c + 2)->x + pos->x - gCollPoints[3].x;
+                    gCollPoints[1].z = (c + 2)->z + pos->z - gCollPoints[3].z;
                     if (!(DOT >= 0.0f)) {
-                        D_80088130[1].x = c->x + pos->x - D_80088130[2].x;
-                        D_80088130[1].z = c->z + pos->z - D_80088130[2].z;
+                        gCollPoints[1].x = c->x + pos->x - gCollPoints[2].x;
+                        gCollPoints[1].z = c->z + pos->z - gCollPoints[2].z;
                         if (!(DOT >= 0.0f)) {
-                            D_80088130[1].x = (c + 2)->x + pos->x - D_80088130[3].x;
-                            D_80088130[1].z = (c + 2)->z + pos->z - D_80088130[3].z;
+                            gCollPoints[1].x = (c + 2)->x + pos->x - gCollPoints[3].x;
+                            gCollPoints[1].z = (c + 2)->z + pos->z - gCollPoints[3].z;
                             if (!(DOT <= 0.0f)) {
-                                D_80088130[1].x = (c + 2)->x + pos->x - D_80088130[2].x;
-                                D_80088130[1].z = (c + 2)->z + pos->z - D_80088130[2].z;
+                                gCollPoints[1].x = (c + 2)->x + pos->x - gCollPoints[2].x;
+                                gCollPoints[1].z = (c + 2)->z + pos->z - gCollPoints[2].z;
                             }
                         }
                         continue;
                     }
                 }
-                D_800880E4 = (D_800880E4 < 0.0f) ? -D_800880E4 : D_800880E4;
-                if (D_800880E8 < D_800880E4) {
-                    D_800880E8 = D_800880E4;
+                gCollTmp1 = (gCollTmp1 < 0.0f) ? -gCollTmp1 : gCollTmp1;
+                if (gCollTmp2 < gCollTmp1) {
+                    gCollTmp2 = gCollTmp1;
                     n1 = i;
                 }
             }
         }
         if (n1 >= 0) {
-            D_800880C8.x = r->vx + D_8007F880[n1].z * r->spinY + D_8007F880[n1].y * r->spinZ;
-            D_800880E4 = (D_80088130[0].x * dz - D_80088130[0].z * dx) * D_8008811C;
-            D_800880C8.z = r->vz - D_8007F880[n1].x * r->spinY - D_8007F880[n1].y * r->spinX;
-            a = AngleAtan2(D_800880C8.x, D_800880C8.z);
-            b = AngleAtan2(D_80088130[0].x, D_80088130[0].z);
+            gCollRelVel.x = r->vx + gSubXformVertsPtr[n1].z * r->spinY + gSubXformVertsPtr[n1].y * r->spinZ;
+            gCollTmp1 = (gCollPoints[0].x * dz - gCollPoints[0].z * dx) * gCollTmp15;
+            gCollRelVel.z = r->vz - gSubXformVertsPtr[n1].x * r->spinY - gSubXformVertsPtr[n1].y * r->spinX;
+            a = AngleAtan2(gCollRelVel.x, gCollRelVel.z);
+            b = AngleAtan2(gCollPoints[0].x, gCollPoints[0].z);
             if (b - a < 0) {
                 b -= 0x80000000;
             }
-            D_80088130[1].x = AngleSinCosLerp(b + 0x40000000, &D_80088130[1].z);
-            if (!((D_80088118 = D_800880C8.x * D_80088130[1].x + D_800880C8.z * D_80088130[1].z) > 0.0f)) {
+            gCollPoints[1].x = AngleSinCosLerp(b + 0x40000000, &gCollPoints[1].z);
+            if (!((gCollTmp14 = gCollRelVel.x * gCollPoints[1].x + gCollRelVel.z * gCollPoints[1].z) > 0.0f)) {
                 result = 8;
                 hits++;
-                if ((D_800880E4 < 0.0f) != (D_800880E8 < 0.0f)) {
-                    t = D_800880E4;
-                    e8a = D_800880E8;
+                if ((gCollTmp1 < 0.0f) != (gCollTmp2 < 0.0f)) {
+                    t = gCollTmp1;
+                    e8a = gCollTmp2;
                     if (e8a < 0.0f) {
                         e8a = -e8a;
                     }
-                    D_800880E8 = e8a;
+                    gCollTmp2 = e8a;
                     if (t < 0.0f) {
                         t = -t;
                     }
-                    D_800880E4 = t + D_800880E8;
+                    gCollTmp1 = t + gCollTmp2;
                 } else {
-                    t = D_800880E8 - D_800880E4;
+                    t = gCollTmp2 - gCollTmp1;
                     if (t < 0.0f) {
                         t = -t;
                     }
-                    D_800880E4 = t;
-                    e8b = D_800880E8;
+                    gCollTmp1 = t;
+                    e8b = gCollTmp2;
                     if (e8b < 0.0f) {
                         e8b = -e8b;
                     }
-                    D_800880E8 = e8b;
+                    gCollTmp2 = e8b;
                 }
-                D_800880B0.x = D_800880E8 * D_80088130[1].x;
-                D_800880B0.z = D_800880E8 * D_80088130[1].z;
-                D_800880EC = D_800880E8;
+                gCollPosFix.x = gCollTmp2 * gCollPoints[1].x;
+                gCollPosFix.z = gCollTmp2 * gCollPoints[1].z;
+                gCollTmp3 = gCollTmp2;
                 if (r->flags & 2) {
-                    spark = ObjCloneFrom(&D_801EC9C4, gCollSection, gCollObj);
+                    spark = ObjCloneFrom(&gHitEffectTemplate, gCollSection, gCollObj);
                     if (spark != 0) {
                         spark->tag = (gCollSection << 16) | 0x8000;
-                        spark->x = D_8007F880[n1].x + D_800880B0.x;
-                        spark->y = D_8007F880[n1].y;
-                        spark->z = D_8007F880[n1].z + D_800880B0.z;
+                        spark->x = gSubXformVertsPtr[n1].x + gCollPosFix.x;
+                        spark->y = gSubXformVertsPtr[n1].y;
+                        spark->z = gSubXformVertsPtr[n1].z + gCollPosFix.z;
                         debris = spark->debris;
                         if (debris != 0) {
                             debris->vx = r->vx * 0.9f;
@@ -596,153 +596,153 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
                         }
                     }
                 }
-                D_800880F0 = D_80088130[1].x * 23.466667f;
-                D_800880F4 = D_80088130[1].z * 23.466667f;
-                D_80088130[1].x *= -D_80088118;
-                D_80088130[1].z *= -D_80088118;
-                len = sqrtf(D_800880C8.x * D_800880C8.x + D_800880C8.z * D_800880C8.z);
-                D_80088118 = len * 0.0036525426f;
-                if (D_80088118 > 1.0f) {
-                    D_80088118 = 1.0f;
+                gCollTmp4 = gCollPoints[1].x * 23.466667f;
+                gCollTmp5 = gCollPoints[1].z * 23.466667f;
+                gCollPoints[1].x *= -gCollTmp14;
+                gCollPoints[1].z *= -gCollTmp14;
+                len = sqrtf(gCollRelVel.x * gCollRelVel.x + gCollRelVel.z * gCollRelVel.z);
+                gCollTmp14 = len * 0.0036525426f;
+                if (gCollTmp14 > 1.0f) {
+                    gCollTmp14 = 1.0f;
                 }
-                blend = (1.0f - D_80088118) * 0.25f + 0.15f;
-                D_800880C8.x = (D_80088130[1].x + D_80088130[1].x + D_800880C8.x) * blend + D_800880F0;
-                D_800880C8.z = (D_80088130[1].z + D_80088130[1].z + D_800880C8.z) * blend + D_800880F4;
-                D_800880BC.x += D_800880C8.x;
-                D_800880BC.z += D_800880C8.z;
-                D_80088130[1].x = D_800880C8.x * gCollRacerMtx[0] + D_800880C8.z * gCollRacerMtx[8];
-                D_80088130[1].y = D_800880C8.x * gCollRacerMtx[1] + D_800880C8.z * gCollRacerMtx[9];
-                D_80088130[1].z = D_800880C8.x * gCollRacerMtx[2] + D_800880C8.z * gCollRacerMtx[10];
-                D_800880D4.x += (D_80088130[1].y * D_8007F87C[n1].z - D_80088130[1].z * D_8007F87C[n1].y) * r->tyre->inertia * r->tyre->ix;
-                D_80088118 = blend;
-                D_800880D4.y += (D_80088130[1].x * D_8007F87C[n1].z - D_80088130[1].z * D_8007F87C[n1].x) * r->tyre->inertia * r->tyre->iy;
-                D_800880D4.z += (D_80088130[1].x * D_8007F87C[n1].y - D_80088130[1].y * D_8007F87C[n1].x) * r->tyre->inertia * r->tyre->iz;
+                blend = (1.0f - gCollTmp14) * 0.25f + 0.15f;
+                gCollRelVel.x = (gCollPoints[1].x + gCollPoints[1].x + gCollRelVel.x) * blend + gCollTmp4;
+                gCollRelVel.z = (gCollPoints[1].z + gCollPoints[1].z + gCollRelVel.z) * blend + gCollTmp5;
+                gCollVelDelta.x += gCollRelVel.x;
+                gCollVelDelta.z += gCollRelVel.z;
+                gCollPoints[1].x = gCollRelVel.x * gCollRacerMtx[0] + gCollRelVel.z * gCollRacerMtx[8];
+                gCollPoints[1].y = gCollRelVel.x * gCollRacerMtx[1] + gCollRelVel.z * gCollRacerMtx[9];
+                gCollPoints[1].z = gCollRelVel.x * gCollRacerMtx[2] + gCollRelVel.z * gCollRacerMtx[10];
+                gCollSpinImpulse.x += (gCollPoints[1].y * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].y) * r->tyre->inertia * r->tyre->ix;
+                gCollTmp14 = blend;
+                gCollSpinImpulse.y += (gCollPoints[1].x * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].x) * r->tyre->inertia * r->tyre->iy;
+                gCollSpinImpulse.z += (gCollPoints[1].x * gXformVertsPtr[n1].y - gCollPoints[1].y * gXformVertsPtr[n1].x) * r->tyre->inertia * r->tyre->iz;
             }
         }
         n1 = -1;
-        D_800880E8 = -1.0f;
+        gCollTmp2 = -1.0f;
         for (i = 2; i < 4; i++) {
-            c = &D_8007F880[i];
-            D_80088130[1].x = c->x + pos->x - D_80088130[3].x;
-            D_80088130[1].z = c->z + pos->z - D_80088130[3].z;
-            D_800880E4 = D_80088130[0].z * D_80088130[1].x - D_80088130[0].x * D_80088130[1].z;
-            if ((D_800880E4 < 0.0f) != (D_800880E0 < 0.0f)) {
+            c = &gSubXformVertsPtr[i];
+            gCollPoints[1].x = c->x + pos->x - gCollPoints[3].x;
+            gCollPoints[1].z = c->z + pos->z - gCollPoints[3].z;
+            gCollTmp1 = gCollPoints[0].z * gCollPoints[1].x - gCollPoints[0].x * gCollPoints[1].z;
+            if ((gCollTmp1 < 0.0f) != (gCollTmp0 < 0.0f)) {
                 if (DOT <= 0.0f) {
-                    D_80088130[1].x = (&D_8007F880[i ^ 1])->x + pos->x - D_80088130[3].x;
-                    D_80088130[1].z = (&D_8007F880[i ^ 1])->z + pos->z - D_80088130[3].z;
+                    gCollPoints[1].x = (&gSubXformVertsPtr[i ^ 1])->x + pos->x - gCollPoints[3].x;
+                    gCollPoints[1].z = (&gSubXformVertsPtr[i ^ 1])->z + pos->z - gCollPoints[3].z;
                     if (DOT >= 0.0f) {
                         goto hit;
                     }
                     continue;
                 } else {
-                    D_80088130[1].x = c->x + pos->x - D_80088130[2].x;
-                    D_80088130[1].z = c->z + pos->z - D_80088130[2].z;
+                    gCollPoints[1].x = c->x + pos->x - gCollPoints[2].x;
+                    gCollPoints[1].z = c->z + pos->z - gCollPoints[2].z;
                     if (DOT >= 0.0f) {
                         continue;
                     }
-                    D_80088130[1].x = (c - 2)->x + pos->x - D_80088130[3].x;
-                    D_80088130[1].z = (c - 2)->z + pos->z - D_80088130[3].z;
+                    gCollPoints[1].x = (c - 2)->x + pos->x - gCollPoints[3].x;
+                    gCollPoints[1].z = (c - 2)->z + pos->z - gCollPoints[3].z;
                     if (DOT <= 0.0f) {
                         continue;
                     }
-                    D_80088130[1].x = (c - 2)->x + pos->x - D_80088130[2].x;
-                    D_80088130[1].z = (c - 2)->z + pos->z - D_80088130[2].z;
+                    gCollPoints[1].x = (c - 2)->x + pos->x - gCollPoints[2].x;
+                    gCollPoints[1].z = (c - 2)->z + pos->z - gCollPoints[2].z;
                     if (DOT >= 0.0f) {
                         continue;
                     }
                 }
             hit:
-                D_800880E4 = (D_800880E4 < 0.0f) ? -D_800880E4 : D_800880E4;
-                if (D_800880E8 < D_800880E4) {
-                    D_800880E8 = D_800880E4;
+                gCollTmp1 = (gCollTmp1 < 0.0f) ? -gCollTmp1 : gCollTmp1;
+                if (gCollTmp2 < gCollTmp1) {
+                    gCollTmp2 = gCollTmp1;
                     n1 = i;
                 }
             }
         }
         if (n1 >= 0) {
-            D_800880C8.x = r->vx + D_8007F880[n1].z * r->spinY + D_8007F880[n1].y * r->spinZ;
-            D_800880E4 = (D_80088130[0].x * dz - D_80088130[0].z * dx) * D_8008811C;
-            D_800880C8.z = r->vz - D_8007F880[n1].x * r->spinY - D_8007F880[n1].y * r->spinX;
-            a = AngleAtan2(D_800880C8.x, D_800880C8.z);
-            b = AngleAtan2(D_80088130[0].x, D_80088130[0].z);
+            gCollRelVel.x = r->vx + gSubXformVertsPtr[n1].z * r->spinY + gSubXformVertsPtr[n1].y * r->spinZ;
+            gCollTmp1 = (gCollPoints[0].x * dz - gCollPoints[0].z * dx) * gCollTmp15;
+            gCollRelVel.z = r->vz - gSubXformVertsPtr[n1].x * r->spinY - gSubXformVertsPtr[n1].y * r->spinX;
+            a = AngleAtan2(gCollRelVel.x, gCollRelVel.z);
+            b = AngleAtan2(gCollPoints[0].x, gCollPoints[0].z);
             if (b - a < 0) {
                 b -= 0x80000000;
             }
-            D_80088130[3].x = AngleSinCosLerp(b + 0x40000000, &D_80088130[3].z);
-            if (!((D_80088118 = D_800880C8.x * D_80088130[3].x + D_800880C8.z * D_80088130[3].z) > 0.0f)) {
+            gCollPoints[3].x = AngleSinCosLerp(b + 0x40000000, &gCollPoints[3].z);
+            if (!((gCollTmp14 = gCollRelVel.x * gCollPoints[3].x + gCollRelVel.z * gCollPoints[3].z) > 0.0f)) {
                 result = 0x200;
                 hits++;
-                if ((D_800880E4 < 0.0f) != (D_800880E8 < 0.0f)) {
-                    t = D_800880E4;
-                    e8c = D_800880E8;
+                if ((gCollTmp1 < 0.0f) != (gCollTmp2 < 0.0f)) {
+                    t = gCollTmp1;
+                    e8c = gCollTmp2;
                     if (e8c < 0.0f) {
                         e8c = -e8c;
                     }
-                    D_800880E8 = e8c;
+                    gCollTmp2 = e8c;
                     if (t < 0.0f) {
                         t = -t;
                     }
-                    D_800880E4 = t + D_800880E8;
+                    gCollTmp1 = t + gCollTmp2;
                 } else {
-                    t = D_800880E8 - D_800880E4;
+                    t = gCollTmp2 - gCollTmp1;
                     if (t < 0.0f) {
                         t = -t;
                     }
-                    D_800880E4 = t;
-                    e8b = D_800880E8;
+                    gCollTmp1 = t;
+                    e8b = gCollTmp2;
                     if (e8b < 0.0f) {
                         e8b = -e8b;
                     }
-                    D_800880E8 = e8b;
+                    gCollTmp2 = e8b;
                 }
-                if (D_800880EC > D_800880E8) {
-                    D_800880B0.x = D_800880E8 * D_80088130[3].x;
-                    D_800880B0.z = D_800880E8 * D_80088130[3].z;
+                if (gCollTmp3 > gCollTmp2) {
+                    gCollPosFix.x = gCollTmp2 * gCollPoints[3].x;
+                    gCollPosFix.z = gCollTmp2 * gCollPoints[3].z;
                 }
-                D_80088130[1].x = -D_80088118 * D_80088130[3].x;
-                D_80088130[1].z = -D_80088118 * D_80088130[3].z;
-                len = sqrtf(D_800880C8.x * D_800880C8.x + D_800880C8.z * D_800880C8.z);
-                D_80088118 = len * 0.0036525426f;
-                if (D_80088118 > 1.0f) {
-                    D_80088118 = 1.0f;
+                gCollPoints[1].x = -gCollTmp14 * gCollPoints[3].x;
+                gCollPoints[1].z = -gCollTmp14 * gCollPoints[3].z;
+                len = sqrtf(gCollRelVel.x * gCollRelVel.x + gCollRelVel.z * gCollRelVel.z);
+                gCollTmp14 = len * 0.0036525426f;
+                if (gCollTmp14 > 1.0f) {
+                    gCollTmp14 = 1.0f;
                 }
-                blend2 = (1.0f - D_80088118) * 0.25f + 0.15f;
-                D_800880C8.x = (D_80088130[1].x + D_80088130[1].x + D_800880C8.x) * blend2 + D_80088130[3].x * 23.466667f;
-                D_800880C8.z = (D_80088130[1].z + D_80088130[1].z + D_800880C8.z) * blend2 + D_80088130[3].z * 23.466667f;
-                D_800880BC.x += D_800880C8.x;
-                D_800880BC.z += D_800880C8.z;
-                D_80088130[3].x = D_800880C8.x * gCollRacerMtx[0] + D_800880C8.z * gCollRacerMtx[8];
-                D_80088130[3].y = D_800880C8.x * gCollRacerMtx[1] + D_800880C8.z * gCollRacerMtx[9];
-                D_80088130[3].z = D_800880C8.x * gCollRacerMtx[2] + D_800880C8.z * gCollRacerMtx[10];
-                D_800880D4.x += (D_80088130[3].y * D_8007F87C[n1].z - D_80088130[3].z * D_8007F87C[n1].y) * r->tyre->inertia * r->tyre->ix;
-                D_80088118 = blend2;
-                D_800880D4.y += (D_80088130[3].x * D_8007F87C[n1].z - D_80088130[3].z * D_8007F87C[n1].x) * r->tyre->inertia * r->tyre->iy;
-                D_800880D4.z += (D_80088130[3].x * D_8007F87C[n1].y - D_80088130[3].y * D_8007F87C[n1].x) * r->tyre->inertia * r->tyre->iz;
+                blend2 = (1.0f - gCollTmp14) * 0.25f + 0.15f;
+                gCollRelVel.x = (gCollPoints[1].x + gCollPoints[1].x + gCollRelVel.x) * blend2 + gCollPoints[3].x * 23.466667f;
+                gCollRelVel.z = (gCollPoints[1].z + gCollPoints[1].z + gCollRelVel.z) * blend2 + gCollPoints[3].z * 23.466667f;
+                gCollVelDelta.x += gCollRelVel.x;
+                gCollVelDelta.z += gCollRelVel.z;
+                gCollPoints[3].x = gCollRelVel.x * gCollRacerMtx[0] + gCollRelVel.z * gCollRacerMtx[8];
+                gCollPoints[3].y = gCollRelVel.x * gCollRacerMtx[1] + gCollRelVel.z * gCollRacerMtx[9];
+                gCollPoints[3].z = gCollRelVel.x * gCollRacerMtx[2] + gCollRelVel.z * gCollRacerMtx[10];
+                gCollSpinImpulse.x += (gCollPoints[3].y * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].y) * r->tyre->inertia * r->tyre->ix;
+                gCollTmp14 = blend2;
+                gCollSpinImpulse.y += (gCollPoints[3].x * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].x) * r->tyre->inertia * r->tyre->iy;
+                gCollSpinImpulse.z += (gCollPoints[3].x * gXformVertsPtr[n1].y - gCollPoints[3].y * gXformVertsPtr[n1].x) * r->tyre->inertia * r->tyre->iz;
             }
         }
         if (hits != 0) {
-            D_800880BC.x -= r->vx;
-            D_800880BC.z -= r->vz;
-            r->x += D_800880B0.x;
-            r->z += D_800880B0.z;
-            if (D_800880D4.y > 0.15f) {
-                D_800880D4.y = 0.15f;
-            } else if (D_800880D4.y < -0.15f) {
-                D_800880D4.y = -0.15f;
+            gCollVelDelta.x -= r->vx;
+            gCollVelDelta.z -= r->vz;
+            r->x += gCollPosFix.x;
+            r->z += gCollPosFix.z;
+            if (gCollSpinImpulse.y > 0.15f) {
+                gCollSpinImpulse.y = 0.15f;
+            } else if (gCollSpinImpulse.y < -0.15f) {
+                gCollSpinImpulse.y = -0.15f;
             }
-            r->spinX += D_800880D4.x * 0.15f;
-            r->spinY += D_800880D4.y * 0.2f;
-            r->spinZ += D_800880D4.z * 0.15f;
+            r->spinX += gCollSpinImpulse.x * 0.15f;
+            r->spinY += gCollSpinImpulse.y * 0.2f;
+            r->spinZ += gCollSpinImpulse.z * 0.15f;
             if (r->flags & 2) {
-                kind = prop->ident & D_8007F954;
+                kind = prop->ident & gLow16Mask;
                 if ((u32)kind < 13) {
-                    SoundPlayAtPlayerBody(D_80086A30[kind], gCollObj, 0xFF);
+                    SoundPlayAtPlayerBody(gPropHitSounds[kind], gCollObj, 0xFF);
                 }
             }
-            r->vx += D_800880BC.x;
-            r->vz += D_800880BC.z;
-            r->pushX = D_800880BC.x;
-            r->pushZ = D_800880BC.z;
+            r->vx += gCollVelDelta.x;
+            r->vz += gCollVelDelta.z;
+            r->pushX = gCollVelDelta.x;
+            r->pushZ = gCollVelDelta.z;
             if (r->side < 0.5f) {
                 dx = gPathEdgeB[r->node + 3].x;
                 dz = gPathEdgeB[r->node + 3].z;
@@ -753,9 +753,9 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
                 r->spinY = 0.36f;
             }
             a = AngleAtan2Lerp(dx - r->x, dz - r->z);
-            D_800880E0 = r->speed * 0.33f + 31.288889f;
-            r->vx = D_800880E0 * AngleSinCosLerp(a, &r->vz);
-            r->vz = r->vz * D_800880E0;
+            gCollTmp0 = r->speed * 0.33f + 31.288889f;
+            r->vx = gCollTmp0 * AngleSinCosLerp(a, &r->vz);
+            r->vz = r->vz * gCollTmp0;
             break;
         }
     }

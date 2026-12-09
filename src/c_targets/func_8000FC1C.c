@@ -57,8 +57,8 @@ typedef struct {
     Vec3f normal;
 } Probe;
 
-extern Probe D_80088130;
-extern float D_80088118;
+extern Probe gCollPoints;
+extern float gCollTmp14;
 extern float gPhysicsStep;
 extern float CollSectionItemsHeight(float, float, s32 *, Vec3f *, s32 *);
 extern s32 SoundPlayAtRacer(s32, Racer *, s32);
@@ -94,17 +94,17 @@ s32 RacerCollideCeiling(Racer *r, Vec3f *pos)
     cell = r->wheel[side].cell;
     if (gTrackSections[cell].flags & 2) {
         if (side) {
-            D_80088130.pos.x = gCollBounds->x1 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z1 * m[0][2] + pos->x;
-            D_80088130.pos.y = gCollBounds->x1 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z1 * m[1][2] + pos->y;
-            D_80088130.pos.z = gCollBounds->x1 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z1 * m[2][2] + pos->z;
+            gCollPoints.pos.x = gCollBounds->x1 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z1 * m[0][2] + pos->x;
+            gCollPoints.pos.y = gCollBounds->x1 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z1 * m[1][2] + pos->y;
+            gCollPoints.pos.z = gCollBounds->x1 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z1 * m[2][2] + pos->z;
         } else {
-            D_80088130.pos.x = gCollBounds->x0 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z1 * m[0][2] + pos->x;
-            D_80088130.pos.y = gCollBounds->x0 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z1 * m[1][2] + pos->y;
-            D_80088130.pos.z = gCollBounds->x0 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z1 * m[2][2] + pos->z;
+            gCollPoints.pos.x = gCollBounds->x0 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z1 * m[0][2] + pos->x;
+            gCollPoints.pos.y = gCollBounds->x0 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z1 * m[1][2] + pos->y;
+            gCollPoints.pos.z = gCollBounds->x0 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z1 * m[2][2] + pos->z;
         }
-        d = CollSectionItemsHeight(D_80088130.pos.x, D_80088130.pos.z, &cell, &D_80088130.normal, &unk);
+        d = CollSectionItemsHeight(gCollPoints.pos.x, gCollPoints.pos.z, &cell, &gCollPoints.normal, &unk);
         if (d != 1.1754942e-38f) {
-            d -= D_80088130.pos.y;
+            d -= gCollPoints.pos.y;
             if (d < 0.0f) {
                 SoundPlayAtRacer(0x2EE, r, 0xFF);
                 r->y += gPhysicsStep * r->vy + d;
@@ -112,13 +112,13 @@ s32 RacerCollideCeiling(Racer *r, Vec3f *pos)
                 if (r->vy > 0.0f) {
                     r->vy *= -0.25f;
                 }
-                D_80088118 = 0.6f;
+                gCollTmp14 = 0.6f;
                 if (r->wheel[3].unk64 != 0) {
-                    D_80088118 = 0.70000005f;
+                    gCollTmp14 = 0.70000005f;
                 }
                 r->vy -= 33.0f;
-                r->vx *= D_80088118;
-                r->vz *= D_80088118;
+                r->vx *= gCollTmp14;
+                r->vz *= gCollTmp14;
                 if (r->flags & 0x20) {
                     RacerStartFlip(r, 1, 0);
                 } else if (r->unkA0 > -0.05235988f) {
@@ -131,17 +131,17 @@ s32 RacerCollideCeiling(Racer *r, Vec3f *pos)
     cell = r->wheel[side + 2].cell;
     if (gTrackSections[cell].flags & 2) {
         if (side) {
-            D_80088130.pos.x = gCollBounds->x1 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z0 * m[0][2] + pos->x;
-            D_80088130.pos.y = gCollBounds->x1 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z0 * m[1][2] + pos->y;
-            D_80088130.pos.z = gCollBounds->x1 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z0 * m[2][2] + pos->z;
+            gCollPoints.pos.x = gCollBounds->x1 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z0 * m[0][2] + pos->x;
+            gCollPoints.pos.y = gCollBounds->x1 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z0 * m[1][2] + pos->y;
+            gCollPoints.pos.z = gCollBounds->x1 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z0 * m[2][2] + pos->z;
         } else {
-            D_80088130.pos.x = gCollBounds->x0 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z0 * m[0][2] + pos->x;
-            D_80088130.pos.y = gCollBounds->x0 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z0 * m[1][2] + pos->y;
-            D_80088130.pos.z = gCollBounds->x0 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z0 * m[2][2] + pos->z;
+            gCollPoints.pos.x = gCollBounds->x0 * m[0][0] + gCollBounds->y * m[0][1] + gCollBounds->z0 * m[0][2] + pos->x;
+            gCollPoints.pos.y = gCollBounds->x0 * m[1][0] + gCollBounds->y * m[1][1] + gCollBounds->z0 * m[1][2] + pos->y;
+            gCollPoints.pos.z = gCollBounds->x0 * m[2][0] + gCollBounds->y * m[2][1] + gCollBounds->z0 * m[2][2] + pos->z;
         }
-        d = CollSectionItemsHeight(D_80088130.pos.x, D_80088130.pos.z, &cell, &D_80088130.normal, &unk);
+        d = CollSectionItemsHeight(gCollPoints.pos.x, gCollPoints.pos.z, &cell, &gCollPoints.normal, &unk);
         if (d != 1.1754942e-38f) {
-            d -= D_80088130.pos.y;
+            d -= gCollPoints.pos.y;
             if (d < 0.0f) {
                 SoundPlayAtRacer(0x2EE, r, 0xFF);
                 r->y += gPhysicsStep * r->vy + d;
@@ -149,13 +149,13 @@ s32 RacerCollideCeiling(Racer *r, Vec3f *pos)
                 if (r->vy > 0.0f) {
                     r->vy *= -0.25f;
                 }
-                D_80088118 = 0.6f;
+                gCollTmp14 = 0.6f;
                 if (r->wheel[3].unk64 != 0) {
-                    D_80088118 = 0.70000005f;
+                    gCollTmp14 = 0.70000005f;
                 }
                 r->vy -= 33.0f;
-                r->vx *= D_80088118;
-                r->vz *= D_80088118;
+                r->vx *= gCollTmp14;
+                r->vz *= gCollTmp14;
                 if (r->flags & 0x20) {
                     RacerStartFlip(r, 1, 0);
                 } else if (r->unkA0 > -0.05235988f) {

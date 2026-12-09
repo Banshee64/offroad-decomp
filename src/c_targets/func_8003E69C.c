@@ -26,12 +26,12 @@ extern float gCollLocalProbe[3];
 extern float D_8012C1F8;
 extern s32 gCollNormalsOffset;
 extern float *gCollNormalOut;
-extern float *D_8007F87C;
+extern float *gXformVertsPtr;
 extern Surface *gCollHitFace;
 extern Level *gCollHitVertex;
-extern s8 *D_8015E5CC;
-extern float D_800D5414;
-extern float D_801001B4;
+extern s8 *gStepSection;
+extern float gCollShapeCos;
+extern float gCollShapeSin;
 extern float gCollProbeX;
 extern float gCollProbeZ;
 extern s32 CollFindFace24(float *);
@@ -81,11 +81,11 @@ float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, Shape *shape, f
                 gCollNormalsOffset = n * 12;
                 if (CollFindFace24(p) != 0) {
                     n = gCollHitFace->index;
-                    normal = D_8015E5CC;
+                    normal = gStepSection;
                     base = gCollHitVertex->y;
                     p = gCollNormalOut;
                     base += D_8012C1F8;
-                    cam = D_8007F87C;
+                    cam = gXformVertsPtr;
                     normal += n * 4;
                     n = shape->flags;
                     normal += gCollNormalsOffset;
@@ -102,9 +102,9 @@ float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, Shape *shape, f
                     } else {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;
-                        dx = D_800D5414;
+                        dx = gCollShapeCos;
                         x = dx * nx;
-                        dz = D_801001B4;
+                        dz = gCollShapeSin;
                         nx *= dz;
                         p++;
                         p[0] = ny;

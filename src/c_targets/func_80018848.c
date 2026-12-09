@@ -72,16 +72,16 @@ struct Body {
 
 extern Params *gCurRacerParams;
 extern Wheel *gCurWheel;
-extern float D_8006D1D0;
-extern Vec3f D_8009631C, D_8009614C, D_8012C328, D_801032E0, D_80103360;
+extern float gRearPitchGain;
+extern Vec3f gWheel0WorldPos, gWheel1WorldPos, gWheelPos2, gWheelPos3, gBodyScratchVec;
 extern s32 BodyAngleStep(u32, float, Body *, s32);
 extern s32 AngleAtan2Lerp(float, float);
 
 /* Copy a racer's state into its body record (called from RacerUpdateWheels):
    position, wheel z offsets, two BodyAngleStep adjustments (front and rear
-   wheel pairs), the four wheel world positions (into D_8009631C,
-   D_8009614C, D_8012C328 and D_801032E0), pitch and roll angles via
-   AngleAtan2Lerp using D_80103360 as scratch, and the wheel centroid.
+   wheel pairs), the four wheel world positions (into gWheel0WorldPos,
+   gWheel1WorldPos, gWheelPos2 and gWheelPos3), pitch and roll angles via
+   AngleAtan2Lerp using gBodyScratchVec as scratch, and the wheel centroid.
    pitch/yaw/roll are probable names. */
 void RacerSyncBody(Racer *r, Body *b)
 {
@@ -103,50 +103,50 @@ void RacerSyncBody(Racer *r, Body *b)
     f = (r->wheel[2].load + r->wheel[3].load) * 0.5f;
     if ((r->wheel[2].flags | r->wheel[3].flags) & 0x10) {
         if (r->flags & 2) {
-            D_8006D1D0 = 6.25f;
+            gRearPitchGain = 6.25f;
         } else {
             f *= 6.0f;
         }
     }
     if (r->flags & 2) {
-        if ((D_8006D1D0 -= 0.25f) < 1.0f) {
-            D_8006D1D0 = 1.0f;
+        if ((gRearPitchGain -= 0.25f) < 1.0f) {
+            gRearPitchGain = 1.0f;
         }
-        f *= D_8006D1D0;
+        f *= gRearPitchGain;
     }
     b->unk74 -= BodyAngleStep(0x100000, f, b, b->unk7C);
     gCurWheel = &r->wheel[0];
-    D_8009631C.x = gCurWheel->wx;
-    D_8009631C.y = gCurWheel->wy;
-    D_8009631C.z = gCurWheel->wz;
+    gWheel0WorldPos.x = gCurWheel->wx;
+    gWheel0WorldPos.y = gCurWheel->wy;
+    gWheel0WorldPos.z = gCurWheel->wz;
     gCurWheel = &r->wheel[1];
-    D_8009614C.x = gCurWheel->wx;
-    D_8009614C.y = gCurWheel->wy;
-    D_8009614C.z = gCurWheel->wz;
+    gWheel1WorldPos.x = gCurWheel->wx;
+    gWheel1WorldPos.y = gCurWheel->wy;
+    gWheel1WorldPos.z = gCurWheel->wz;
     gCurWheel = &r->wheel[2];
-    D_8012C328.x = gCurWheel->wx;
-    D_8012C328.y = gCurWheel->wy;
-    D_8012C328.z = gCurWheel->wz;
+    gWheelPos2.x = gCurWheel->wx;
+    gWheelPos2.y = gCurWheel->wy;
+    gWheelPos2.z = gCurWheel->wz;
     gCurWheel = &r->wheel[3];
-    D_801032E0.x = gCurWheel->wx;
-    D_801032E0.y = gCurWheel->wy;
-    D_801032E0.z = gCurWheel->wz;
-    D_80103360.x = ((D_8009631C.x + D_8009614C.x) - (D_8012C328.x + D_801032E0.x)) * 0.5f;
-    D_80103360.y = ((D_8009631C.y + D_8009614C.y) - (D_8012C328.y + D_801032E0.y)) * 0.5f;
-    D_80103360.z = ((D_8009631C.z + D_8009614C.z) - (D_8012C328.z + D_801032E0.z)) * 0.5f;
-    D_80103360.x = D_80103360.x * D_80103360.x;
-    D_80103360.z = D_80103360.z * D_80103360.z;
-    D_80103360.x = sqrtf(D_80103360.x + D_80103360.z);
-    b->pitch = AngleAtan2Lerp(D_80103360.y, D_80103360.x);
-    D_80103360.x = D_8009614C.x - D_8009631C.x;
-    D_80103360.y = D_8009614C.y - D_8009631C.y;
-    D_80103360.z = D_8009614C.z - D_8009631C.z;
-    D_80103360.x = D_80103360.x * D_80103360.x;
-    D_80103360.z = D_80103360.z * D_80103360.z;
-    D_80103360.x = sqrtf(D_80103360.x + D_80103360.z);
-    b->roll = AngleAtan2Lerp(D_80103360.y, D_80103360.x);
+    gWheelPos3.x = gCurWheel->wx;
+    gWheelPos3.y = gCurWheel->wy;
+    gWheelPos3.z = gCurWheel->wz;
+    gBodyScratchVec.x = ((gWheel0WorldPos.x + gWheel1WorldPos.x) - (gWheelPos2.x + gWheelPos3.x)) * 0.5f;
+    gBodyScratchVec.y = ((gWheel0WorldPos.y + gWheel1WorldPos.y) - (gWheelPos2.y + gWheelPos3.y)) * 0.5f;
+    gBodyScratchVec.z = ((gWheel0WorldPos.z + gWheel1WorldPos.z) - (gWheelPos2.z + gWheelPos3.z)) * 0.5f;
+    gBodyScratchVec.x = gBodyScratchVec.x * gBodyScratchVec.x;
+    gBodyScratchVec.z = gBodyScratchVec.z * gBodyScratchVec.z;
+    gBodyScratchVec.x = sqrtf(gBodyScratchVec.x + gBodyScratchVec.z);
+    b->pitch = AngleAtan2Lerp(gBodyScratchVec.y, gBodyScratchVec.x);
+    gBodyScratchVec.x = gWheel1WorldPos.x - gWheel0WorldPos.x;
+    gBodyScratchVec.y = gWheel1WorldPos.y - gWheel0WorldPos.y;
+    gBodyScratchVec.z = gWheel1WorldPos.z - gWheel0WorldPos.z;
+    gBodyScratchVec.x = gBodyScratchVec.x * gBodyScratchVec.x;
+    gBodyScratchVec.z = gBodyScratchVec.z * gBodyScratchVec.z;
+    gBodyScratchVec.x = sqrtf(gBodyScratchVec.x + gBodyScratchVec.z);
+    b->roll = AngleAtan2Lerp(gBodyScratchVec.y, gBodyScratchVec.x);
     b->yaw = b->heading;
-    b->center[0] = (D_8009631C.x + D_8009614C.x + D_8012C328.x + D_801032E0.x) * 0.25f;
-    b->center[1] = (D_8009631C.y + D_8009614C.y + D_8012C328.y + D_801032E0.y) * 0.25f;
-    b->center[2] = (D_8009631C.z + D_8009614C.z + D_8012C328.z + D_801032E0.z) * 0.25f;
+    b->center[0] = (gWheel0WorldPos.x + gWheel1WorldPos.x + gWheelPos2.x + gWheelPos3.x) * 0.25f;
+    b->center[1] = (gWheel0WorldPos.y + gWheel1WorldPos.y + gWheelPos2.y + gWheelPos3.y) * 0.25f;
+    b->center[2] = (gWheel0WorldPos.z + gWheel1WorldPos.z + gWheelPos2.z + gWheelPos3.z) * 0.25f;
 }

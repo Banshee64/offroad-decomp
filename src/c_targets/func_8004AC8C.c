@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 /* Object-thread template plus a tilt test (a three-term dot product of
- * D_8015E5DC with D_800969C4) and a settle loop.
+ * gObjGroundNormal with D_800969C4) and a settle loop.
  * Forms with retail evidence:
  * - Term 1 is `*q * *p++` (retail ties the product to the q value); term 3
  *   goes into k2, and the settle block reuses k2 for the z conversion, so k2
@@ -77,10 +77,10 @@ extern void TaskExit(void);
 extern float *ObjBoxLowestCorner(Obj *);
 extern void ObjGroundTiltAngles(Obj *, Self *, float *, float *);
 extern void ObjSpinBoost(Self *, float);
-extern float D_8006D17C;
+extern float gGravity;
 extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
-extern s32 D_80096984[];
+extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
 extern float D_800969C4[];
 extern Self *gCurrentTask;
@@ -90,8 +90,8 @@ typedef struct {
     float z;
 } Vec3;
 
-extern Vec3 D_8012C354;
-extern Vec3 D_8015E5DC;
+extern Vec3 gObjLowCorner;
+extern Vec3 gObjGroundNormal;
 
 void ObjTumbleTask(void)
 {
@@ -146,21 +146,21 @@ fall:
     o->x += w;
     f = dt * self->vy;
     o->y += f;
-    a = -D_8006D17C;
+    a = -gGravity;
     a *= 1.5f;
     f = dt * a;
     self->vy += f;
     dt *= self->vz;
     o->z += dt;
     self->u48.pos = pos = ObjBoxLowestCorner(o);
-    D_8012C354.x = pos[0];
-    D_8012C354.y = pos[1];
-    D_8012C354.z = pos[2];
+    gObjLowCorner.x = pos[0];
+    gObjLowCorner.y = pos[1];
+    gObjLowCorner.z = pos[2];
     gSectionObjCounts[self->cell]--;
-    f = CollGroundHeightSkip(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
+    f = CollGroundHeightSkip(o->x, o->z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        o->unk8 = ObjFindTaggedInList(self->tri, D_80096984[0], self->cell, o->unk8);
+        o->unk8 = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->unk8);
     } else {
         self->tri = 0;
         self->surface = -1;
@@ -179,7 +179,7 @@ fall:
         self->ground = 1e-05f;
     }
     f = self->ground;
-    d = D_8012C354.y + o->y;
+    d = gObjLowCorner.y + o->y;
     w = f - d;
     f = w;
     if (!(w >= 0.0f)) {
@@ -204,7 +204,7 @@ next:
     self->vx = f;
     f = self->vz * 0.7f;
     self->vz = f;
-    p = &D_8015E5DC.x;
+    p = &gObjGroundNormal.x;
     q = D_800969C4;
     f = *q * *p++;
     q += 4;
@@ -235,13 +235,13 @@ next:
     self->vy = d;
     d *= 0.1f;
     self->spiny = f;
-    if (D_8006D17C < d) {
+    if (gGravity < d) {
         goto next;
     }
     self->surface = 7;
-    self->vx = D_8015E5DC.x;
-    self->vy = D_8015E5DC.y;
-    self->vz = D_8015E5DC.z;
+    self->vx = gObjGroundNormal.x;
+    self->vy = gObjGroundNormal.y;
+    self->vz = gObjGroundNormal.z;
 settle:
     n = self->surface;
     n--;

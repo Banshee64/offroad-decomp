@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *gObjDormantSentinel;
-extern u32 gObjFreeList, D_8007F964, D_8007F970, gObjFlagHasTask;
+extern u32 gObjFreeList, gObjFlagPersistent, gObjFlagHasAnim, gObjFlagHasTask;
 extern void AnimStop(u32 *), ObjKillTask(u32 *), ObjDListUnlink(u32 *);
 
 /* Release every matching object on the second list unless it is pinned. */
@@ -26,10 +26,10 @@ void ObjFreeTaggedMain(u32 id, u32 mask)
                 break;
             }
             flags = retired[5];
-            if (flags & D_8007F964) {
+            if (flags & gObjFlagPersistent) {
                 break;
             }
-            if (flags & D_8007F970) AnimStop(retired);
+            if (flags & gObjFlagHasAnim) AnimStop(retired);
             if (retired[5] & gObjFlagHasTask) ObjKillTask(retired);
             if (retired[5] & 0x300) ObjDListUnlink(retired);
             current = (u32 *)(unsigned long)current[0];

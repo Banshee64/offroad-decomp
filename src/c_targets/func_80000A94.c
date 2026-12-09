@@ -30,15 +30,15 @@ typedef struct {
     s32 base;
 } Course;
 
-extern s32 D_80087FC0;
-extern s32 D_80087FC4;
-extern float D_80087FC8;
-extern Vec3f D_80087FCC;
-extern Vec3f D_80087FD8;
+extern s32 gPathPrevPoint;
+extern s32 gPathCurPoint;
+extern float gPathSegProgress;
+extern Vec3f gPathScratchDir;
+extern Vec3f gPathScratchOfs;
 extern Vec3f *gPathEdgeB;
 extern Vec3f *gPathEdgeA;
-extern s32 D_80096A8C;
-extern s32 D_80102284;
+extern s32 gStartLineDist;
+extern s32 gFinishLinePos;
 extern Course *gCurPath;
 extern float VecDotXZ(Vec3f *, Vec3f *);
 extern void RacerCheckOvertake(Racer *);
@@ -49,12 +49,12 @@ extern void RacerFinish(Racer *);
 extern float AngleSinCosLerp(s32, float *);
 extern s32 AngleAtan2Lerp(float, float);
 
-/* Track the racer against path points D_80087FC4 (current) and D_80087FC0
+/* Track the racer against path points gPathCurPoint (current) and gPathPrevPoint
    (previous), using the edge arrays gPathEdgeB/gPathEdgeA. Updates the
    facing and direction flags (0x100, 0x800), advances to the next point when
    the racer passes the current one (firing the lap checks), and sets
    progress = base + distance along the segment, capped at its table length.
-   D_80087FCC/D_80087FD8 are scratch vectors; only x and z are used. */
+   gPathScratchDir/gPathScratchOfs are scratch vectors; only x and z are used. */
 void PathUpdateProgress(Racer *r)
 {
     float len;
@@ -65,56 +65,56 @@ void PathUpdateProgress(Racer *r)
 
     i = r->index;
     j = r->prev;
-    D_80087FCC.x = gPathEdgeB[i].z - gPathEdgeA[i].z;
-    D_80087FCC.z = gPathEdgeA[i].x - gPathEdgeB[i].x;
-    D_80087FC4 = i;
-    D_80087FC0 = j;
+    gPathScratchDir.x = gPathEdgeB[i].z - gPathEdgeA[i].z;
+    gPathScratchDir.z = gPathEdgeA[i].x - gPathEdgeB[i].x;
+    gPathCurPoint = i;
+    gPathPrevPoint = j;
     if (!(r->flags & 0x30)) {
-        D_80087FD8.x = AngleSinCosLerp(MathAngleFromFloat(&r->heading), &D_80087FD8.z);
-        if (VecDotXZ(&D_80087FCC, &D_80087FD8) > 0.0f) {
+        gPathScratchOfs.x = AngleSinCosLerp(MathAngleFromFloat(&r->heading), &gPathScratchOfs.z);
+        if (VecDotXZ(&gPathScratchDir, &gPathScratchOfs) > 0.0f) {
             r->flags |= 0x100;
         } else {
             r->flags &= ~0x100;
         }
     }
-    if (VecDotXZ(&D_80087FCC, &r->vel) > 0.0f) {
-        D_80087FCC.x = gPathEdgeA[D_80087FC0].z - gPathEdgeB[D_80087FC0].z;
-        D_80087FCC.z = gPathEdgeB[D_80087FC0].x - gPathEdgeA[D_80087FC0].x;
-        D_80087FD8.x = r->x - gPathEdgeB[D_80087FC0].x;
-        D_80087FD8.z = r->z - gPathEdgeB[D_80087FC0].z;
+    if (VecDotXZ(&gPathScratchDir, &r->vel) > 0.0f) {
+        gPathScratchDir.x = gPathEdgeA[gPathPrevPoint].z - gPathEdgeB[gPathPrevPoint].z;
+        gPathScratchDir.z = gPathEdgeB[gPathPrevPoint].x - gPathEdgeA[gPathPrevPoint].x;
+        gPathScratchOfs.x = r->x - gPathEdgeB[gPathPrevPoint].x;
+        gPathScratchOfs.z = r->z - gPathEdgeB[gPathPrevPoint].z;
         r->flags |= 0x800;
     } else {
-        D_80087FD8.x = r->x - gPathEdgeA[D_80087FC4].x;
-        D_80087FD8.z = r->z - gPathEdgeA[D_80087FC4].z;
+        gPathScratchOfs.x = r->x - gPathEdgeA[gPathCurPoint].x;
+        gPathScratchOfs.z = r->z - gPathEdgeA[gPathCurPoint].z;
         r->flags &= ~0x800;
     }
-    if ((D_80087FC8 = VecDotXZ(&D_80087FCC, &D_80087FD8)) < 0.0f) {
+    if ((gPathSegProgress = VecDotXZ(&gPathScratchDir, &gPathScratchOfs)) < 0.0f) {
         PathStepPoint(r);
         RacerCheckOvertake(r);
         prev = r->prev;
         cur = r->index;
-        D_80087FC4 = cur;
-        D_80087FC0 = prev;
+        gPathCurPoint = cur;
+        gPathPrevPoint = prev;
         r->base = gCurPath->table[prev] + gCurPath->base;
         if (r->unk68 < 0) {
-            if (r->base == D_80096A8C) {
+            if (r->base == gStartLineDist) {
                 RacerCountLap(r);
             }
-        } else if (r->base == D_80102284 && RacerCountLap(r) != 0) {
+        } else if (r->base == gFinishLinePos && RacerCountLap(r) != 0) {
             RacerFinish(r);
         }
     }
-    D_80087FD8.x = gPathEdgeB[D_80087FC0].x + gPathEdgeA[D_80087FC0].x;
-    D_80087FD8.z = gPathEdgeB[D_80087FC0].z + gPathEdgeA[D_80087FC0].z;
-    D_80087FCC.x = ((gPathEdgeB[D_80087FC4].x + gPathEdgeA[D_80087FC4].x) - D_80087FD8.x) * 0.5f;
-    D_80087FCC.z = ((gPathEdgeB[D_80087FC4].z + gPathEdgeA[D_80087FC4].z) - D_80087FD8.z) * 0.5f;
-    D_80087FD8.x = r->x - D_80087FD8.x * 0.5f;
-    D_80087FD8.z = r->z - D_80087FD8.z * 0.5f;
-    D_80087FCC.x = AngleSinCosLerp(AngleAtan2Lerp(D_80087FCC.x, D_80087FCC.z), &D_80087FCC.z);
-    D_80087FC8 = D_80087FCC.x * D_80087FD8.x + D_80087FCC.z * D_80087FD8.z;
-    len = gCurPath->table[D_80087FC4] - gCurPath->table[D_80087FC0];
-    if (len < D_80087FC8) {
-        D_80087FC8 = len;
+    gPathScratchOfs.x = gPathEdgeB[gPathPrevPoint].x + gPathEdgeA[gPathPrevPoint].x;
+    gPathScratchOfs.z = gPathEdgeB[gPathPrevPoint].z + gPathEdgeA[gPathPrevPoint].z;
+    gPathScratchDir.x = ((gPathEdgeB[gPathCurPoint].x + gPathEdgeA[gPathCurPoint].x) - gPathScratchOfs.x) * 0.5f;
+    gPathScratchDir.z = ((gPathEdgeB[gPathCurPoint].z + gPathEdgeA[gPathCurPoint].z) - gPathScratchOfs.z) * 0.5f;
+    gPathScratchOfs.x = r->x - gPathScratchOfs.x * 0.5f;
+    gPathScratchOfs.z = r->z - gPathScratchOfs.z * 0.5f;
+    gPathScratchDir.x = AngleSinCosLerp(AngleAtan2Lerp(gPathScratchDir.x, gPathScratchDir.z), &gPathScratchDir.z);
+    gPathSegProgress = gPathScratchDir.x * gPathScratchOfs.x + gPathScratchDir.z * gPathScratchOfs.z;
+    len = gCurPath->table[gPathCurPoint] - gCurPath->table[gPathPrevPoint];
+    if (len < gPathSegProgress) {
+        gPathSegProgress = len;
     }
-    r->progress = r->base + D_80087FC8;
+    r->progress = r->base + gPathSegProgress;
 }

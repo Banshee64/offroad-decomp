@@ -1,14 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *gObjActiveSentinel, *gObjDormantSentinel;
-extern s32 D_8007F88C, D_8007F890;
+extern s32 gObjDeactivateFar, gObjDeactivateNear;
 extern u32 gObjFlagActive;
 
 void ObjDeactivateOutside(s32 axis)
 {
     u32 *previous = gObjActiveSentinel;
     u32 *destination = gObjDormantSentinel;
-    s32 high = D_8007F88C;
+    s32 high = gObjDeactivateFar;
     u32 *record;
     u32 value;
     s32 radius;
@@ -33,7 +33,7 @@ visit:
         goto again;
     }
     value += (u32)radius;
-    if (D_8007F890 < (s32)value) {
+    if (gObjDeactivateNear < (s32)value) {
         previous = record;
         goto again;
     }

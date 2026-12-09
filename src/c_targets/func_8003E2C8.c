@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern s32 gNumPlayers;
-extern u32 D_80102058, gWindowAheadCount[], gWindowBackCount[], gWindowBackEndId[];
+extern u32 gTrackSectionCount, gWindowAheadCount[], gWindowBackCount[], gWindowBackEndId[];
 extern u32 *gObjActiveList;
 
 /* Finds the first player whose timer window has not closed and returns the live
@@ -15,7 +15,7 @@ u32 ObjFindTagged(u32 id, u32 now)
 
     for (i = 0; i < gNumPlayers; i++) {
         elapsed = now - gWindowBackEndId[i];
-        if (elapsed < 0) elapsed += D_80102058;
+        if (elapsed < 0) elapsed += gTrackSectionCount;
         elapsed -= gWindowBackCount[i];
         if ((s32)gWindowAheadCount[i] >= elapsed) break;
     }

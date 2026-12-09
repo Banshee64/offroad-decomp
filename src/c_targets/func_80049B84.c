@@ -2,11 +2,11 @@
 /* Thread that drops an object (mode 0: half bounce, else 0.75) onto the
    collision grid: it spins and falls, hands a lost triangle to
    ObjRailBounce, bounces off the ground with a sound, and once it settles
-   (mode != 1) slides to rest along D_8015E5DC. The scratch float f is
+   (mode != 1) slides to rest along gObjGroundNormal. The scratch float f is
    address-taken (sp+0x18) and every assignment to it is stored. As in
    ObjHopTask the ground and bounce fields are read through pointers,
    which keeps those loads after the stores to f; k carries the
-   D_80096984 value and then the lost triangle, t the ground value and the
+   gCollHitCellIndex value and then the lost triangle, t the ground value and the
    landing height, and each `x = ...; x *= scale;` sits on two lines. */
 #include "offroad_types.h"
 
@@ -76,13 +76,13 @@ extern float *ObjBoxLowestCorner(Obj *);
 extern float ObjBoxTopY(void);
 extern s32 ObjSettleSpin(Obj *, Self *);
 extern void ObjRailBounce(Tri *, Obj *, Self *);
-extern float D_8006D17C;
+extern float gGravity;
 extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
 extern s32 D_800959A8;
 extern s32 D_80096304;
 extern float D_80096308;
-extern s32 D_80096984[];
+extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
 extern Cell *gTrackSections;
 extern Self *gCurrentTask;
@@ -92,8 +92,8 @@ typedef struct {
     float z;
 } Vec3;
 
-extern Vec3 D_8012C354;
-extern Vec3 D_8015E5DC;
+extern Vec3 gObjLowCorner;
+extern Vec3 gObjGroundNormal;
 
 void ObjBounceRun(s32 mode)
 {
@@ -145,16 +145,16 @@ fall:
     o->rz += MathAngleFromFloat(&f);
     o->x += dt * self->vx;
     o->y += dt * self->vy;
-    self->vy += dt * -D_8006D17C;
+    self->vy += dt * -gGravity;
     dt *= self->vz;
     o->z += dt;
     self->pos = pos = ObjBoxLowestCorner(o);
-    D_8012C354.x = pos[0];
-    D_8012C354.y = pos[1];
-    D_8012C354.z = pos[2];
+    gObjLowCorner.x = pos[0];
+    gObjLowCorner.y = pos[1];
+    gObjLowCorner.z = pos[2];
     gSectionObjCounts[self->cell]--;
-    f = CollGroundHeight(o->x, o->z, &self->cell, &D_8015E5DC, &self->tri, &self->surface);
-    k = D_80096984[0];
+    f = CollGroundHeight(o->x, o->z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
+    k = gCollHitCellIndex[0];
     m = o->unk8;
     c = self->cell;
     if (f != 1.1754942e-38f) {
@@ -186,7 +186,7 @@ fall:
         self->ground = 1e-05f;
     }
     f = self->ground;
-    d = D_8012C354.y + o->y;
+    d = gObjLowCorner.y + o->y;
     f = f - d;
     if (!(f >= 0.0f)) {
         f = f + o->y;
@@ -248,14 +248,14 @@ next:
     self->vz = z;
     self->vy = d;
     d *= 0.5f;
-    if (D_8006D17C < d) {
+    if (gGravity < d) {
         goto next;
     }
     if (mode != 1) {
         self->u.count = 18;
-        self->vx = D_8015E5DC.x;
-        self->vy = D_8015E5DC.y;
-        self->vz = D_8015E5DC.z;
+        self->vx = gObjGroundNormal.x;
+        self->vy = gObjGroundNormal.y;
+        self->vz = gObjGroundNormal.z;
         n = ObjSettleSpin(o, self);
         do {
             TaskWait(0, 1);

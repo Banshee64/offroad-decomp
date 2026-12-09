@@ -2,7 +2,7 @@
 #include "offroad_types.h"
 /* Settle a flagged object: snap or rescale its position words, then clear its pending bits. */
 extern u32 gPropKnockedBits[], gPropKnockedAngle[];
-extern u32 D_8007F970, D_8007F9AC, gObjFlagHasTask;
+extern u32 gObjFlagHasAnim, gPropFallEndClear, gObjFlagHasTask;
 extern float AngleSinCosLerp(s32, float *);
 extern u32 MathAngleFromFloat(float *);
 extern void AnimStop(u32 *);
@@ -25,9 +25,9 @@ void PropApplyKnocked(u32 *object)
             object[16] = gPropKnockedAngle[index];
             object[15] += 0xC0000000U;
         }
-        if (object[5] & D_8007F970) AnimStop(object);
+        if (object[5] & gObjFlagHasAnim) AnimStop(object);
         object[22] = 0;
-        object[5] &= ~D_8007F9AC;
+        object[5] &= ~gPropFallEndClear;
         object[5] &= ~gObjFlagHasTask;
     }
 }

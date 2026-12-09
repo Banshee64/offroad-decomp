@@ -4,7 +4,7 @@
 #include "offroad_projection.h"
 
 extern float *gCamera;
-extern float D_801067F0[3][4];
+extern float gCullPartMtx[3][4];
 extern float D_801067F4, D_80106804, D_8010680C, D_80106814, D_8010681C;
 extern u8 gDrawAlpha;
 extern OffroadProjectedRecord gSubXformVerts[];
@@ -18,7 +18,7 @@ extern void GfxDrawFace(void *, void *, OffroadProjectedRecord *);
 void ObjDrawPlaneCulledPart(void *owner, OffroadModelSubmesh *model)
 {
     float *camera = gCamera;
-    float *translation = &D_801067F0[0][3];
+    float *translation = &gCullPartMtx[0][3];
     float side, dx;
     u32 saved;
     float (*product)[4];

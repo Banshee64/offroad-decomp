@@ -5,7 +5,7 @@
 extern s32 gNumPlayers; /* number of players */
 extern s32 gTextFlags; /* text flags; 4 centres the text */
 extern s32 gFrameTicks; /* frames since the last update */
-extern u32 D_8012C33C;
+extern u32 gLinkHeaderFlags;
 extern void TaskExit(void);       /* end this task */
 extern void TaskSetNext(void *, s32); /* continue at a function */
 extern void TaskWait(s32, s32);   /* wait */
@@ -21,7 +21,7 @@ void SoundStopAll(void)
 /* Stop the music, then change track. */
 void RadioOpenTask(void)
 {
-    D_8012C33C |= 0x400;
+    gLinkHeaderFlags |= 0x400;
     SeqStopTag(SOUND_SLOT_TAG(SOUND_MUSIC_SLOT));
     TaskSetNext(RadioNextTask, 1);
 }

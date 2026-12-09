@@ -3,13 +3,13 @@
 extern u32 *gCurrentTask; /* current scheduler context */
 extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 gFreePlay;
-extern s32 D_8009615C;
-extern s32 D_800D4264;
+extern s32 gCreditsAvail;
+extern s32 gCreditsNeeded;
 extern void CreditsPromptShow(void);
 
 void CreditsPromptTask(void)
 {
-    if (gFreePlay != 0 || D_8009615C >= D_800D4264) {
+    if (gFreePlay != 0 || gCreditsAvail >= gCreditsNeeded) {
         gCurrentTask[5] = 1;
         gCurrentTask[6] = 30;
     } else {

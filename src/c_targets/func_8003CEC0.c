@@ -1,6 +1,6 @@
 /* Sprite quad setup (472 bytes). Matching notes:
  * - The origin offsets are added to the x/y parameters in place at the top
- *   (`x += D_800963D0; y += D_800963D4;`) and `x -= w * 0.05f` comes after
+ *   (`x += gTrackSpriteX; y += gTrackSpriteY;`) and `x -= w * 0.05f` comes after
  *   the scale products: that sched1 order gives local-alloc retail's FP
  *   registers (w f8, x f2, the 1.667 constant f2 before it).
  * - y0/y0b, y1/y1b, then x0/x0b, x1/x1b stores (exact.py: x1 before x1b).
@@ -31,12 +31,12 @@ typedef struct {
 } SpriteDesc;
 
 extern QuadCommand gBlitCmd;
-extern u32 D_800971B8;
-extern u32 D_801001C8;
-extern float D_800963D0, D_800963D4;
+extern u32 gTrackSpriteTexels;
+extern u32 gTrackSpritePalette;
+extern float gTrackSpriteX, gTrackSpriteY;
 extern void GfxDrawSprite(QuadCommand *);
 
-/* Queue `sprite` as a screen quad at (x, y) plus the D_800963D0/D4
+/* Queue `sprite` as a screen quad at (x, y) plus the gTrackSpriteX/D4
    origin, scaled 1.6 x 1.667 (x shifted left by 5% of the width), with
    texture coordinates from sprite field 4 and the sprite size. */
 void HudDrawSpriteScaled(SpriteDesc *sprite, float x, float y)
@@ -53,11 +53,11 @@ void HudDrawSpriteScaled(SpriteDesc *sprite, float x, float y)
     s32 width;
     s32 height;
 
-    x += D_800963D0;
-    y += D_800963D4;
+    x += gTrackSpriteX;
+    y += gTrackSpriteY;
     gBlitCmd.flags = sprite->flags | 0x4200;
-    gBlitCmd.image = D_800971B8 + sprite->image * 2;
-    gBlitCmd.palette = D_801001C8 + (sprite->palette << 8);
+    gBlitCmd.image = gTrackSpriteTexels + sprite->image * 2;
+    gBlitCmd.palette = gTrackSpritePalette + (sprite->palette << 8);
     w = (float)sprite->width * 1.6f;
     h = (float)sprite->height * 1.66666663f;
     x -= w * 0.05f;

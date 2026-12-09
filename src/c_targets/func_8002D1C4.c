@@ -2,20 +2,20 @@
 #include "offroad_types.h"
 extern u32 *gCurrentTask; /* current scheduler context */
 extern void TaskSetNext(u32 callback, s32 delay);
-extern s32 *D_8006D494;
-extern s32 D_8006D4E8[];
-extern s32 D_8006D504[];
+extern s32 *gSpawnerPath;
+extern s32 gPathSpawnerSoundTimes[];
+extern s32 gPathSpawnerDropTimes[];
 extern s32 RaceAnyPlayerPast(s32);
 extern void ObjPathSpawnerStep(void);
 
 /* Path follower start: once RaceAnyPlayerPast accepts the object, point the
- * context at the D_8006D494 path (count, then nodes), reset the timers,
+ * context at the gSpawnerPath path (count, then nodes), reset the timers,
  * store the object's surface byte and continue with ObjPathSpawnerStep. */
 void ObjPathSpawnerTask(void)
 {
     if (RaceAnyPlayerPast(((s32 *)gCurrentTask[5])[8] - 0xE100) != 0) {
         u32 *context = gCurrentTask;
-        s32 *list = D_8006D494;
+        s32 *list = gSpawnerPath;
         s32 count;
         u32 *object;
 
@@ -27,10 +27,10 @@ void ObjPathSpawnerTask(void)
         context[10] = ((u8 *)context[5])[0x19];
         context[12] = -1;
         context[13] = 1;
-        context[14] = (u32)D_8006D4E8;
+        context[14] = (u32)gPathSpawnerSoundTimes;
         context[11] = 0;
         context[15] = 0;
-        context[16] = (u32)D_8006D504;
+        context[16] = (u32)gPathSpawnerDropTimes;
         object = (u32 *)context[5];
         object[5] &= ~0x11;
         TaskSetNext((u32)ObjPathSpawnerStep, 0);

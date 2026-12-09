@@ -28,11 +28,11 @@ typedef struct {
     u8 unk4[0xC];
 } Cell; /* 16 bytes */
 
-extern Vec3f D_80088340;
-extern Vec3f D_8008834C;
+extern Vec3f gPickupScratchVec;
+extern Vec3f gPickupSpawnPos;
 extern Vec3f *gPathEdgeB;
 extern Vec3f *gPathEdgeA;
-extern s32 D_80102284;
+extern s32 gFinishLinePos;
 extern Course *gCurPath;
 extern Cell *gTrackSections;
 extern Racer *gRacersByPlace;
@@ -65,45 +65,45 @@ s32 PickupSpawnAhead(s32 arg0)
         i += 10;
         cell = TrackSectionAt((gPathEdgeA[i].x + gPathEdgeB[i].x) * 0.5f, (gPathEdgeA[i].z + gPathEdgeB[i].z) * 0.5f, cell);
     } while (i < end);
-    if (gCurPath->dist[i] > D_80102284 + 0x1900) {
+    if (gCurPath->dist[i] > gFinishLinePos + 0x1900) {
         return 0;
     }
     flag = gTrackSections[cell].flags & 2;
-    D_8008834C.x = gPathEdgeB[i].x - gPathEdgeA[i].x;
-    D_8008834C.z = gPathEdgeB[i].z - gPathEdgeA[i].z;
-    D_80088340.x = D_8008834C.x * 0.4f;
-    D_80088340.z = D_8008834C.z * 0.4f;
+    gPickupSpawnPos.x = gPathEdgeB[i].x - gPathEdgeA[i].x;
+    gPickupSpawnPos.z = gPathEdgeB[i].z - gPathEdgeA[i].z;
+    gPickupScratchVec.x = gPickupSpawnPos.x * 0.4f;
+    gPickupScratchVec.z = gPickupSpawnPos.z * 0.4f;
     if (flag) {
-        D_8008834C.x = D_8008834C.x * 0.1f;
-        D_8008834C.z = D_8008834C.z * 0.1f;
+        gPickupSpawnPos.x = gPickupSpawnPos.x * 0.1f;
+        gPickupSpawnPos.z = gPickupSpawnPos.z * 0.1f;
     } else {
-        D_8008834C.x = (gCurPath->pathA[i].x - gPathEdgeA[i].x) * 0.25f;
-        D_8008834C.z = (gCurPath->pathA[i].z - gPathEdgeA[i].z) * 0.25f;
+        gPickupSpawnPos.x = (gCurPath->pathA[i].x - gPathEdgeA[i].x) * 0.25f;
+        gPickupSpawnPos.z = (gCurPath->pathA[i].z - gPathEdgeA[i].z) * 0.25f;
     }
-    D_8008834C.x -= D_80088340.x;
-    D_8008834C.z -= D_80088340.z;
+    gPickupSpawnPos.x -= gPickupScratchVec.x;
+    gPickupSpawnPos.z -= gPickupScratchVec.z;
     s = RandAbs();
-    D_8008834C.x = s * D_8008834C.x + D_80088340.x + gPathEdgeA[i].x;
-    D_8008834C.z = s * D_8008834C.z + D_80088340.z + gPathEdgeA[i].z;
-    if (PickupSpawnRing(D_8008834C.x, D_8008834C.z, cell, arg0, 1) == 0) {
+    gPickupSpawnPos.x = s * gPickupSpawnPos.x + gPickupScratchVec.x + gPathEdgeA[i].x;
+    gPickupSpawnPos.z = s * gPickupSpawnPos.z + gPickupScratchVec.z + gPathEdgeA[i].z;
+    if (PickupSpawnRing(gPickupSpawnPos.x, gPickupSpawnPos.z, cell, arg0, 1) == 0) {
         return 0;
     }
     i += RandRange(1);
-    D_8008834C.x = gPathEdgeB[i].x - gPathEdgeA[i].x;
-    D_8008834C.z = gPathEdgeB[i].z - gPathEdgeA[i].z;
-    D_80088340.x = D_8008834C.x * 0.4f;
-    D_80088340.z = D_8008834C.z * 0.4f;
+    gPickupSpawnPos.x = gPathEdgeB[i].x - gPathEdgeA[i].x;
+    gPickupSpawnPos.z = gPathEdgeB[i].z - gPathEdgeA[i].z;
+    gPickupScratchVec.x = gPickupSpawnPos.x * 0.4f;
+    gPickupScratchVec.z = gPickupSpawnPos.z * 0.4f;
     if (flag) {
-        D_8008834C.x = D_8008834C.x * 0.1f;
-        D_8008834C.z = D_8008834C.z * 0.1f;
+        gPickupSpawnPos.x = gPickupSpawnPos.x * 0.1f;
+        gPickupSpawnPos.z = gPickupSpawnPos.z * 0.1f;
     } else {
-        D_8008834C.x = (gCurPath->pathB[i].x - gPathEdgeB[i].x) * 0.25f;
-        D_8008834C.z = (gCurPath->pathB[i].z - gPathEdgeB[i].z) * 0.25f;
+        gPickupSpawnPos.x = (gCurPath->pathB[i].x - gPathEdgeB[i].x) * 0.25f;
+        gPickupSpawnPos.z = (gCurPath->pathB[i].z - gPathEdgeB[i].z) * 0.25f;
     }
-    D_8008834C.x += D_80088340.x;
-    D_8008834C.z += D_80088340.z;
+    gPickupSpawnPos.x += gPickupScratchVec.x;
+    gPickupSpawnPos.z += gPickupScratchVec.z;
     s = RandAbs();
-    D_80088340.x = s * D_8008834C.x + gPathEdgeB[i].x - D_80088340.x;
-    D_80088340.z = s * D_8008834C.z + gPathEdgeB[i].z - D_80088340.z;
-    return PickupSpawnRing(D_80088340.x, D_80088340.z, cell, arg0, 1);
+    gPickupScratchVec.x = s * gPickupSpawnPos.x + gPathEdgeB[i].x - gPickupScratchVec.x;
+    gPickupScratchVec.z = s * gPickupSpawnPos.z + gPathEdgeB[i].z - gPickupScratchVec.z;
+    return PickupSpawnRing(gPickupScratchVec.x, gPickupScratchVec.z, cell, arg0, 1);
 }

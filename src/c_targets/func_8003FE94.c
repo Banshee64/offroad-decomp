@@ -41,7 +41,7 @@ extern s32 gCollFaceCache;
 extern s32 gObjLastAlloc;
 extern float *gCollNormalOut;
 extern float *gCollPointOut;
-extern float *D_8007F87C;
+extern float *gXformVertsPtr;
 extern float *gScratchMtx;
 extern Surface *gCollHitFace;
 extern float *gCollHitVertex;
@@ -151,7 +151,7 @@ float CollObjHeightYaw(float x, float z, Body *body, s32 key, s32 arg4, s32 flag
                     n = body->flags;
                     p = gCollNormalOut;
                     out = gCollPointOut;
-                    cam = D_8007F87C;
+                    cam = gXformVertsPtr;
                     if (n & 1) {
                         base = level[1];
                         pz = ((s8 *)m)[2] * 0.0078125f;

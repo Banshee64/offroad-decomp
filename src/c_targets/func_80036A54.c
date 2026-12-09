@@ -4,7 +4,7 @@ extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gCameraMode[];
 extern s32 gNumPlayers;
 extern volatile u32 gPadInputPressed[2];
-extern u32 D_8006D068;
+extern u32 gPadEnableMask;
 extern s32 gRaceHudActive;
 extern s32 gCountdownSprite;
 extern float gCountdownScale;
@@ -24,7 +24,7 @@ void CountdownShow1(void)
     }
     gRaceHudActive = 1;
     gPadInputPressed[0] &= 0xFF8FFFFF;
-    D_8006D068 |= 0x700000;
+    gPadEnableMask |= 0x700000;
     gPadInputPressed[1] &= 0xFF8FFFFF;
     gCurrentTask[6] = RandUpTo(30) + 85;
     SoundPlayInOwnSlot(1182);

@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 gObjFreeList, D_8007F964, D_8007F970, gObjFlagHasTask, gObjFlagActive;
+extern u32 gObjFreeList, gObjFlagPersistent, gObjFlagHasAnim, gObjFlagHasTask, gObjFlagActive;
 extern u32 *gSectionObjCounts;
 extern void AnimStop(u32 *), ObjKillTask(u32 *);
 
@@ -25,7 +25,7 @@ check:
             continue;
         }
         flags = retired[5];
-        if (flags & D_8007F964) {
+        if (flags & gObjFlagPersistent) {
             retired[5] = flags & ~gObjFlagActive;
             if (retired[2] & 0x80000000) {
                 retired[2] = ((u32 *)(unsigned long)retired[2])[6] >> 16;
@@ -38,7 +38,7 @@ check:
         if (flags & 0x1000) {
             gSectionObjCounts[((s32)retired[6] >> 16) & 0xFF]--;
         }
-        if (retired[5] & D_8007F970) {
+        if (retired[5] & gObjFlagHasAnim) {
             AnimStop(retired);
         }
         if (retired[5] & gObjFlagHasTask) {

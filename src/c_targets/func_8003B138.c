@@ -74,11 +74,11 @@ struct Ctx {
 extern Ctx *gCurrentTask; /* current scheduler context */
 extern Player gRacers[];
 extern s32 gPlayerRacers[];
-extern s32 gGameMode, D_80103898, gAnnouncerEvents, gFrameTicks;
-extern u32 D_80103A60;
+extern s32 gGameMode, gAirTimeRecord, gAnnouncerEvents, gFrameTicks;
+extern u32 gAirTimeBonus;
 extern s32 gSurfaceSoundPriority[]; /* surface priority */
-extern signed char D_80087338[];
-extern s32 D_8006E928[], D_8006E8F0[], D_8006E880[], D_8006E8B8[];
+extern signed char gSurfaceLooseFlags[];
+extern s32 gSurfaceRollSounds[], gSurfaceRearSlipSounds[], gSurfaceSlideSounds[], gSurfaceBrakeSounds[];
 extern Cell *gTrackSections;
 extern Voice *gSoundSlotsPtr;
 extern u32 RandUpToA(s32);
@@ -106,15 +106,15 @@ void RacerSurfaceSoundTask(void)
     }
     if (!(p->flags & 0x20)) {
         if (p->velY >= 0.0f) {
-            if (p->unk104 > D_80103898) {
-                D_80103A60 += p->unk104 - D_80103898;
-                D_80103898 = p->unk104;
+            if (p->unk104 > gAirTimeRecord) {
+                gAirTimeBonus += p->unk104 - gAirTimeRecord;
+                gAirTimeRecord = p->unk104;
             }
-        } else if (D_80103A60 != 0) {
-            if (RandUpToA(20) < D_80103A60) {
+        } else if (gAirTimeBonus != 0) {
+            if (RandUpToA(20) < gAirTimeBonus) {
                 gAnnouncerEvents |= 8;
             }
-            D_80103A60 = 0;
+            gAirTimeBonus = 0;
         }
     }
     rear = p->wheel[2].surface;
@@ -155,12 +155,12 @@ void RacerSurfaceSoundTask(void)
                 snd2 = 933;
             }
             if (!((rl | fl) & 0x10)) {
-                if (D_80087338[rear] != 0) {
+                if (gSurfaceLooseFlags[rear] != 0) {
                     vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
-                    snd2 = D_8006E928[rear];
-                } else if (D_80087338[front] != 0) {
+                    snd2 = gSurfaceRollSounds[rear];
+                } else if (gSurfaceLooseFlags[front] != 0) {
                     vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
-                    snd2 = D_8006E928[front];
+                    snd2 = gSurfaceRollSounds[front];
                 }
             }
         }
@@ -179,19 +179,19 @@ void RacerSurfaceSoundTask(void)
     if ((fl & 0x3C) || (rl & 0x3C)) {
         if (p->forwardSpeed > 0.782222211f) {
             if (rl & 0x10) {
-                snd1 = D_8006E8F0[rear];
+                snd1 = gSurfaceRearSlipSounds[rear];
                 vol1 = 1.0f;
             }
             if (fl & 4) {
                 vol1 = p->speed * 0.0036525426f + 0.5f;
-                snd1 = D_8006E880[front];
+                snd1 = gSurfaceSlideSounds[front];
                 if (vol1 > 1.0f) {
                     vol1 = 1.0f;
                 }
             }
             if (rl & 4) {
                 vol1 = p->speed * 0.0036525426f + 0.5f;
-                snd1 = D_8006E880[rear];
+                snd1 = gSurfaceSlideSounds[rear];
                 if (vol1 > 1.0f) {
                     vol1 = 1.0f;
                 }
@@ -200,7 +200,7 @@ void RacerSurfaceSoundTask(void)
     }
     if (p->brake > 0.850000024f) {
         if (p->unkE0 < -0.0109999999f) {
-            snd1 = D_8006E8B8[rear];
+            snd1 = gSurfaceBrakeSounds[rear];
             vol1 = 1.0f;
         }
     }

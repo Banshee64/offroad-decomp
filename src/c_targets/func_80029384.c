@@ -46,7 +46,7 @@ struct Ctx {
 extern Ctx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern u8 D_801F1AD8[];
-extern s32 D_800907F0[2], D_80105F64[2], D_8009697C[2];
+extern s32 gObjSheetData[2], gObjSheetTexels[2], gObjSheetPalettes[2];
 extern Obj *ObjAlloc(void *);
 extern void ObjAdd(Obj *);
 extern void ObjFree(Obj *);
@@ -92,9 +92,9 @@ loop:
                 n->unk8 = obj->unk8;
                 n->unk20 = obj->unk20;
                 n->unk18 = obj->unk18;
-                n->unk48 = D_800907F0[1];
-                n->unk4C = D_80105F64[1];
-                n->unk50 = D_8009697C[1];
+                n->unk48 = gObjSheetData[1];
+                n->unk4C = gObjSheetTexels[1];
+                n->unk50 = gObjSheetPalettes[1];
                 n->flags = 0x800;
                 n->rotX = 0;
                 n->rotZ = 0;

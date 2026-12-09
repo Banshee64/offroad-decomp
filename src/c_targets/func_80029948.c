@@ -6,7 +6,7 @@
  * - Values retail loads straight into a variable's register are written as
  *   `s = CF(9); s = s - x;`, `c = front[1].z; c = c - z;`, `k = CF(9);
  *   k = k + CF(12);`, `t = obj->y; t = t + f;`.
- * - Retail loads D_80096984 (a1) between the collision test's compare and
+ * - Retail loads gCollHitCellIndex (a1) between the collision test's compare and
  *   branch, and truncates step (a0) before the timer test, so both are read
  *   into ints (`m`, `j`) ahead of their branches; `j += obj->unk20` sums in
  *   j's register.
@@ -56,14 +56,14 @@ typedef struct {
 
 
 extern s32 *gCurrentTask;
-extern s32 *D_8006D468;
+extern s32 *gTwoPointPathNodes;
 extern s32 D_800D5318;
-extern s32 D_8009042C;
-extern s32 D_80105D84;
+extern s32 gPathObjKnocked;
+extern s32 gLinkSession;
 extern s32 gFrameTicks;
-extern s32 D_80096984;
+extern s32 gCollHitCellIndex;
 extern s32 *gSectionObjCounts;
-extern float D_801020A0, D_801020A4, D_801020A8;
+extern float gKnockedObjVel, D_801020A4, D_801020A8;
 extern s32 D_80100110;
 extern void TaskWait(s32, s32);
 extern void TaskRestart(s32 *, void (*)(void));
@@ -82,7 +82,7 @@ extern void ObjTumbleTask(void);
    walk the shared path (front node pointer `front`, rear `rear`); the object
    sits midway between them, faces from rear to front and is pitched by the
    height difference. Until D_800D5318 is set it only tracks its start
-   nodes; when D_8009042C is set it is thrown off with a random spin. */
+   nodes; when gPathObjKnocked is set it is thrown off with a random spin. */
 #define CF(i) (*(float *)&ctx[i])
 
 void ObjFollowPathTwoPointTask(void)
@@ -107,10 +107,10 @@ void ObjFollowPathTwoPointTask(void)
     float w;
 
     ctx = gCurrentTask;
-    rear = (PathNode *)D_8006D468;
+    rear = (PathNode *)gTwoPointPathNodes;
     obj = ((Obj *)ctx[5]);
     D_800D5318 = 0;
-    D_8009042C = 0;
+    gPathObjKnocked = 0;
     ctx[7] = 0;
     ctx[8] = 0;
     ctx[19] = 0;
@@ -192,7 +192,7 @@ run:
     if (!(ctx[7] < last)) {
         goto done;
     }
-    if (D_8009042C != 0) {
+    if (gPathObjKnocked != 0) {
         float tenth;
         float big;
 
@@ -201,7 +201,7 @@ run:
         k = RandSigned() * tenth;
         t = k;
         k = k + 0.9f;
-        s = D_801020A0 * k;
+        s = gKnockedObjVel * k;
         f = 0.7f - t;
         CF(6) = s;
         f = D_801020A4 * f;
@@ -235,7 +235,7 @@ run:
         return;
     }
     f = 158.4f;
-    if (D_80105D84 != 0) {
+    if (gLinkSession != 0) {
         f = 164.2f;
     }
     seg = front[1].dist;
@@ -295,7 +295,7 @@ done:
     s = CF(9);
     c = CF(11);
     t = CollGroundHeightSkip(s, c, &ctx[17], &D_80100110, (Tri **)&ctx[19], &ctx[21]);
-    m = D_80096984;
+    m = gCollHitCellIndex;
     if (t != 1.1754942e-38f) {
         obj->unk20 = ((Tri *)ctx[19])->unk8;
         obj->unk8 = ObjFindTaggedInList(((Tri *)ctx[19]), m, ctx[17], obj->unk8);
@@ -353,7 +353,7 @@ done:
     s = CF(12);
     c = CF(14);
     t = CollGroundHeightSkip(s, c, &ctx[18], &D_80100110, (Tri **)&ctx[20], &ctx[22]);
-    m = D_80096984;
+    m = gCollHitCellIndex;
     if (t != 1.1754942e-38f) {
         obj->unk20 = ((Tri *)ctx[20])->unk8;
         obj->unk10 = ObjFindTaggedInList(((Tri *)ctx[20]), m, ctx[18], obj->unk10);

@@ -2,13 +2,13 @@
 #include "offroad_types.h"
 extern u32 *gCurrentTask; /* current scheduler context */
 extern void TaskSetNext(u32 callback, s32 delay);
-extern s32 *D_8006D490;
+extern s32 *gLeaderPath;
 extern void ObjPathLeaderWaitRacer(void);
 
-/* Start walking the list at D_8006D490: word 0 is the count, entries follow. */
+/* Start walking the list at gLeaderPath: word 0 is the count, entries follow. */
 void ObjPathLeaderTask(void)
 {
-    s32 *list = D_8006D490;
+    s32 *list = gLeaderPath;
     s32 count = *list++;
 
     gCurrentTask[7] = (u32)list;

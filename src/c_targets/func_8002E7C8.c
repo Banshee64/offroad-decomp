@@ -4,8 +4,8 @@ extern u32 *gCurrentTask; /* current scheduler context */
 extern u32 gObjFlagHasTask;
 extern s32 gFrameTicks;
 extern s32 *gSectionObjCounts;
-extern s32 D_8006D464;
-extern s32 D_80096984;
+extern s32 gObjGroundNormalPtr;
+extern s32 gCollHitCellIndex;
 extern s32 gNumRacers;
 extern u8 *D_80105FA4[];
 extern void ObjFree(u32 *);
@@ -45,7 +45,7 @@ void ObjMoveForwardStep(void)
         return;
     }
     gSectionObjCounts[CTX[7]]--;
-    y = CollGroundHeight(OBJF[12], OBJF[14], &CTX[7], D_8006D464, &CTX[9], &CTX[10]);
+    y = CollGroundHeight(OBJF[12], OBJF[14], &CTX[7], gObjGroundNormalPtr, &CTX[9], &CTX[10]);
     if (y != 1.17549421e-38f) {
         h = OBJF[13];
         y = y - model[2] * 0.5f - h;
@@ -54,7 +54,7 @@ void ObjMoveForwardStep(void)
         } else {
             OBJF[13] = h + y;
         }
-        OBJ[2] = ObjFindTaggedInList(CTX[9], D_80096984, CTX[7], OBJ[2]);
+        OBJ[2] = ObjFindTaggedInList(CTX[9], gCollHitCellIndex, CTX[7], OBJ[2]);
         OBJ[8] = ((u32 *)CTX[9])[2];
     }
     OBJ[6] &= 0xFF00FFFF;

@@ -16,7 +16,7 @@ typedef struct OffroadWheelDescriptor {
     u32 reserved10;
 } OffroadWheelDescriptor;
 
-extern s32 gObjLod, D_8007F7C4;
+extern s32 gObjLod, gDrawModelRadius;
 extern OffroadProjectedRecord gSubXformVerts[];
 extern void GfxDrawMesh(u8 *, void *, OffroadProjectedRecord *);
 extern void GfxDrawFace(u8 *, void *, OffroadProjectedRecord *);
@@ -38,7 +38,7 @@ void ObjDrawWheel(float height, void *unusedResource, void *cursor, float transf
 
     scan = (u32 *)(unsigned long)((OffroadWheelDescriptor *)cursor)->model;
     selected = gObjLod;
-    D_8007F7C4 = ((OffroadWheelModel *)scan)->headerValue;
+    gDrawModelRadius = ((OffroadWheelModel *)scan)->headerValue;
     scan += OFFROAD_SUBMESH_LOD_OFFSET / 4;
     transform[0][3] = *(float *)cursor;
     selected *= 5;

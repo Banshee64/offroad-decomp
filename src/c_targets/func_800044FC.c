@@ -12,11 +12,11 @@ extern s32 gCameraMode[];
 extern s32 gNumPlayers;
 extern s32 gPlayerRacers[];
 extern Record80103BF0 gRacers[];
-extern s32 D_80094968;
+extern s32 gNitroCamFrames;
 extern float gCameraNitroPull[];
 
 /* Update and return the current player's gCameraNitroPull zoom: grows by 57.6
-   up to 576 while the followed racer's 0x2BC timer runs and D_80094968
+   up to 576 while the followed racer's 0x2BC timer runs and gNitroCamFrames
    frames remain (counting it down once at the limit), otherwise shrinks
    by 76.8 towards 0. Always 0 in two-player games or camera mode 0. */
 float CameraNitroPullback(void)
@@ -24,11 +24,11 @@ float CameraNitroPullback(void)
     if (gCameraMode[gCameraView] == 0 || gNumPlayers == 2) {
         return 0.0f;
     }
-    if (gRacers[gPlayerRacers[gCameraView]].timer2BC != 0 && D_80094968 > 0) {
+    if (gRacers[gPlayerRacers[gCameraView]].timer2BC != 0 && gNitroCamFrames > 0) {
         if (gCameraNitroPull[gCameraView] < 576.0f) {
             gCameraNitroPull[gCameraView] += 57.6f;
         } else {
-            D_80094968--;
+            gNitroCamFrames--;
         }
     } else if (0.0f < gCameraNitroPull[gCameraView]) {
         gCameraNitroPull[gCameraView] -= 76.8f;

@@ -17,7 +17,7 @@ typedef struct {
 
 extern Record80103BF0 gRacers[];
 extern s32 gNumRacers;
-extern s16 D_8006BFC6;
+extern s16 gAiPacing;
 extern s32 gGameMode;
 extern void RacerPhysicsDrive(void);
 extern void AiStartControl(void);
@@ -33,7 +33,7 @@ void RacerInitDemoControls(void)
         record->unk1C = (u32)AiStartControl;
         record->unk18 = (u32)AiStartControl;
         record->brake = 1.0f;
-        if (D_8006BFC6 != 0 && gGameMode == 1) {
+        if (gAiPacing != 0 && gGameMode == 1) {
             record->controlTimer = 420;
         } else {
             record->controlTimer = record->unk8 * 60;

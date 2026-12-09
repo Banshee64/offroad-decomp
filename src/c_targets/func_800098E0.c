@@ -14,11 +14,11 @@ typedef struct {
     s32 unk2C0;
 } Racer800098E0;
 
-extern float D_800880F0;
-extern float D_800880F4;
-extern float D_800880F8;
-extern float D_800880FC;
-extern float D_80088100;
+extern float gCollTmp4;
+extern float gCollTmp5;
+extern float gCollTmp6;
+extern float gCollTmp7;
+extern float gCollTmp8;
 extern s32 AngleAtan2(float, float);
 extern float AngleSinCos(s32, float *);
 
@@ -33,17 +33,17 @@ s32 RacerHitInline(Racer800098E0 *a, Racer800098E0 *b)
     if (a->unk2C0 != 0) {
         goto fail;
     }
-    D_80088100 = a->unkF0 - b->unkF0;
-    D_800880F0 = AngleSinCos(AngleAtan2(a->x - b->x, a->z - b->z), &D_800880F4);
-    D_800880F8 = AngleSinCos(b->angle, &D_800880FC);
-    D_800880F0 = D_800880F0 * D_800880F8 + D_800880F4 * D_800880FC;
-    if (D_800880F0 < 0.0f) {
-        if ((D_80088100 = (D_80088100 < 0.0f) ? -D_80088100 : D_80088100) < 39.1111107f) {
+    gCollTmp8 = a->unkF0 - b->unkF0;
+    gCollTmp4 = AngleSinCos(AngleAtan2(a->x - b->x, a->z - b->z), &gCollTmp5);
+    gCollTmp6 = AngleSinCos(b->angle, &gCollTmp7);
+    gCollTmp4 = gCollTmp4 * gCollTmp6 + gCollTmp5 * gCollTmp7;
+    if (gCollTmp4 < 0.0f) {
+        if ((gCollTmp8 = (gCollTmp8 < 0.0f) ? -gCollTmp8 : gCollTmp8) < 39.1111107f) {
         fail:
             return 0;
         }
     }
-    if ((D_800880F0 < 0.0f) ? (0.9239f < -D_800880F0) : (0.9239f < D_800880F0)) {
+    if ((gCollTmp4 < 0.0f) ? (0.9239f < -gCollTmp4) : (0.9239f < gCollTmp4)) {
         n++;
     }
     return n;

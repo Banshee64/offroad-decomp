@@ -18,7 +18,7 @@ typedef struct {
 } Mover;
 
 extern s32 gFrameTicks;
-extern s32 D_80096984;
+extern s32 gCollHitCellIndex;
 extern s32 *gSectionObjCounts;
 extern s32 D_80100110;
 extern float AngleSinCosLerp(s32, float *);
@@ -82,7 +82,7 @@ move:
     counts[m->cell]--;
     y = CollGroundHeightSkip(((float *)obj)[12], ((float *)obj)[14], &m->cell, &D_80100110, &m->unk20, &m->unk24);
     off = (y == 1.17549421e-38f) ? 1.0f : 0.0f; if (off == 0.0f) {
-        slot = ObjFindTaggedInList(m->unk20, D_80096984, m->cell, obj[2]);
+        slot = ObjFindTaggedInList(m->unk20, gCollHitCellIndex, m->cell, obj[2]);
         if ((s32)obj[2] < 0) {
             if (obj[2] != slot) {
                 obj[4] = obj[2];

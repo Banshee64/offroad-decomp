@@ -2,8 +2,8 @@
 #include "offroad_types.h"
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
-extern s32 D_8006D464;
-extern s32 D_80096984;
+extern s32 gObjGroundNormalPtr;
+extern s32 gCollHitCellIndex;
 extern float CollGroundHeightSkip(float, float, u32 *, s32, u32 *, u32 *);
 extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
 extern void TaskSetNext(u32 callback, s32 delay);
@@ -23,9 +23,9 @@ void ObjSlideLoopStep(void)
     t = (float)gFrameTicks; ((float *)context[5])[12] += fc[17] * t;
     ((float *)context[5])[14] += fc[19] * t;
     fc[9] += fc[18] * t;
-    if (CollGroundHeightSkip(((float *)context[5])[12], ((float *)context[5])[14], &context[10], D_8006D464,
+    if (CollGroundHeightSkip(((float *)context[5])[12], ((float *)context[5])[14], &context[10], gObjGroundNormalPtr,
                       &context[12], &context[14]) != 1.17549421e-38f) {
-        s32 value = ObjFindTaggedInList(gCurrentTask[12], D_80096984, gCurrentTask[10], ((u32 *)gCurrentTask[5])[2]);
+        s32 value = ObjFindTaggedInList(gCurrentTask[12], gCollHitCellIndex, gCurrentTask[10], ((u32 *)gCurrentTask[5])[2]);
 
         if (value < 0) {
             ((u32 *)gCurrentTask[5])[2] = value;

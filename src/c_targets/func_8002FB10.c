@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern s32 gTextFontCount, gTextFont, D_80096340[];
-extern u32 D_800920B8[], D_80096A2C[], gFontTable[][6];
-extern u32 gTextMode, D_80102114, D_8012C228, D_8009617C;
+extern s32 gTextFontCount, gTextFont, gFontSlotIds[];
+extern u32 gFontSlotPalettes[], gFontSlotTexels[], gFontTable[][6];
+extern u32 gTextMode, gTextFontTexels, gTextFontPalette, D_8009617C;
 extern u32 gTextGlyphHeight, gTextCellWidth, gTextLineHeight, gTextGlyphs;
 extern s32 gTextFlags, gTextX, gTextY, gTextPalette;
 extern float gTextScale;
@@ -18,9 +18,9 @@ void TextSetFont(s32 argument)
         s32 valid = 0;
         while (!valid) ;
     }
-    index = D_80096340[slot];
-    second = D_800920B8[slot];
-    first = D_80096A2C[slot];
+    index = gFontSlotIds[slot];
+    second = gFontSlotPalettes[slot];
+    first = gFontSlotTexels[slot];
     one = 1.0f;
     gTextFont = slot;
     a = gFontTable[index][1];
@@ -29,8 +29,8 @@ void TextSetFont(s32 argument)
     d = gFontTable[index][4];
     e = gFontTable[index][5];
     gTextMode = 0x10800;
-    D_80102114 = second;
-    D_8012C228 = first;
+    gTextFontTexels = second;
+    gTextFontPalette = first;
     gTextScale = one;
     D_8009617C = a;
     gTextGlyphHeight = b;

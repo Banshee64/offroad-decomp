@@ -49,13 +49,13 @@ typedef struct {
 
 extern void ObjDrawWheel(float, s32, void *, s32 *, Ctx *);
 extern void GfxDrawFace(Ctx *, Node *, s32 *);
-extern float *D_8007F7C8;
+extern float *gBspVerts;
 extern s8 *D_8007F7D4;
 extern s32 D_8007F814;
 extern s32 D_8007F818;
 extern Ctx *gDrawObj;
-extern s32 D_800959E0[];
-extern Node *D_80096420[];
+extern s32 gBspStack[];
+extern Node *gBspLeafList[];
 extern s32 gXformVerts[];
 extern float gEyeObjSpace[3];
 extern s32 gRearWheelMtx[];
@@ -63,7 +63,7 @@ extern s32 gWheelDrawn[];
 extern s32 gFrontWheelMtx[];
 
 /* Walk the BSP tree in `nodes` from the camera position gEyeObjSpace, list
-   the leaves back to front in D_80096420 and draw them. Special leaves
+   the leaves back to front in gBspLeafList and draw them. Special leaves
    (type -1..-4) draw their shared group once per frame instead. */
 void ModelDrawBsp(Ctx *ctx, s32 *nodes)
 {
@@ -86,11 +86,11 @@ void ModelDrawBsp(Ctx *ctx, s32 *nodes)
     s32 cnt;
     s32 seen;
 
-    out = D_80096420;
+    out = gBspLeafList;
     count = 0;
     idx = 0;
     depth = 0;
-    sp = D_800959E0;
+    sp = gBspStack;
     eye = gEyeObjSpace;
     node = nodes;
     stride = 7;
@@ -99,7 +99,7 @@ next:
     other = stride * idx;
     node = nodes + other;
 visit:
-    v = D_8007F7C8;
+    v = gBspVerts;
     n = D_8007F7D4;
     v += ((Node *)node)->vertex;
     x = *eye++;
@@ -146,7 +146,7 @@ pop:
     count--;
     if (count >= 0) {
         idx = count;
-        nodes = (s32 *)D_80096420;
+        nodes = (s32 *)gBspLeafList;
         do {
             node = (s32 *)*nodes++;
             other = ((Node *)node)->type;

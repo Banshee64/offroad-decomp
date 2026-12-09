@@ -7,11 +7,11 @@
  *   stores it to k's stack slot just before the first probe. The old draft
  *   never initialised k.
  * - The truncated camera distance goes through the loop counter i
- *   (`i = D_8007F8E0;` then `m[2] * i`): retail's mfc1/mtc1 pair uses the
+ *   (`i = gCameraProbeOffset;` then `m[2] * i`): retail's mfc1/mtc1 pair uses the
  *   loop counter's register a2, and with i global the index temporaries
  *   take retail's a1/a3/v1.
- * - h = c - D_8007F8E0 with c loaded early (before the D_80095F88 reset)
- *   in its own local and D_8007F8E0 read again: the separate temporaries
+ * - h = c - gCameraProbeOffset with c loaded early (before the gCameraTerrainFlags reset)
+ *   in its own local and gCameraProbeOffset read again: the separate temporaries
  *   give retail's f22/f20, and with only two refs h is the register
  *   reload spills (f30 spill, h in s5) instead of y1.
  * - The final 0.2/0.5 scale has its own local sc (f2), not g (f12).
@@ -81,20 +81,20 @@ extern s32 gCameraView;
 extern s32 gPlayerRacers[];
 extern Racer gRacers[];
 extern Racer gCameraFollower[];
-extern s32 D_800970BC[];
+extern s32 gCameraRoadHeading[];
 extern Object *gCameraTargets[];
-extern u32 D_80095F88[];
+extern u32 gCameraTerrainFlags[];
 extern Cell *gTrackSections;
-extern float D_800971D4[];
+extern float gCameraRoadWidth[];
 extern CamRecord gCameraTarget[];
 extern s32 gCameraEasing[];
 extern s32 gCameraMode[];
-extern s32 *D_8006C1B0[];
+extern s32 *gCameraModeAdjValue[];
 extern float *gScratchMtx;
-extern float D_8007F8E0;
+extern float gCameraProbeOffset;
 extern Camera *gCamera;
-extern Surface *D_801001DC[];
-extern float D_800963A0[];
+extern Surface *gCameraGroundCell[];
+extern float gCameraPitchDist[];
 extern s32 gTrack;
 extern void CameraLoadParams(CamRecord *, s32);
 extern s32 AngleAtan2Lerp(float, float);
@@ -129,23 +129,23 @@ void CameraAdjustToRoad(CamRecord *src)
 
     CameraLoadParams(src, 0);
     r = &gRacers[gPlayerRacers[gCameraView]];
-    base = D_800970BC[gCameraView];
+    base = gCameraRoadHeading[gCameraView];
     if ((r->flags | gCameraFollower[gCameraView].flags) & 0x100) {
         base -= 0x80000000;
     }
     target = src->unk4;
     base -= gCameraTargets[gCameraView]->unk40;
-    if ((D_80095F88[gCameraView] |= gTrackSections[gCameraFollower[gCameraView].cell].flags & 2) == 0) {
+    if ((gCameraTerrainFlags[gCameraView] |= gTrackSections[gCameraFollower[gCameraView].cell].flags & 2) == 0) {
         r = &gRacers[gPlayerRacers[gCameraView]];
         for (i = 0; i < 4; i++) {
-            D_80095F88[gCameraView] |= r->wheel[i].flags;
+            gCameraTerrainFlags[gCameraView] |= r->wheel[i].flags;
         }
     }
-    if (D_80095F88[gCameraView] != 0) {
+    if (gCameraTerrainFlags[gCameraView] != 0) {
         g = gCameraFollower[gCameraView].lane;
         if (g <= 0.5f) {
             t = g - 0.15f;
-            k = AngleAtan2Lerp(t * D_800971D4[gCameraView], gCameraTarget[gCameraView].unkC);
+            k = AngleAtan2Lerp(t * gCameraRoadWidth[gCameraView], gCameraTarget[gCameraView].unkC);
             if (gCameraFollower[gCameraView].flags & 0x100) {
                 k = -k;
                 goto far;
@@ -158,7 +158,7 @@ void CameraAdjustToRoad(CamRecord *src)
             }
         } else {
             t = g - 0.85f;
-            k = AngleAtan2Lerp(t * D_800971D4[gCameraView], gCameraTarget[gCameraView].unkC);
+            k = AngleAtan2Lerp(t * gCameraRoadWidth[gCameraView], gCameraTarget[gCameraView].unkC);
             if (gCameraFollower[gCameraView].flags & 0x100) {
                 k = -k;
                 goto near;
@@ -178,16 +178,16 @@ void CameraAdjustToRoad(CamRecord *src)
     }
     gCameraTarget[gCameraView].unk4 += target;
     target = src->value;
-    table = D_8006C1B0[gCameraMode[gCameraView]];
+    table = gCameraModeAdjValue[gCameraMode[gCameraView]];
     if (table != 0) {
         target += table[gCameraTargets[gCameraView]->unk1C];
     }
     n = gCameraFollower[gCameraView].cell;
-    i = D_8007F8E0;
+    i = gCameraProbeOffset;
     c = gCameraTarget[gCameraView].unkC;
     m = gScratchMtx;
-    h = c - D_8007F8E0;
-    D_80095F88[gCameraView] = 0;
+    h = c - gCameraProbeOffset;
+    gCameraTerrainFlags[gCameraView] = 0;
     cx = gCamera->x - m[1] * 215.00002f + m[2] * i;
     cz = gCamera->z - m[9] * 215.00002f + m[10] * i;
     dy = m[4] * 268.8f;
@@ -203,40 +203,40 @@ void CameraAdjustToRoad(CamRecord *src)
     t = CameraProbeGround(cx + dx, cz + dz, &k);
     dist = 9000.0f;
     if (t != 1.1754942e-38f) {
-        D_80095F88[gCameraView] |= D_801001DC[gCameraView]->flags & 0xFF0000;
+        gCameraTerrainFlags[gCameraView] |= gCameraGroundCell[gCameraView]->flags & 0xFF0000;
         if (y1 - t < dist) {
             dist = y1 - t;
         }
     }
     t = CameraProbeGround(cx, cz, &k);
     if (t != 1.1754942e-38f) {
-        D_80095F88[gCameraView] |= D_801001DC[gCameraView]->flags & 0xFF0000;
+        gCameraTerrainFlags[gCameraView] |= gCameraGroundCell[gCameraView]->flags & 0xFF0000;
         if (cy - t < dist) {
             dist = cy - t;
         }
     }
     t = CameraProbeGround(x2, z2, &k);
     if (t != 1.1754942e-38f) {
-        D_80095F88[gCameraView] |= D_801001DC[gCameraView]->flags & 0xFF0000;
+        gCameraTerrainFlags[gCameraView] |= gCameraGroundCell[gCameraView]->flags & 0xFF0000;
         if (y2 - t < dist) {
             dist = y2 - t;
         }
     }
     dist -= 32.0f;
-    if (dist + 64.0f < D_800963A0[gCameraView]) {
+    if (dist + 64.0f < gCameraPitchDist[gCameraView]) {
         if ((gTrackSections[r->cell].flags & 2) && gTrack == 0) {
             if (gCameraMode[gCameraView] == 2) {
-                dist = D_800963A0[gCameraView] - 960.0f;
+                dist = gCameraPitchDist[gCameraView] - 960.0f;
             } else if (gCameraMode[gCameraView] == 1) {
-                dist = D_800963A0[gCameraView] - 480.0f;
+                dist = gCameraPitchDist[gCameraView] - 480.0f;
             } else {
-                dist = D_800963A0[gCameraView] - 64.0f;
+                dist = gCameraPitchDist[gCameraView] - 64.0f;
             }
         } else {
-            dist = D_800963A0[gCameraView] - 64.0f;
+            dist = gCameraPitchDist[gCameraView] - 64.0f;
         }
     }
-    D_800963A0[gCameraView] = dist;
+    gCameraPitchDist[gCameraView] = dist;
     base = AngleAtan2Lerp(dist, h);
     if (base < (s32)0xE0000000) {
         base = 0xE0000000;

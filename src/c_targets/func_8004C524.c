@@ -14,7 +14,7 @@ void ObjFreeFromList(OffroadListObject *object, OffroadListObject *node) {
         gVehObjFreeList = object;
     } else {
         if (object->flags & 0x400) gPickupCount--;
-        if (object->flags & D_8007F970) AnimStop(object);
+        if (object->flags & gObjFlagHasAnim) AnimStop(object);
         if (object->flags & gObjFlagHasTask) ObjKillTask(object);
         previous->nextSecondary = object->nextSecondary;
         object->next = gObjFreeList;

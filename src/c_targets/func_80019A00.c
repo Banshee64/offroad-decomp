@@ -27,12 +27,12 @@ typedef struct {
 
 extern Entry8008277C *gLinkPackets;
 extern u32 D_80092954;
-extern float D_8006D178;
+extern float gLinkSteerBase;
 
 /* Load the record's parameters from its gLinkPackets entry (setting field
    0xE0 to -0.363 first when its old limit is below the entry's), merge
    the entry's flags (0x10002400 bits) and mask, clamp a to [-1, 1] and
-   b, c to [0, 1], then scale a by D_8006D178 +/- (1 - D_8006D178) * a. */
+   b, c to [0, 1], then scale a by gLinkSteerBase +/- (1 - gLinkSteerBase) * a. */
 void RacerControlFromLink(Record19A00 *r)
 {
     float k;
@@ -64,9 +64,9 @@ void RacerControlFromLink(Record19A00 *r)
         r->params.c = 1.0f;
     }
     if (r->params.a < 0.0f) {
-        k = D_8006D178 - (1.0f - D_8006D178) * r->params.a;
+        k = gLinkSteerBase - (1.0f - gLinkSteerBase) * r->params.a;
     } else {
-        k = D_8006D178 + (1.0f - D_8006D178) * r->params.a;
+        k = gLinkSteerBase + (1.0f - gLinkSteerBase) * r->params.a;
     }
     r->params.a *= k;
 }

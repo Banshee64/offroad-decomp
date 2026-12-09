@@ -27,14 +27,14 @@ extern Player gRacers[];
 extern Entry8008277C *gLinkPackets;
 extern s32 gMarkers[];
 extern s32 gPlayerRacers[];
-extern s32 D_80082750, gLinkSlot;
-extern s32 D_80095998, D_8015E5D0;
+extern s32 gLinkDisabled, gLinkSlot;
+extern s32 gLocalRaceStarted, gRaceTimeUp;
 extern u32 gRaceTimeLeft, gRandIndex, D_80102068, gGameMode;
-extern u32 D_800D5410, D_8012C204, D_8012C33C;
-extern s32 D_800963C0, D_8009632C, D_800971C8, gNumRacers;
-extern s32 D_80094970, gNumPlayers, D_80105D84;
-extern u32 D_8007F954;
-extern s32 gRaceStarted, D_800903F4, D_800D541C;
+extern u32 gLinkPresentMask, gLinkSlotMask, gLinkHeaderFlags;
+extern s32 gLinkPlayerCount, gNumHumanRacers, gHudRacerCount, gNumRacers;
+extern s32 gTimeUpLocal, gNumPlayers, gLinkSession;
+extern u32 gLow16Mask;
+extern s32 gRaceStarted, gRaceEndReady, gTimeUpAll;
 extern void AiControl(Player *);
 extern void PlayerUpdateInput(s32);
 extern void func_80048330(void);
@@ -46,11 +46,11 @@ extern void RaceEndCountdownTask(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Link-play host task: runs PlayerUpdateInput for each local player, then, while
-   a link session is active (D_80105D84), scans the player slots: drops
-   players whose link bit vanished from D_800D5410 (ending the session when
+   a link session is active (gLinkSession), scans the player slots: drops
+   players whose link bit vanished from gLinkPresentMask (ending the session when
    fewer than two remain), adopts the highest active slot's settings, and
    counts slots flagged 0x100/0x800/0x200 into the all-ready flags
-   gRaceStarted, D_800D541C and D_800903F4. When D_800D541C is set it starts
+   gRaceStarted, gTimeUpAll and gRaceEndReady. When gTimeUpAll is set it starts
    task RaceEndCountdownTask. */
 void RaceInputTask(void)
 {
@@ -68,24 +68,24 @@ void RaceInputTask(void)
     Entry8008277C *e;
     u32 *t;
 
-    if (gRaceTimeLeft != 0 && D_80094970 != 0) {
-        D_80094970 = 0;
+    if (gRaceTimeLeft != 0 && gTimeUpLocal != 0) {
+        gTimeUpLocal = 0;
     }
     for (i = 0; i < gNumPlayers; i++) {
         PlayerUpdateInput(i);
     }
-    if (D_80082750 == 0) {
+    if (gLinkDisabled == 0) {
         best = gLinkSlot;
         D_80102068 = gRaceTimeLeft;
         func_80048330();
-        D_8012C33C &= ~0x400;
+        gLinkHeaderFlags &= ~0x400;
     }
-    if (D_80105D84 != 0) {
-        if (D_80082750 != 0) {
+    if (gLinkSession != 0) {
+        if (gLinkDisabled != 0) {
             ArcadeStubCount(135);
-            D_80105D84 = 0;
-            D_8009632C = 1;
-            D_800971C8 = gNumRacers;
+            gLinkSession = 0;
+            gNumHumanRacers = 1;
+            gHudRacerCount = gNumRacers;
             for (i = 0; i < gNumRacers; i++) {
                 p = &gRacers[i];
                 if ((p->flags & 3) == 1) {
@@ -98,8 +98,8 @@ void RaceInputTask(void)
                 }
                 p->flags &= ~4;
             }
-            gRaceStarted = D_80095998;
-            D_800903F4 = D_8015E5D0;
+            gRaceStarted = gLocalRaceStarted;
+            gRaceEndReady = gRaceTimeUp;
         } else {
             for (i = 0; i < gNumRacers; i++) {
                 p = &gRacers[i];
@@ -109,27 +109,27 @@ void RaceInputTask(void)
                 }
                 slot = p->slot;
                 bit = 1 << slot;
-                if (!(D_800D5410 & bit)) {
-                    if (D_8012C204 & bit) {
-                        D_8012C204 &= ~bit;
-                        D_800963C0--;
+                if (!(gLinkPresentMask & bit)) {
+                    if (gLinkSlotMask & bit) {
+                        gLinkSlotMask &= ~bit;
+                        gLinkPlayerCount--;
                         ArcadeStubCount(134);
                         p->flags &= 0x3FFFFFFE; p->unk18 = p->unk1C = AiControl;
                         if (gMarkers[p->slot] != 0) {
                             ObjFree(gMarkers[p->slot]);
                             gMarkers[p->slot] = 0;
                         }
-                        if (!(D_800D5410 & ~bit)) {
-                            D_80082750 |= 2;
+                        if (!(gLinkPresentMask & ~bit)) {
+                            gLinkDisabled |= 2;
                         }
-                        D_800971C8 = --D_8009632C;
-                        if (D_8009632C < 2) {
+                        gHudRacerCount = --gNumHumanRacers;
+                        if (gNumHumanRacers < 2) {
                             ArcadeStubCount(135);
-                            D_80105D84 = 0;
-                            D_8009632C = 1;
-                            D_800971C8 = gNumRacers;
-                            gRaceStarted = D_80095998;
-                            D_800903F4 = D_8015E5D0;
+                            gLinkSession = 0;
+                            gNumHumanRacers = 1;
+                            gHudRacerCount = gNumRacers;
+                            gRaceStarted = gLocalRaceStarted;
+                            gRaceEndReady = gRaceTimeUp;
                             for (j = 0; j < gNumRacers; j++) {
                                 p = &gRacers[j];
                                 p->flags &= ~4;
@@ -138,10 +138,10 @@ void RaceInputTask(void)
                     }
                 } else if (flags < 0) {
                     e = (Entry8008277C *)(slot * sizeof(Entry8008277C) + (u32)gLinkPackets);
-                    if ((e->flags & 0xF) == 3 && (D_8012C204 & bit)) {
+                    if ((e->flags & 0xF) == 3 && (gLinkSlotMask & bit)) {
                         if (best < slot) {
                             best = slot;
-                            gRandIndex = e->unk4 & D_8007F954;
+                            gRandIndex = e->unk4 & gLow16Mask;
                             gRaceTimeLeft = e->unk4 >> 16;
                             gGameMode = (e->flags & 0xF0) >> 4;
                         }
@@ -163,9 +163,9 @@ void RaceInputTask(void)
                     }
                 }
             }
-            gRaceStarted = ready == D_800963C0;
-            D_800D541C = fast == D_800963C0;
-            D_800903F4 = done == D_800963C0;
+            gRaceStarted = ready == gLinkPlayerCount;
+            gTimeUpAll = fast == gLinkPlayerCount;
+            gRaceEndReady = done == gLinkPlayerCount;
             goto end;
         }
     }
@@ -181,12 +181,12 @@ void RaceInputTask(void)
         }
     }
 end:
-    if (D_800D541C != 0) {
+    if (gTimeUpAll != 0) {
         t = TaskCreate(RaceEndCountdownTask, 0x801);
         if (t != 0) {
             t[5] = 180;
-            D_800D541C = 0;
-            D_80094970 = 0;
+            gTimeUpAll = 0;
+            gTimeUpLocal = 0;
         }
     }
     TaskSetNext(gCurrentTask[1], 1);

@@ -29,7 +29,7 @@ typedef struct {
     const s32 pt[4][2];
 } Quad;
 
-extern s32 D_8015E5B4;
+extern s32 gScreenBlanked;
 extern float gFocalLength;
 extern u16 gDefaultQuadColor;
 extern Vtx *gVtxHead;
@@ -48,7 +48,7 @@ void GfxDrawFlatQuad(Quad *q)
     s32 alpha;
     float z1, z2, z3;
 
-    if (D_8015E5B4 != 0) {
+    if (gScreenBlanked != 0) {
         return;
     }
     color = q->colors + q->u.bytes[3];

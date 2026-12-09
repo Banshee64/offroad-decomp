@@ -141,10 +141,10 @@ struct Racer {
     u32 unk2EC;
     u32 unk2F0;
 }; /* 0x2F4 bytes */
-extern u32 D_8010394C, gTrackStartSection, D_80096A8C, gNumRacers;
-extern float *D_8006CD84[];
+extern u32 gRacerInitMask, gTrackStartSection, gStartLineDist, gNumRacers;
+extern float *gTruckStats[];
 /* Resets racer record `r` (0x2F4 bytes) for car definition `def` at grid
-   slot `index`: marks the slot in D_8010394C, sets class flags from the car
+   slot `index`: marks the slot in gRacerInitMask, sets class flags from the car
    type (types 5/7 -> 0x100000, 2/9 -> 0x200000), points r->stats at the
    type's stat table and places the four wheels around the body position
    (offset by wheel[0].unk00 and the car definition). The field stores keep
@@ -155,7 +155,7 @@ void RacerInit(Racer *r, CarDef *def, u32 index)
     u32 bits;
 
     r->flags = 0;
-    D_8010394C |= 1 << index;
+    gRacerInitMask |= 1 << index;
     type = def->unk1C;
     bits = 1 << type;
     r->type = type;
@@ -185,12 +185,12 @@ void RacerInit(Racer *r, CarDef *def, u32 index)
     r->unk60 = 0;
     r->unk68 = -1;
     r->unk34 = gTrackStartSection;
-    r->unk50 = D_80096A8C;
-    r->unk54 = D_80096A8C;
+    r->unk50 = gStartLineDist;
+    r->unk54 = gStartLineDist;
     r->unk58 = 0.5f;
     r->unk5C = 0.5f;
     r->place = gNumRacers - index - 1;
-    r->stats = D_8006CD84[def->unk1C];
+    r->stats = gTruckStats[def->unk1C];
     r->unk2E8 = 0;
     r->unk2EC = 0;
     r->unk2F0 = 0;

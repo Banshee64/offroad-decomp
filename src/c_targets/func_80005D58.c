@@ -34,8 +34,8 @@ extern s32 gCameraView;
 extern Camera *gCamera;
 extern Record80096AA0 gCameraFollower[];
 extern Vec3f gCameraPrevPos[];
-extern s32 D_800971D4[];
-extern s32 D_800970BC[];
+extern s32 gCameraRoadWidth[];
+extern s32 gCameraRoadHeading[];
 extern s32 gCameraTrackDist[];
 extern s32 gWindowForward[];
 extern s32 gPathDirection;
@@ -64,7 +64,7 @@ void CameraUpdateFollower(void)
     PathSelectCurrent(&gCameraFollower[gCameraView]);
     PathUpdateProgress(&gCameraFollower[gCameraView]);
     gCameraFollower[gCameraView].roadPos = PathRoadFraction(&gCameraFollower[gCameraView]);
-    gCameraFollower[gCameraView].laneTarget = PathRoadFractionEx(&gCameraFollower[gCameraView], &D_800971D4[gCameraView], &D_800970BC[gCameraView]);
+    gCameraFollower[gCameraView].laneTarget = PathRoadFractionEx(&gCameraFollower[gCameraView], &gCameraRoadWidth[gCameraView], &gCameraRoadHeading[gCameraView]);
     gCameraTrackDist[gCameraView] = gCameraFollower[gCameraView].distance;
     gCameraFollower[gCameraView].key = TrackSectionAt(gCamera->pos.x, gCamera->pos.z,
                                                gCameraFollower[gCameraView].key);

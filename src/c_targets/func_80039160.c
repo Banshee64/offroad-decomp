@@ -34,49 +34,49 @@ extern Racer gRacers[];
 extern Racer *gRacersByPlace[];
 extern s32 gHudBlitMode;
 extern u32 gTextFlags;
-extern s32 D_800928E0;
-extern s32 D_800CF618;
-extern s32 D_800907E4;
-extern s32 D_80095F90;
+extern s32 gHudTexels;
+extern s32 gHudPalette;
+extern s32 gDigitTexels;
+extern s32 gDigitPalette;
 extern float gTextScale;
 extern s32 gTextPalette;
 extern s32 gTextX;
-extern s32 D_800971C8;
+extern s32 gHudRacerCount;
 extern s32 gRaceHudActive;
 extern float gTachLevel[];
 extern s32 gGameMode;
-extern s32 D_80090434;
+extern s32 gHudRateTimer;
 extern s32 gFrameTicks;
 extern s32 gRaceStarted;
-extern s32 D_800970E8;
-extern s32 D_8006E6A0[];
-extern s32 D_8006E680[];
-extern s32 D_8006E6C0[];
-extern s32 D_8006E6E0[];
+extern s32 gEngineSoundVolume;
+extern s32 gEnginePitchRange[];
+extern s32 gEnginePitchBase[];
+extern s32 gEngineVolumeBase[];
+extern s32 gEngineGearVolume[];
 extern s32 gCameraMode[];
-extern float D_8009628C;
+extern float gEngineVolCamBias;
 extern u8 D_8012C257;
-extern s32 D_80105FD0[];
+extern s32 gShiftSoundCooldown[];
 extern s32 gManualShift[];
-extern float D_8009717C[];
-extern float D_8015E674[];
-extern float D_80095F80[];
-extern s32 D_8006E660[];
-extern Point D_8006E720[];
-extern s32 D_8006E748[];
+extern float gHudPrevGear[];
+extern float gPrevRpm[];
+extern float gHudPrevThrottle[];
+extern s32 gEngineRevSounds[];
+extern Point gGearSpritePos[];
+extern s32 gGearSpriteIds[];
 extern s32 gTextY;
-extern Sprite D_801ACC40[];
+extern Sprite gHudGlyphSprites[];
 extern Sprite D_801ACD90[];
 extern Sprite D_801BE970[];
 extern Sprite D_801BE7D8[];
 extern Sprite D_801BE8C8[];
-extern Sprite D_801BE778[];
+extern Sprite gHudSprites[];
 extern Sprite D_801BE790[];
 extern s32 D_8012C598[3];
 extern s32 D_8006E650;
 extern s32 D_8012C244;
 extern Racer *gRaceWinner;
-extern s32 D_8006D9D8;
+extern s32 gWinShowTrackSprite;
 extern s32 gNumPlayers;
 extern s32 gCountdownSprite;
 extern s32 gCountdownScale;
@@ -94,7 +94,7 @@ extern void MarkerDraw(void);
 
 /* Per-player race HUD (player p, rows 15 px apart): lap counter, position,
    the speed gauge and, in race mode 3, the engine sound pitch (smoothed with
-   D_8009628C) plus boost/skid sound triggers; then the item icon and the
+   gEngineVolCamBias) plus boost/skid sound triggers; then the item icon and the
    finish banner. One int (b) is reused for the blink test, the position
    count and the engine pitch, and one float (f) likewise; that is what gives
    retail's registers. */
@@ -118,7 +118,7 @@ void HudDrawRace2P(s32 p)
         f = r->unk2C0 * 0.06666667f;
         b = f;
         if (r->unk2C0 > 240 || !(b & 1)) {
-            HudDrawSprite(D_801BE970, 13, 0xAB, D_800928E0, D_800CF618);
+            HudDrawSprite(D_801BE970, 13, 0xAB, gHudTexels, gHudPalette);
         }
     }
     b = 0;
@@ -128,10 +128,10 @@ void HudDrawRace2P(s32 p)
         }
     }
     gTextScale = 1.0f;
-    HudDrawPlace(b + 1, 0x25, 0x8E - p * 15, D_800907E4, D_80095F90, 0);
+    HudDrawPlace(b + 1, 0x25, 0x8E - p * 15, gDigitTexels, gDigitPalette, 0);
     gTextPalette = 0;
     TextDrawChar(gTextX - 6, 0x98 - p * 15, 0x2F);
-    TextDrawInt(gTextX + 1, 0x98 - p * 15, D_800971C8);
+    TextDrawInt(gTextX + 1, 0x98 - p * 15, gHudRacerCount);
     gTextPalette = 0;
     TextSetFont(0);
     if (gRaceHudActive != 0) {
@@ -139,25 +139,25 @@ void HudDrawRace2P(s32 p)
             gTachLevel[p] = 1.0f;
         }
         if (gGameMode == 3 && !(r->flags & 8)) {
-            D_80090434 -= gFrameTicks;
-            if (D_80090434 < 0) {
+            gHudRateTimer -= gFrameTicks;
+            if (gHudRateTimer < 0) {
                 if (gRaceStarted != 0) {
-                    D_800970E8--;
-                    if (D_800970E8 < 16) {
-                        D_800970E8 = 16;
+                    gEngineSoundVolume--;
+                    if (gEngineSoundVolume < 16) {
+                        gEngineSoundVolume = 16;
                     }
                 } else {
-                    D_800970E8 += 4;
-                    if (D_800970E8 > 40) {
-                        D_800970E8 = 40;
+                    gEngineSoundVolume += 4;
+                    if (gEngineSoundVolume > 40) {
+                        gEngineSoundVolume = 40;
                     }
                 }
-                D_80090434 += 15;
+                gHudRateTimer += 15;
             }
             t = gTachLevel[p];
             f = t * 0.75f + t * 0.25f * t;
-            a = (s32)(f * (float)D_8006E6A0[r->type]) + D_8006E680[r->type];
-            b = (s32)(t * 32.0f) + D_8006E6C0[r->type];
+            a = (s32)(f * (float)gEnginePitchRange[r->type]) + gEnginePitchBase[r->type];
+            b = (s32)(t * 32.0f) + gEngineVolumeBase[r->type];
             f = 0.0f;
             if (gCameraMode[p] == 0) {
                 f = 40.0f;
@@ -168,64 +168,64 @@ void HudDrawRace2P(s32 p)
                 a += 0x20;
                 f += 24.0f;
             }
-            D_8009628C = f * 0.33f + D_8009628C * 0.67f;
-            b += (s32)D_8009628C;
+            gEngineVolCamBias = f * 0.33f + gEngineVolCamBias * 0.67f;
+            b += (s32)gEngineVolCamBias;
             if (r->gear > 0) {
-                b += D_8006E6E0[r->gear];
+                b += gEngineGearVolume[r->gear];
             } else {
-                b += D_8006E6E0[0];
+                b += gEngineGearVolume[0];
             }
-            SoundUpdateEngine(a & 0xFF, (D_800970E8 + b) & 0xFF, D_8012C257, p);
-            if (D_80105FD0[p] != 0) {
-                D_80105FD0[p] -= gFrameTicks;
-                if (D_80105FD0[p] < 0) {
-                    D_80105FD0[p] = 0;
+            SoundUpdateEngine(a & 0xFF, (gEngineSoundVolume + b) & 0xFF, D_8012C257, p);
+            if (gShiftSoundCooldown[p] != 0) {
+                gShiftSoundCooldown[p] -= gFrameTicks;
+                if (gShiftSoundCooldown[p] < 0) {
+                    gShiftSoundCooldown[p] = 0;
                 }
             }
-            if (gManualShift[p] == 1 && (float)r->gear < D_8009717C[p] && r->gear != 0) {
-                if (D_80105FD0[p] == 0) {
+            if (gManualShift[p] == 1 && (float)r->gear < gHudPrevGear[p] && r->gear != 0) {
+                if (gShiftSoundCooldown[p] == 0) {
                     SoundPlayScaledForPlayer(0x294, 0xEF, 1.0f, p);
-                    D_80105FD0[p] = 60;
+                    gShiftSoundCooldown[p] = 60;
                 }
-                D_800970E8 += 9;
-                if (D_800970E8 > 32) {
-                    D_800970E8 = 32;
-                }
-            }
-            if (r->rpm - D_8015E674[p] > 450.0f && r->throttle != 0.0f && r->gear == 0) {
-                if (D_80105FD0[p] == 0) {
-                    SoundPlayScaledForPlayer(D_8006E660[r->type], 0xEF, 1.0f, p);
-                    D_80105FD0[p] = 60;
-                }
-                D_800970E8 += 9;
-                if (D_800970E8 > 32) {
-                    D_800970E8 = 32;
+                gEngineSoundVolume += 9;
+                if (gEngineSoundVolume > 32) {
+                    gEngineSoundVolume = 32;
                 }
             }
-            D_8015E674[p] = r->rpm;
-            D_80095F80[p] = r->throttle;
-            D_8009717C[p] = r->gear;
+            if (r->rpm - gPrevRpm[p] > 450.0f && r->throttle != 0.0f && r->gear == 0) {
+                if (gShiftSoundCooldown[p] == 0) {
+                    SoundPlayScaledForPlayer(gEngineRevSounds[r->type], 0xEF, 1.0f, p);
+                    gShiftSoundCooldown[p] = 60;
+                }
+                gEngineSoundVolume += 9;
+                if (gEngineSoundVolume > 32) {
+                    gEngineSoundVolume = 32;
+                }
+            }
+            gPrevRpm[p] = r->rpm;
+            gHudPrevThrottle[p] = r->throttle;
+            gHudPrevGear[p] = r->gear;
         }
         y = -90 - p * 15;
         HudClearTachBg(y);
-        HudDrawSprite(D_801BE7D8, 0x1AA, 0xAF - p * 15, D_800928E0, D_800CF618);
-        HudDrawSprite(D_801BE7D8 - 2, 0x192, 0xAF - p * 15, D_800928E0, D_800CF618);
+        HudDrawSprite(D_801BE7D8, 0x1AA, 0xAF - p * 15, gHudTexels, gHudPalette);
+        HudDrawSprite(D_801BE7D8 - 2, 0x192, 0xAF - p * 15, gHudTexels, gHudPalette);
         f = gTachLevel[p] * 16.0f;
         i = (s32)((float)(s32)f + 0.01f);
         HudDrawTachNeedle(i, f - (float)i, y);
     }
     if (r->gear >= 0) {
-        gTextX = D_8006E720[r->gear].x;
-        gTextY = D_8006E720[r->gear].y - 90 - p * 15;
-        HudDrawSprite(&D_801ACC40[D_8006E748[r->gear]], gTextX, gTextY, D_800907E4, D_80095F90);
+        gTextX = gGearSpritePos[r->gear].x;
+        gTextY = gGearSpritePos[r->gear].y - 90 - p * 15;
+        HudDrawSprite(&gHudGlyphSprites[gGearSpriteIds[r->gear]], gTextX, gTextY, gDigitTexels, gDigitPalette);
     } else {
-        HudDrawSprite(D_801ACD90, 0x1C8, 0xD6 - p * 15, D_800907E4, D_80095F90);
-        HudDrawSprite(D_801BE8C8, 0xC2, 0xA5 - p * 15, D_800928E0, D_800CF618);
+        HudDrawSprite(D_801ACD90, 0x1C8, 0xD6 - p * 15, gDigitTexels, gDigitPalette);
+        HudDrawSprite(D_801BE8C8, 0xC2, 0xA5 - p * 15, gHudTexels, gHudPalette);
     }
     if (gManualShift[p] == 1) {
-        HudDrawSprite(D_801BE790, 0x1B6, 0x105 - p * 15, D_800928E0, D_800CF618);
+        HudDrawSprite(D_801BE790, 0x1B6, 0x105 - p * 15, gHudTexels, gHudPalette);
     } else {
-        HudDrawSprite(D_801BE778, 0x1B6, 0x105 - p * 15, D_800928E0, D_800CF618);
+        HudDrawSprite(gHudSprites, 0x1B6, 0x105 - p * 15, gHudTexels, gHudPalette);
     }
     D_8012C598[0] = 0;
     D_8012C598[1] = 0;
@@ -234,7 +234,7 @@ void HudDrawRace2P(s32 p)
     D_8006E650 = 0;
     D_8012C244 = 0;
     if ((r->flags & 8) && gRaceWinner == r) {
-        if (D_8006D9D8 != 0 && gNumPlayers == 1) {
+        if (gWinShowTrackSprite != 0 && gNumPlayers == 1) {
             HudDrawTrackSprite();
             HudBlinkSprite(0x84, 0xF5);
         } else {

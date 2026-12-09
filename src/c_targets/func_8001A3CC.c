@@ -6,10 +6,10 @@ typedef struct {
     u8 unk4[0x2F4 - 4];
 } Record80103BF0; /* 0x2F4 bytes */
 
-extern s32 D_800D52D8[];
+extern s32 gCameraModeChoice[];
 extern s32 gPlayerRacers[];
 extern Record80103BF0 gRacers[];
-extern u32 D_8006D068;
+extern u32 gPadEnableMask;
 extern s32 RacerPlayerIndex(void);
 extern u32 *TaskCreateRaw(void (*)(void), u32);
 extern void CameraForceMode4(s32);
@@ -17,14 +17,14 @@ extern void CameraPickMode0Task(void);
 extern void CameraPickMode2Task(void);
 extern void CameraPickMode1Task(void);
 
-/* Start the task matching slot state D_800D52D8[slot] (state 4 is handled
-   directly), then set D_8006D068 flags unless the record has flag 8. */
+/* Start the task matching slot state gCameraModeChoice[slot] (state 4 is handled
+   directly), then set gPadEnableMask flags unless the record has flag 8. */
 void RacerStartCrashTask(void)
 {
     s32 slot = RacerPlayerIndex();
     u32 *task;
 
-    switch (D_800D52D8[slot]) {
+    switch (gCameraModeChoice[slot]) {
     case 0:
         task = TaskCreateRaw(CameraPickMode0Task, 0xC00);
         task[5] = slot;
@@ -42,6 +42,6 @@ void RacerStartCrashTask(void)
         break;
     }
     if (!(gRacers[gPlayerRacers[slot]].flags & 8)) {
-        D_8006D068 |= 0x40700000;
+        gPadEnableMask |= 0x40700000;
     }
 }

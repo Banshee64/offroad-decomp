@@ -9,18 +9,18 @@ typedef struct {
 
 extern s32 *gCurrentTask; /* current scheduler context */
 extern s32 *gCoinSettings;
-extern s32 gCredits, D_80101F58, gCoins;
-extern s32 D_8009615C, D_800D4264, D_80101B08;
-extern char *D_80088298;
-extern char D_80087734[];
+extern s32 gCredits, gExtraCredits, gCoins;
+extern s32 gCreditsAvail, gCreditsNeeded, gCoinsNeeded;
+extern char *gCreditsPromptSuffix;
+extern char gTextCreditsToStart[];
 extern s32 gFreePlay;
-extern s32 D_800920C0;
+extern s32 gPromptMsgEnabled;
 extern s32 D_80101D58;
 extern volatile u32 gPadInputPressed[];
-extern s32 D_80097144, D_800949AC, D_8009577C;
+extern s32 D_80097144, gContinuing, D_8009577C;
 extern s32 gGameMode;
 extern u32 gFrameFunc, gFrameFuncDefault;
-extern s32 D_800CF620, D_8012C33C;
+extern s32 D_800CF620, gLinkHeaderFlags;
 extern Entry8008277C *gLinkPackets;
 extern s32 gLinkSlot;
 extern u32 gRaceTimeLeft, gRandIndex;
@@ -35,8 +35,8 @@ extern void TaskCreate(void (*)(void), s32);
 extern void GameModeStartTask(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Race-state task: refresh the lap/time values (D_8009615C, D_800D4264,
-   D_80101B08) and flags, and when either gPadInputPressed word has bit 2 set,
+/* Race-state task: refresh the lap/time values (gCreditsAvail, gCreditsNeeded,
+   gCoinsNeeded) and flags, and when either gPadInputPressed word has bit 2 set,
    ask CreditsSpend whether to finish: if so, stop sounds, reset state,
    switch gGameMode to 2, record the result and start GameModeStartTask,
    ending this task; otherwise just clear the bits. */
@@ -46,17 +46,17 @@ void CreditsStartWatchTask(void)
     s32 a;
     s32 b;
 
-    a = gCredits + D_80101F58;
+    a = gCredits + gExtraCredits;
     b = gCoinSettings[8];
-    D_8009615C = a;
-    D_80088298 = D_80087734;
-    D_800D4264 = b;
-    D_80101B08 = (b - a) * gCoinSettings[5] - gCoins;
+    gCreditsAvail = a;
+    gCreditsPromptSuffix = gTextCreditsToStart;
+    gCreditsNeeded = b;
+    gCoinsNeeded = (b - a) * gCoinSettings[5] - gCoins;
     flag = 0;
     if (gFreePlay == 0) {
         flag = ArcadeValueGet(26) != 0;
     }
-    D_800920C0 = flag;
+    gPromptMsgEnabled = flag;
     D_80101D58 = -1;
     if ((gPadInputPressed[0] & 4) || (gPadInputPressed[1] & 4)) {
         if (CreditsSpend()) {
@@ -64,7 +64,7 @@ void CreditsStartWatchTask(void)
             ArcadeStubSet(241, 1);
             ArcadeStubSet(174, 1);
             D_80097144 = 0;
-            D_800949AC = 0;
+            gContinuing = 0;
             D_8009577C = -1;
             if (gGameMode == 1) {
                 ClockStop();
@@ -76,7 +76,7 @@ void CreditsStartWatchTask(void)
             }
             gPadInputPressed[0] &= ~4;
             D_800CF620 = 0;
-            D_8012C33C = 0;
+            gLinkHeaderFlags = 0;
             gGameMode = 2;
             gPadInputPressed[1] &= ~4;
             gLinkPackets[gLinkSlot].unk0 = 0;
