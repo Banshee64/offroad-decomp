@@ -26,7 +26,7 @@ void RaceJudgeLaunchStep(void)
     if (gRaceStarted != 0) {
         for (i = 0; i < gNumHumanRacers; i++) {
             if (gRacers[i].rpm >= 4000.0f) {
-                gRacers[i].unk100 = 0;
+                gRacers[i].grip[1] = 0.0f;
                 gRacers[i].flags |= 0x800000;
                 if (gRacers[i].flags & 2) {
                     gAnnouncerEvents |= 0x1000;

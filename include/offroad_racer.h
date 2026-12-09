@@ -28,20 +28,21 @@ typedef struct RacerVec3 {
 
 typedef struct RacerWheel {
     /* 0x00 */ u32 flags;
-    /* 0x04 */ float load;
+    /* 0x04 */ float spin; /* rolling rate: RacerSyncBody steps the body's wheel spin by it */
     /* 0x08 */ float suspLen;
     /* 0x0C */ float localX; /* wheel position in the body frame */
     /* 0x10 */ float localY; /* vertical: the body's axle offsets are subtracted
                               * from it, and RacerSyncBody copies it into
                               * RacerBody.wheel[i].height */
-    /* 0x14 */ u8 pad14[0x1C - 0x14];
+    /* 0x14 */ float unk14;
+    /* 0x18 */ float unk18;
     /* 0x1C */ RacerVec3 worldPos;
     /* 0x28 */ RacerVec3 normal;
     /* 0x34 */ RacerVec3 groundPoint;
     /* 0x40 */ float groundHeight;
     /* 0x44 */ u8 pad44[0x48 - 0x44];
     /* 0x48 */ s32 surface;
-    /* 0x4C */ u8 pad4C[0x50 - 0x4C];
+    /* 0x4C */ u32 surfaceFlags;
     /* 0x50 */ u32 terrainFlags; /* ORed into gCameraTerrainFlags */
     /* 0x54 */ void *groundObj;
     /* 0x58 */ void *groundTri;
@@ -85,12 +86,16 @@ typedef struct Racer {
     /* 0x094 */ float angle[3]; /* pitch, yaw, roll */
     /* 0x0A0 */ RacerVec3 angVel;
     /* 0x0AC */ RacerVec3 angAccel;
-    /* 0x0B8 */ u8 padB8[0xC8 - 0xB8];
+    /* 0x0B8 */ float unkB8;
+    /* 0x0BC */ float unkBC;
+    /* 0x0C0 */ float unkC0;
+    /* 0x0C4 */ float unkC4;
     /* 0x0C8 */ s32 groundedWheels;
     /* 0x0CC */ s32 unkCC;
-    /* 0x0D0 */ u8 padD0[0xD8 - 0xD0];
+    /* 0x0D0 */ s32 unkD0;
+    /* 0x0D4 */ float unkD4;
     /* 0x0D8 */ float rpm;
-    /* 0x0DC */ u8 padDC[0xE0 - 0xDC];
+    /* 0x0DC */ float unkDC;
     /* 0x0E0 */ float unkE0;
     /* 0x0E4 */ float unkE4;
     /* 0x0E8 */ float forwardSpeed;
@@ -98,8 +103,8 @@ typedef struct Racer {
     /* 0x0F0 */ float speed;
     /* 0x0F4 */ float unkF4;
     /* 0x0F8 */ s32 heading;
-    /* 0x0FC */ u8 padFC[0x100 - 0xFC];
-    /* 0x100 */ s32 unk100;
+    /* 0x0FC */ float grip[2]; /* front, rear: recover toward 1.0 (RacerPhysicsDrive);
+                                * a launch over 4000 rpm zeroes the rear */
     /* 0x104 */ s32 unk104; /* RacerRumblePulse: pulses once it reaches 16 */
     /* 0x108 */ u8 pad108[0x110 - 0x108];
     /* 0x110 */ float unk110;

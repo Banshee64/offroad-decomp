@@ -37,9 +37,9 @@ void RacerSyncBody(Racer *r, RacerBody *b)
     b->wheel[3].height = r->wheel[3].localY;
     b->flags &= ~0x300000;
     gCurRacerParams = p;
-    f = (r->wheel[0].load + r->wheel[1].load) * 0.5f;
+    f = (r->wheel[0].spin + r->wheel[1].spin) * 0.5f;
     b->frontSpin -= BodyAngleStep(0x200000, f, b, b->frontY);
-    f = (r->wheel[2].load + r->wheel[3].load) * 0.5f;
+    f = (r->wheel[2].spin + r->wheel[3].spin) * 0.5f;
     if ((r->wheel[2].flags | r->wheel[3].flags) & 0x10) {
         if (r->flags & 2) {
             gRearPitchGain = 6.25f;

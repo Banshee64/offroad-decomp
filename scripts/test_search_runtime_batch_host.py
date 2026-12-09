@@ -270,17 +270,17 @@ int main(void){
 
 FLOAT_HELPER = r'''
 #include "src/c_targets/func_8001A0E0.c"
-RacerParams *D_80095994;Body *D_8015E630;static Racer object;static u32 owner[40],physics[40];
+RacerParams *D_80095994;RacerBody *D_8015E630;static Racer object;static RacerBody owner;static u32 physics[40];
 static float argument,answer,replacement;static int calls;
-float func_80042A30(float value){assert(value==argument && D_80095994==(RacerParams *)physics && D_8015E630==(Body *)owner);calls++;object.unk2D4=replacement;return answer;}
+float func_80042A30(float value){assert(value==argument && D_80095994==(RacerParams *)physics && D_8015E630==&owner);calls++;object.unk2D4=replacement;return answer;}
 int main(void){
     for(int t=0;t<4096;t++){
-        object.body=(Body *)owner;object.params=(RacerParams *)physics;
+        object.body=&owner;object.params=(RacerParams *)physics;
         float a=(float)((int)(random32()>>16)%200-100)*0.0625f;
         float b=(float)((int)(random32()>>16)%200-100)*0.125f;
         float c=(float)((int)(random32()>>16)%200-100)*0.25f;
         float input=(float)(t%100-50)*0.0625f;
-        ((float *)owner)[31]=a;((float *)physics)[35]=b;object.unk2D4=c;
+        owner.rearY=a;((float *)physics)[35]=b;object.unk2D4=c;
         float base=a*13.962634086608887f;argument=((input*b)*c)+base;
         answer=(float)(t%31-15)*0.125f;replacement=c+0.75f;
         float want=(replacement*base)*answer;calls=0;
