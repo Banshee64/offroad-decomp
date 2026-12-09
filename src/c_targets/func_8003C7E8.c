@@ -1,28 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_racer.h"
+#include "offroad_scene.h"
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
 typedef struct {
-    u8 unk0[0x14];
-    float unk14;
-} Model;
-
-/* The racer body (Racer.body), completed here. */
-typedef struct RacerBody {
-    u8 unk0[0x28];
-    s32 lap[2];
-    float x;
-    float y;
-    float z;
-    u8 unk3C[0x54 - 0x3C];
-    Model *model;
-} Object;
-
-
-typedef struct {
     u8 unk0[0x8];
-    Object *target;
+    RacerBody *target;
     u8 unkC[0x14 - 0xC];
     u32 flags;
     u8 unk18[0x30 - 0x18];
@@ -34,7 +17,7 @@ typedef struct {
 extern u32 *gCurrentTask; /* current scheduler context */
 extern Marker *gMarkers[];
 extern Racer *gMarkerRacers[];
-extern Object *gCameraTargets[];
+extern RacerBody *gCameraTargets[];
 extern s32 gPlayerRacers[];
 extern Racer gRacers[];
 extern void TaskSetNext(u32 callback, s32 delay);
@@ -49,7 +32,7 @@ void MarkerUpdateTask(void)
     s32 i;
     Marker *m;
     Racer *r;
-    Object *o;
+    RacerBody *o;
 
     for (i = 0; i < 4; i++) {
         m = gMarkers[i];
@@ -58,7 +41,7 @@ void MarkerUpdateTask(void)
         }
         r = gMarkerRacers[i];
         o = r->body;
-        if (!(o->lap[p] > (gCameraTargets[p]->lap[p] >> 1))
+        if (!(o->viewDepth[p] > (gCameraTargets[p]->viewDepth[p] >> 1))
             && ABS(r->progress - gRacers[gPlayerRacers[p]].progress) < 32000) {
             m->flags = (m->flags | 1) & ~4;
             m->z = ABS(gRacers[gPlayerRacers[p]].progress - r->progress) * 3.12500015e-05f;
@@ -66,9 +49,9 @@ void MarkerUpdateTask(void)
             m->flags = (m->flags & ~1) | 4;
         }
         if (m->flags & 4) {
-            m->x = o->x;
-            m->y = o->y + o->model->unk14 + 64.0f;
-            m->z = o->z;
+            m->x = o->pos.x;
+            m->y = o->pos.y + o->model->max.y + 64.0f;
+            m->z = o->pos.z;
             m->target = o;
         } else {
             m->x = (r->roadPos - gRacers[gPlayerRacers[p]].roadPos + 1.0f) * 256.0f;

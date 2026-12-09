@@ -1,11 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
 
-struct SceneModel {
-    u8 unk0[0x14];
-    float unk14;
-};
-
 extern s32 *gMarkerTemplatesPtr;
 extern SceneObject *gMarkers[];
 extern Racer *gMarkerRacers[];
@@ -35,7 +30,7 @@ void MarkerCreate(s32 slot, Racer *source)
         object->tag = (serial << 16) | 0x1000;
         object->pos.x = owner->pos.x;
         {
-            float y = owner->pos.y + owner->model->unk14;
+            float y = owner->pos.y + owner->model->max.y;
 
             y += 64.0f;
             object->pos.y = y;

@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_racer.h"
+#include "offroad_scene.h"
 
 typedef struct {
     float x, y, z;
@@ -11,13 +11,6 @@ typedef struct {
     Vec3f *left;
     Vec3f *right;
 } Path;
-
-struct RacerBody {
-    u8 unk0[0x60];
-    float *dims;
-    u8 unk64[0x7C - 0x64];
-    float height;
-};
 
 typedef struct {
     u8 unk0[0x3C];
@@ -130,10 +123,10 @@ void RacerPlaceOnGrid(s32 *pos)
             r->pos.y = path->right[near].y * f + path->left[near].y * (1.0f - f);
         }
         r->pos.y -= r->body->dims[1] * 1.25f;
-        r->pos.y += r->body->height;
+        r->pos.y += r->body->rearY;
         PathSnapNearest(r);
         r->roadPos = PathRoadFraction(r);
-        MtxEulerTransAndInv((u8 *)r->body + 0x3C, &r->pos.x, gRacerMatrices + r->index * 0x30, gRacerInvMtx + r->index * 0x30);
+        MtxEulerTransAndInv(r->body->angle, &r->pos.x, gRacerMatrices + r->index * 0x30, gRacerInvMtx + r->index * 0x30);
         gRacerMtxPtrs[r->index] = gRacerMatrices + r->index * 0x30;
         gRacerInvMtxPtrs[r->index] = gRacerInvMtx + r->index * 0x30;
         cell = r->section;

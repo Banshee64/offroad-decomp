@@ -1,17 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_racer.h"
-
-typedef struct {
-    u8 unk0[0xC];
-    s32 used;
-    s32 unk10;
-} Slot; /* 0x14 bytes */
-
-struct RacerBody {
-    u8 pad0[0x80];
-    Slot slot[4];
-};
-
+#include "offroad_scene.h"
 
 typedef struct {
     u8 unk0[0xC];
@@ -95,14 +83,14 @@ void ParticleUpdateTask(void)
     Sprite *s;
     Anim *anim;
     Base *base;
-    Slot *slot;
+    BodyWheel *slot;
     s32 kill;
     Particle *free;
     Particle *next;
 
     dt = gFrameTicks;
     for (i = 0; i < gNumRacers; i++) {
-        slot = gRacers[i].body->slot;
+        slot = gRacers[i].body->wheel;
         for (kill = 3; kill >= 0; kill--) {
             slot->used = 0;
             slot++;
@@ -175,7 +163,7 @@ void ParticleUpdateTask(void)
         }
         prev = p;
         if (!(s->flags & 4)) {
-            slot = (Slot *)s->group; /* reused as the group pointer */
+            slot = (BodyWheel *)s->group; /* reused as the group pointer */
             s->next = ((struct Group *)slot)->head;
             ((struct Group *)slot)->head = s;
         }

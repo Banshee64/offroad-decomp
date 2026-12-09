@@ -1,10 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_racer.h"
-
-struct RacerBody {
-    u8 pad0[0x20];
-    s32 progress;
-};
+#include "offroad_scene.h"
 
 typedef struct {
     s32 flags;

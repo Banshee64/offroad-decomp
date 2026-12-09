@@ -1,16 +1,7 @@
 /* kmc-flags: -g */
-#include "offroad_racer.h"
+#include "offroad_scene.h"
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
-
-struct RacerBody {
-    u8 pad0[0x3C];
-    s32 rotX;
-    u8 pad40[0x4];
-    s32 rotZ;
-    u8 pad48[0x98];
-    s32 unkE0;
-}; /* 0xE4 bytes */
 
 extern float gFltMaxRoll;
 extern u32 gPadEnableMask;
@@ -55,7 +46,7 @@ void RacerStartRoll(Racer *p, s32 a, s32 b)
         min -= v;
     }
     k = FloatRecipSafe(k - 20.0f);
-    ang = (obj->rotX - obj->unkE0) * 8.381903e-8f;
+    ang = (obj->angle[0] - obj->chassisAngle[0]) * 8.381903e-8f;
     if (ang < -180.0f) {
         ang += 360.0f;
     }
@@ -75,7 +66,7 @@ void RacerStartRoll(Racer *p, s32 a, s32 b)
     if (RandSigned() < 0.0f)
         v = -1.0f;
     else v = 1.0f;
-    ang = obj->rotZ * -0.75f * 1.4629181e-9f;
+    ang = obj->angle[2] * -0.75f * 1.4629181e-9f;
     p->angVel.z = (ang + b * v * 2.0f * 3.1415927f) * k;
     p->unk110 = -((a - 1) * 360.0f);
     p->physicsFunc = RacerCrashPhysics;

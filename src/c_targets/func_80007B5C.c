@@ -16,7 +16,7 @@
  * - The spark block writes gCollPoints[0] directly; obj is the template
  *   object and then the spawned one (both a0, same object layout).
  * - Bump takes its vector through `v` so .x is read via a register. */
-#include "offroad_racer.h"
+#include "offroad_scene.h"
 
 #define NULL 0
 
@@ -25,24 +25,6 @@ struct RacerParams {
     float grip;
     float mass;
 };
-
-struct RacerBody {
-    u8 unk0[0x8];
-    s32 owner;
-    u8 unkC[0x30 - 0xC];
-    float x;
-    float y;
-    float z;
-    u8 unk3C[0x54 - 0x3C];
-    float *radius;
-};
-typedef struct RacerBody RacerBody;
-
-struct RacerWheelObj {
-    u8 unk0[0x1C];
-    s32 kind;
-};
-typedef struct RacerWheelObj RacerWheelObj;
 
 typedef struct {
     u8 unk0[0x14];
@@ -77,7 +59,7 @@ extern float gCollYawCos;
 extern float gCollYawSin;
 extern float sqrtf(float);
 extern float FloatRecipSafe(float);
-extern RacerWheelObj *ObjCloneAttached(RacerBody *);
+extern SceneObject *ObjCloneAttached(RacerBody *);
 extern void RacerAttachWheelObj(Racer *, s32);
 extern s32 RacerHitInline(Racer *, Racer *);
 extern void SoundPlayAtPlayerBody(s32, RacerBody *, s32);
@@ -133,7 +115,7 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
     float inv;
     float s;
     float c;
-    RacerWheelObj *skid;
+    SceneObject *skid;
     RacerBody *obj;
 
     if (self->flags & 0x80) {
@@ -157,7 +139,7 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
             continue;
         }
         gCollRacerDelta.y = dy = other->pos.y - pos->y;
-        r = gCollRadius + *other->body->radius;
+        r = gCollRadius + other->body->model->radius;
         inv += dy * dy;
         if (inv > r * r) {
             continue;
@@ -393,13 +375,13 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
             }
             obj = ParticleSpawnAt(obj, &gCollPoints[0]);
             if (obj != NULL) {
-                obj->x = pos->x + gCollRacerDelta.x * 0.5f;
-                obj->y = pos->y + gCollRacerDelta.y * 0.5f;
-                obj->z = pos->z + gCollRacerDelta.z * 0.5f;
-                if ((obj->owner != (s32)gCameraTargets[0] && (gCameraTargets[0]->flags & gObjFlagCameraSettled)) || gNumPlayers == 2) {
-                    obj->x += gCollRacerMtx[0][2] * 256.0f;
-                    obj->y += gCollRacerMtx[1][2] * 256.0f;
-                    obj->z += gCollRacerMtx[2][2] * 256.0f;
+                obj->pos.x = pos->x + gCollRacerDelta.x * 0.5f;
+                obj->pos.y = pos->y + gCollRacerDelta.y * 0.5f;
+                obj->pos.z = pos->z + gCollRacerDelta.z * 0.5f;
+                if ((obj->slot != (s32)gCameraTargets[0] && (gCameraTargets[0]->flags & gObjFlagCameraSettled)) || gNumPlayers == 2) {
+                    obj->pos.x += gCollRacerMtx[0][2] * 256.0f;
+                    obj->pos.y += gCollRacerMtx[1][2] * 256.0f;
+                    obj->pos.z += gCollRacerMtx[2][2] * 256.0f;
                 }
             }
         }

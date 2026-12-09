@@ -13,9 +13,9 @@ typedef struct {
 
 typedef struct {
     u8 unk0[4];
-    float maxX;
+    float minX;
     u8 unk8[4];
-    float maxZ;
+    float minZ;
 } Bounds;
 
 typedef struct RacerBody {
@@ -57,18 +57,18 @@ void RacerUpdateCells(s32 slot)
         dx = gCamera->eye.x - f->pos.x;
         dz = gCamera->eye.z - f->pos.z;
         if (dx > 0.0f) {
-            if (dx > f->model->maxX * -0.8f) {
-                dx = f->model->maxX * -0.8f;
+            if (dx > f->model->minX * -0.8f) {
+                dx = f->model->minX * -0.8f;
             }
-        } else if (dx < f->model->maxX * 0.8f) {
-            dx = f->model->maxX * 0.8f;
+        } else if (dx < f->model->minX * 0.8f) {
+            dx = f->model->minX * 0.8f;
         }
         if (dz > 0.0f) {
-            if (dz > f->model->maxZ * -0.8f) {
-                dz = f->model->maxZ * -0.8f;
+            if (dz > f->model->minZ * -0.8f) {
+                dz = f->model->minZ * -0.8f;
             }
-        } else if (dz < f->model->maxZ * 0.8f) {
-            dz = f->model->maxZ * 0.8f;
+        } else if (dz < f->model->minZ * 0.8f) {
+            dz = f->model->minZ * 0.8f;
         }
         dx += f->pos.x;
         dz += f->pos.z;

@@ -1,11 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
 
-struct SceneModel {
-    u8 unk0[0x10];
-    float radius;
-};
-
 extern float gPickupScratchVec[];
 extern s32 gCollHitCellIndex;
 extern u32 gPickupTemplates[];
@@ -61,7 +56,7 @@ SceneObject *PickupSpawnRing(float x, float z, s32 key, s32 kind, u32 count)
         obj->image = gPickupTexels[kind];
         obj->sheet = (s32)D_8007FDF0;
         obj->palette = gHudPalette;
-        r = obj->model->radius + 96.0f;
+        r = obj->model->max.x + 96.0f;
         dx = gPickupRingX[i] * r;
         dz = r * gPickupRingZ[i];
         obj->pos.x = x + dx;

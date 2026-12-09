@@ -6,11 +6,24 @@
 /*
  * Scene objects and cameras. Member names follow tools/ngcc/fields.tsv;
  * pointer members point to incomplete structs that a source file may
- * complete locally (struct SceneModel { ... };).
+ * complete locally (struct SceneTask { ... };).
  */
 
-struct SceneModel;
 struct SceneTask;
+
+/* An object's model header. The two corners are the model's bounding box
+ * (min holds negative extents: RacerUpdateCells clamps to min.x * -0.8),
+ * so max.y is the model's top (markers float 64 units above it). */
+typedef struct SceneModel {
+    /* 0x00 */ float radius;
+    /* 0x04 */ RacerVec3 min;
+    /* 0x10 */ RacerVec3 max;
+    /* 0x1C */ s32 lastVert;
+    /* 0x20 */ float *verts;
+    /* 0x24 */ s32 unk24;
+    /* 0x28 */ s32 lastFace;
+    /* 0x2C */ void *faces;
+} SceneModel;
 
 /* A scene object (trucks' parts, props, markers, particles). Every object
  * starts with this 0x60-byte layout; truck objects (0xEC) extend it. Objects
@@ -26,7 +39,7 @@ typedef struct SceneObject {
     /* 0x1C */ s32 kind;
     /* 0x20 */ s32 progress;
     /* 0x24 */ s32 unk24;
-    /* 0x28 */ s32 unk28[2];
+    /* 0x28 */ s32 viewDepth[2]; /* depth key per view, from the object render loop */
     /* 0x30 */ RacerVec3 pos;
     /* 0x3C */ s32 angle[3];
     /* 0x48 */ s32 sheet;
@@ -44,5 +57,53 @@ typedef struct Camera {
     /* 0x0C */ float mtx[4][3];
     /* 0x3C */ RacerVec3 eye;
 } Camera; /* 0x48 bytes */
+
+/* One wheel's slot in a truck body (0x14 bytes). */
+typedef struct BodyWheel {
+    /* 0x00 */ float unk0;
+    /* 0x04 */ float height; /* copy of RacerWheel.localY (RacerSyncBody) */
+    /* 0x08 */ s32 unk8;
+    /* 0x0C */ s32 used;
+    /* 0x10 */ s32 unk10;
+} BodyWheel; /* 0x14 bytes */
+
+/* A truck's body object (Racer.body, gCurRacerBody, gCameraTargets): a
+ * scene object (same 0x60-byte head, same member names) extended with the
+ * wheel and chassis state that RacerSyncBody writes and the object render
+ * loop reads. The angle spin fields are stepped by BodyAngleStep. */
+struct RacerBody {
+    /* 0x00 */ struct SceneObject *next;
+    /* 0x04 */ struct SceneObject *listNext;
+    /* 0x08 */ s32 slot;
+    /* 0x0C */ struct SceneObject *link;
+    /* 0x10 */ s32 prevSlot;
+    /* 0x14 */ u32 flags;
+    /* 0x18 */ u32 tag;
+    /* 0x1C */ s32 kind;
+    /* 0x20 */ s32 progress;
+    /* 0x24 */ s32 unk24;
+    /* 0x28 */ s32 viewDepth[2];
+    /* 0x30 */ RacerVec3 pos;
+    /* 0x3C */ s32 angle[3]; /* pitch, yaw (the heading), roll */
+    /* 0x48 */ s32 sheet;
+    /* 0x4C */ s32 image;
+    /* 0x50 */ s32 palette;
+    /* 0x54 */ struct SceneModel *model;
+    /* 0x58 */ struct SceneTask *task;
+    /* 0x5C */ u32 alpha;
+    /* 0x60 */ float *dims; /* dims[0]: base height subtracted from wheel heights */
+    /* 0x64 */ s32 steerAngle; /* front wheels' yaw: steer * 3 * params */
+    /* 0x68 */ s32 frontSpin; /* front wheels' pitch (rolling angle) */
+    /* 0x6C */ float frontZ; /* front axle offset along the body's z */
+    /* 0x70 */ float frontY; /* front axle offset along y; BodyAngleStep's limit */
+    /* 0x74 */ s32 rearSpin;
+    /* 0x78 */ float rearZ;
+    /* 0x7C */ float rearY;
+    /* 0x80 */ BodyWheel wheel[4];
+    /* 0xD0 */ s32 unkD0;
+    /* 0xD4 */ RacerVec3 chassisPos; /* centroid of the four wheel positions */
+    /* 0xE0 */ s32 chassisAngle[3]; /* pitch, yaw, roll of the chassis */
+};
+typedef struct RacerBody RacerBody; /* 0xEC bytes */
 
 #endif

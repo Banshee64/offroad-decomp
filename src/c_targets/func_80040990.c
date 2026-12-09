@@ -6,7 +6,7 @@
 extern void ObjRelease(SceneObject *);
 void RacerUpdateWheelObj(Racer *racer)
 {
-    SceneObject *companion = (SceneObject *)racer->wheelObj;
+    SceneObject *companion = racer->wheelObj;
     SceneObject *parent = (SceneObject *)companion->slot;
     s32 i;
     for (i = 0; i < 4; i++) {

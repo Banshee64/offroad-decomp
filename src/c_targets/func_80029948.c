@@ -28,13 +28,6 @@ typedef struct {
     s32 unk8;
 } Tri;
 
-struct SceneModel {
-    u8 pad0[8];
-    float yoff;
-    u8 padC[0x18 - 0xC];
-    float halflen;
-};
-
 extern s32 *gCurrentTask;
 extern s32 *gTwoPointPathNodes;
 extern s32 D_800D5318;
@@ -106,7 +99,7 @@ void ObjFollowPathTwoPointTask(void)
     ctx[15] = obj->angle[1];
     ctx[16] = obj->angle[1];
     s = AngleSinCosLerp(obj->angle[1], &f);
-    step = obj->model->halflen;
+    step = obj->model->max.z;
     c = f;
     k = s * step;
     k = k + obj->pos.x;
@@ -270,7 +263,7 @@ done:
     t = t * inv;
     k = k * t;
     k = k + front->y;
-    k = k - obj->model->yoff;
+    k = k - obj->model->min.y;
     CF(10) = k;
     s = CF(9);
     c = CF(11);
@@ -328,7 +321,7 @@ done:
     t = t * inv;
     k = k * t;
     k = k + rear->y;
-    k = k - obj->model->yoff;
+    k = k - obj->model->min.y;
     CF(13) = k;
     s = CF(12);
     c = CF(14);
@@ -366,7 +359,7 @@ done:
     d = AngleAtan2Lerp(s - CF(12), c - CF(14));
     obj->angle[1] = d;
     s = CF(10);
-    d = AngleAtan2Lerp(s - CF(13), obj->model->halflen + obj->model->halflen);
+    d = AngleAtan2Lerp(s - CF(13), obj->model->max.z + obj->model->max.z);
     obj->angle[0] = d;
     gSectionObjCounts[ctx[6]]--;
     n = TrackObjSectionAt(obj, ctx[6]);

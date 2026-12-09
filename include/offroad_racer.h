@@ -17,7 +17,7 @@
 struct RacerBody;
 struct RacerPath;
 struct RacerParams;
-struct RacerWheelObj;
+struct SceneObject;
 struct Racer;
 
 typedef void (*RacerFunc)(struct Racer *);
@@ -31,7 +31,9 @@ typedef struct RacerWheel {
     /* 0x04 */ float load;
     /* 0x08 */ float suspLen;
     /* 0x0C */ float localX; /* wheel position in the body frame */
-    /* 0x10 */ float localZ;
+    /* 0x10 */ float localY; /* vertical: the body's axle offsets are subtracted
+                              * from it, and RacerSyncBody copies it into
+                              * RacerBody.wheel[i].height */
     /* 0x14 */ u8 pad14[0x1C - 0x14];
     /* 0x1C */ RacerVec3 worldPos;
     /* 0x28 */ RacerVec3 normal;
@@ -68,7 +70,7 @@ typedef struct Racer {
     /* 0x040 */ s32 pathPoint;
     /* 0x044 */ s32 pathBranch;
     /* 0x048 */ u32 aiState;
-    /* 0x04C */ struct RacerWheelObj *wheelObj;
+    /* 0x04C */ struct SceneObject *wheelObj; /* object a wheel is caught on (ObjCloneAttached) */
     /* 0x050 */ s32 pathDist;
     /* 0x054 */ s32 progress;
     /* 0x058 */ float laneTarget;
