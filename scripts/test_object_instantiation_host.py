@@ -28,7 +28,8 @@ static unsigned object_index(u32 *object) {
     for (i = 0; i < allocated; i++) if (object == (u32 *)objects[i]) return i;
     assert(0); return 0;
 }
-u32 *func_80049568(u32 *source) {
+PlacedObject *func_80049568(Placement *placement) {
+    u32 *source = (u32 *)placement;
     unsigned j, index;
     u32 encoded, refs, low;
     assert(allocated < wanted);
@@ -54,16 +55,18 @@ u32 *func_80049568(u32 *source) {
     for (j = 0; j < 3; j++) expected[allocated][12 + j] = source[5 + j];
     expected[allocated][15] = expected[allocated][17] = 0;
     expected[allocated][16] = source[8];
-    return (u32 *)objects[allocated++];
+    return (PlacedObject *)objects[allocated++];
 }
-void func_80044A50(u32 *object) {
+void func_80044A50(PlacedObject *placed) {
+    u32 *object = (u32 *)placed;
     unsigned index = object_index(object);
     assert(index == configured++);
     assert(memcmp(object, expected[index], sizeof expected[index]) == 0);
     object[5] ^= toggle;
     expected[index][5] ^= toggle;
 }
-void func_80049620(u32 *object) {
+void func_80049620(PlacedObject *placed) {
+    u32 *object = (u32 *)placed;
     unsigned index = object_index(object);
     assert(!(object[5] & 0x1000) && (object[5] & D_8007F980));
     assert(configured == index + 1);
@@ -71,7 +74,8 @@ void func_80049620(u32 *object) {
     object[5] ^= 0x10;
     expected[index][5] ^= 0x10;
 }
-void func_80028460(u32 *object) {
+void func_80028460(PlacedObject *placed) {
+    u32 *object = (u32 *)placed;
     unsigned index = object_index(object);
     assert(object[5] & D_8007F96C);
     assert(configured == index + 1);
@@ -113,7 +117,7 @@ int main(void) {
         }
         /* The world-list routine fetches one trailing descriptor word. */
         stream[1 + count * 2] = 0;
-        if (group_mode) func_800493CC((u32 *)region, region_id);
+        if (group_mode) func_800493CC((PlacementSection *)region, region_id);
         else func_80049210(stream);
         assert(allocated == wanted && configured == wanted);
         expected_follow = expected_final = 0;

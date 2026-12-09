@@ -1,10 +1,17 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern u8 *gCamera;
+
+typedef struct {
+    s32 angle[3];
+    float mtx[3][4];
+    float eye[3];
+} Camera; /* 0x48 bytes */
+
+extern Camera *gCamera;
 extern u32 gCameraYawCos[], gTrackPlacements;
 extern float gCameraYawSin;
 extern void ObjPoolInit(void), TrackClearSectionFlags(void);
-extern void MtxEulerTransInv(u8 *, u8 *, u8 *);
+extern void MtxEulerTransInv(s32 *, float *, float (*)[4]);
 extern float AngleSinCos(u32, u32 *);
 extern void TrackSpawnPlacements(u32), TrackRefreshWindows(void);
 extern u32 ObjActivateInside(s32);
@@ -14,8 +21,8 @@ void TrackObjectsInit(void)
 {
     ObjPoolInit();
     TrackClearSectionFlags();
-    MtxEulerTransInv(gCamera, gCamera + 60, gCamera + 12);
-    gCameraYawSin = AngleSinCos(((u32 *)gCamera)[1], gCameraYawCos);
+    MtxEulerTransInv(gCamera->angle, gCamera->eye, gCamera->mtx);
+    gCameraYawSin = AngleSinCos(gCamera->angle[1], gCameraYawCos);
     TrackSpawnPlacements(gTrackPlacements);
     TrackRefreshWindows();
     ObjResolveLinks(ObjActivateInside(0), 0);

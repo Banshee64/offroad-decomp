@@ -58,7 +58,7 @@ int main(void) {
                         expected[i][field] = pointer(pool[id & 0xffff]);
                 }
             }
-            func_80044CE0(head, count, span, slot);
+            func_80044CE0((SceneObject *)head, count, span, slot);
             assert(!memcmp(records, expected, sizeof(records)));
             assert(head[1] == pointer(records)); ce_cases++;
         }
@@ -85,7 +85,7 @@ int main(void) {
         assert(head[1] == expected_head && dest[1] == expected_dest); de_cases++;
     }
     head[1] = 0;
-    func_80044CE0(head, 0, 0, -1);
+    func_80044CE0((SceneObject *)head, 0, 0, -1);
     func_80044DE0(head, dest, 0, 0);
     assert(!munmap(pool, 4096));
     printf("references: %d window-gated cases, %d transfer cases, empty guards passed\n", ce_cases, de_cases);

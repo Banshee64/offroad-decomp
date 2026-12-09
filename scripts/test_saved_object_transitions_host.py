@@ -157,7 +157,7 @@ int main(void) {
     for (selected = 0; selected < 2; selected++) {
         mode = id % 4;
         reset(id, (flags & 1 ? 4 : 0) | (flags & 2 ? 0x80 : 0), selected, 1);
-        func_80049620(object); snapshot(&actual, id);
+        func_80049620((void *)object); snapshot(&actual, id);
         reset(id, (flags & 1 ? 4 : 0) | (flags & 2 ? 0x80 : 0), selected, 1);
         apply_oracle(); snapshot(&expected, id);
         assert(!memcmp(&actual, &expected, sizeof(actual))); cases++;

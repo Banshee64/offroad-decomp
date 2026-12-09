@@ -1,17 +1,30 @@
 /* kmc-flags: -g */
 /* Dispatch the first matching unsigned object ID; the failure mask is not inverted. */
 #include "offroad_types.h"
-extern u32 *gObjBehaviorMap,gObjFlagHasTask;
-extern s32 (*gObjBehaviorStarters[])(u32 *,u32,u32);
-s32 ObjStartBehavior(u32 *object)
+
+typedef struct SceneObject {
+    u8 pad0[0x14];
+    u32 flags;
+    u16 tag;
+} SceneObject;
+
+typedef struct {
+    u32 tag;
+    u32 starter; /* index into gObjBehaviorStarters */
+} BehaviorMapEntry;
+
+extern BehaviorMapEntry *gObjBehaviorMap;
+extern u32 gObjFlagHasTask;
+extern s32 (*gObjBehaviorStarters[])(SceneObject *,u32,u32);
+s32 ObjStartBehavior(SceneObject *object)
 {
-    u32 *entry=gObjBehaviorMap;
-    u32 key=((u16 *)object)[12];
-    while(entry[0]!=65535){
-        if(entry[0]==key)
-            return gObjBehaviorStarters[entry[1]](object,entry[1],entry[0]);
-        entry+=2;
+    BehaviorMapEntry *entry=gObjBehaviorMap;
+    u32 key=object->tag;
+    while(entry->tag!=65535){
+        if(entry->tag==key)
+            return gObjBehaviorStarters[entry->starter](object,entry->starter,entry->tag);
+        entry++;
     }
-    object[5]&=gObjFlagHasTask;
+    object->flags&=gObjFlagHasTask;
     return 0;
 }

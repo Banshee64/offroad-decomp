@@ -131,10 +131,10 @@ int main(void){
 
 DISPATCH = r'''
 #include "src/c_targets/func_80028460.c"
-u32 *D_80094B54,D_8007F96C;
+BehaviorMapEntry *D_80094B54;u32 D_8007F96C;
 static u32 *wanted;static u32 expected_key,expected_index;static int calls;static s32 answer;
-static s32 callback(u32 *object,u32 index,u32 key){assert(object==wanted && index==expected_index && key==expected_key);calls++;object[2]^=0x123;return answer;}
-s32 (*D_8006D1E0[8])(u32 *,u32,u32)={callback,callback,callback,callback,callback,callback,callback,callback};
+static s32 callback(SceneObject *object,u32 index,u32 key){assert((u32 *)object==wanted && index==expected_index && key==expected_key);calls++;((u32 *)object)[2]^=0x123;return answer;}
+s32 (*D_8006D1E0[8])(SceneObject *,u32,u32)={callback,callback,callback,callback,callback,callback,callback,callback};
 int main(void){
     for(int t=0;t<4096;t++){
         u32 object[32],expected[32],table[18];
@@ -143,10 +143,10 @@ int main(void){
         int length=t%9,match=(t/9)%9;expected_index=(t/81)%8;expected_key=key;
         for(int i=0;i<length;i++){table[i*2]=((u32)key+1)&65535;if(table[i*2]==65535)table[i*2]=65534;table[i*2+1]=i%8;}
         if(match<length){table[match*2]=key;table[match*2+1]=expected_index;}
-        table[length*2]=65535;D_80094B54=table;D_8007F96C=random32();wanted=object;calls=0;answer=(s32)random32();
+        table[length*2]=65535;D_80094B54=(BehaviorMapEntry *)table;D_8007F96C=random32();wanted=object;calls=0;answer=(s32)random32();
         int found=match<length && key!=65535;
         if(found)expected[2]^=0x123;else expected[5]&=D_8007F96C;
-        assert(func_80028460(object)==(found?answer:0) && calls==found && !memcmp(object,expected,sizeof object));
+        assert(func_80028460((SceneObject *)object)==(found?answer:0) && calls==found && !memcmp(object,expected,sizeof object));
     }
     puts("Sentinel callback lookup/direct failure mask: 4096 cases");
 }
@@ -247,8 +247,8 @@ TIMED = r'''
 #include "src/c_targets/func_80019FBC.c"
 u32 D_80094968;static u32 object[192],expected[192];static int calls,sound,compute;static float returned;
 void func_80048410(u32 id){assert(id==111 && !calls);sound++;object[0]^=0x01000000;}
-float func_8001A0E0(u32 *p,float value){assert(p==object && value==39.11111068725586f && !calls);compute++;assert(!memcmp(object,expected,181*4));return returned;}
-void func_80046A50(u32 *p,u32 timer){assert(p==object && timer==expected[175]);calls++;assert(!memcmp(object,expected,sizeof object));object[1]^=17;}
+float func_8001A0E0(Racer *p,float value){assert(p==(Racer *)object && value==39.11111068725586f && !calls);compute++;assert(!memcmp(object,expected,181*4));return returned;}
+void func_80046A50(Racer *p,u32 timer){assert(p==(Racer *)object && timer==expected[175]);calls++;assert(!memcmp(object,expected,sizeof object));object[1]^=17;}
 int main(void){
     for(int t=0;t<4096;t++){
         for(int i=0;i<192;i++)expected[i]=object[i]=random32();
@@ -260,7 +260,7 @@ int main(void){
         expected[0]=(expected[0]|0x1000)&~0x10000000u;expected[178]--;
         expected[175]+=(expected[0]&0x1000000)?360:180;
         if(want_compute){((float *)expected)[182]+=0.67f;((float *)expected)[180]+=0.3f;((float *)expected)[183]-=0.15f;((float *)expected)[181]=returned;}
-        calls=sound=compute=0;D_80094968=123;func_80019FBC(object);
+        calls=sound=compute=0;D_80094968=123;func_80019FBC((Racer *)object);
         expected[1]^=17;assert(calls==1 && sound==want_sound && compute==want_compute && D_80094968==15 && !memcmp(object,expected,sizeof object));
     }
     puts("Timed model-state update/live callback state: 4096 cases");
@@ -269,21 +269,21 @@ int main(void){
 
 FLOAT_HELPER = r'''
 #include "src/c_targets/func_8001A0E0.c"
-u32 D_80095994,D_8015E630;static u32 object[192],owner[40],physics[40];
+RacerParams *D_80095994;Body *D_8015E630;static Racer object;static u32 owner[40],physics[40];
 static float argument,answer,replacement;static int calls;
-float func_80042A30(float value){assert(value==argument && D_80095994==(u32)(uintptr_t)physics && D_8015E630==(u32)(uintptr_t)owner);calls++;((float *)object)[181]=replacement;return answer;}
+float func_80042A30(float value){assert(value==argument && D_80095994==(RacerParams *)physics && D_8015E630==(Body *)owner);calls++;object.unk2D4=replacement;return answer;}
 int main(void){
     for(int t=0;t<4096;t++){
-        object[4]=(u32)(uintptr_t)owner;object[27]=(u32)(uintptr_t)physics;
+        object.body=(Body *)owner;object.params=(RacerParams *)physics;
         float a=(float)((int)(random32()>>16)%200-100)*0.0625f;
         float b=(float)((int)(random32()>>16)%200-100)*0.125f;
         float c=(float)((int)(random32()>>16)%200-100)*0.25f;
         float input=(float)(t%100-50)*0.0625f;
-        ((float *)owner)[31]=a;((float *)physics)[35]=b;((float *)object)[181]=c;
+        ((float *)owner)[31]=a;((float *)physics)[35]=b;object.unk2D4=c;
         float base=a*13.962634086608887f;argument=((input*b)*c)+base;
         answer=(float)(t%31-15)*0.125f;replacement=c+0.75f;
         float want=(replacement*base)*answer;calls=0;
-        float actual=func_8001A0E0(object,input);
+        float actual=func_8001A0E0(&object,input);
         assert(calls==1 && !memcmp(&actual,&want,sizeof want));
     }
     puts("Floating model-state helper/finite inputs and post-call reread: 4096 cases");
@@ -327,13 +327,13 @@ def main():
             run(name, harness)
         run("search_count", SEARCH, ("800404C4", "--remaining >= 0", "--remaining > 0"))
         run("search_base", SEARCH, ("80040554", "base + offset", "((void)base,object[11]+offset)"))
-        run("failure_mask", DISPATCH, ("80028460", "object[5]&=gObjFlagHasTask", "object[5]&=~gObjFlagHasTask"))
+        run("failure_mask", DISPATCH, ("80028460", "object->flags&=gObjFlagHasTask", "object->flags&=~gObjFlagHasTask"))
         run("ramp_step", COMPANION, ("8002F42C", "current + 4", "current + 3"))
         run("pool_flag", POOL, ("800041AC", "entry[2]&0x10000000", "entry[2]&0x20000000"))
         run("threshold", WRAPPERS, ("8004719C", ">= 15", "> 15"))
         run("pending", BUFFER, ("8004F538", "D_80105EBC+offset)=0", "D_80105EBC+offset)=1"))
-        run("duration", TIMED, ("80019FBC", "else object[175] = 180;", "else object[175] = 181;"))
-        run("float_order", FLOAT_HELPER, ("8001A0E0", "[181]*base*result", "[181]*result*base"))
+        run("duration", TIMED, ("80019FBC", "else racer->nitroTimer = 180;", "else racer->nitroTimer = 181;"))
+        run("float_order", FLOAT_HELPER, ("8001A0E0", "racer->unk2D4*base*result", "racer->unk2D4*result*base"))
         print("59392 cases passed; all 9 deliberate mutations rejected")
 
 

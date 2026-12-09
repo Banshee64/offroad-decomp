@@ -283,8 +283,8 @@ def main():
             run(name, harness)
         run("cache", CACHE, units=CACHE_UNITS)
         run("queries", QUERIES, units=QUERIES_UNITS)
-        run("strict_bound", QUERIES, ("80032560", "*(s32 *)(D_80103C24 + gPlayerRacers * 756) >= threshold",
-                                      "*(s32 *)(D_80103C24 + D_800D5310 * 756) > threshold"), QUERIES_UNITS)
+        run("strict_bound", QUERIES, ("80032560", "gRacers[gPlayerRacers].section >= threshold",
+                                      "gRacers[D_800D5310].section > threshold"), QUERIES_UNITS)
         run("cache_stride", CACHE, ("80031054", "    u32 cache;\n} LoadEntry;", "    u32 cache;\n    u32 extra;\n} LoadEntry;"),
             CACHE_UNITS)
         run("region_select", VIDEO, ("8004F8E0", "D_80000300 == 2", "D_80000300 == 3"))

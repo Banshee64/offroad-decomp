@@ -115,7 +115,7 @@ HELPERS = r'''
 #include "src/c_targets/func_80049568.c"
 #include "src/c_targets/func_800495D0.c"
 u32 D_8008273C, D_80082740, D_80082744, D_80082748;
-u8 *D_80100100;
+Camera *D_80100100;
 u32 D_8012C210[4], D_80096338;
 float D_80106798;
 s32 D_8006DA10;
@@ -128,9 +128,9 @@ static int dynamic_limit;
 static float projection;
 void func_80044300(void) { assert(step++ == 0); }
 void func_800489A8(void) { assert(step++ == 1); }
-void func_80042BD8(u8 *a, u8 *b, u8 *c) {
-    assert(step++ == 2 && a == (u8 *)view && b == (u8 *)view + 60 && c == (u8 *)view + 12);
-    D_80100100 = (u8 *)alternate_view;
+void func_80042BD8(s32 *a, float *b, float (*c)[4]) {
+    assert(step++ == 2 && (u8 *)a == (u8 *)view && (u8 *)b == (u8 *)view + 60 && (u8 *)c == (u8 *)view + 12);
+    D_80100100 = (Camera *)alternate_view;
 }
 float func_800421A8(u32 input, u32 *output) {
     assert(step++ == 3 && input == alternate_view[1] && output == D_8012C210);
@@ -176,7 +176,7 @@ int main(void) {
     for (i = 0; i < 8; i++) { D_80096A48[i] = i * 16; D_80105978[i] = i % 3; }
     alternate_view[1] = 0xdeadbeef;
     for (count = -2; count <= 7; count++) for (j = -2; j <= 2; j++) {
-        D_8006DA10 = count; D_80100100 = (u8 *)view;
+        D_8006DA10 = count; D_80100100 = (Camera *)view;
         step = slot_calls = final_calls = 0; projection = j * 1.25f;
         func_80048768();
         assert(step == 8 && final_calls == 1 && slot_calls == (unsigned)(count > 0 ? count : 0));
