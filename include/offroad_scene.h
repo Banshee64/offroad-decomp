@@ -50,11 +50,17 @@ typedef struct SceneObject {
     /* 0x5C */ u32 alpha;
 } SceneObject; /* 0x60 bytes */
 
+/* Halfword views of tag and kind, read with lhu by some kinds. The tag's
+ * high half is the object's track section ((section << 16) | 0x8000);
+ * for props the kind's high half is the placement index. */
+#define OBJ_TAG_HI(o) (*(u16 *)&(o)->tag)
+#define OBJ_KIND_HI(o) (*(u16 *)&(o)->kind)
+
 /* One view's camera (gCameras holds two). The angles are pitch, yaw, roll
  * (MtxEuler: angle[0] rotates about x, angle[1] about the vertical y). */
 typedef struct Camera {
     /* 0x00 */ s32 angle[3];
-    /* 0x0C */ float mtx[4][3];
+    /* 0x0C */ float mtx[3][4]; /* view rotation rows, translation in column 3 */
     /* 0x3C */ RacerVec3 eye;
 } Camera; /* 0x48 bytes */
 

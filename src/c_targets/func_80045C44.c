@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     float x, y, z;
@@ -8,13 +8,6 @@ typedef struct {
 typedef struct {
     float x, z;
 } Vec2f;
-
-typedef struct {
-    u8 unk0[0x34];
-    s32 unk34;
-    u8 unk38[0x40 - 0x38];
-    s32 index;
-} Racer;
 
 typedef struct {
     u8 unk0[0x34];
@@ -58,8 +51,8 @@ s32 PickupSpawnAhead(s32 arg0)
 
     r = gRacersByPlace;
     PathSelectCurrent(r);
-    i = r->index;
-    cell = r->unk34;
+    i = r->pathPoint;
+    cell = r->section;
     end = i + 40;
     do {
         i += 10;

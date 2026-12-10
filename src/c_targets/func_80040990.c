@@ -26,7 +26,7 @@ void RacerUpdateWheelObj(Racer *racer)
     for (i = 0; i < 4; i++) {
         if (racer->wheel[i].groundObj == companion) {
             racer->wheel[i].groundObj = 0;
-            racer->wheel[i].unk60 = -1;
+            racer->wheel[i].groundKey = -1;
         }
     }
 }

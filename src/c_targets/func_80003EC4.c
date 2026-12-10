@@ -22,20 +22,7 @@
      global-alloc after target, which gives retail's f0/f2.
    - count is the max of the two course counts as a conditional
      expression (retail's copy and load order). */
-#include "offroad_types.h"
-
-typedef struct {
-    u8 pad0[0x48];
-    union {
-        u8 slot;
-        s32 flags;
-    } u48;
-    u8 pad4C[0x18];
-    s32 place;
-    u8 pad68[0x80];
-    float forwardSpeed;
-    u8 padEC[0x2F4 - 0xEC];
-} Racer; /* 0x2F4 bytes */
+#include "offroad_scene.h"
 
 typedef struct {
     s32 count;
@@ -63,7 +50,7 @@ s32 AiPaceMode(Racer *r)
     s32 result;
     s32 i;
 
-    slot = r->u48.slot & 0xF;
+    slot = RACER_AI_PLACE_BYTE(r) & 0xF;
     bias = gAiDifficultyPace[gAiDifficulty].bias;
     lead = &gRacers[gPlayerRacers];
     if (D_801001C4 != 0) {
@@ -77,7 +64,7 @@ s32 AiPaceMode(Racer *r)
         bias += gAiTrackPace[gTrack].bias;
     }
     if (slot < count) {
-        if (r->u48.flags & 0x10000000) {
+        if (r->aiState & 0x10000000) {
             target = gAiPaceTable[slot][0] + bias;
             bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         } else {
@@ -85,7 +72,7 @@ s32 AiPaceMode(Racer *r)
             bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         }
     } else if (slot < count + 2) {
-        if (r->u48.flags & 0x10000000) {
+        if (r->aiState & 0x10000000) {
             target = gAiPaceTable[slot][0] + bias;
             bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         } else {
@@ -93,7 +80,7 @@ s32 AiPaceMode(Racer *r)
             bias = lead->forwardSpeed; target *= bias; bias = r->forwardSpeed;
         }
     } else {
-        if (r->u48.flags & 0x20000000) {
+        if (r->aiState & 0x20000000) {
             target = gAiPaceTable[slot][1];
             bias = 0.02f;
             target -= bias;
@@ -114,7 +101,7 @@ s32 AiPaceMode(Racer *r)
     if (bias < target) {
         result = 1;
     }
-    r->u48.flags &= 0xCFFFFFFF;
+    r->aiState &= 0xCFFFFFFF;
     if (result == 2 && r->forwardSpeed < 136.88889f) {
         result = 1;
     }

@@ -1,17 +1,9 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     float x, y, z;
 } Vec3f;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x70 - 0x4];
-    float x;
-    float y;
-    float z;
-} Racer;
 
 typedef struct {
     u8 unk0[0x34];
@@ -92,8 +84,8 @@ void RacerCollectPickups(Racer *r)
                 d = gCollSection - o->lap;
             }
             if (d < 2) {
-                dz = o->z - r->z;
-                dx = o->x - r->x;
+                dz = o->z - r->pos.z;
+                dx = o->x - r->pos.x;
                 if (!(dz * dz + dx * dx >= gCollRadiusSq)) {
                     if (!ready) {
                         ready = 1;

@@ -1,19 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    u32 flags;
-    u8 pad4[0x18 - 0x4];
-    void (*controlFunc)(void);
-    u8 pad1C[0x30 - 0x1C];
-    s32 controlTimer;
-    u8 pad34[0xE8 - 0x34];
-    float forwardSpeed;
-    u8 padEC[0x2F4 - 0xEC];
-} Racer; /* 0x2F4 bytes */
+#include "offroad_scene.h"
 
 extern u32 gPadEnableMask;
-extern void RacerAutoSteer(void);
+extern void RacerAutoSteer(Racer *);
 
 /* Switch a racer to CPU steering (RacerAutoSteer) unless flag 8 is set:
  * clear the 0x40000000 flag (also in gPadEnableMask for flag-2 racers) and

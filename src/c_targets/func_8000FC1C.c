@@ -1,38 +1,9 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     float x, y, z;
 } Vec3f;
-
-typedef struct {
-    u8 unk00[0x50];
-    s32 cell;
-    u8 unk54[0x64 - 0x54];
-    s32 unk64;
-} Wheel; /* 0x68 bytes */
-
-typedef struct {
-    u32 flags;
-    u32 type;
-    s32 index;
-    u8 unkC[0x5C - 0xC];
-    float unk5C;
-    u8 unk60[0x74 - 0x60];
-    float y;
-    u8 unk78[0x7C - 0x78];
-    float vx;
-    float vy;
-    float vz;
-    u8 unk88[0x9C - 0x88];
-    float pitch;
-    float unkA0;
-    u8 unkA4[0xC8 - 0xA4];
-    s32 unkC8;
-    u8 unkCC[0x124 - 0xCC];
-    Wheel wheel[4];
-    s32 unk2C4;
-} Racer;
 
 typedef struct {
     float unk00;
@@ -64,7 +35,7 @@ extern float CollSectionItemsHeight(float, float, s32 *, Vec3f *, s32 *);
 extern s32 SoundPlayAtRacer(s32, Racer *, s32);
 extern void RacerStartFlip(Racer *, s32, s32);
 
-/* Keeps the body's front or rear corners (by pitch, else by r->unk5C) out of
+/* Keeps the body's left or right corners (by roll, else by r->roadPos) out of
    the ground: for the corner over each of two wheel cells flagged 2, the
    car-type matrix rotates the bounds corner (gCollBounds) to a world point;
    if CollSectionItemsHeight finds ground above it, the racer is pushed up, its
@@ -78,15 +49,15 @@ s32 RacerCollideCeiling(Racer *r, Vec3f *pos)
     float d;
 
     unk = 0;
-    if (r->unkC8 != 0) {
+    if (r->groundedWheels != 0) {
         return 0;
     }
     m = gRacerMatrices[r->index];
-    if (r->pitch < -59652324.0f) {
+    if (r->angle[2] < -59652324.0f) {
         side = 0;
-    } else if (r->pitch > 59652324.0f) {
+    } else if (r->angle[2] > 59652324.0f) {
         side = 1;
-    } else if (r->unk5C >= 0.5f) {
+    } else if (r->roadPos >= 0.5f) {
         side = 0;
     } else {
         side = 1;
@@ -107,22 +78,22 @@ s32 RacerCollideCeiling(Racer *r, Vec3f *pos)
             d -= gCollPoints.pos.y;
             if (d < 0.0f) {
                 SoundPlayAtRacer(0x2EE, r, 0xFF);
-                r->y += gPhysicsStep * r->vy + d;
+                r->pos.y += gPhysicsStep * r->vel.y + d;
                 pos->y += d;
-                if (r->vy > 0.0f) {
-                    r->vy *= -0.25f;
+                if (r->vel.y > 0.0f) {
+                    r->vel.y *= -0.25f;
                 }
                 gCollTmp14 = 0.6f;
-                if (r->wheel[3].unk64 != 0) {
+                if (r->helmetValue != 0) {
                     gCollTmp14 = 0.70000005f;
                 }
-                r->vy -= 33.0f;
-                r->vx *= gCollTmp14;
-                r->vz *= gCollTmp14;
+                r->vel.y -= 33.0f;
+                r->vel.x *= gCollTmp14;
+                r->vel.z *= gCollTmp14;
                 if (r->flags & 0x20) {
                     RacerStartFlip(r, 1, 0);
-                } else if (r->unkA0 > -0.05235988f) {
-                    r->unkA0 = -0.05235988f;
+                } else if (r->angVel.x > -0.05235988f) {
+                    r->angVel.x = -0.05235988f;
                 }
                 return 0x40;
             }
@@ -144,22 +115,22 @@ s32 RacerCollideCeiling(Racer *r, Vec3f *pos)
             d -= gCollPoints.pos.y;
             if (d < 0.0f) {
                 SoundPlayAtRacer(0x2EE, r, 0xFF);
-                r->y += gPhysicsStep * r->vy + d;
+                r->pos.y += gPhysicsStep * r->vel.y + d;
                 pos->y += d;
-                if (r->vy > 0.0f) {
-                    r->vy *= -0.25f;
+                if (r->vel.y > 0.0f) {
+                    r->vel.y *= -0.25f;
                 }
                 gCollTmp14 = 0.6f;
-                if (r->wheel[3].unk64 != 0) {
+                if (r->helmetValue != 0) {
                     gCollTmp14 = 0.70000005f;
                 }
-                r->vy -= 33.0f;
-                r->vx *= gCollTmp14;
-                r->vz *= gCollTmp14;
+                r->vel.y -= 33.0f;
+                r->vel.x *= gCollTmp14;
+                r->vel.z *= gCollTmp14;
                 if (r->flags & 0x20) {
                     RacerStartFlip(r, 1, 0);
-                } else if (r->unkA0 > -0.05235988f) {
-                    r->unkA0 = -0.05235988f;
+                } else if (r->angVel.x > -0.05235988f) {
+                    r->angVel.x = -0.05235988f;
                 }
                 return 0x40;
             }

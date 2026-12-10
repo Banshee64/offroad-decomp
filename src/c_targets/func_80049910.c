@@ -1,24 +1,10 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
-typedef struct Obj Obj;
-struct Obj {
-    u8 pad0[0x14];
-    u32 flags;
-    u8 pad18[0x4];
-    u16 id;
-    u8 pad1E[0x1E];
-    s32 x;
-    s32 angle;
-    s32 z;
-    u8 pad48[0x10];
-    void *ctx;
-    u8 pad5C[0x4];
-}; /* 0x60 bytes */
 
 typedef struct {
     u8 pad0[0x14];
-    Obj *obj;
+    SceneObject *obj;
     union {
         s32 angle;
         float dist;
@@ -34,7 +20,7 @@ extern float AngleSinCosLerp(s32, float *);
 extern s32 MathAngleFromFloat(float *);
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
-extern void AnimStop(Obj *);
+extern void AnimStop(SceneObject *);
 
 /* The address-taken c and step are one-element arrays: as arrays their
    stack slots keep their order against the pointer loads, as in retail.
@@ -42,7 +28,7 @@ extern void AnimStop(Obj *);
 void PropFallAngledTask(void)
 {
     Ctx *ctx = gCurrentTask;
-    Obj *obj = ctx->obj;
+    SceneObject *obj = ctx->obj;
     u32 id;
     s32 bit;
     u32 mask;
@@ -56,13 +42,13 @@ void PropFallAngledTask(void)
     float d;
 
     t = gPropFallStartClear;
-    id = obj->id;
+    id = OBJ_KIND_HI(obj);
     t = ~t;
     obj->flags &= t;
     angle = ctx->u18.angle;
     gPropKnockedAngle[id] = angle;
     bit = id & 0x1F;
-    diff = obj->angle - angle;
+    diff = obj->angle[1] - angle;
     if (bit > 0) {
         mask = 1 << bit;
     } else {
@@ -71,8 +57,8 @@ void PropFallAngledTask(void)
     id >>= 5;
     gPropKnockedBits[id] |= mask;
     s = AngleSinCosLerp(diff, c);
-    x = obj->x;
-    z = obj->z;
+    x = obj->angle[0];
+    z = obj->angle[2];
     gCurrentTask->u18.dist = 0;
 loop:
     step[0] = gFrameTicks;
@@ -80,10 +66,10 @@ loop:
     d = gCurrentTask->u18.dist += step[0];
     step[0] = c[0] * d * 11930465.0f;
     bit = x - MathAngleFromFloat(step);
-    obj->x = bit;
+    obj->angle[0] = bit;
     step[0] = s * d * 11930465.0f;
     bit = z - MathAngleFromFloat(step);
-    obj->z = bit;
+    obj->angle[2] = bit;
     if (!(d >= 90.0f)) {
         TaskWait(0, 1);
         goto loop;
@@ -91,7 +77,7 @@ loop:
     if (obj->flags & gObjFlagHasAnim) {
         AnimStop(obj);
     }
-    obj->ctx = 0;
+    obj->task = 0;
     obj->flags &= ~gPropFallEndClear;
     obj->flags &= ~gObjFlagHasTask;
     TaskExit();

@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_scene.h"
 
 typedef struct {
     float x, y, z;
@@ -8,47 +9,6 @@ typedef struct {
 typedef struct {
     float x, z;
 } Vec2f;
-
-typedef struct {
-    u8 unk00[0x44];
-    s32 surface;
-    u8 unk48[0x68 - 0x48];
-} Wheel; /* 0x68 bytes */
-
-typedef struct {
-    u32 flags;
-    u32 type;
-    s32 index;
-    u8 unkC[0x34 - 0xC];
-    s32 cell;
-    u8 unk38[0x3C - 0x38];
-    s32 lane;
-    u8 unk40[0x70 - 0x40];
-    float x;
-    float y;
-    float z;
-    float vx;
-    float vy;
-    float vz;
-    float pushX;
-    u8 unk8C[0x90 - 0x8C];
-    float pushZ;
-    u8 unk94[0x98 - 0x94];
-    float yaw;
-    u8 unk9C[0xA4 - 0x9C];
-    float yawRate;
-    u8 unkA8[0xE8 - 0xA8];
-    float unkE8;
-    u8 unkEC[0xF0 - 0xEC];
-    float speed;
-    u8 unkF4[0xFC - 0xF4];
-    float scrape;
-    u8 unk100[0x108 - 0x100];
-    s32 airTime;
-    s32 corner;
-    u8 unk110[0x124 - 0x110];
-    Wheel wheel[4];
-} Racer;
 
 typedef struct {
     float unk00;
@@ -83,17 +43,11 @@ typedef struct {
     Debris *debris;
 } Spark;
 
-typedef struct {
-    u8 unk0[0x3C];
-    s32 unk3C;
-    s32 yaw;
-} Camera;
-
 extern float (**gRacerMtxPtrs)[4];
 extern float *gScratchMtx;
 extern Bounds *gCollBounds;
 extern Cell *gTrackSections;
-extern Camera *gCollObj;
+extern SceneObject *gCollObj;
 extern Vec3f gCollPoints[4];
 extern Vec2f gEdgeOffset;
 extern Vec2f gEdgeDir;
@@ -112,7 +66,7 @@ extern float AngleSinCosLerp(s32, float *);
 extern s32 MathAngleFromFloat(float *);
 extern void MtxEuler(s32 *, float *);
 extern void RacerStartRecovery(Racer *, s32);
-extern Spark *ObjCloneFrom(s32 *, s32, Camera *);
+extern Spark *ObjCloneFrom(s32 *, s32, SceneObject *);
 extern s32 RacerPlayerIndex(Racer *);
 
 /* Keep the racer off the track edge: project the four bounds corners
@@ -137,15 +91,15 @@ s32 RacerCollideEdge(Racer *r, Vec3f *pos)
     float f;
     float sign;
 
-    r->corner = -1;
+    r->edgeCorner = -1;
     r->flags &= ~0x40000;
-    lane = r->lane;
+    lane = r->prevPathPoint;
     if (TrackEdgeTest(r, &path, &gEdgeOffset, &gEdgeDir, &gEdgeNormal) == 0) {
     clear:
-        r->airTime++;
+        r->edgeClearTime++;
         return 0;
     }
-    gCollTmp1 = -(gEdgeNormal.x * r->vx + gEdgeNormal.z * r->vz);
+    gCollTmp1 = -(gEdgeNormal.x * r->vel.x + gEdgeNormal.z * r->vel.z);
     if (gCollTmp1 < 0.0f) {
         goto clear;
     }
@@ -185,47 +139,47 @@ s32 RacerCollideEdge(Racer *r, Vec3f *pos)
     if (n == 0) {
         goto clear;
     }
-    if (r->wheel[best].surface != 0 || (gTrackSections[r->cell].flags & 2)) {
+    if (r->wheel[best].terrainFlags != 0 || (gTrackSections[r->section].flags & 2)) {
         if (gCollTmp1 > 46.933334f) {
             gCollTmp1 = 46.933334f;
         }
-        r->vx += gCollTmp1 * gEdgeNormal.x;
-        r->vz += gCollTmp1 * gEdgeNormal.z;
+        r->vel.x += gCollTmp1 * gEdgeNormal.x;
+        r->vel.z += gCollTmp1 * gEdgeNormal.z;
     } else {
         f = gCollTmp1 * 0.1f;
-        r->vx += f * gEdgeNormal.x;
-        r->vz += f * gEdgeNormal.z;
-        if ((r->scrape += 0.2f) > 1.0f) {
-            r->scrape = 1.0f;
+        r->vel.x += f * gEdgeNormal.x;
+        r->vel.z += f * gEdgeNormal.z;
+        if ((r->grip[0] += 0.2f) > 1.0f) {
+            r->grip[0] = 1.0f;
         }
     }
-    if (best < 2 || (r->wheel[best].surface == 0 && r->unkE8 > 0.0f)) {
-        if ((gCollTmp0 = r->pushX * AngleSinCosLerp(ang, &gCollTmp1)) > 0.0f) {
-            r->vx -= gCollTmp0;
+    if (best < 2 || (r->wheel[best].terrainFlags == 0 && r->forwardSpeed > 0.0f)) {
+        if ((gCollTmp0 = r->accel.x * AngleSinCosLerp(ang, &gCollTmp1)) > 0.0f) {
+            r->vel.x -= gCollTmp0;
         }
-        if ((gCollTmp0 = r->pushZ * gCollTmp1) > 0.0f) {
-            r->vz -= gCollTmp0;
+        if ((gCollTmp0 = r->accel.z * gCollTmp1) > 0.0f) {
+            r->vel.z -= gCollTmp0;
         }
-    } else if (r->unkE8 < 0.0f) {
-        r->vx *= 0.7f;
-        r->vz *= 0.7f;
+    } else if (r->forwardSpeed < 0.0f) {
+        r->vel.x *= 0.7f;
+        r->vel.z *= 0.7f;
     } else {
         gCollTmp0 = r->speed * 0.02f * AngleSinCosLerp(ang, &gCollTmp1);
-        if (gCollTmp0 * r->vx > 0.0f) {
-            r->vx -= gCollTmp0;
+        if (gCollTmp0 * r->vel.x > 0.0f) {
+            r->vel.x -= gCollTmp0;
         }
         gCollTmp0 = r->speed * 0.02f * gCollTmp1;
-        if (gCollTmp0 * r->vz > 0.0f) {
-            r->vz -= gCollTmp0;
+        if (gCollTmp0 * r->vel.z > 0.0f) {
+            r->vel.z -= gCollTmp0;
         }
     }
     if (n >= 2) {
         gEdgeOffset.x = -second * gEdgeNormal.x;
         gEdgeOffset.z = -second * gEdgeNormal.z;
-        r->x += gEdgeOffset.x;
-        r->z += gEdgeOffset.z;
-        r->pushX += gEdgeOffset.x;
-        r->pushZ += gEdgeOffset.z;
+        r->pos.x += gEdgeOffset.x;
+        r->pos.z += gEdgeOffset.z;
+        r->accel.x += gEdgeOffset.x;
+        r->accel.z += gEdgeOffset.z;
         min -= second;
     }
     if (best >= 0) {
@@ -242,7 +196,7 @@ s32 RacerCollideEdge(Racer *r, Vec3f *pos)
         }
     }
     d = AngleAtan2Lerp(gEdgeOffset.x, gEdgeOffset.z);
-    d -= MathAngleFromFloat(&r->yaw);
+    d -= MathAngleFromFloat(&r->angle[1]);
     if (d >= 0 ? d > 0x20000000 : -d > 0x20000000) {
         d >>= 2;
     }
@@ -251,20 +205,20 @@ s32 RacerCollideEdge(Racer *r, Vec3f *pos)
         if (best == 0) {
             sign = -1.0f;
         }
-        if ((sign < 0.0f) != (r->yawRate < 0.0f)) {
-            r->yawRate = 0.0f;
-            r->yaw += d * 0.33f;
-            gCollObj->yaw = MathAngleFromFloat(&r->yaw);
+        if ((sign < 0.0f) != (r->angVel.y < 0.0f)) {
+            r->angVel.y = 0.0f;
+            r->angle[1] += d * 0.33f;
+            gCollObj->angle[1] = MathAngleFromFloat(&r->angle[1]);
         }
         gCollTmp0 = -(gEdgeNormal.x * gCollYawSin + gEdgeNormal.z * gCollYawCos);
         if (gCollTmp0 > 0.7071f) {
-            gCollTmp14 = r->vx * r->vx + r->vz * r->vz;
+            gCollTmp14 = r->vel.x * r->vel.x + r->vel.z * r->vel.z;
             if (gCollTmp14 < 550.68445f) {
                 RacerStartRecovery(r, 0x3C);
             }
         }
     }
-    MtxEuler(&gCollObj->unk3C, gScratchMtx);
+    MtxEuler(&gCollObj->angle[0], gScratchMtx);
     gEdgeOffset.x = (gCollPoints[best].x * m[0][0] + gCollPoints[best].z * m[0][2]) - (gCollPoints[best].x * gScratchMtx[0] + gCollPoints[best].z * gScratchMtx[2]);
     gEdgeOffset.z = (gCollPoints[best].x * m[2][0] + gCollPoints[best].z * m[2][2]) - (gCollPoints[best].x * gScratchMtx[8] + gCollPoints[best].z * gScratchMtx[10]);
     if ((gCollTmp0 = min * -0.1f) > 8.0f) {
@@ -273,18 +227,18 @@ s32 RacerCollideEdge(Racer *r, Vec3f *pos)
     min += gCollTmp0;
     gEdgeOffset.x -= min * gEdgeNormal.x;
     gEdgeOffset.z -= min * gEdgeNormal.z;
-    r->x += gEdgeOffset.x;
-    r->z += gEdgeOffset.z;
-    r->pushX += gEdgeOffset.x;
-    r->pushZ += gEdgeOffset.z;
-    if (r->airTime < 10 && (d >= 0 ? d <= 0x038E38E4 : -d <= 0x038E38E4)) {
+    r->pos.x += gEdgeOffset.x;
+    r->pos.z += gEdgeOffset.z;
+    r->accel.x += gEdgeOffset.x;
+    r->accel.z += gEdgeOffset.z;
+    if (r->edgeClearTime < 10 && (d >= 0 ? d <= 0x038E38E4 : -d <= 0x038E38E4)) {
         r->flags |= 0x40000;
     }
-    r->corner = best;
+    r->edgeCorner = best;
     if ((r->flags & 2) && r->speed > 5.866667f) {
-        if (r->wheel[best].surface != 0) {
-            gCollTmp0 = r->vx * AngleSinCosLerp(ang, &gCollTmp1);
-            gCollTmp1 = gCollTmp1 * r->vz;
+        if (r->wheel[best].terrainFlags != 0) {
+            gCollTmp0 = r->vel.x * AngleSinCosLerp(ang, &gCollTmp1);
+            gCollTmp1 = gCollTmp1 * r->vel.z;
             gCollTmp0 = gCollTmp0 * gCollTmp0 + gCollTmp1 * gCollTmp1;
             if (gCollTmp0 > 3915.9783f) {
                 spark = ObjCloneFrom(&gHitEffectTemplate, gCollSection, gCollObj);
@@ -295,17 +249,17 @@ s32 RacerCollideEdge(Racer *r, Vec3f *pos)
                     spark->z = gCollPoints[best].x * m[2][0] + gCollPoints[best].z * m[2][2] + pos->z - min * gEdgeNormal.z;
                     debris = spark->debris;
                     if (debris != 0) {
-                        debris->vx = r->vx * 0.9f;
-                        debris->vy = r->vy * 0.9f;
-                        debris->vz = r->vz * 0.9f;
+                        debris->vx = r->vel.x * 0.9f;
+                        debris->vy = r->vel.y * 0.9f;
+                        debris->vz = r->vel.z * 0.9f;
                     }
                 }
             }
             if (best < 2 && !(r->flags & 0x40000)) {
-                SoundPlayForPlayer(gEdgeScrapeSounds[r->wheel[best].surface], RacerPlayerIndex(r));
+                SoundPlayForPlayer(gEdgeScrapeSounds[r->wheel[best].terrainFlags], RacerPlayerIndex(r));
             }
         }
     }
-    r->airTime = 0;
+    r->edgeClearTime = 0;
     return 2;
 }

@@ -1,14 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
-typedef struct PoolRecord {
-    struct PoolRecord *next;
-    u8 reserved[16];
-    u32 flags;
-    u8 tail[72];
-} PoolRecord;
-extern PoolRecord *gObjPool, *gObjActiveSentinel, *D_8007F7A0;
-extern PoolRecord **gObjFreeListPtr;
+extern SceneObject *gObjPool, *gObjActiveSentinel, *D_8007F7A0;
+extern SceneObject **gObjFreeListPtr;
 extern u32 gObjSortEnabled, gObjActiveList, gObjDormantHead, D_80096144;
 extern u32 D_80101F68, D_80103AC0, D_801067BC, gPropObjList;
 extern u32 D_80102240, gTrackObjList, D_8009598C, D_800970C8, D_80103AEC;
@@ -18,11 +12,11 @@ extern s32 D_8007F824;
 
 void ObjPoolInit(void)
 {
-    PoolRecord **link = gObjFreeListPtr;
-    PoolRecord *record = gObjPool;
+    SceneObject **link = gObjFreeListPtr;
+    SceneObject *record = gObjPool;
     int i;
     u32 clearFlags;
-    PoolRecord *active;
+    SceneObject *active;
     float initialValue;
     i = 1599;
     clearFlags = 0;

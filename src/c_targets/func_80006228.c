@@ -20,7 +20,7 @@
  *   searches; a host differential test (2,000 seeds) shows the same
  *   behaviour as the draft with k initialised. */
 /* kmc-flags: -g */
-#include "offroad_racer.h"
+#include "offroad_scene.h"
 
 typedef struct {
     s32 value;
@@ -52,13 +52,6 @@ typedef struct {
     u8 unk0[0xC];
     u32 flags;
 } Surface;
-
-typedef struct {
-    u8 unk0[0x3C];
-    float x;
-    float y;
-    float z;
-} Camera;
 
 extern s32 gCameraView;
 extern s32 gPlayerRacers[];
@@ -171,10 +164,10 @@ void CameraAdjustToRoad(CamRecord *src)
     m = gScratchMtx;
     h = c - gCameraProbeOffset;
     gCameraTerrainFlags[gCameraView] = 0;
-    cx = gCamera->x - m[1] * 215.00002f + m[2] * i;
-    cz = gCamera->z - m[9] * 215.00002f + m[10] * i;
+    cx = gCamera->eye.x - m[1] * 215.00002f + m[2] * i;
+    cz = gCamera->eye.z - m[9] * 215.00002f + m[10] * i;
     dy = m[4] * 268.8f;
-    cy = gCamera->y - m[5] * 215.00002f + m[6] * i;
+    cy = gCamera->eye.y - m[5] * 215.00002f + m[6] * i;
     dz = m[8] * 268.8f;
     dx = m[0] * 268.8f;
     target -= gCameraTarget[gCameraView].value;

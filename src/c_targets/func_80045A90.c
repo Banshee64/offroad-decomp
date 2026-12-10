@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     s32 time;
@@ -14,11 +14,6 @@ typedef struct {
     u8 pad8[0xC];
     s32 timer;
 } Ctx;
-
-typedef struct {
-    u8 pad0[0x34];
-    s32 section;
-} Racer;
 
 extern Ctx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;

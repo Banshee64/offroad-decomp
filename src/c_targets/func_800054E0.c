@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_racer.h"
+#include "offroad_scene.h"
 
 typedef struct {
     s32 value;
@@ -9,15 +9,6 @@ typedef struct {
     float unk10;
     float unk14[6];
 } Record80102288; /* 44 bytes */
-
-typedef struct {
-    s32 unk0;
-    s32 angle;
-    u8 unk8[0x3C - 0x8];
-    float x;
-    float unk40;
-    float z;
-} Camera;
 
 typedef struct {
     u8 unk0[0x30];
@@ -63,16 +54,16 @@ void CameraModeWaitChase(void)
 
     switch (gCameraMode[gCameraView]) {
     case 10:
-        gCamera->angle = AngleAtan2Lerp(gCameraTargets[gCameraView]->x - gCamera->x,
-                                          gCameraTargets[gCameraView]->z - gCamera->z);
+        gCamera->angle[1] = AngleAtan2Lerp(gCameraTargets[gCameraView]->x - gCamera->eye.x,
+                                          gCameraTargets[gCameraView]->z - gCamera->eye.z);
         d = gRacers[gPlayerRacers[0]].progress - D_80096AD4[gCameraView].progress;
         if (d <= 1280) {
             break;
         }
         gCameraEasing[gCameraView] = 1;
         gCameraMode[gCameraView] = 11;
-        gCameraKeyParams[gCameraView].value = gCamera->unk0;
-        gCameraKeyParams[gCameraView].unk4 = gCameraTargets[gCameraView]->unk40 - gCamera->angle;
+        gCameraKeyParams[gCameraView].value = gCamera->angle[0];
+        gCameraKeyParams[gCameraView].unk4 = gCameraTargets[gCameraView]->unk40 - gCamera->angle[1];
         gCameraKeyParams[gCameraView].unk8 = 0;
         gCameraKeyParams[gCameraView].unk10 = 0.0f;
         gCameraKeyParams[gCameraView].unkC = d;

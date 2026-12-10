@@ -1,19 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_scene.h"
 
-typedef struct {
-    u8 unk0[0x10];
-    s32 key;
-    u8 unk14[0x2F4 - 0x14];
-} Record80103BF0; /* 0x2F4 bytes */
-
-extern Record80103BF0 gRacers[];
+extern Racer gRacers[];
 extern s32 gGameMode;
 extern s32 gNumPlayers;
 extern s32 gPlayerRacers[];
 extern s32 gCameraMode[];
 
-/* In mode 3, find the slot whose record key matches and forward `level`
+/* In mode 3, find the player whose truck body is `key` and forward `level`
    (reduced by 16 or 8 for slot states 2 and 1) to SoundPlayScaledForPlayer. */
 s32 SoundPlayAtPlayerBody(s32 a, s32 key, s32 level)
 {
@@ -25,7 +20,7 @@ s32 SoundPlayAtPlayerBody(s32 a, s32 key, s32 level)
     }
     slot = -1;
     for (i = 0; i < gNumPlayers; i++) {
-        if (key == gRacers[gPlayerRacers[i]].key) {
+        if (key == (s32)gRacers[gPlayerRacers[i]].body) {
             slot = i;
             break;
         }

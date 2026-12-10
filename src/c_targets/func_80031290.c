@@ -19,13 +19,13 @@ void RacerResetAll(void)
         object[2] = 0;
         object[8] = 0;
         object[5] &= ~gObjFlagCameraSettled;
-        record->wheel[0].unk60 = -1;
+        record->wheel[0].groundKey = -1;
         record->wheel[0].groundObj = 0; record->wheel[0].groundTri = 0;
-        record->wheel[1].unk60 = -1;
+        record->wheel[1].groundKey = -1;
         record->wheel[1].groundObj = 0; record->wheel[1].groundTri = 0;
-        record->wheel[2].unk60 = -1;
+        record->wheel[2].groundKey = -1;
         record->wheel[2].groundObj = 0; record->wheel[2].groundTri = 0;
-        record->wheel[3].unk60 = -1;
+        record->wheel[3].groundKey = -1;
         record->wheel[3].groundObj = 0; record->wheel[3].groundTri = 0;
         record->flags = 0;
         ObjAdd(object);

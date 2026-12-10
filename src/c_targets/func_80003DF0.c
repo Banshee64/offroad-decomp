@@ -1,18 +1,9 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     float x, y, z;
 } Vec3f;
-
-typedef struct {
-    u8 pad0[0x40];
-    s32 pathPoint;
-    u8 pad44[0x70 - 0x44];
-    Vec3f pos;
-    Vec3f vel;
-    u8 pad88[0x2F4 - 0x88];
-} Racer; /* 0x2F4 bytes */
 
 extern Vec3f *gPathEdgeA;
 extern Vec3f *gPathEdgeB;

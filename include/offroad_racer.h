@@ -33,21 +33,21 @@ typedef struct RacerWheel {
     /* 0x0C */ float localX; /* wheel position in the body frame */
     /* 0x10 */ float localY; /* vertical: the body's axle offsets are subtracted
                               * from it, and RacerSyncBody copies it into
-                              * RacerBody.wheel[i].height */
+                              * RacerBody.wheel[i].pos.y */
     /* 0x14 */ float radius; /* wheel rpm = speed / radius */
     /* 0x18 */ float compression; /* suspension compression, clamped at 0 */
     /* 0x1C */ RacerVec3 worldPos;
     /* 0x28 */ RacerVec3 normal;
     /* 0x34 */ RacerVec3 groundPoint;
     /* 0x40 */ float groundHeight;
-    /* 0x44 */ u8 pad44[0x48 - 0x44];
+    /* 0x44 */ s32 unk44; /* cleared on reset */
     /* 0x48 */ s32 surface;
     /* 0x4C */ u32 surfaceFlags;
     /* 0x50 */ u32 terrainFlags; /* ORed into gCameraTerrainFlags */
     /* 0x54 */ void *groundObj;
     /* 0x58 */ void *groundTri;
     /* 0x5C */ s32 cell;
-    /* 0x60 */ s32 unk60; /* set to -1 on reset */
+    /* 0x60 */ s32 groundKey; /* last ground hit (triangle or object) for WheelFindGround; -1 on reset */
     /* 0x64 */ s32 missCount;
 } RacerWheel; /* 0x68 bytes */
 
@@ -116,13 +116,14 @@ typedef struct Racer {
     /* 0x03C */ s32 prevPathPoint;
     /* 0x040 */ s32 pathPoint;
     /* 0x044 */ s32 pathBranch;
-    /* 0x048 */ u32 aiState;
+    /* 0x048 */ u32 aiState; /* AI flags; bits 24-27: AI place (RACER_AI_PLACE_BYTE) */
     /* 0x04C */ struct SceneObject *wheelObj; /* object a wheel is caught on (ObjCloneAttached) */
     /* 0x050 */ s32 pathDist;
     /* 0x054 */ s32 progress;
     /* 0x058 */ float laneTarget;
     /* 0x05C */ float roadPos;
-    /* 0x060 */ u8 pad60[0x64 - 0x60];
+    /* 0x060 */ s32 turnAhead; /* AiSteer: mean change in the path value over the look-ahead points;
+                               * AiThrottle eases off as its magnitude nears 0x18000000 */
     /* 0x064 */ s32 place;
     /* 0x068 */ s32 lap;
     /* 0x06C */ struct RacerParams *params;
@@ -149,7 +150,8 @@ typedef struct Racer {
     /* 0x0FC */ float grip[2]; /* front, rear: recover toward 1.0 (RacerPhysicsDrive);
                                 * a launch over 4000 rpm zeroes the rear */
     /* 0x104 */ s32 airTime; /* frames with no wheel down: air-time bonus; RacerRumblePulse fires at 16 */
-    /* 0x108 */ u8 pad108[0x110 - 0x108];
+    /* 0x108 */ s32 edgeClearTime; /* frames since the last track-edge hit (RacerCollideEdge) */
+    /* 0x10C */ s32 edgeCorner; /* bounds corner that hit the track edge this frame, -1 none */
     /* 0x110 */ float spinAngle; /* accumulated rotation in degrees (spins, flips) */
     /* 0x114 */ float steerAngle; /* front wheel angle: steer * params * 4 */
     /* 0x118 */ RacerWheel wheel[4];
@@ -167,5 +169,18 @@ typedef struct Racer {
     /* 0x2E4 */ float speedBonus; /* per-place and difficulty bonus (AI) */
     /* 0x2E8 */ RacerVec3 prevPos;
 } Racer; /* 0x2F4 bytes */
+
+/* aiState's top byte (big-endian), read as a byte by the AI pacing code;
+ * its low nibble is the AI place. */
+#define RACER_AI_PLACE_BYTE(r) (*(u8 *)&(r)->aiState)
+
+/* The control block: Racer 0x20-0x2F, and one per pad in gPadControls.
+ * AiAutoShift steps its gear. */
+typedef struct RacerControls {
+    /* 0x00 */ float steer;
+    /* 0x04 */ float throttle;
+    /* 0x08 */ float brake;
+    /* 0x0C */ s32 gear;
+} RacerControls;
 
 #endif

@@ -12,13 +12,7 @@
  * - Returning the stored int gives the mfc1 v0 / sw tail. */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_types.h"
-
-typedef struct {
-    u32 angle[3];
-    float mtx[3][4];
-    float eye[3];
-} Camera; /* 0x48 bytes */
+#include "offroad_scene.h"
 
 typedef struct {
     u8 pad0[0x28];

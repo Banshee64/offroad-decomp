@@ -12,8 +12,8 @@ HARNESS = r'''
 #include "src/c_targets/func_80044300.c"
 #include "src/c_targets/func_80040E84.c"
 
-PoolRecord *D_8007F840, *D_8007F848, *D_8007F7A0;
-PoolRecord **D_8007F850;
+SceneObject *D_8007F840, *D_8007F848, *D_8007F7A0;
+SceneObject **D_8007F850;
 u32 D_8007F830, D_8012C270, D_801020B0, D_80096144;
 u32 D_80101F68, D_80103AC0, D_801067BC, D_800970B4;
 u32 D_80102240, D_8015E68C, D_8009598C, D_800970C8, D_80103AEC;
@@ -26,8 +26,8 @@ void func_8004DFE8(s32 value, s32 arg) {
 }
 
 int main(void) {
-    static PoolRecord records[1601];
-    PoolRecord *head;
+    static SceneObject records[1601];
+    SceneObject *head;
     u32 *resets[] = {&D_8007F830, &D_8012C270, &D_801020B0, &D_80096144,
         &D_80101F68, &D_80103AC0, &D_801067BC, &D_800970B4, &D_80102240,
         &D_8015E68C, &D_8009598C, &D_800970C8, &D_80103AEC};
@@ -46,7 +46,7 @@ int main(void) {
     for (i = 0; i < 1600; i++) {
         assert(records[i].next == (i == 1599 ? 0 : &records[i+1]));
         assert(records[i].flags == 0);
-        assert(records[i].reserved[0] == 0xA5 && records[i].tail[71] == 0xA5);
+        assert(((u8 *)&records[i].listNext)[0] == 0xA5 && records[i].alpha == 0xA5A5A5A5U);
     }
     assert(records[1600].flags == 0xA5A5A5A5U);
     for (i = 0; i < 13; i++) assert(*resets[i] == 0);

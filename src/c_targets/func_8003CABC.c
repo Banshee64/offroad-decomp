@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     float x, y, z;
@@ -10,15 +10,6 @@ typedef struct {
 } Tri; /* 24 bytes */
 
 typedef struct {
-    u8 pad0[0x1C];
-    s32 nverts;   /* last index */
-    Vec3f *verts;
-    u8 pad24[4];
-    s32 ntris;    /* last index */
-    Tri *tris;
-} Model;
-
-typedef struct {
     u8 pad0[0x14];
     u32 flags;
     u8 pad18[0x30 - 0x18];
@@ -27,7 +18,7 @@ typedef struct {
     s32 *sheet;
     s32 image;
     s32 palette;
-    Model *model;
+    SceneModel *model;
 } Obj;
 
 typedef struct {
@@ -53,7 +44,7 @@ void MarkerDraw(void)
     s32 i;
     s32 j;
     Obj *o;
-    Model *m;
+    SceneModel *m;
     Vec3f *v;
     Tri *t;
     float s;
@@ -69,16 +60,16 @@ void MarkerDraw(void)
         v = gXformVertsPtr;
         m = o->model;
         p = (float *)m->verts;
-        for (j = 0; j <= m->nverts; j++) {
+        for (j = 0; j <= m->lastVert; j++) {
             v->x = o->pos.x + s * p[0];
             v->y = o->pos.y - s * p[1];
             p += 3;
             v++;
         }
         v = gXformVertsPtr;
-        t = m->tris;
+        t = m->faces;
         d = &gBlitCmd;
-        for (j = 0; j <= m->ntris; j++) {
+        for (j = 0; j <= m->lastFace; j++) {
             d->unk0 = t->w[0] & gLow16Mask;
             p = &((float *)v)[t->w[4] & gLow16Mask];
             d->xy[0] = p[0];

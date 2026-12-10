@@ -660,7 +660,7 @@
 #define gAiDifficultyPace D_8006C068 /* (medium) 5 {count, bias} rows (1,-0.12 .. 5,-0.03) indexed by gAiDifficulty */
 #define gAiTrackPace D_8006C090 /* (medium) per-track {count, bias} added to the difficulty pace in AiPaceMode */
 #define gAiStagePace D_8006C0D8 /* (medium) {count, bias} rows indexed by D_80103378 when D_801001C4 is set (AiPaceMode) */
-#define gAiShiftUpSpeed D_8006C0F8 /* (medium) per-gear threshold (6800): AiAutoShift shifts up when racer+0xD4 exceeds it */
+#define gAiShiftUpSpeed D_8006C0F8 /* (medium) per-gear threshold (6800): AiAutoShift shifts up when racer->wheelRpm exceeds it */
 #define gAiShiftDownSpeed D_8006C10C /* (medium) per-gear threshold (3200,3600,4000,4000): AiAutoShift shifts down below it */
 #define gCameraModeAdjC D_8006C160 /* (medium) per camera mode, table indexed by target obj+0x1C added to camera param 0xC (CameraLoadParams) */
 #define gCameraModeAdjValue D_8006C1B0 /* (medium) per camera mode, table indexed by target obj+0x1C added to camera param value (modes 1, 4) */
@@ -977,12 +977,12 @@
 #define gAiLookLastPoint D_80087FE4 /* (medium) last path point index summed in AiSteer's look-ahead loop */
 #define gAiLookCount D_80087FE8 /* (medium) look-ahead point count in AiSteer: speed*0.034 clamped to 7, then +1 */
 #define gAiLookStart D_80087FEC /* (medium) look-ahead start offset from D_8006BFC8[speed bucket] in AiSteer */
-#define gAiLookDistSum D_80087FF0 /* (medium) sum of path distance deltas over the look-ahead points; averaged into r->unk60 (AiSteer) */
+#define gAiLookDistSum D_80087FF0 /* (medium) sum of path distance deltas over the look-ahead points; averaged into r->turnAhead (AiSteer) */
 #define gAiLookDist D_80087FF4 /* (medium) gCurPath->dist[k] of current look-ahead point (AiSteer) */
 #define gAiLookDistBase D_80087FF8 /* (medium) path distance of first look-ahead point (AiSteer) */
 #define gAiSteerAngleErr D_80087FFC /* (medium) atan2 of averaged target vector minus racer heading; squared into r->steer (AiSteer) */
-#define gAiLaneWeightA D_80088000 /* (medium) 1 - r->lane: weight of gPathEdgeA when blending lane target points (AiSteer) */
-#define gAiLaneWeightB D_80088004 /* (medium) r->lane: weight of gPathEdgeB when blending lane target points (AiSteer) */
+#define gAiLaneWeightA D_80088000 /* (medium) 1 - r->laneTarget: weight of gPathEdgeA when blending lane target points (AiSteer) */
+#define gAiLaneWeightB D_80088004 /* (medium) r->laneTarget: weight of gPathEdgeB when blending lane target points (AiSteer) */
 #define gAiEdgeA D_80088008 /* (medium) Vec3f* into gPathEdgeA used by AiSteer */
 #define gAiEdgeB D_8008800C /* (medium) Vec3f* into gPathEdgeB used by AiSteer */
 #define gAiSteerTarget D_80088010 /* (medium) Vec3f averaged look-ahead target offset (x,z) whose atan2 drives steering (AiSteer) */

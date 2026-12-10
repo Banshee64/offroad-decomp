@@ -48,30 +48,6 @@ typedef struct {
 } Cell; /* 16 bytes */
 
 typedef struct {
-    u32 flags;
-    u8 unk4[0x1C - 0x4];
-    float x;
-    float y;
-    float z;
-    float nx;
-    float ny;
-    float nz;
-    float px;
-    float py;
-    float pz;
-    float height;
-    u8 unk44[0x48 - 0x44];
-    s32 surface;
-    s32 type;
-    s32 unk50;
-    SceneObject *obj;
-    Tri *tri;
-    s32 cell;
-    s32 id;
-    s32 miss;
-} Wheel; /* 0x68 bytes */
-
-typedef struct {
     s32 unk0;
     s32 cell;
 } Probe;
@@ -100,9 +76,9 @@ extern float FloatRecipSafe(float);
    each wheel test the objects and triangles of its cell (starting near the
    last triangle) and record the hit, or keep the old plane and count a
    miss. */
-void WheelFindGround(Wheel *wheel)
+void WheelFindGround(RacerWheel *wheel)
 {
-    Wheel *v;
+    RacerWheel *v;
     s32 j;
     s32 c;
     s32 vc;
@@ -133,7 +109,7 @@ void WheelFindGround(Wheel *wheel)
     nB = -1;
     nA = -1;
     for (j = 3, v = wheel; j >= 0; j--, v++) {
-        key = (s32)v->tri;
+        key = (s32)v->groundTri;
         c = v->cell;
         if (key != 0) {
             m = (s32)gWheelTriSetPtr->tri;
@@ -148,13 +124,13 @@ void WheelFindGround(Wheel *wheel)
             key = 1;
             ((s32 *)m)[8] = c;
             m += 64;
-            c = v->id;
+            c = v->groundKey;
             k += nA * 4;
             k = *(s32 *)k;
             goto store;
         foundA:
             k = nA - k;
-            c = v->id;
+            c = v->groundKey;
             m += 64;
             key = *(s32 *)m;
             k = (s32)gWheelTriWheelLists + k * 4;
@@ -169,7 +145,7 @@ void WheelFindGround(Wheel *wheel)
             } while (vc >= 0);
             goto inc;
         } else {
-            key = (s32)v->obj;
+            key = (s32)v->groundObj;
             m = (s32)gWheelObjSetPtr->tri;
             if (key == 0) {
                 continue;
@@ -185,12 +161,12 @@ void WheelFindGround(Wheel *wheel)
             ((s32 *)m)[8] = c;
             key = 1;
             m += 64;
-            c = v->id;
+            c = v->groundKey;
             k += nB * 4;
             k = *(s32 *)k;
             goto store;
         foundB:
-            c = v->id;
+            c = v->groundKey;
             m += 64;
             key = *(s32 *)m;
             k = nB - k;
@@ -216,9 +192,9 @@ void WheelFindGround(Wheel *wheel)
     D_8015E6F4 = nB;
     for (i = 3; i >= 0; wheel++, i--) {
         p = (s32 *)wheel->cell;
-        TrackSectionStep(&gTrackSections[(s32)p], (s32)wheel->x, (s32)wheel->z);
-        x = wheel->x;
-        z = wheel->z;
+        TrackSectionStep(&gTrackSections[(s32)p], (s32)wheel->worldPos.x, (s32)wheel->worldPos.z);
+        x = wheel->worldPos.x;
+        z = wheel->worldPos.z;
         p = (s32 *)gStepSection;
         key = p[1];
         nA = key;
@@ -249,8 +225,8 @@ void WheelFindGround(Wheel *wheel)
                     m = (s32)gWheelObjWheelLists + m * 4;
                     n = *(s32 *)m;
                     gCollFaceCache = (s32 *)n;
-                    nrm = &wheel->nx;
-                    pnt = &wheel->px;
+                    nrm = &wheel->normal.x;
+                    pnt = &wheel->groundPoint.x;
                     h = CollObjContactHeight(x, z, (SceneObject *)tri, nrm, pnt);
                     m = (s32)gCollFaceCache;
                     if (h != 1.1754942e-38f) {
@@ -295,8 +271,8 @@ void WheelFindGround(Wheel *wheel)
             dz = x;
             h = z;
             if (!(r < dist)) {
-                nrm = &wheel->nx;
-                pnt = &wheel->px;
+                nrm = &wheel->normal.x;
+                pnt = &wheel->groundPoint.x;
                 h = CollContactHeight(dz, h, tri, nrm, pnt);
                 if (h != 1.1754942e-38f) {
                     goto hitA;
@@ -338,8 +314,8 @@ void WheelFindGround(Wheel *wheel)
                     m = (s32)gWheelTriWheelLists + m * 4;
                     n = *(s32 *)m;
                     gCollFaceCache = (s32 *)n;
-                    nrm = &wheel->nx;
-                    pnt = &wheel->px;
+                    nrm = &wheel->normal.x;
+                    pnt = &wheel->groundPoint.x;
                     h = CollContactHeight(x, z, tri, nrm, pnt);
                     m = (s32)gCollFaceCache;
                     if (h != 1.1754942e-38f) {
@@ -358,7 +334,7 @@ void WheelFindGround(Wheel *wheel)
         k = *blk;
         gCollFaceCacheCount = 0;
         if (!nB) {
-            n = (s32)wheel->tri;
+            n = (s32)wheel->groundTri;
             gCollFaceOut = 0;
             tri = (Tri *)n + 1;
             if (n != 0) {
@@ -398,8 +374,8 @@ void WheelFindGround(Wheel *wheel)
             dz = x;
             h = z;
             if (!(r < dist)) {
-                nrm = &wheel->nx;
-                pnt = &wheel->px;
+                nrm = &wheel->normal.x;
+                pnt = &wheel->groundPoint.x;
                 h = CollContactHeight(dz, h, tri, nrm, pnt);
                 if (h != 1.1754942e-38f) {
                     goto hitA;
@@ -433,8 +409,8 @@ void WheelFindGround(Wheel *wheel)
             dz = x;
             h = z;
             if (!(r < dist)) {
-                nrm = &wheel->nx;
-                pnt = &wheel->px;
+                nrm = &wheel->normal.x;
+                pnt = &wheel->groundPoint.x;
                 h = CollContactHeight(dz, h, tri, nrm, pnt);
                 if (h != 1.1754942e-38f) {
                     goto hitA;
@@ -449,22 +425,22 @@ void WheelFindGround(Wheel *wheel)
             }
         }
         wheel->flags |= 1;
-        wheel->miss++;
+        wheel->missCount++;
         if (nB) {
-            wheel->tri = 0;
-            wheel->obj = 0;
+            wheel->groundTri = 0;
+            wheel->groundObj = 0;
         }
-        h = FloatRecipSafe(wheel->ny);
-        dx = wheel->px;
+        h = FloatRecipSafe(wheel->normal.y);
+        dx = wheel->groundPoint.x;
         dx -= x;
-        dx *= wheel->nx;
-        dz = wheel->pz;
+        dx *= wheel->normal.x;
+        dz = wheel->groundPoint.z;
         dz -= z;
-        dz *= wheel->nz;
+        dz *= wheel->normal.z;
         dz += dx;
         dz *= h;
-        dz += wheel->py;
-        wheel->height = dz;
+        dz += wheel->groundPoint.y;
+        wheel->groundHeight = dz;
         continue;
     hitB:
         k = p[16];
@@ -482,17 +458,17 @@ void WheelFindGround(Wheel *wheel)
         p[16] = n;
         *(s32 *)m = key;
     setB:
-        wheel->obj = (SceneObject *)tri;
-        wheel->id = key;
-        wheel->height = h;
-        wheel->miss = 0;
-        wheel->tri = 0;
+        wheel->groundObj = (SceneObject *)tri;
+        wheel->groundKey = key;
+        wheel->groundHeight = h;
+        wheel->missCount = 0;
+        wheel->groundTri = 0;
         n = ((SceneObject *)tri)->kind;
         key = n & gLow16Mask;
         wheel->surface = key;
         n >>= 16;
-        wheel->unk50 = n;
-        wheel->type = ((SceneObject *)tri)->flags;
+        wheel->terrainFlags = n;
+        wheel->surfaceFlags = ((SceneObject *)tri)->flags;
         goto found;
     hitA:
         p = (s32 *)gWheelTriSetPtr->tri;
@@ -533,16 +509,16 @@ void WheelFindGround(Wheel *wheel)
         p[16] = n;
         *(s32 *)m = key;
     setA:
-        wheel->tri = tri;
-        wheel->id = key;
-        wheel->height = h;
-        wheel->miss = 0;
-        wheel->obj = 0;
+        wheel->groundTri = tri;
+        wheel->groundKey = key;
+        wheel->groundHeight = h;
+        wheel->missCount = 0;
+        wheel->groundObj = 0;
         n = tri->info;
         wheel->surface = n & gLow16Mask;
         n >>= 16;
-        wheel->unk50 = n;
-        wheel->type = tri->flags;
+        wheel->terrainFlags = n;
+        wheel->surfaceFlags = tri->flags;
     found:
         wheel->flags &= ~1;
     }

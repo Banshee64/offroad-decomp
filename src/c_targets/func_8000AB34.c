@@ -4,7 +4,7 @@
  * one struct global (stores through r alias them), the task selection calls
  * TaskCreateRaw in both arms, and the tag is written lap | 0x8000 | left << 24. */
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
 typedef struct {
     float x, y, z;
@@ -54,28 +54,6 @@ typedef struct Task {
     PropObj *sound;
     s32 owner;
 } Task;
-
-typedef struct {
-    u8 unk0[0x60];
-    float grip;
-} Tyre;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x6C - 0x4];
-    Tyre *tyre;
-    u8 unk70[0x7C - 0x70];
-    float vx;
-    u8 unk80[0x84 - 0x80];
-    float vz;
-    float bx;
-    u8 unk8C[0x90 - 0x8C];
-    float bz;
-    u8 unk94[0xF8 - 0x94];
-    s32 id;
-    u8 unkFC[0x2C0 - 0xFC];
-    s32 boosted;
-} Racer;
 
 extern s32 *gCollSectionProps;
 extern u32 gPropKnockedBits[];
@@ -239,20 +217,20 @@ s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
                 continue;
             }
         }
-        k = (2.25f - r->tyre->grip) * -0.15f;
+        k = (2.25f - r->params->bumpWeight) * -0.15f;
         result = 4;
         gCollTmp14 = k;
-        if (r->boosted != 0) {
+        if (r->helmetValue != 0) {
             gCollTmp14 = k * 0.5f;
         }
-        gCollVelDelta.x = r->vx * gCollTmp14;
-        gCollVelDelta.z = r->vz * gCollTmp14;
-        r->vx += gCollVelDelta.x;
-        r->vz += gCollVelDelta.z;
+        gCollVelDelta.x = r->vel.x * gCollTmp14;
+        gCollVelDelta.z = r->vel.z * gCollTmp14;
+        r->vel.x += gCollVelDelta.x;
+        r->vel.z += gCollVelDelta.z;
         tag = (gCollSection << 16) | 0x8000 | (left << 24);
         left = 0;
-        r->bx = gCollVelDelta.x;
-        r->bz = gCollVelDelta.z;
+        r->accel.x = gCollVelDelta.x;
+        r->accel.z = gCollVelDelta.z;
         for (j = 0; j < gNumPlayers; j++) {
             d = gCollSection - gWindowBackEndId[j];
             d = (d < 0) ? d + gTrackSectionCount : d;
@@ -276,11 +254,11 @@ s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
                 if (task != 0) {
                     gPropKnockedBits[(u32)id >> 5] |= 1 << (id & 0x1F);
                     task->sound = pobj;
-                    task->owner = r->id;
+                    task->owner = r->heading;
                     pobj->task = task;
                     pobj->flags |= gObjFlagHasTask;
                 } else {
-                    PropMarkKnocked(prop->ident, r->id);
+                    PropMarkKnocked(prop->ident, r->heading);
                 }
                 if (r->flags & 2) {
                     id = pobj->kind & gLow16Mask;
@@ -292,7 +270,7 @@ s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
                 continue;
             }
         }
-        PropMarkKnocked(prop->ident, r->id);
+        PropMarkKnocked(prop->ident, r->heading);
     }
     return result;
 }

@@ -1,20 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_scene.h"
 
 typedef void (*Task)(void);
 
-typedef struct Player Player;
-struct Player {
-    s32 flags;
-    u8 unk4[12 - 4];
-    s32 slot;
-    u8 unk10[24 - 16];
-    void (*unk18)(Player *);
-    void (*unk1C)(Player *);
-    u8 unk20[4];
-    s32 throttle;
-    u8 unk28[756 - 40];
-}; /* 756 bytes */
 
 typedef struct {
     s32 flags;
@@ -23,7 +12,7 @@ typedef struct {
 } Entry8008277C; /* 36 bytes */
 
 extern u32 *gCurrentTask; /* current scheduler context */
-extern Player gRacers[];
+extern Racer gRacers[];
 extern Entry8008277C *gLinkPackets;
 extern s32 gMarkers[];
 extern s32 gPlayerRacers[];
@@ -35,7 +24,7 @@ extern s32 gLinkPlayerCount, gNumHumanRacers, gHudRacerCount, gNumRacers;
 extern s32 gTimeUpLocal, gNumPlayers, gLinkSession;
 extern u32 gLow16Mask;
 extern s32 gRaceStarted, gRaceEndReady, gTimeUpAll;
-extern void AiControl(Player *);
+extern void AiControl(Racer *);
 extern void PlayerUpdateInput(s32);
 extern void func_80048330(void);
 extern void ArcadeStubCount(s32);
@@ -64,7 +53,7 @@ void RaceInputTask(void)
     s32 slot;
     s32 bit;
     s32 v;
-    Player *p;
+    Racer *p;
     Entry8008277C *e;
     u32 *t;
 
@@ -90,7 +79,7 @@ void RaceInputTask(void)
                 p = &gRacers[i];
                 if ((p->flags & 3) == 1) {
                     ArcadeStubCount(134);
-                    p->flags &= 0x3FFFFFFE; p->unk18 = p->unk1C = AiControl;
+                    p->flags &= 0x3FFFFFFE; p->controlFunc = p->defaultControlFunc = AiControl;
                     if (gMarkers[p->slot] != 0) {
                         ObjFree(gMarkers[p->slot]);
                         gMarkers[p->slot] = 0;
@@ -114,7 +103,7 @@ void RaceInputTask(void)
                         gLinkSlotMask &= ~bit;
                         gLinkPlayerCount--;
                         ArcadeStubCount(134);
-                        p->flags &= 0x3FFFFFFE; p->unk18 = p->unk1C = AiControl;
+                        p->flags &= 0x3FFFFFFE; p->controlFunc = p->defaultControlFunc = AiControl;
                         if (gMarkers[p->slot] != 0) {
                             ObjFree(gMarkers[p->slot]);
                             gMarkers[p->slot] = 0;
@@ -154,8 +143,8 @@ void RaceInputTask(void)
                         done += (v & 0x200) > 0;
                     }
                     if (p->flags & 0x40000000) {
-                        if (p->unk18 != 0) {
-                            p->unk18(p);
+                        if (p->controlFunc != 0) {
+                            p->controlFunc(p);
                         }
                     }
                     if (p->flags & 0x200) {
@@ -172,8 +161,8 @@ void RaceInputTask(void)
     for (i = 0; i < gNumPlayers; i++) {
         p = &gRacers[gPlayerRacers[i]];
         if (p->flags & 0x40000000) {
-            if (p->unk18 != 0) {
-                p->unk18(p);
+            if (p->controlFunc != 0) {
+                p->controlFunc(p);
             }
         }
         if (p->flags & 0x200) {

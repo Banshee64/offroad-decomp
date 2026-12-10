@@ -4,26 +4,12 @@
    in gPropKnockedBits, then clears the thread. Same shape as PropFallAngledTask; the
    angle-unit factor sits in its own local k, whose line break gives the
    extra hazard nop after its mtc1. */
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
-typedef struct Obj Obj;
-struct Obj {
-    u8 pad0[0x14];
-    u32 flags;
-    u8 pad18[0x4];
-    u16 id;
-    u8 pad1E[0x1E];
-    s32 x;
-    s32 angle;
-    s32 z;
-    u8 pad48[0x10];
-    void *ctx;
-    u8 pad5C[0x4];
-}; /* 0x60 bytes */
 
 typedef struct {
     u8 pad0[0x14];
-    Obj *obj;
+    SceneObject *obj;
     union {
         s32 angle;
         float dist;
@@ -38,12 +24,12 @@ extern s32 gFrameTicks;
 extern s32 MathAngleFromFloat(float *);
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
-extern void AnimStop(Obj *);
+extern void AnimStop(SceneObject *);
 
 void PropFallTask(void)
 {
     Ctx *ctx = gCurrentTask;
-    Obj *obj = ctx->obj;
+    SceneObject *obj = ctx->obj;
     u32 id;
     s32 bit;
     s32 x;
@@ -52,8 +38,8 @@ void PropFallTask(void)
     float k;
 
     obj->flags &= ~gPropFallStartClear;
-    id = obj->id;
-    obj->angle = gPropKnockedAngle[id] = ctx->u18.angle;
+    id = OBJ_KIND_HI(obj);
+    obj->angle[1] = gPropKnockedAngle[id] = ctx->u18.angle;
     bit = id & 0x1F;
     if (bit > 0) {
         bit = 1 << bit;
@@ -62,7 +48,7 @@ void PropFallTask(void)
     }
     id >>= 5;
     gPropKnockedBits[id] |= bit;
-    x = obj->x;
+    x = obj->angle[0];
     gCurrentTask->u18.dist = 0;
 loop:
     step[0] = gFrameTicks;
@@ -71,7 +57,7 @@ loop:
     d = gCurrentTask->u18.dist += step[0];
     step[0] = d * k;
     bit = x - MathAngleFromFloat(step);
-    obj->x = bit;
+    obj->angle[0] = bit;
     if (!(d >= 90.0f)) {
         TaskWait(0, 1);
         goto loop;
@@ -79,7 +65,7 @@ loop:
     if (obj->flags & gObjFlagHasAnim) {
         AnimStop(obj);
     }
-    obj->ctx = 0;
+    obj->task = 0;
     obj->flags &= ~gPropFallEndClear;
     obj->flags &= ~gObjFlagHasTask;
     TaskExit();
