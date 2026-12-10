@@ -1036,20 +1036,20 @@
 #define gGripSum D_80088198 /* (medium) sum of both axle grips, halved, damps yaw rate angvel[1] (RacerPhysicsDrive) */
 #define gAxleForce D_800881A4 /* (medium) Vec3f per-axle tyre force (local x/z), rotated into D_800903FC total force (RacerPhysicsDrive) */
 #define gEngineTorque D_800881BC /* (medium) params f90 x gEngineTorqueCurve(rpm), zero at throttle<0.05 (RacerPhysicsDrive) */
-#define gDriveTorque D_800881C0 /* (medium) gEngineTorque x gear ratio x unk2D8; compared with rear brake torque (RacerPhysicsDrive) */
+#define gDriveTorque D_800881C0 /* (medium) gEngineTorque x gear ratio x torqueScale; compared with rear brake torque (RacerPhysicsDrive) */
 #define gRpmWork D_800881C4 /* (medium) engine rpm scratch: wheel-speed rpm / throttle target, then the step added to r->rpm (RacerPhysicsDrive) */
 #define gFrontBrakeTorque D_800881C8 /* (medium) brake^3 x 5500 applied to the front wheels (RacerPhysicsDrive) */
 #define gRearBrakeTorque D_800881CC /* (medium) brake^3 x 5500 plus engine braking (gRpmBrakeCurve), applied to rear wheels (RacerPhysicsDrive) */
 #define gSideDragForce D_800881DC /* (medium) sideSpeed^2 x 0.00175 with sign, subtracted from D_800903FC (RacerPhysicsDrive) */
 #define gFwdDragForce D_800881E0 /* (medium) forwardSpeed^2 x 0.00175 x params f58 with sign (halved when airborne) (RacerPhysicsDrive) */
 #define gFwdDragSum D_800881E4 /* (medium) sum of positive gFwdDragForce minus axle force z (RacerPhysicsDrive) */
-#define gYawDelta D_800881EC /* (medium) start-of-step yaw, then yaw change in degrees accumulated into r->unk110 (RacerPhysicsDrive) */
+#define gYawDelta D_800881EC /* (medium) start-of-step yaw, then yaw change in degrees accumulated into r->spinAngle (RacerPhysicsDrive) */
 #define gCrashEngineTorque D_800881F0 /* (medium) params f90 x torque curve in RacerCrashPhysics (same role as gEngineTorque) */
 #define gCrashDriveTorque D_800881F4 /* (medium) drive torque compared with gCrashRearBrake in RacerCrashPhysics */
 #define gCrashWheelRpm D_800881F8 /* (medium) |forwardSpeed / wheel radius x 572.96 x gear ratio| in RacerCrashPhysics */
 #define gCrashFrontBrake D_800881FC /* (medium) brake^3 x 5500 front brake torque in RacerCrashPhysics */
 #define gCrashRearBrake D_80088200 /* (medium) brake^3 x 5500 rear brake torque in RacerCrashPhysics */
-#define gCrashAngleDelta D_80088208 /* (medium) start-of-step angle[0], then its change in degrees accumulated into r->unk110 (RacerCrashPhysics) */
+#define gCrashAngleDelta D_80088208 /* (medium) start-of-step angle[0], then its change in degrees accumulated into r->spinAngle (RacerCrashPhysics) */
 #define gTextScratchQuad D_80088210 /* (medium) TextQuad used by TextDraw when gTextMode bit 0x10000 is clear (instead of gTextQuads) */
 #define gTextGlyphBuf D_80088250 /* (medium) s8[40] glyph indices (gTextCharMap of each char) built by TextDraw */
 #define gTunedValues D_80088280 /* (medium) u32[5] difficulty-scaled tuning values passed to RacerApplyTuning (RacerTuneByDifficulty) */
@@ -1200,10 +1200,10 @@
 #define gStartLineDist D_80096A8C /* (medium) track desc word 12; racers' progress init to it; lap counted when path base equals it */
 #define gTextLineHeight D_80096A90 /* line height of current font; used for line spacing */
 #define gRaceHudActive D_80096A98 /* (medium) Set at countdown start; gates tach/engine sound part of HudDrawRace1P/2P; cleared by HudRaceInit */
-#define gRearWheelsDownPrev D_80096A9C /* (medium) gBitCount2[(unkCC >> 2) & 3]: rear count from previous contact mask */
+#define gRearWheelsDownPrev D_80096A9C /* (medium) gBitCount2[(prevGroundedWheels >> 2) & 3]: rear count from previous contact mask */
 #define gCameraFollower D_80096AA0 /* per-view 0x2F4 racer-shaped record run through path code for the camera */
 #define gParticleTexels D_80097088 /* (medium) ParticleInit first sheet primary (palette D_80103B78); used by ParticleInitWheel, ObjCloneCurrent */
-#define gWheel3Load D_8009709C /* (medium) wheel 3 vertical load (r->unkC4), eased 0.75/0.25; wheels 0-2 are D_8015E5C4/D_80103BB4/D_8010336C */
+#define gWheel3Load D_8009709C /* (medium) wheel 3 vertical load (r->wheelLoad[3]), eased 0.75/0.25; wheels 0-2 are D_8015E5C4/D_80103BB4/D_8010336C */
 #define gObjChildLinked D_800970B0 /* (medium) flag-0x800 objects whose parent resolved; ObjChildrenUnresolve moves them back to D_8010223C */
 #define gPropObjList D_800970B4 /* (medium) object list searched by prop tag when a loose prop is hit (starts PropFall task); head cleared in ObjPoolInit */
 #define gCameraRoadHeading D_800970BC /* (medium) per-view segment heading from PathRoadFractionEx (angle out) */

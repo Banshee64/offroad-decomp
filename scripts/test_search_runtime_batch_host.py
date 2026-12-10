@@ -248,19 +248,19 @@ TIMED = r'''
 #include "src/c_targets/func_80019FBC.c"
 u32 D_80094968;static Racer object,expected;static int calls,sound,compute;static float returned;
 void func_80048410(u32 id){assert(id==111 && !calls);sound++;object.flags^=0x01000000;}
-float func_8001A0E0(Racer *p,float value){assert(p==&object && value==39.11111068725586f && !calls);compute++;assert(!memcmp(&object,&expected,offsetof(Racer,unk2D4)));return returned;}
+float func_8001A0E0(Racer *p,float value){assert(p==&object && value==39.11111068725586f && !calls);compute++;assert(!memcmp(&object,&expected,offsetof(Racer,driveRatio)));return returned;}
 void func_80046A50(Racer *p,u32 timer){assert(p==&object && timer==(u32)expected.nitroTimer);calls++;assert(!memcmp(&object,&expected,sizeof object));object.truck^=17;}
 int main(void){
     for(int t=0;t<4096;t++){
         for(size_t i=0;i<sizeof object;i++)((u8 *)&expected)[i]=((u8 *)&object)[i]=random32();
         expected.flags=object.flags=(object.flags&~0x1000002u)|((t&1)?2:0)|((t&2)?0x1000000:0);
         expected.nitroTimer=object.nitroTimer=(t&4)?random32():0;expected.nitroCount=object.nitroCount=t%4?random32():0;
-        expected.unk2D0=object.unk2D0=expected.unk2D4=object.unk2D4=expected.unk2D8=object.unk2D8=expected.unk2DC=object.unk2DC=(float)(t%500-250)*0.125f;
+        expected.boost=object.boost=expected.driveRatio=object.driveRatio=expected.torqueScale=object.torqueScale=expected.gripScale=object.gripScale=(float)(t%500-250)*0.125f;
         returned=(float)(t-2048)*0.03125f;int want_sound=!!(object.flags&2),want_compute=!object.nitroTimer;
         if(want_sound)expected.flags^=0x1000000;
         expected.flags=(expected.flags|0x1000)&~0x10000000u;expected.nitroCount=(u32)expected.nitroCount-1;
         expected.nitroTimer=(u32)expected.nitroTimer+((expected.flags&0x1000000)?360:180);
-        if(want_compute){expected.unk2D8+=0.67f;expected.unk2D0+=0.3f;expected.unk2DC-=0.15f;expected.unk2D4=returned;}
+        if(want_compute){expected.torqueScale+=0.67f;expected.boost+=0.3f;expected.gripScale-=0.15f;expected.driveRatio=returned;}
         calls=sound=compute=0;D_80094968=123;func_80019FBC(&object);
         expected.truck^=17;assert(calls==1 && sound==want_sound && compute==want_compute && D_80094968==15 && !memcmp(&object,&expected,sizeof object));
     }
@@ -272,7 +272,7 @@ FLOAT_HELPER = r'''
 #include "src/c_targets/func_8001A0E0.c"
 RacerParams *D_80095994;RacerBody *D_8015E630;static Racer object;static RacerBody owner;static u32 physics[40];
 static float argument,answer,replacement;static int calls;
-float func_80042A30(float value){assert(value==argument && D_80095994==(RacerParams *)physics && D_8015E630==&owner);calls++;object.unk2D4=replacement;return answer;}
+float func_80042A30(float value){assert(value==argument && D_80095994==(RacerParams *)physics && D_8015E630==&owner);calls++;object.driveRatio=replacement;return answer;}
 int main(void){
     for(int t=0;t<4096;t++){
         object.body=&owner;object.params=(RacerParams *)physics;
@@ -280,7 +280,7 @@ int main(void){
         float b=(float)((int)(random32()>>16)%200-100)*0.125f;
         float c=(float)((int)(random32()>>16)%200-100)*0.25f;
         float input=(float)(t%100-50)*0.0625f;
-        owner.rearY=a;((float *)physics)[35]=b;object.unk2D4=c;
+        owner.rearY=a;((float *)physics)[35]=b;object.driveRatio=c;
         float base=a*13.962634086608887f;argument=((input*b)*c)+base;
         answer=(float)(t%31-15)*0.125f;replacement=c+0.75f;
         float want=(replacement*base)*answer;calls=0;
@@ -334,7 +334,7 @@ def main():
         run("threshold", WRAPPERS, ("8004719C", ">= 15", "> 15"))
         run("pending", BUFFER, ("8004F538", "D_80105EBC+offset)=0", "D_80105EBC+offset)=1"))
         run("duration", TIMED, ("80019FBC", "else racer->nitroTimer = 180;", "else racer->nitroTimer = 181;"))
-        run("float_order", FLOAT_HELPER, ("8001A0E0", "racer->unk2D4*base*result", "racer->unk2D4*result*base"))
+        run("float_order", FLOAT_HELPER, ("8001A0E0", "racer->driveRatio*base*result", "racer->driveRatio*result*base"))
         print("59392 cases passed; all 9 deliberate mutations rejected")
 
 

@@ -19,13 +19,13 @@ void func_80003CC8(Racer *racer)
 
     racer->flags |= 0x10;
     angle = RacerTrackHeadingDiff(racer);
-    racer->unk110 = angle;
+    racer->spinAngle = angle;
     if (angle < 0.0f) {
         racer->angVel.y = -0.36f;
-        racer->unk110 = angle + 360.0f;
+        racer->spinAngle = angle + 360.0f;
     } else {
         racer->angVel.y = 0.36f;
-        racer->unk110 = 360.0f - angle;
+        racer->spinAngle = 360.0f - angle;
     }
     if (racer->flags & 0x800) {
         racer->vel.x *= -0.25f;

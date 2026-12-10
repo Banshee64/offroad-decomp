@@ -83,22 +83,22 @@ void RacerPhysicsTask(void)
         gPrevCheckpointB = p->wheel[1].cell;
         PathSelectCurrent(p);
         gCatchUpWork = p->catchUpBoost;
-        p->unk2D8 += gCatchUpWork * 0.1f;
-        p->unk2D0 += gCatchUpWork * 0.3f;
+        p->torqueScale += gCatchUpWork * 0.1f;
+        p->boost += gCatchUpWork * 0.3f;
         p->unk2CC += gCatchUpWork * 0.25f;
-        p->unk2DC -= gCatchUpWork * 0.2f;
+        p->gripScale -= gCatchUpWork * 0.2f;
         if (gAiPacing == 0) {
-            p->unk2E4 += gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
+            p->speedBonus += gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
         }
         if (p->physicsFunc != 0) {
             p->physicsFunc(p);
         }
-        p->unk2D8 -= gCatchUpWork * 0.1f;
-        p->unk2D0 -= gCatchUpWork * 0.3f;
+        p->torqueScale -= gCatchUpWork * 0.1f;
+        p->boost -= gCatchUpWork * 0.3f;
         p->unk2CC -= gCatchUpWork * 0.25f;
-        p->unk2DC += gCatchUpWork * 0.2f;
+        p->gripScale += gCatchUpWork * 0.2f;
         if (gAiPacing == 0) {
-            p->unk2E4 -= gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
+            p->speedBonus -= gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
         }
         PathUpdateProgress(p);
         p->roadPos = PathRoadFraction(p);

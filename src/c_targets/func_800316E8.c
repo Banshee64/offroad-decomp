@@ -97,13 +97,13 @@ void RacerInitAll(void)
                 RacerTuneByDifficulty(r, gAiTuningBase, n * gap);
             }
             if (r->flags & 0x20000000) {
-                r->unk2D8 += 0.1f;
-                r->unk2E0 = r->unk2D4 = func_8001A0E0(r, 3.9111111f);
+                r->torqueScale += 0.1f;
+                r->baseDriveRatio = r->driveRatio = func_8001A0E0(r, 3.9111111f);
             }
             if (r->flags & 0x100000) {
-                r->unk2D0 += 0.17999999f; /* 0x3E3851EB */
+                r->boost += 0.17999999f; /* 0x3E3851EB */
                 r->unk2CC += 0.255f;
-                r->unk2DC -= 0.24f;
+                r->gripScale -= 0.24f;
             }
             if (gLinkSession != 0 && (r->flags & 3) == 1) {
                 MarkerCreate(r->slot, r);

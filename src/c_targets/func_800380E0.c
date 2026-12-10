@@ -270,10 +270,10 @@ void HudDrawRace1P(s32 p)
     HudClearSpeedoBg();
     if (gSpeedInMph != 0) {
         HudDrawSprite(D_801BE808, 0xEA, 0x19, gHudTexels, gHudPalette);
-        f = (r->unkF4 > 0.0f) ? r->unkF4 * 1.2784091f : 0.0f;
+        f = (r->wheelSpeed > 0.0f) ? r->wheelSpeed * 1.2784091f : 0.0f;
     } else {
         HudDrawSprite(D_801BE7F0, 0xEA, 0x19, gHudTexels, gHudPalette);
-        f = (r->unkF4 > 0.0f) ? r->unkF4 * 2.0569603f : 0.0f;
+        f = (r->wheelSpeed > 0.0f) ? r->wheelSpeed * 2.0569603f : 0.0f;
     }
     gHudSpeed = gHudSpeed * 0.75f + f * 0.25f;
     f = gHudSpeed * 0.457136f;
@@ -327,13 +327,13 @@ void HudDrawRace1P(s32 p)
     f = 1.0f - f;
     f *= f;
     f = 1.0f - f;
-    w = f * 0.25f + 0.65f + r->unkE4 * 0.45f;
+    w = f * 0.25f + 0.65f + r->uphill * 0.45f;
     if (w > 1.0f) {
         w = 1.0f;
     }
     w *= 127.0f;
-    f += r->unkE4 * 1.5f;
-    if (!(r->flags & 8) && ((r->groundedWheels | r->unkCC) & 3)) {
+    f += r->uphill * 1.5f;
+    if (!(r->flags & 8) && ((r->groundedWheels | r->prevGroundedWheels) & 3)) {
         D_8012C51C = D_8012C51C * 0.7f + (f * 4.5f + 1.0f) * 0.3f;
         D_8012C5A4 = (s32)(D_8012C5A4 * 0.7f + w * 0.3f);
     } else {

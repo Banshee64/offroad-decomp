@@ -138,18 +138,18 @@ void RacerPlaceOnGrid(s32 *pos)
         gRacersByPlace[r->place] = r;
         PathSelectCurrent(r);
         if (gAiPacing != 0 && !(r->flags & 1)) {
-            r->unk2E4 = D_8006BFF0[r->place][0] + D_8006C06C[gAiDifficulty][0];
-            r->unk2D8 = D_8006BFF0[r->place][1] + D_8006C06C[gAiDifficulty][0];
+            r->speedBonus = D_8006BFF0[r->place][0] + D_8006C06C[gAiDifficulty][0];
+            r->torqueScale = D_8006BFF0[r->place][1] + D_8006C06C[gAiDifficulty][0];
             if (gAiDifficulty >= 3 && r->place == 0) {
-                r->unk2E4 += -0.02f;
-                r->unk2D8 += -0.02f;
+                r->speedBonus += -0.02f;
+                r->torqueScale += -0.02f;
             }
             if (gGameMode == 1) {
                 if (r->place == 7) {
                     r->aiState &= 0xFF00FFFF;
                 }
-                r->unk2E4 = D_8006BFF0[0][0] + D_8006C06C[gAiDifficulty][0];
-                r->unk2D8 = D_8006BFF0[0][1] + D_8006C06C[gAiDifficulty][0];
+                r->speedBonus = D_8006BFF0[0][0] + D_8006C06C[gAiDifficulty][0];
+                r->torqueScale = D_8006BFF0[0][1] + D_8006C06C[gAiDifficulty][0];
             }
         }
         if (gCurPath->splits[near] + gCurPath->base >= gStartLineDist) {

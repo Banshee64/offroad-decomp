@@ -71,9 +71,9 @@ void RacerSurfaceSoundTask(void)
     }
     if (!(p->flags & 0x20)) {
         if (p->vel.y >= 0.0f) {
-            if (p->unk104 > gAirTimeRecord) {
-                gAirTimeBonus += p->unk104 - gAirTimeRecord;
-                gAirTimeRecord = p->unk104;
+            if (p->airTime > gAirTimeRecord) {
+                gAirTimeBonus += p->airTime - gAirTimeRecord;
+                gAirTimeRecord = p->airTime;
             }
         } else if (gAirTimeBonus != 0) {
             if (RandUpToA(20) < gAirTimeBonus) {

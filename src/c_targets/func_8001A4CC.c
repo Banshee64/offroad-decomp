@@ -19,21 +19,21 @@ void RacerStartSpinOut(Racer *racer, s32 lap)
 
     racer->flags |= 0x10;
     angle = RacerTrackHeadingDiff(racer);
-    racer->unk110 = angle;
+    racer->spinAngle = angle;
     if ((racer->angVel.y < 0.0f) != (angle < 0.0f)) {
         float magnitude = angle;
 
         if (angle < 0.0f) {
             magnitude = -angle;
         }
-        racer->unk110 = magnitude;
+        racer->spinAngle = magnitude;
     } else {
         if (!(angle < 0.0f)) {
             angle = -angle;
         }
-        racer->unk110 = angle;
+        racer->spinAngle = angle;
     }
-    racer->unk110 -= (float)(lap - 1) * 360.0f;
+    racer->spinAngle -= (float)(lap - 1) * 360.0f;
     if (racer->flags & 2) {
         Task *task = TaskCreateRaw(CameraMode4Task, 0xC00);
 

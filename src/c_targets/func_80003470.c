@@ -46,10 +46,10 @@ void RacerControlTask(void)
             rec->nitroTimer -= gFrameTicks;
             if (rec->nitroTimer <= 0) {
                 rec->nitroTimer = 0;
-                rec->unk2D8 -= 0.67f;
-                rec->unk2D0 -= 0.3f;
-                rec->unk2DC += 0.15f;
-                rec->unk2D4 = rec->unk2E0;
+                rec->torqueScale -= 0.67f;
+                rec->boost -= 0.3f;
+                rec->gripScale += 0.15f;
+                rec->driveRatio = rec->baseDriveRatio;
             }
         }
         if (rec->helmetValue != 0) {

@@ -17,13 +17,13 @@ void RacerStartNitro(Racer *racer)
         float a, b, c;
         if (racer->flags & 0x1000000) racer->nitroTimer = 360;
         else racer->nitroTimer = 180;
-        a = racer->unk2D8 + 0.67f;
-        b = racer->unk2D0 + 0.3f;
-        c = racer->unk2DC - 0.15f;
-        racer->unk2D8 = a;
-        racer->unk2D0 = b;
-        racer->unk2DC = c;
-        racer->unk2D4 = func_8001A0E0(racer, 39.11111068725586f);
+        a = racer->torqueScale + 0.67f;
+        b = racer->boost + 0.3f;
+        c = racer->gripScale - 0.15f;
+        racer->torqueScale = a;
+        racer->boost = b;
+        racer->gripScale = c;
+        racer->driveRatio = func_8001A0E0(racer, 39.11111068725586f);
     } else {
         racer->nitroTimer = timer + ((racer->flags & 0x1000000) ? 360 : 180);
     }

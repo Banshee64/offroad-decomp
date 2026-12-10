@@ -15,7 +15,7 @@ extern void RacerCrashPhysics(Racer *), CameraMode1Task(void);
 /* Crash setup (rolling variant): derives a tumble strength k from the
    racer's vertical speed (vel.y) and how far the wheels sank, then sets the roll
    rate (angVel.x, toward the nearest a*360 degrees with a random direction),
-   the pitch rate (angVel.z) and the target roll (unk110), and switches the
+   the pitch rate (angVel.z) and the target roll (spinAngle), and switches the
    racer to the crash handler RacerCrashPhysics. See also RacerStartFlip. */
 void RacerStartRoll(Racer *p, s32 a, s32 b)
 {
@@ -68,7 +68,7 @@ void RacerStartRoll(Racer *p, s32 a, s32 b)
     else v = 1.0f;
     ang = obj->angle[2] * -0.75f * 1.4629181e-9f;
     p->angVel.z = (ang + b * v * 2.0f * 3.1415927f) * k;
-    p->unk110 = -((a - 1) * 360.0f);
+    p->spinAngle = -((a - 1) * 360.0f);
     p->physicsFunc = RacerCrashPhysics;
     p->flags |= 0x20;
     if (p->flags & 2) {

@@ -34,8 +34,8 @@ typedef struct RacerWheel {
     /* 0x10 */ float localY; /* vertical: the body's axle offsets are subtracted
                               * from it, and RacerSyncBody copies it into
                               * RacerBody.wheel[i].height */
-    /* 0x14 */ float unk14;
-    /* 0x18 */ float unk18;
+    /* 0x14 */ float radius; /* wheel rpm = speed / radius */
+    /* 0x18 */ float compression; /* suspension compression, clamped at 0 */
     /* 0x1C */ RacerVec3 worldPos;
     /* 0x28 */ RacerVec3 normal;
     /* 0x34 */ RacerVec3 groundPoint;
@@ -86,29 +86,26 @@ typedef struct Racer {
     /* 0x094 */ float angle[3]; /* pitch, yaw, roll */
     /* 0x0A0 */ RacerVec3 angVel;
     /* 0x0AC */ RacerVec3 angAccel;
-    /* 0x0B8 */ float unkB8;
-    /* 0x0BC */ float unkBC;
-    /* 0x0C0 */ float unkC0;
-    /* 0x0C4 */ float unkC4;
+    /* 0x0B8 */ float wheelLoad[4]; /* per-wheel vertical load, eased 0.75/0.25 */
     /* 0x0C8 */ s32 groundedWheels;
-    /* 0x0CC */ s32 unkCC;
-    /* 0x0D0 */ s32 unkD0;
-    /* 0x0D4 */ float unkD4;
+    /* 0x0CC */ s32 prevGroundedWheels; /* last frame's contact mask */
+    /* 0x0D0 */ s32 twoWheelTime; /* frames on one axle or one side (mask 3, 0xC, 5, 0xA) */
+    /* 0x0D4 */ float wheelRpm; /* driven-wheel rpm, eased 0.75/0.25 */
     /* 0x0D8 */ float rpm;
     /* 0x0DC */ float unkDC;
     /* 0x0E0 */ float unkE0;
-    /* 0x0E4 */ float unkE4;
+    /* 0x0E4 */ float uphill; /* gUphillFactor, eased 0.67/0.33; raises engine pitch */
     /* 0x0E8 */ float forwardSpeed;
     /* 0x0EC */ float sideSpeed;
     /* 0x0F0 */ float speed;
-    /* 0x0F4 */ float unkF4;
+    /* 0x0F4 */ float wheelSpeed; /* ground speed from rpm, gear and wheel radius */
     /* 0x0F8 */ s32 heading;
     /* 0x0FC */ float grip[2]; /* front, rear: recover toward 1.0 (RacerPhysicsDrive);
                                 * a launch over 4000 rpm zeroes the rear */
-    /* 0x104 */ s32 unk104; /* RacerRumblePulse: pulses once it reaches 16 */
+    /* 0x104 */ s32 airTime; /* frames with no wheel down: air-time bonus; RacerRumblePulse fires at 16 */
     /* 0x108 */ u8 pad108[0x110 - 0x108];
-    /* 0x110 */ float unk110;
-    /* 0x114 */ float unk114;
+    /* 0x110 */ float spinAngle; /* accumulated rotation in degrees (spins, flips) */
+    /* 0x114 */ float steerAngle; /* front wheel angle: steer * params * 4 */
     /* 0x118 */ RacerWheel wheel[4];
     /* 0x2B8 */ float catchUpBoost;
     /* 0x2BC */ s32 nitroTimer;
@@ -116,12 +113,12 @@ typedef struct Racer {
     /* 0x2C4 */ s32 shiftBoostTimer;
     /* 0x2C8 */ s32 nitroCount;
     /* 0x2CC */ float unk2CC;
-    /* 0x2D0 */ float unk2D0;
-    /* 0x2D4 */ float unk2D4;
-    /* 0x2D8 */ float unk2D8;
-    /* 0x2DC */ float unk2DC;
-    /* 0x2E0 */ float unk2E0;
-    /* 0x2E4 */ float unk2E4;
+    /* 0x2D0 */ float boost; /* engine boost: nitro +0.3, catch-up */
+    /* 0x2D4 */ float driveRatio; /* final drive multiplier on the gear ratio */
+    /* 0x2D8 */ float torqueScale; /* drive torque multiplier: nitro +0.67 */
+    /* 0x2DC */ float gripScale; /* tyre force multiplier: nitro -0.15 */
+    /* 0x2E0 */ float baseDriveRatio; /* driveRatio restored when nitro ends */
+    /* 0x2E4 */ float speedBonus; /* per-place and difficulty bonus (AI) */
     /* 0x2E8 */ RacerVec3 prevPos;
 } Racer; /* 0x2F4 bytes */
 

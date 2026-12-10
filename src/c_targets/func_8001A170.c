@@ -15,7 +15,7 @@ float func_8001A170(Racer *racer)
 {
     RacerParams *a = racer->params;
     RacerBody *b = racer->body;
-    float input = a->unk8C * racer->unk2D4;
+    float input = a->unk8C * racer->driveRatio;
     float scale = b->rearY * 13.962634f;
 
     gCurRacerParams = a;
