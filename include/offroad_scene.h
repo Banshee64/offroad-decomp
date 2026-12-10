@@ -38,7 +38,7 @@ typedef struct SceneObject {
     /* 0x18 */ u32 tag;
     /* 0x1C */ s32 kind;
     /* 0x20 */ s32 progress;
-    /* 0x24 */ s32 unk24;
+    /* 0x24 */ s32 cameraDelta; /* progress minus the view's camera track distance, wrapped (render loop) */
     /* 0x28 */ s32 viewDepth[2]; /* depth key per view, from the object render loop */
     /* 0x30 */ RacerVec3 pos;
     /* 0x3C */ s32 angle[3];
@@ -58,11 +58,12 @@ typedef struct Camera {
     /* 0x3C */ RacerVec3 eye;
 } Camera; /* 0x48 bytes */
 
-/* One wheel's slot in a truck body (0x14 bytes). */
+/* One wheel in a truck body (0x14 bytes); the render loop draws the
+ * wheel models at these positions. */
 typedef struct BodyWheel {
-    /* 0x00 */ float unk0;
-    /* 0x04 */ float height; /* copy of RacerWheel.localY (RacerSyncBody) */
-    /* 0x08 */ s32 unk8;
+    /* 0x00 */ RacerVec3 pos; /* body-frame wheel position: x is the lateral
+                               * offset (roll arm in RacerPhysicsDrive), y the
+                               * copy of RacerWheel.localY (RacerSyncBody) */
     /* 0x0C */ s32 used;
     /* 0x10 */ s32 unk10;
 } BodyWheel; /* 0x14 bytes */
@@ -81,7 +82,7 @@ struct RacerBody {
     /* 0x18 */ u32 tag;
     /* 0x1C */ s32 kind;
     /* 0x20 */ s32 progress;
-    /* 0x24 */ s32 unk24;
+    /* 0x24 */ s32 cameraDelta;
     /* 0x28 */ s32 viewDepth[2];
     /* 0x30 */ RacerVec3 pos;
     /* 0x3C */ s32 angle[3]; /* pitch, yaw (the heading), roll */

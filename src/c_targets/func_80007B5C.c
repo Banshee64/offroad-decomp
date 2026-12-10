@@ -20,11 +20,6 @@
 
 #define NULL 0
 
-struct RacerParams {
-    u8 unk0[0x60];
-    float grip;
-    float mass;
-};
 
 typedef struct {
     u8 unk0[0x14];
@@ -272,7 +267,7 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
                     v = &gCollVelDelta;
                     Bump(other, v);
                 }
-                other->vel.y -= self->speed * 0.05f + self->params->mass * FloatRecipSafe(other->params->mass) * gGravity;
+                other->vel.y -= self->speed * 0.05f + self->params->bodyMass * FloatRecipSafe(other->params->bodyMass) * gGravity;
                 other->flags |= 0x04000000;
             }
             if (!(self->flags & 0x02000000)) {
@@ -311,7 +306,7 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
                     v = &gCollVelDelta;
                     Bump(self, v);
                 }
-                self->vel.y -= other->speed * 0.05f + other->params->mass * FloatRecipSafe(self->params->mass) * gGravity;
+                self->vel.y -= other->speed * 0.05f + other->params->bodyMass * FloatRecipSafe(self->params->bodyMass) * gGravity;
                 self->flags |= 0x04000000;
             }
             if (!(other->flags & 0x02000000)) {
@@ -410,7 +405,7 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
             if (gCollPoints[2].z * gCollPoints[0].x - gCollPoints[2].x * gCollPoints[0].z < 0.0f) {
                 a = -a;
             }
-            a *= self->params->grip * self->speed * FloatRecipSafe(other->params->grip * gCollTmp4);
+            a *= self->params->bumpWeight * self->speed * FloatRecipSafe(other->params->bumpWeight * gCollTmp4);
             if (other->helmetValue != 0) {
                 a *= 0.5f;
             }
@@ -448,7 +443,7 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
             if (gCollPoints[2].z * gCollPoints[0].x - gCollPoints[2].x * gCollPoints[0].z < 0.0f) {
                 a = -a;
             }
-            a *= other->params->grip * other->speed * FloatRecipSafe(self->params->grip * gCollTmp4);
+            a *= other->params->bumpWeight * other->speed * FloatRecipSafe(self->params->bumpWeight * gCollTmp4);
             if (self->helmetValue != 0) {
                 a *= 0.5f;
             }
@@ -477,8 +472,8 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
         gCollPoints[1].x = self->vel.x;
         gCollPoints[1].y = self->vel.y;
         gCollPoints[1].z = self->vel.z;
-        mi = FloatRecipSafe(self->params->mass + other->params->mass);
-        md = self->params->mass - other->params->mass;
+        mi = FloatRecipSafe(self->params->bodyMass + other->params->bodyMass);
+        md = self->params->bodyMass - other->params->bodyMass;
         gCollRacerAxisWeight.y = 0.2f;
         gCollRacerAxisWeight.x = gCollRacerDelta.x * 0.6f * gCollRelVel.x;
         gCollRacerAxisWeight.z = gCollRacerDelta.z * 0.6f * gCollRelVel.z;
@@ -495,9 +490,9 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
         if (cl > 1.0f) {
             gCollRacerAxisWeight.z = 1.0f;
         }
-        gCollVelDelta.x = (self->vel.x * md + 2.0f * other->params->mass * other->vel.x) * mi * gCollRacerAxisWeight.x;
-        gCollVelDelta.y = (self->vel.y * md + 2.0f * other->params->mass * other->vel.y) * mi * gCollRacerAxisWeight.y;
-        gCollVelDelta.z = (self->vel.z * md + 2.0f * other->params->mass * other->vel.z) * mi * gCollRacerAxisWeight.z;
+        gCollVelDelta.x = (self->vel.x * md + 2.0f * other->params->bodyMass * other->vel.x) * mi * gCollRacerAxisWeight.x;
+        gCollVelDelta.y = (self->vel.y * md + 2.0f * other->params->bodyMass * other->vel.y) * mi * gCollRacerAxisWeight.y;
+        gCollVelDelta.z = (self->vel.z * md + 2.0f * other->params->bodyMass * other->vel.z) * mi * gCollRacerAxisWeight.z;
         gCollVelDelta.x += self->vel.x * (1.0f - gCollRacerAxisWeight.x);
         gCollVelDelta.y += self->vel.y * (1.0f - gCollRacerAxisWeight.y);
         gCollVelDelta.z += self->vel.z * (1.0f - gCollRacerAxisWeight.z);
@@ -529,9 +524,9 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
         if (cl > 1.0f) {
             gCollRacerAxisWeight.z = 1.0f;
         }
-        gCollVelDelta.x = (other->vel.x * md + 2.0f * self->params->mass * gCollPoints[1].x) * mi * gCollRacerAxisWeight.x;
-        gCollVelDelta.y = (other->vel.y * md + 2.0f * self->params->mass * gCollPoints[1].y) * mi * gCollRacerAxisWeight.y;
-        gCollVelDelta.z = (other->vel.z * md + 2.0f * self->params->mass * gCollPoints[1].z) * mi * gCollRacerAxisWeight.z;
+        gCollVelDelta.x = (other->vel.x * md + 2.0f * self->params->bodyMass * gCollPoints[1].x) * mi * gCollRacerAxisWeight.x;
+        gCollVelDelta.y = (other->vel.y * md + 2.0f * self->params->bodyMass * gCollPoints[1].y) * mi * gCollRacerAxisWeight.y;
+        gCollVelDelta.z = (other->vel.z * md + 2.0f * self->params->bodyMass * gCollPoints[1].z) * mi * gCollRacerAxisWeight.z;
         gCollVelDelta.x += other->vel.x * (1.0f - gCollRacerAxisWeight.x);
         gCollVelDelta.y += other->vel.y * (1.0f - gCollRacerAxisWeight.y);
         gCollVelDelta.z += other->vel.z * (1.0f - gCollRacerAxisWeight.z);

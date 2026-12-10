@@ -51,6 +51,52 @@ typedef struct RacerWheel {
     /* 0x64 */ s32 missCount;
 } RacerWheel; /* 0x68 bytes */
 
+/* A truck's tuning record (Racer.params, gCurRacerParams). Names follow
+ * RacerPhysicsDrive and the crash and pre-race physics. Front and rear
+ * values come in pairs; masses are weights (gravity is the 1.1 factor). */
+typedef struct RacerParams {
+    /* 0x00 */ float frontMountY; /* wheel localY = mountY - suspLen */
+    /* 0x04 */ float frontSuspMin;
+    /* 0x08 */ float frontSuspMax;
+    /* 0x0C */ float rearMountY;
+    /* 0x10 */ float rearSuspMin;
+    /* 0x14 */ float rearSuspMax;
+    /* 0x18 */ float frontMass; /* static load: wheel load - frontMass * 1.1 */
+    /* 0x1C */ float frontWheelInertia; /* spin * inertia / radius feeds back into torque */
+    /* 0x20 */ float frontTorqueSplit; /* share of drive and brake torque */
+    /* 0x24 */ float rearMass;
+    /* 0x28 */ float rearWheelInertia;
+    /* 0x2C */ float rearTorqueSplit;
+    /* 0x30 */ float cgHeight; /* load transfer: (axleZ * cos + cgHeight * sin) / wheelbase */
+    /* 0x34 */ float frontAxleZ;
+    /* 0x38 */ float rearAxleZ; /* negative */
+    /* 0x3C */ float unk3C; /* lever arm of the tyre forces in the pitch torque */
+    /* 0x40 */ float invWheelbase;
+    /* 0x44 */ float frontHalfTrack; /* roll torque arms */
+    /* 0x48 */ float frontGrip;
+    /* 0x4C */ float rearHalfTrack;
+    /* 0x50 */ float rearGrip;
+    /* 0x54 */ float steerRange; /* steerAngle = steer * steerRange * 4 */
+    /* 0x58 */ float dragScale;
+    /* 0x5C */ float tyreAdjust; /* blends gSurfaceGripTyreAdj into the surface grip */
+    /* 0x60 */ float bumpWeight; /* collision response: speed share between trucks */
+    /* 0x64 */ float bodyMass; /* gTotalWheelLoad = -bodyMass * 1.1 */
+    /* 0x68 */ float pitchDamping;
+    /* 0x6C */ float invInertiaX; /* angAccel = torque * invInertia */
+    /* 0x70 */ float yawDamping;
+    /* 0x74 */ float invInertiaY;
+    /* 0x78 */ float rollDamping;
+    /* 0x7C */ float invInertiaZ; /* also gear 0's ratio slot: gearRatio[gear - 1] */
+    /* 0x80 */ float gearRatio[4]; /* gears 1-4; reverse uses gear 1 * -1.5 */
+    /* 0x90 */ float engineTorque; /* scales the engine torque curve */
+    /* 0x94 */ float frontSpring; /* suspension force = suspLen * spring */
+    /* 0x98 */ float frontBump; /* compression damping (compression > 0) */
+    /* 0x9C */ float frontRebound;
+    /* 0xA0 */ float rearSpring;
+    /* 0xA4 */ float rearBump;
+    /* 0xA8 */ float rearRebound;
+} RacerParams; /* 0xAC bytes */
+
 typedef struct Racer {
     /* 0x000 */ u32 flags;
     /* 0x004 */ s32 truck;

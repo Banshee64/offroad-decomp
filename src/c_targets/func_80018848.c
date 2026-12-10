@@ -4,11 +4,6 @@
 typedef struct {
     float x, y, z;
 } Vec3f;
-struct RacerParams {
-    u8 pad0[0x54];
-    float unk54;
-};
-typedef struct RacerParams RacerParams;
 extern RacerParams *gCurRacerParams;
 extern RacerWheel *gCurWheel;
 extern float gRearPitchGain;
@@ -27,14 +22,14 @@ void RacerSyncBody(Racer *r, RacerBody *b)
     RacerParams *p = r->params;
     float f;
 
-    b->steerAngle = r->steer * 3.0f * p->unk54;
+    b->steerAngle = r->steer * 3.0f * p->steerRange;
     b->pos.x = r->pos.x;
     b->pos.y = r->pos.y;
     b->pos.z = r->pos.z;
-    b->wheel[0].height = r->wheel[0].localY;
-    b->wheel[1].height = r->wheel[1].localY;
-    b->wheel[2].height = r->wheel[2].localY;
-    b->wheel[3].height = r->wheel[3].localY;
+    b->wheel[0].pos.y = r->wheel[0].localY;
+    b->wheel[1].pos.y = r->wheel[1].localY;
+    b->wheel[2].pos.y = r->wheel[2].localY;
+    b->wheel[3].pos.y = r->wheel[3].localY;
     b->flags &= ~0x300000;
     gCurRacerParams = p;
     f = (r->wheel[0].spin + r->wheel[1].spin) * 0.5f;

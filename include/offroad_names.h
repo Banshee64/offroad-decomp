@@ -917,10 +917,10 @@
 #define gSkyFillColors D_80087258 /* (medium) 12 colour indices for the sky fill quad (|0x1000 flags) */
 #define gSurfaceGrip D_80087290 /* (medium) Vec3f[14] per wheel surface {peak grip ~1.1, slide grip ~0.7, rolling drag 0.01-0.27} summed per axle */
 #define gSurfaceLooseFlags D_80087338 /* (medium) s8[16] per surface: nonzero spawns wheel spray particles / surface sound; bit 2 counted as deep surface */
-#define gSurfaceGripTyreAdj D_80087348 /* (medium) Vec3f[14] per surface added to gSurfaceGrip scaled by truck params f5C (tyre factor) */
+#define gSurfaceGripTyreAdj D_80087348 /* (medium) Vec3f[14] per surface added to gSurfaceGrip scaled by truck params tyreAdjust */
 #define gBitCount2 D_800873F0 /* {0,1,1,2}: number of set bits in a 2-bit value (racer+0xC8/0xCC pairs) */
 #define gGearTorqueScale D_8008742C /* (medium) per-gear factor (0.75,1.1,1.6,2.3 for gears 1-4) times gear ratio for wheel torque */
-#define gEngineTorqueCurve D_80087440 /* 20 floats indexed by rpm/500, lerped, times params+0x90 for drive torque */
+#define gEngineTorqueCurve D_80087440 /* 20 floats indexed by rpm/500, lerped, times params engineTorque for drive torque */
 #define gRpmBrakeCurve D_80087488 /* (medium) 17 floats indexed by rpm/500 (0 to 2500 rpm, up to 3.0 at 8000) used for engine braking with gear>0 */
 #define gCrashImpactSounds D_800874D0 /* (medium) 9 sound ids chosen by landing speed in RacerCrashPhysics, passed to 80017F10 */
 #define gSpinOutSound D_800874F0 /* (medium) sound 0x336 played when a landing racer spins (yaw rate >0.06): grip zeroed, vel halved */
@@ -1035,16 +1035,16 @@
 #define gAxleGripSlide D_80088194 /* (medium) per-axle sum of surface slide grip (gSurfaceGrip.y + tyre adj) (RacerPhysicsDrive) */
 #define gGripSum D_80088198 /* (medium) sum of both axle grips, halved, damps yaw rate angvel[1] (RacerPhysicsDrive) */
 #define gAxleForce D_800881A4 /* (medium) Vec3f per-axle tyre force (local x/z), rotated into D_800903FC total force (RacerPhysicsDrive) */
-#define gEngineTorque D_800881BC /* (medium) params f90 x gEngineTorqueCurve(rpm), zero at throttle<0.05 (RacerPhysicsDrive) */
+#define gEngineTorque D_800881BC /* (medium) params engineTorque x gEngineTorqueCurve(rpm), zero at throttle<0.05 (RacerPhysicsDrive) */
 #define gDriveTorque D_800881C0 /* (medium) gEngineTorque x gear ratio x torqueScale; compared with rear brake torque (RacerPhysicsDrive) */
 #define gRpmWork D_800881C4 /* (medium) engine rpm scratch: wheel-speed rpm / throttle target, then the step added to r->rpm (RacerPhysicsDrive) */
 #define gFrontBrakeTorque D_800881C8 /* (medium) brake^3 x 5500 applied to the front wheels (RacerPhysicsDrive) */
 #define gRearBrakeTorque D_800881CC /* (medium) brake^3 x 5500 plus engine braking (gRpmBrakeCurve), applied to rear wheels (RacerPhysicsDrive) */
 #define gSideDragForce D_800881DC /* (medium) sideSpeed^2 x 0.00175 with sign, subtracted from D_800903FC (RacerPhysicsDrive) */
-#define gFwdDragForce D_800881E0 /* (medium) forwardSpeed^2 x 0.00175 x params f58 with sign (halved when airborne) (RacerPhysicsDrive) */
+#define gFwdDragForce D_800881E0 /* (medium) forwardSpeed^2 x 0.00175 x params dragScale with sign (halved when airborne) (RacerPhysicsDrive) */
 #define gFwdDragSum D_800881E4 /* (medium) sum of positive gFwdDragForce minus axle force z (RacerPhysicsDrive) */
 #define gYawDelta D_800881EC /* (medium) start-of-step yaw, then yaw change in degrees accumulated into r->spinAngle (RacerPhysicsDrive) */
-#define gCrashEngineTorque D_800881F0 /* (medium) params f90 x torque curve in RacerCrashPhysics (same role as gEngineTorque) */
+#define gCrashEngineTorque D_800881F0 /* (medium) params engineTorque x torque curve in RacerCrashPhysics (same role as gEngineTorque) */
 #define gCrashDriveTorque D_800881F4 /* (medium) drive torque compared with gCrashRearBrake in RacerCrashPhysics */
 #define gCrashWheelRpm D_800881F8 /* (medium) |forwardSpeed / wheel radius x 572.96 x gear ratio| in RacerCrashPhysics */
 #define gCrashFrontBrake D_800881FC /* (medium) brake^3 x 5500 front brake torque in RacerCrashPhysics */
@@ -1400,7 +1400,7 @@
 #define gWindowForward D_80105978 /* (medium) Per player: 1 = window looks ahead (forward count), else behind; reset from D_801067A4 */
 #define gCreditsTextFlags D_80105D80 /* (medium) 4 from CreditsLayoutInit; OR'ed into gTextFlags and passed to TextDrawTruncated for the credits prompt */
 #define gLinkSession D_80105D84 /* (medium) nonzero in a link race: marker sheet loaded, link stats; compared as a count vs ArcadeValueGet(41); cleared when link lost */
-#define gBodyTorque D_80105D88 /* accumulated x/z torques; angaccel[0]/[2] = .x*f6C / .z*f7C in RacerPhysicsPreRace */
+#define gBodyTorque D_80105D88 /* accumulated x/z torques; angaccel[0]/[2] = .x*invInertiaX / .z*invInertiaZ in RacerPhysicsPreRace */
 #define gPrevFrontContacts D_80105D94 /* (medium) front grounded-wheel count of the previous substep (gBitCount2[+0xCC&3] or old D_8009047C) */
 #define gManualShift D_80105D98 /* (medium) per-player: enables shift up/down stepping of gPadControls gear 1-4 */
 #define gSectionFlags D_80105DA8 /* u8[256] per section: 1 = objects spawned, 2 = in a player's window */
@@ -1485,7 +1485,7 @@
 #define gVtxBuffers D_8012C5B0 /* u8[][0x19000] per-buffer vertex work areas (GfxBeginFrame) */
 #define gMinRetraces D_8015E5B0 /* (medium) Frames wait until gRetraceCount reaches this before swapping */
 #define gScreenBlanked D_8015E5B4 /* (medium) set by GfxFullScreenQuad; while set sprites, quads and objects are not drawn and pause is refused */
-#define gTotalWheelLoad D_8015E5BC /* (medium) -mass param f64 * 1.1 split front/rear in physics; pre-race sums loads of grounded wheels */
+#define gTotalWheelLoad D_8015E5BC /* (medium) -params bodyMass * 1.1 split front/rear in physics; pre-race sums loads of grounded wheels */
 #define gGfxListSize D_8015E5C0 /* (medium) GfxPlaceListBuffers: size of each of the two display-list buffers */
 #define gWheelLoad0 D_8015E5C4 /* (medium) wheel 0 load: smoothed with racer +0xB8 (0.75/0.25); force = -load*0.91 */
 #define gStepSection D_8015E5CC /* (medium) section record chosen by TrackSectionStep (TrackSectionAt returns its word 1); saved/restored by height samplers */

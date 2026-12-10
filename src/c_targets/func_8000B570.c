@@ -97,16 +97,6 @@ struct PropObj {
     u32 kind;
 };
 
-struct RacerParams {
-    u8 unk0[0x64];
-    float inertia;
-    u8 unk68[0x6C - 0x68];
-    float ix;
-    u8 unk70[0x74 - 0x70];
-    float iy;
-    u8 unk78[0x7C - 0x78];
-    float iz;
-};
 
 extern s32 *gCollSectionProps;
 extern u32 gObjFlagRound;
@@ -581,10 +571,10 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
                 gCollPoints[1].x = gCollRelVel.x * gCollRacerMtx[0] + gCollRelVel.z * gCollRacerMtx[8];
                 gCollPoints[1].y = gCollRelVel.x * gCollRacerMtx[1] + gCollRelVel.z * gCollRacerMtx[9];
                 gCollPoints[1].z = gCollRelVel.x * gCollRacerMtx[2] + gCollRelVel.z * gCollRacerMtx[10];
-                gCollSpinImpulse.x += (gCollPoints[1].y * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].y) * r->params->inertia * r->params->ix;
+                gCollSpinImpulse.x += (gCollPoints[1].y * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].y) * r->params->bodyMass * r->params->invInertiaX;
                 gCollTmp14 = blend;
-                gCollSpinImpulse.y += (gCollPoints[1].x * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].x) * r->params->inertia * r->params->iy;
-                gCollSpinImpulse.z += (gCollPoints[1].x * gXformVertsPtr[n1].y - gCollPoints[1].y * gXformVertsPtr[n1].x) * r->params->inertia * r->params->iz;
+                gCollSpinImpulse.y += (gCollPoints[1].x * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].x) * r->params->bodyMass * r->params->invInertiaY;
+                gCollSpinImpulse.z += (gCollPoints[1].x * gXformVertsPtr[n1].y - gCollPoints[1].y * gXformVertsPtr[n1].x) * r->params->bodyMass * r->params->invInertiaZ;
             }
         }
         n1 = -1;
@@ -682,10 +672,10 @@ s32 RacerCollideProps(Racer *r, Vec3f *pos)
                 gCollPoints[3].x = gCollRelVel.x * gCollRacerMtx[0] + gCollRelVel.z * gCollRacerMtx[8];
                 gCollPoints[3].y = gCollRelVel.x * gCollRacerMtx[1] + gCollRelVel.z * gCollRacerMtx[9];
                 gCollPoints[3].z = gCollRelVel.x * gCollRacerMtx[2] + gCollRelVel.z * gCollRacerMtx[10];
-                gCollSpinImpulse.x += (gCollPoints[3].y * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].y) * r->params->inertia * r->params->ix;
+                gCollSpinImpulse.x += (gCollPoints[3].y * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].y) * r->params->bodyMass * r->params->invInertiaX;
                 gCollTmp14 = blend2;
-                gCollSpinImpulse.y += (gCollPoints[3].x * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].x) * r->params->inertia * r->params->iy;
-                gCollSpinImpulse.z += (gCollPoints[3].x * gXformVertsPtr[n1].y - gCollPoints[3].y * gXformVertsPtr[n1].x) * r->params->inertia * r->params->iz;
+                gCollSpinImpulse.y += (gCollPoints[3].x * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].x) * r->params->bodyMass * r->params->invInertiaY;
+                gCollSpinImpulse.z += (gCollPoints[3].x * gXformVertsPtr[n1].y - gCollPoints[3].y * gXformVertsPtr[n1].x) * r->params->bodyMass * r->params->invInertiaZ;
             }
         }
         if (hits != 0) {
