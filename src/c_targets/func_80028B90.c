@@ -1,15 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
+#include "offroad_object.h"
 
-typedef struct {
-    u8 pad0[0x14];
-    SceneObject *obj;
-    s32 dist;
-    s32 sound;
-} Task;
-
-extern Task *gCurrentTask; /* current scheduler context */
+extern ObjFlySpinCtx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern float *gScratchMtx; /* 3x4 matrix */
 extern void TaskWait(s32, s32);
@@ -26,7 +19,7 @@ extern void MtxEuler(s32 *, float *);
    object to ObjFreeAndExit after 51200. */
 void ObjFlySpinTask(void)
 {
-    Task *ctx = gCurrentTask;
+    ObjFlySpinCtx *ctx = gCurrentTask;
     SceneObject *obj = ctx->obj;
     float step;
     float d;

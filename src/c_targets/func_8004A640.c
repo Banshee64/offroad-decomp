@@ -9,49 +9,10 @@
  * - k holds q->x and c * vx (f14); t holds q->z and a * c (f6).
  * - dt is read between the first two writes to c, so the dead-looking
  *   `c = vx` store survives as in retail. */
-#include "offroad_types.h"
+#include "offroad_collision.h"
+#include "offroad_object.h"
 
-typedef struct {
-    u32 flags;
-    u8 unk4[0x14 - 0x4];
-    float x;
-    float y;
-    float z;
-    u8 unk20[0x24 - 0x20];
-} Item; /* 36 bytes */
-
-typedef struct {
-    u8 unk0[0x28];
-    s32 n0;
-    s32 n1;
-    s32 n2;
-    u8 unk34[0x44 - 0x34];
-    Item items[1];
-} Block;
-
-typedef struct {
-    s32 flags;
-    u8 unk4[0x8];
-    Block *block;
-} Cell; /* 16 bytes */
-
-typedef struct {
-    u8 unk0[0x30];
-    float x;
-    float y;
-    float z;
-} Obj;
-
-typedef struct {
-    u8 unk0[0x18];
-    float vx;
-    float vy;
-    float vz;
-    u8 unk24[0x38 - 0x24];
-    s32 cell;
-} Ctx;
-
-extern Cell *gTrackSections;
+extern TrackSection *gTrackSections;
 extern s32 gFrameTicks;
 extern s32 AngleAtan2(float, float);
 extern float AngleSinCos(s32, float *);
@@ -61,15 +22,15 @@ extern float AngleSinCos(s32, float *);
    ctx's velocity off the segment between them (0.95 restitution), moving
    obj by one frame of the new velocity. Without a segment the velocity is
    zeroed. */
-void ObjRailBounce(Item *it, Obj *o, Ctx *ctx)
+void ObjRailBounce(TrackItem *it, SceneObject *o, SceneTask *ctx)
 {
     s32 d;
     s32 off;
-    Cell *cell;
+    TrackSection *cell;
     s32 n;
     s32 f;
     float c;
-    Item *q;
+    TrackItem *q;
     float s;
     u32 mask;
     float k;
@@ -81,11 +42,11 @@ void ObjRailBounce(Item *it, Obj *o, Ctx *ctx)
     float p;
 
     cell = &gTrackSections[ctx->cell];
-    q = (Item *)cell->block;
-    n = ((Block *)q)->n0;
-    n += ((Block *)q)->n1;
-    n += ((Block *)q)->n2;
-    q = ((Block *)q)->items;
+    q = (TrackItem *)cell->data;
+    n = ((TrackSectionData *)q)->groupCount[0];
+    n += ((TrackSectionData *)q)->groupCount[1];
+    n += ((TrackSectionData *)q)->groupCount[2];
+    q = ((TrackSectionData *)q)->items;
 top:
     n--;
     off = (s32)it - (s32)q;
@@ -112,14 +73,14 @@ dec1:
 next1:
     f = cell->flags;
     cell++;
-    it = (Item *)cell->block;
+    it = (TrackItem *)cell->data;
     if (f < 0) {
         goto stop;
     }
-    n = ((Block *)it)->n0;
-    n += ((Block *)it)->n1;
-    n += ((Block *)it)->n2;
-    it = ((Block *)it)->items;
+    n = ((TrackSectionData *)it)->groupCount[0];
+    n += ((TrackSectionData *)it)->groupCount[1];
+    n += ((TrackSectionData *)it)->groupCount[2];
+    it = ((TrackSectionData *)it)->items;
     goto dec1;
 found1:
     n--;
@@ -143,54 +104,54 @@ loop2:
 next2:
     f = cell->flags;
     cell++;
-    q = (Item *)cell->block;
+    q = (TrackItem *)cell->data;
     if (f < 0) {
         goto stop;
     }
-    n = ((Block *)q)->n0;
-    n += ((Block *)q)->n1;
-    n += ((Block *)q)->n2;
+    n = ((TrackSectionData *)q)->groupCount[0];
+    n += ((TrackSectionData *)q)->groupCount[1];
+    n += ((TrackSectionData *)q)->groupCount[2];
     n--;
-    q = ((Block *)q)->items;
+    q = ((TrackSectionData *)q)->items;
     goto test2;
 prev:
     if (cell->flags & 1) {
         goto stop;
     }
     cell--;
-    q = (Item *)cell->block;
-    n = ((Block *)q)->n0;
-    n += ((Block *)q)->n1;
-    n += ((Block *)q)->n2;
-    q = ((Block *)q)->items;
+    q = (TrackItem *)cell->data;
+    n = ((TrackSectionData *)q)->groupCount[0];
+    n += ((TrackSectionData *)q)->groupCount[1];
+    n += ((TrackSectionData *)q)->groupCount[2];
+    q = ((TrackSectionData *)q)->items;
     goto top;
 stop:
-    ctx->vx = 0.0f;
-    ctx->vz = 0.0f;
+    ctx->vel[0] = 0.0f;
+    ctx->vel[2] = 0.0f;
     return;
 found2:
-    k = q->x;
-    t = q->z;
-    s = AngleSinCos(AngleAtan2(k - it->x, t - it->z), &c);
-    k = c * ctx->vx;
+    k = q->pos.x;
+    t = q->pos.z;
+    s = AngleSinCos(AngleAtan2(k - it->pos.x, t - it->pos.z), &c);
+    k = c * ctx->vel[0];
     a = -s;
-    a *= ctx->vz;
+    a *= ctx->vel[2];
     a += k;
     a *= -0.95f;
     sn = s;
-    s *= ctx->vx;
-    s += c * ctx->vz;
+    s *= ctx->vel[0];
+    s += c * ctx->vel[2];
     p = s * sn;
     s *= c;
     t = a * c;
     vx = t + p;
     s -= a * sn;
-    ctx->vx = vx;
-    ctx->vz = s;
+    ctx->vel[0] = vx;
+    ctx->vel[2] = s;
     c = vx;
     dt = gFrameTicks;
     c = dt * c;
-    c = o->x + c;
-    o->x = c;
-    o->z = s * dt + o->z;
+    c = o->pos.x + c;
+    o->pos.x = c;
+    o->pos.z = s * dt + o->pos.z;
 }

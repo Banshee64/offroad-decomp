@@ -1,42 +1,16 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_race.h"
 
-typedef struct {
-    s32 steer;
-    s32 throttle;
-    s32 brake;
-    s32 item;
-} Controls;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0xC - 0x4];
-    s32 slot;
-    u8 unk10[0x20 - 0x10];
-    Controls ctrl;
-    u8 unk30[0x2C4 - 0x30];
-    s32 shiftBoostTimer;
-    u8 unk2C8[0x2F4 - 0x2C8];
-} Racer;
-
-typedef struct {
-    u32 header;
-    u32 unk4;
-    u8 unk8[0xC - 0x8];
-    u32 flags;
-    Controls ctrl;
-    s32 unk20;
-} Packet;
 
 extern s32 gPlayerRacers[];
 extern Racer gRacers[];
 extern s32 gRaceStarted;
-extern volatile Controls gPadControls[];
+extern volatile RacerControls gPadControls[];
 extern s32 gPrevGear;
 extern volatile u32 gPadInput[];
 extern s32 gShifterInverted;
 extern float gRearPitchGain;
-extern Packet *gLinkPackets;
+extern RaceLinkPacket *gLinkPackets;
 extern s32 gGameMode;
 extern u32 gLinkHeaderFlags;
 extern s32 gLocalRaceStarted;
@@ -45,9 +19,9 @@ extern s32 gRaceTimeUp;
 extern s32 gRaceTimeLeft;
 extern u32 gRandIndex;
 extern s32 gRacerInitMask;
-extern s32 D_80092954;
+extern s32 gLinkInitMask;
 extern s32 RacerPlayerIndex(Racer *);
-extern void AiAutoShift(Racer *, volatile Controls *);
+extern void AiAutoShift(Racer *, volatile RacerControls *);
 
 void PlayerUpdateInput(s32 player)
 {
@@ -60,8 +34,8 @@ void PlayerUpdateInput(s32 player)
     if (r->flags & 0x40000000) {
         if (gRaceStarted != 0) {
             if (r->flags & 0x20000000) {
-                if (gPadControls[id].item != 0) {
-                    gPrevGear = gPadControls[id].item;
+                if (gPadControls[id].gear != 0) {
+                    gPrevGear = gPadControls[id].gear;
                 }
                 btn = gPadInput[id] & 0x3C00;
                 if (gShifterInverted != 0) {
@@ -69,26 +43,26 @@ void PlayerUpdateInput(s32 player)
                 }
                 switch (btn) {
                 case 0x2000:
-                    gPadControls[id].item = 1;
+                    gPadControls[id].gear = 1;
                     break;
                 case 0x1000:
-                    gPadControls[id].item = 2;
+                    gPadControls[id].gear = 2;
                     break;
                 case 0x800:
-                    gPadControls[id].item = 3;
+                    gPadControls[id].gear = 3;
                     break;
                 case 0x400:
-                    gPadControls[id].item = 4;
+                    gPadControls[id].gear = 4;
                     break;
                 default:
-                    gPadControls[id].item = 0;
+                    gPadControls[id].gear = 0;
                     break;
                 }
-                if (gPrevGear != 0 && gPadControls[id].item != 0) {
-                    if (gPadControls[id].item < gPrevGear) {
+                if (gPrevGear != 0 && gPadControls[id].gear != 0) {
+                    if (gPadControls[id].gear < gPrevGear) {
                         r->shiftBoostTimer = 30;
                         r->flags |= 0x400;
-                    } else if (gPrevGear < gPadControls[id].item) {
+                    } else if (gPrevGear < gPadControls[id].gear) {
                         r->flags |= 0x2000;
                     }
                 }
@@ -97,7 +71,7 @@ void PlayerUpdateInput(s32 player)
             }
         } else {
             gPrevGear = 0;
-            gPadControls[id].item = 0;
+            gPadControls[id].gear = 0;
             gRearPitchGain = 1.0f;
         }
     }
@@ -112,13 +86,13 @@ void PlayerUpdateInput(s32 player)
     if (gRaceTimeUp != 0) {
         gLinkPackets[off].header |= 0x200;
     }
-    gLinkPackets[off].unk4 = (gRaceTimeLeft << 16) | gRandIndex;
-    gLinkPackets[off].flags = r->flags;
-    gLinkPackets[off].unk20 = gRacerInitMask;
+    gLinkPackets[off].timeRand = (gRaceTimeLeft << 16) | gRandIndex;
+    gLinkPackets[off].racerFlags = r->flags;
+    gLinkPackets[off].initMask = gRacerInitMask;
     if (r->flags & 0x40000000) {
-        gLinkPackets[off].ctrl = gPadControls[id];
+        gLinkPackets[off].controls = gPadControls[id];
     } else {
-        gLinkPackets[off].ctrl = r->ctrl;
+        gLinkPackets[off].controls = *(RacerControls *)&r->steer; /* one block copy, as retail */
     }
-    D_80092954 = 0;
+    gLinkInitMask = 0;
 }

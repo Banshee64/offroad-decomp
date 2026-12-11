@@ -34,7 +34,7 @@ extern s32 gFrameTicks;
 extern float *gScratchMtx; /* 3x4 matrix */
 extern Vec3f *gXformVertsPtr;
 extern s32 gToppleDebris[], gToppleDebris2[];
-extern s32 gObjSheetData[2], gObjSheetTexels[2], gObjSheetPalettes[2];
+extern s32 gObjSheetData[2], gObjSheetPaletteBases[2], gObjSheetImageBases[2];
 extern s32 *gSectionObjCounts;
 extern u32 gObjFlagHasTask, gObjFlagActive;
 extern void MtxEuler(s32 *, float *);
@@ -89,9 +89,9 @@ void ObjToppleStep(void)
                 o->progress = gCurrentTask->obj->progress;
                 o->tag = gCurrentTask->obj->tag;
                 o->kind = 7;
-                o->sheet = gObjSheetData[1];
-                o->image = gObjSheetTexels[1];
-                o->palette = gObjSheetPalettes[1];
+                o->paletteTable = gObjSheetData[1];
+                o->paletteBase = gObjSheetPaletteBases[1];
+                o->imageBase = gObjSheetImageBases[1];
                 o->flags |= 0x10801000;
                 ObjAdd(o);
                 gSectionObjCounts[gCurrentTask->unk24]++;
@@ -122,7 +122,7 @@ void ObjToppleStep(void)
                     continue;
                 }
                 o->pos = *gXformVertsPtr;
-                o->image += 32;
+                o->paletteBase += 32;
                 d = o->task;
                 if (d == 0) {
                     continue;

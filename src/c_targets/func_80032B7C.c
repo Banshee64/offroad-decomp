@@ -1,15 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
-
-typedef struct {
-    u8 unk0[0x4];
-    u32 callback;
-} Ctx;
+#include "offroad_object.h"
 
 typedef void (*Task)(void);
 
-extern Ctx *gCurrentTask; /* current scheduler context */
+extern GameTask *gCurrentTask; /* current scheduler context */
 extern s32 gDemoSegment, gAttractTrack, D_8009616C, gPlayerTruckPick;
 extern s32 gDemoRacer;
 extern s32 gPlayerRacers[];
@@ -23,9 +18,9 @@ extern u8 D_8012C5A4;
 extern u8 gDemoRacerTrucks[];
 extern u8 gFxSheetDesc[], gObjSheetDesc[], D_801E44C0[], D_801D0560[];
 extern s32 gFxSheetPalette;
-extern s32 gObjSheetPalettes[];
+extern s32 gObjSheetImageBases[];
 extern s32 gSharedFxAsset;
-extern s32 gObjSheetTexels[];
+extern s32 gObjSheetPaletteBases[];
 extern u8 *gFxSheetData;
 extern u32 gObjSheetData[];
 extern u8 *gTrackSlot1Descs[];
@@ -119,9 +114,9 @@ void DemoRaceStartTask(void)
     GfxPlaceListBuffers(gTrack);
     gSharedFxAsset = AssetDescUnpack(gFxSheetDesc, &gFxSheetPalette);
     gFxSheetData = D_801E44C0;
-    gObjSheetTexels[0] = AssetDescUnpack(gObjSheetDesc, &gObjSheetPalettes[0]);
+    gObjSheetPaletteBases[0] = AssetDescUnpack(gObjSheetDesc, &gObjSheetImageBases[0]);
     gObjSheetData[0] = (u32)D_801D0560;
-    gObjSheetTexels[1] = AssetDescUnpack(gTrackSlot1Descs[gTrack], &gObjSheetPalettes[1]);
+    gObjSheetPaletteBases[1] = AssetDescUnpack(gTrackSlot1Descs[gTrack], &gObjSheetImageBases[1]);
     gObjSheetData[1] = gTrackSlot1Words[gTrack];
     CreditsLayoutInit();
     gNumLaps = 1;

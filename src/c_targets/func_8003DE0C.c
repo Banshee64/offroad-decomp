@@ -6,43 +6,21 @@
  * Matching notes (pass 44, evidence from retail's registers):
  * - The triangle-cache parameter `t` is reused as the scratch integer (hit
  *   word, cell offset/quotient/index, gCollHitFaceOffset copies, -1), all in v1.
- * - `e` carries &D_80101B0C into all three calls (set more than once, so the
+ * - `e` carries &gCollPointScratch into all three calls (set more than once, so the
  *   la is scheduled early in the cached block as in retail).
  * - loop2's skip count: `count` keeps the count for the test while skip is
  *   turned into a byte offset in place (retail's s2 = (skip - 1) * 36).
  * - loop2 sums into its own `dist` (block-local, f0) while loop1 uses dz. */
-#include "offroad_types.h"
+#include "offroad_collision.h"
 
-typedef struct {
-    u32 flags;
-    s32 radius; /* address of the radius float */
-    u8 unk8[0x14 - 0x8];
-    float x;
-    float y;
-    float z;
-    u8 unk20[0x24 - 0x20];
-} Tri;
-
-typedef struct {
-    s32 unk0;
-    s32 cell;
-    s32 unk8;
-    s32 *block;
-} Grid;
-
-typedef struct {
-    u8 unk0[0xC];
-    s32 block;
-} Cell;
-
-extern float CollContactHeight(float, float, Tri *, s32, s32 *);
-extern void TrackSectionStep(Cell *, s32, s32);
+extern float CollContactHeight(float, float, TrackItem *, s32, s32 *);
+extern void TrackSectionStep(TrackSection *, s32, s32);
 extern s32 gCollFaceCache; /* address of the hit word */
 extern s32 gCollHitCellIndex;
 extern s32 gCollNormalOut;
-extern Tri **D_80097150;
+extern TrackItem **gCollLastItem;
 extern float gCollProbeZ;
-extern s32 D_80101B0C;
+extern s32 gCollPointScratch;
 extern float gCollProbeX;
 extern u32 gTrackSections; /* address of the cell table */
 extern s32 gCollFaceOut; /* address of the hit word */
@@ -51,12 +29,12 @@ extern s32 gCollHitFaceOffset;
 extern u32 gStepSection; /* address of the current grid */
 extern s32 gCollFaceCacheCount;
 
-#define T ((Tri *)p)
+#define T ((TrackItem *)p)
 
 float CollGroundHeightSkip(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
 {
     s32 saved;
-    Tri *c;
+    TrackItem *c;
     s32 *p;
     s32 n;
     s32 skip;
@@ -78,16 +56,16 @@ float CollGroundHeightSkip(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
     saved = gStepSection;
     gCollSectionOut = cell;
     gCollNormalOut = d;
-    D_80097150 = (Tri **)t;
-    c = *(Tri **)t;
+    gCollLastItem = (TrackItem **)t;
+    c = *(TrackItem **)t;
     gCollFaceOut = out;
     if ((s32)c < 0) {
-        ax -= c->x;
+        ax -= c->pos.x;
         ax *= ax;
-        az -= c->z;
+        az -= c->pos.z;
         az *= az;
-        h = c->radius;
-        r = *(float *)h;
+        h = (s32)c->model;
+        r = ((SceneModel *)h)->radius;
         r *= r;
         h = out;
         gCollFaceCache = h;
@@ -103,15 +81,15 @@ float CollGroundHeightSkip(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
             n = *(s32 *)n;
             n <<= 4;
             n += gTrackSections;
-            n = ((Cell *)n)->block;
+            n = (s32)((TrackSection *)n)->data;
             n += 0x44;
             t = (s32)c - n;
             if (t >= 0) {
-                t = (u32)t / sizeof(Tri);
+                t = (u32)t / sizeof(TrackItem);
                 t = ((s32 *)n)[-1] - t;
                 t--;
                 gCollHitCellIndex = t;
-                e = &D_80101B0C;
+                e = &gCollPointScratch;
                 res = CollContactHeight(x, z, c, d, e);
                 t = gCollHitFaceOffset;
                 *(s32 *)gCollFaceOut = t;
@@ -127,10 +105,10 @@ float CollGroundHeightSkip(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
     n = gCollSectionOut;
     n = *(s32 *)n;
     n <<= 4;
-    TrackSectionStep((Cell *)(n + gTrackSections), x, z);
+    TrackSectionStep((TrackSection *)(n + gTrackSections), x, z);
     n = gStepSection;
-    p = ((Grid *)n)->block;
-    t = ((Grid *)n)->cell;
+    p = (s32 *)((TrackSection *)n)->data;
+    t = ((TrackSection *)n)->id;
     n = gCollSectionOut;
     *(s32 *)n = t;
     p += 10;
@@ -147,17 +125,17 @@ float CollGroundHeightSkip(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
 loop1:
     total--;
     if (!(T->flags & 0x04000000)) {
-        dx = x - T->x;
-        ax = z - T->z;
+        dx = x - T->pos.x;
+        ax = z - T->pos.z;
         dx *= dx;
         ax *= ax;
-        r = *(float *)T->radius;
+        r = T->model->radius;
         r *= r;
         dz = ax + dx;
         az = z;
         ax = x;
         if (!(r < dz)) {
-            e = &D_80101B0C;
+            e = &gCollPointScratch;
             res = CollContactHeight(ax, az, T, gCollNormalOut, e);
             t = gCollHitFaceOffset;
             *(s32 *)gCollFaceOut = t;
@@ -175,16 +153,16 @@ loop1:
     total -= skip;
     count = skip;
     skip--;
-    skip *= sizeof(Tri);
+    skip *= sizeof(TrackItem);
     p = (s32 *)((u8 *)p + skip);
     if (count < off) {
-        r = *(float *)T->radius;
+        r = T->model->radius;
         n = total - 1;
 loop2:
         total--;
         if (!(T->flags & 0x04000000)) {
-            dx = x - T->x;
-            ax = z - T->z;
+            dx = x - T->pos.x;
+            ax = z - T->pos.z;
             dx *= dx;
             ax *= ax;
             r *= r;
@@ -192,7 +170,7 @@ loop2:
             az = z;
             ax = x;
             if (!(r < dist)) {
-                e = &D_80101B0C;
+                e = &gCollPointScratch;
                 res = CollContactHeight(ax, az, T, gCollNormalOut, e);
                 t = gCollHitFaceOffset;
                 *(s32 *)gCollFaceOut = t;
@@ -202,7 +180,7 @@ loop2:
             }
         }
         p += 9;
-        r = *(float *)T->radius;
+        r = T->model->radius;
         n--;
         if (n >= 0) {
             goto loop2;
@@ -215,7 +193,7 @@ loop2:
     gStepSection = saved;
     return 1.1754942e-38f;
 found:
-    *D_80097150 = T;
+    *gCollLastItem = T;
     n = gCollSectionOut;
     total <<= 8;
     goto done;

@@ -1,14 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    u8 unk0[0x34];
-    s32 lap;
-} Leader;
+#include "offroad_track.h"
 
 typedef struct Pickup Pickup;
 struct Pickup {
@@ -35,7 +26,7 @@ typedef struct {
 } Bounds;
 
 extern Pickup *D_801067BC;
-extern Leader *gRacersByPlace[];
+extern Racer *gRacersByPlace[];
 extern s32 gNumRacers;
 extern s32 gCollSection;
 extern float gCollRadiusSq;
@@ -43,7 +34,7 @@ extern Bounds *gCollBounds;
 extern float gCollYawCos;
 extern float gCollYawSin;
 extern u32 gLow16Mask;
-extern Vec3f gCollPoints[4];
+extern RacerVec3 gCollPoints[4];
 extern float gCollTmp4, gCollTmp5;
 extern float gCollTmp6, gCollTmp7, gCollTmp8, gCollTmp9;
 extern float gCollTmp10, gCollTmp11, gCollTmp12, gCollTmp13;
@@ -53,12 +44,12 @@ extern float FloatRecipSafe(float);
 extern void RewardGive(Racer *, u32, s32);
 extern void ObjFree(Pickup *);
 
-/* Pickup collection: for each pickup on the racer's lap (within one lap of
+/* Pickup collection: for each pickup in the racer's section (within one of
    gCollSection) and near the racer, tests the pickup position against the
    car's footprint, built once per call as two triangles of the rotated
    bounds corners (scaled up for flag 2), using barycentric coordinates.
    A hit gives the pickup to the racer and frees it; pickups behind the last
-   racer's lap are freed. */
+   racer's section are freed (Pickup.lap is the tag's section byte). */
 void RacerCollectPickups(Racer *r)
 {
     Pickup *o;
@@ -77,7 +68,7 @@ void RacerCollectPickups(Racer *r)
     ready = 0;
     while (o != 0) {
         next = o->next;
-        if (o->lap >= gRacersByPlace[gNumRacers - 1]->lap - 1) {
+        if (o->lap >= gRacersByPlace[gNumRacers - 1]->section - 1) {
             d = o->lap;
             d -= gCollSection;
             if (d < 0) {

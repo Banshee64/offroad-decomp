@@ -1,19 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    float x, y, z;
-    float dist; /* cumulative distance along the path */
-} PathNode; /* 16 bytes */
-
-typedef struct {
-    u8 pad0[8];
-    s32 unk8;
-} Thing;
+#include "offroad_track.h"
 
 typedef struct Obj Obj;
 struct Obj {
@@ -24,7 +10,7 @@ struct Obj {
     u8 pad1C[0x4];
     s32 unk20;
     u8 pad24[0xC];
-    Vec3f pos;
+    RacerVec3 pos;
     s32 rotX;
     s32 rotY;
     s32 rotZ;
@@ -39,27 +25,27 @@ struct Ctx {
     u8 pad18[0x4];
     s32 unk1C;
     u8 pad20[0x8];
-    Thing *unk28;
+    TrackItem *unk28;
     float speed;
     s32 unk30;
     s32 unk34;
     s32 count;
-    PathNode *path;
+    TrackObjPoint *path;
     s32 idx;
 }; /* 0x44 bytes */
 
 extern Ctx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern float *gScratchMtx; /* 3x4 matrix */
-extern Vec3f *gXformVertsPtr;
+extern RacerVec3 *gXformVertsPtr;
 extern s32 *gSectionObjCounts;
 extern s32 gObjGroundNormalPtr, gCollHitCellIndex;
 extern float FloatRecipSafe(float);
 extern s32 AngleAtan2Lerp(float, float);
 extern s32 AngleAsinLerp(float);
 extern void MtxEuler(s32 *, float *);
-extern float CollGroundHeight(float, float, s32 *, s32, Thing **, s32 *);
-extern s32 ObjFindTaggedInList(Thing *, s32, s32, s32);
+extern float CollGroundHeight(float, float, s32 *, s32, TrackItem **, s32 *);
+extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern s32 CameraProgressDelta(s32);
 extern void TaskCreate(void (*)(void), u32);
 extern void ObjFlyPathExit(void), ObjFlySoundTask(void);
@@ -74,7 +60,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    Hands over to ObjFlyPathExit at the end of the path. */
 void ObjFlyPathStep(void)
 {
-    PathNode *path;
+    TrackObjPoint *path;
     float a;
     float d;
     float s;
@@ -162,7 +148,7 @@ void ObjFlyPathStep(void)
     gSectionObjCounts[gCurrentTask->unk1C]--;
     if (CollGroundHeight(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->unk1C, gObjGroundNormalPtr, &gCurrentTask->unk28, &gCurrentTask->unk34) != 1.1754942e-38f) {
         gCurrentTask->obj->unk8 = ObjFindTaggedInList(gCurrentTask->unk28, gCollHitCellIndex, gCurrentTask->unk1C, gCurrentTask->obj->unk8);
-        gCurrentTask->obj->unk20 = gCurrentTask->unk28->unk8;
+        gCurrentTask->obj->unk20 = gCurrentTask->unk28->progress;
     }
     if (gCurrentTask->unk30 == 0 && CameraProgressDelta(gCurrentTask->obj->unk20) < 19200) {
         gCurrentTask->unk30 = 1;

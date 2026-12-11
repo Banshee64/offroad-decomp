@@ -1,13 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
+#include "offroad_race.h"
 
 typedef void (*Task)(void);
-
-typedef struct {
-    s32 count;
-    Task *tasks;
-} TaskList;
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gLinkDisabled, gLinkSession, gTrack, gNumPlayers, gSkyChoice;
@@ -23,11 +18,11 @@ extern s32 gMusicOnDefault, gEffectsOnDefault;
 extern s32 gRacerTrucks[];
 extern s32 gNumRacers;
 extern u8 gFxSheetDesc[], gObjSheetDesc[], D_801E44C0[], D_801D0560[];
-extern s32 gFxSheetPalette[], gObjSheetPalettes[];
+extern s32 gFxSheetPalette[], gObjSheetImageBases[];
 extern void *gTrackSlot1Descs[];
 extern s32 gTrackSlot1Words[];
 extern void *gSharedFxAsset, *gFxSheetData;
-extern void *gObjSheetTexels[2];
+extern void *gObjSheetPaletteBases[2];
 extern s32 gObjSheetData[2];
 extern s32 gIdleRpmWobbleIndex;
 extern Camera gCameras[];
@@ -35,9 +30,9 @@ extern s32 gTrackStartCamPos[];
 extern s32 gObjDrawExtraPart, gPadEnableMask, gRaceTimeExpired, gNewRecordRank, D_801001D0;
 extern s32 gRaceWinner, gPlayerFinished, gFinishedBeforePlayer;
 extern s16 gNumFinished;
-extern s32 gFinishTime, D_80092948, D_8009294C;
-extern s32 gWinnerTime, D_80101F74, D_80101F78;
-extern TaskList gTrackRawTaskLists[], gTrackTaskLists[];
+extern RaceTime gFinishTime;
+extern RaceTime gWinnerTime;
+extern RaceTaskList gTrackRawTaskLists[], gTrackTaskLists[];
 extern volatile u32 gRaceInputActive; /* volatile: retail keeps the -1 argument ahead of the store */
 extern void func_80048340(void), RaceResetState(void), func_80048380(void);
 extern void ArcadeStubCount(s32);
@@ -63,7 +58,7 @@ extern void TrackStreamTask(void), MarkerUpdateTask(void), RacerPhysicsTask(void
 extern void RaceInputTask(void), RacerControlTask(void);
 
 /* Race setup task: resets link/race flags, plays the intro sound cues,
-   starts the track's music (SkyLoad, chosen by gSkyChoice and the
+   loads the sky (SkyLoad, chosen by gSkyChoice and the
    track gTrack), loads the track resources, seeds each player camera's
    eye x/z from gTrackStartCamPos (turning its yaw half a circle when
    gPathDirection is not 1), and spawns the track's object tasks
@@ -166,9 +161,9 @@ void RaceStartTask(void)
     GfxPlaceListBuffers(gTrack);
     gSharedFxAsset = AssetDescUnpack(gFxSheetDesc, gFxSheetPalette);
     gFxSheetData = D_801E44C0;
-    gObjSheetTexels[0] = AssetDescUnpack(gObjSheetDesc, gObjSheetPalettes);
+    gObjSheetPaletteBases[0] = AssetDescUnpack(gObjSheetDesc, gObjSheetImageBases);
     gObjSheetData[0] = (s32)D_801D0560;
-    gObjSheetTexels[1] = AssetDescUnpack(gTrackSlot1Descs[gTrack], &gObjSheetPalettes[1]);
+    gObjSheetPaletteBases[1] = AssetDescUnpack(gTrackSlot1Descs[gTrack], &gObjSheetImageBases[1]);
     gObjSheetData[1] = gTrackSlot1Words[gTrack];
     RaceRewardsReset();
     gIdleRpmWobbleIndex = 0;
@@ -193,12 +188,12 @@ void RaceStartTask(void)
     gPlayerFinished = 0;
     gNumFinished = 0;
     gFinishedBeforePlayer = 0;
-    gFinishTime = 0;
-    D_80092948 = 0;
-    D_8009294C = 0;
-    gWinnerTime = 0;
-    D_80101F74 = 0;
-    D_80101F78 = 0;
+    gFinishTime.minutes = 0;
+    gFinishTime.seconds = 0;
+    gFinishTime.hundredths = 0;
+    gWinnerTime.minutes = 0;
+    gWinnerTime.seconds = 0;
+    gWinnerTime.hundredths = 0;
     TaskCreate(RaceTimerTask, 0x801);
     for (i = 0; i < gTrackRawTaskLists[gTrack].count; i++) {
         TaskCreateRaw(gTrackRawTaskLists[gTrack].tasks[i], 0x800);

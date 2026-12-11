@@ -191,25 +191,27 @@ int main(void){
 }
 '''
 CONSTRUCTOR = r'''
+/* func_8003BDAC uses the Particle/ParticleSprite types over u32 words (32-bit
+   layout), so this harness is built with -m32. */
 #include "src/c_targets/func_8003BDAC.c"
-ObjectLink *D_800928E4,*D_80106720;s32 D_80096A34;u16 D_80102208;
-static struct {ObjectLink link;u32 guard[2];} slot;
-static ObjectLink next,*old_head;
+Particle *D_800928E4,*D_80106720;s32 D_80096A34;u16 D_80102208;
+static struct {Particle link;u32 guard[2];} slot;
+static Particle next,*old_head;
 static u32 object[24],owner[24],expected[24],result_value,flags;static s32 old_count;static u16 serial;static int calls;
-u32 func_800041AC(u32 *arg,u32 value){
-    assert(calls++==0 && arg==object && value==expected[21]);
-    assert(slot.link.next==old_head && slot.link.object==object && D_800928E4==&next);
+ObjAnim *func_800041AC(ParticleSprite *arg,u32 *value){
+    assert(calls++==0 && (u32 *)arg==object && (u32)(uintptr_t)value==expected[21]);
+    assert(slot.link.next==old_head && (u32 *)slot.link.sprite==object && D_800928E4==&next);
     assert(D_80106720==&slot.link && D_80096A34==(s32)((u32)old_count+1) && D_80102208==(u16)(serial+1));
     assert(object[6]==(((u32)serial<<16)|flags|0x1000) && !object[15] && !object[17]);
-    owner[10]^=0x55;owner[11]^=0x66;object[21]^=0x77;return result_value;
+    owner[10]^=0x55;owner[11]^=0x66;object[21]^=0x77;return (ObjAnim *)(uintptr_t)result_value;
 }
 int main(void){
     for(int t=0;t<2048;t++){
         for(int i=0;i<24;i++){object[i]=expected[i]=random32();owner[i]=random32();}
-        D_800928E4=&slot.link;slot.link.next=&next;slot.link.object=(u32 *)(uintptr_t)random32();slot.guard[0]=31;slot.guard[1]=37;
-        old_head=D_80106720=(ObjectLink *)(uintptr_t)random32();old_count=D_80096A34=t%4?(s32)random32():-1;serial=D_80102208=t%2?65535:random32();
+        D_800928E4=&slot.link;slot.link.next=&next;slot.link.sprite=(ParticleSprite *)(uintptr_t)random32();slot.guard[0]=31;slot.guard[1]=37;
+        old_head=D_80106720=(Particle *)(uintptr_t)random32();old_count=D_80096A34=t%4?(s32)random32():-1;serial=D_80102208=t%2?65535:random32();
         flags=random32();result_value=random32();calls=0;
-        assert(func_8003BDAC(object,owner,flags)==&slot.link && calls==1);
+        assert(func_8003BDAC((ParticleSprite *)object,(SceneObject *)owner,flags)==&slot.link && calls==1);
         expected[6]=((u32)serial<<16)|flags|0x1000;expected[15]=expected[17]=0;
         expected[22]=result_value;expected[21]^=0x77;expected[2]=(u32)(uintptr_t)owner;
         expected[10]=owner[10];expected[11]=owner[11];
@@ -274,7 +276,7 @@ def main():
                 harness = harness.replace(f'"{path}"', f'"{changed}"')
             path, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             path.write_text(PRELUDE + harness)
-            subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+            subprocess.run(["cc", *(["-m32"] if name in ("constructor", "serial_increment") else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fwrapv", "-Wno-int-to-pointer-cast", "-Wno-pointer-to-int-cast",
                             "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),

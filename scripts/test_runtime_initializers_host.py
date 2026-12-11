@@ -105,7 +105,7 @@ STATE = r'''
 #include "src/c_targets/func_80046D80.c"
 s32 D_80102210, D_8015E5B4, D_8006EC20, D_80102278;
 volatile u32 D_800903BC[2];
-ObjectTemplateEntry D_8007F9C0[3];
+ObjTemplateEntry D_8007F9C0[3];
 u32 *D_8012C334;
 volatile u32 D_8012C270;
 u32 D_8007F970, D_8007F95C;

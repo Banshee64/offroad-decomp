@@ -1,5 +1,5 @@
 /* Squared view-space distance of an object's position, signed by the side
- * of the view plane, stored in object->unk28[slot] and returned (caller
+ * of the view plane, stored in object->viewDepth[slot] and returned (caller
  * ObjActivateInside uses the result). Matching notes:
  * - The y row and the sign share one variable: `y` is live across the
  *   branch, so it is not local, and local-alloc cannot tie the partial sum
@@ -14,16 +14,10 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_scene.h"
 
-typedef struct {
-    u8 pad0[0x28];
-    s32 unk28[2];
-    float pos[3];
-} SceneObj;
-
 extern Camera *gCamera;
 extern float gOneOver32;
 
-s32 ObjViewDistSq(SceneObj *object, s32 slot)
+s32 ObjViewDistSq(SceneObject *object, s32 slot)
 {
     Camera *m;
     float px;
@@ -34,10 +28,10 @@ s32 ObjViewDistSq(SceneObj *object, s32 slot)
     float z;
     float sum;
 
-    py = object->pos[1];
-    pz = object->pos[2];
+    py = object->pos.y;
+    pz = object->pos.z;
     m = gCamera;
-    px = object->pos[0];
+    px = object->pos.x;
     y = px * m->mtx[0][0] + py * m->mtx[0][1] + pz * m->mtx[0][2];
     y += m->mtx[0][3];
     x = px * m->mtx[2][0] + py * m->mtx[2][1] + pz * m->mtx[2][2];
@@ -54,5 +48,5 @@ s32 ObjViewDistSq(SceneObj *object, s32 slot)
         y = -1.0f;
     }
     sum *= y;
-    return object->unk28[slot] = (s32)sum;
+    return object->viewDepth[slot] = (s32)sum;
 }

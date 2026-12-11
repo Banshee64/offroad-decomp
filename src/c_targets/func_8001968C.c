@@ -1,24 +1,19 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_race.h"
 
 typedef void (*Task)(void);
 
-typedef struct {
-    u32 flags;
-    u32 unk4;
-    u8 unk8[36 - 8];
-} Entry8008277C; /* 36 bytes */
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gLinkDisabled, gLinkSlot;
-extern Entry8008277C *gLinkPackets;
+extern RaceLinkPacket *gLinkPackets;
 extern s32 gLocalRaceStarted, gRaceTimeUp;
 extern u32 gRaceTimeLeft, gRandIndex, D_80102068;
 extern u32 gLinkPresentMask, gLinkSlotMask;
 extern s32 gLinkPlayerCount;
 extern u32 gLow16Mask;
 extern s32 gRaceStarted, gRaceEndReady;
-extern u32 D_80092954, gRacerInitMask;
+extern u32 gLinkInitMask, gRacerInitMask;
 extern s32 D_800CF620;
 extern u32 gFrameFunc, gFrameFuncDefault;
 extern void func_80048330(void);
@@ -54,14 +49,14 @@ void LinkWaitTask(void)
         return;
     }
     cur = gLinkSlot;
-    gLinkPackets[cur].flags = 7;
+    gLinkPackets[cur].header = 7;
     if (gLocalRaceStarted != 0) {
-        gLinkPackets[cur].flags = 263;
+        gLinkPackets[cur].header = 263;
     }
     if (gRaceTimeUp != 0) {
-        gLinkPackets[cur].flags |= 0x200;
+        gLinkPackets[cur].header |= 0x200;
     }
-    gLinkPackets[cur].unk4 = (gRaceTimeLeft << 16) | gRandIndex;
+    gLinkPackets[cur].timeRand = (gRaceTimeLeft << 16) | gRandIndex;
     D_80102068 = gRaceTimeLeft;
     func_80048330();
     for (i = 3, mask = 8; i >= 0; i--, mask >>= 1) {
@@ -72,16 +67,16 @@ void LinkWaitTask(void)
             }
             continue;
         }
-        state = gLinkPackets[i].flags & 0xF;
+        state = gLinkPackets[i].header & 0xF;
         if (state == 7) {
             if (gLinkSlotMask & mask) {
                 if (cur < i) {
                     cur = i;
-                    gRaceTimeLeft = *(u16 *)&gLinkPackets[i].unk4;
-                    gRandIndex = gLinkPackets[i].unk4 & gLow16Mask;
+                    gRaceTimeLeft = LINK_PACKET_TIME(&gLinkPackets[i]);
+                    gRandIndex = gLinkPackets[i].timeRand & gLow16Mask;
                 }
-                ready += (s32)(gLinkPackets[i].flags & 0x100) > 0;
-                done += (s32)(gLinkPackets[i].flags & 0x200) > 0;
+                ready += (s32)(gLinkPackets[i].header & 0x100) > 0;
+                done += (s32)(gLinkPackets[i].header & 0x200) > 0;
             }
         } else {
             if (gLinkSlotMask & mask) {
@@ -96,7 +91,7 @@ void LinkWaitTask(void)
     }
     gRaceStarted = ready == gLinkPlayerCount;
     gRaceEndReady = done == gLinkPlayerCount;
-    D_80092954 = gRacerInitMask;
+    gLinkInitMask = gRacerInitMask;
     t = TaskFind(HudJoinNowStep);
     if (t != 0) {
         if (waiting == 0) {

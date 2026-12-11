@@ -4,19 +4,9 @@
    in gPropKnockedBits, then clears the thread. Same shape as PropFallAngledTask; the
    angle-unit factor sits in its own local k, whose line break gives the
    extra hazard nop after its mtc1. */
-#include "offroad_scene.h"
+#include "offroad_object.h"
 
-
-typedef struct {
-    u8 pad0[0x14];
-    SceneObject *obj;
-    union {
-        s32 angle;
-        float dist;
-    } u18;
-} Ctx;
-
-extern Ctx *gCurrentTask;
+extern PropFallCtx *gCurrentTask;
 extern u32 gPropFallStartClear, gObjFlagHasAnim, gPropFallEndClear, gObjFlagHasTask;
 extern s32 gPropKnockedAngle[];
 extern u32 gPropKnockedBits[];
@@ -28,7 +18,7 @@ extern void AnimStop(SceneObject *);
 
 void PropFallTask(void)
 {
-    Ctx *ctx = gCurrentTask;
+    PropFallCtx *ctx = gCurrentTask;
     SceneObject *obj = ctx->obj;
     u32 id;
     s32 bit;

@@ -4,18 +4,7 @@
    flag's source line (with -g a .line switch between them moves the
    assembler's hazard nop past the join label), and the tag's final shift and
    or are one statement, which keeps counts[old]++ in retail's registers. */
-#include "offroad_scene.h"
-
-typedef struct {
-    u8 unk0[0x18];
-    s32 distance;
-    s32 cell;
-    s32 unk20;
-    s32 unk24;
-    s32 vx;
-    s32 speed;
-    s32 vz;
-} Mover;
+#include "offroad_object.h"
 
 extern s32 gFrameTicks;
 extern s32 gCollHitCellIndex;
@@ -32,9 +21,9 @@ extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
 /* Thread moving `obj` straight along its heading (angle[1]) at `m->speed`
    per tick: waits until RaceAnyPlayerPast accepts obj->progress minus the
    start distance, then each frame moves it, keeps its cell counts in
-   gSectionObjCounts and its ground slot (unk8, previous in unk10) up to date, and hands
+   gSectionObjCounts and its ground slot (slot, previous in prevSlot) up to date, and hands
    it to ObjFreeAndExit after 11520 units. */
-void ObjMoveStraight(SceneObject *obj, Mover *m)
+void ObjMoveStraight(SceneObject *obj, ObjMoveCtx *m)
 {
     float c;
     float s;
@@ -52,8 +41,8 @@ void ObjMoveStraight(SceneObject *obj, Mover *m)
     m->vx = off;
     c = c * (float)m->speed;
     counts = gSectionObjCounts;
-    m->unk20 = 0;
-    m->unk24 = -1;
+    m->groundHit = 0;
+    m->groundKey = -1;
     m->vz = c;
     hi = obj->tag >> 16;
     old = hi & 0xFF;
@@ -80,9 +69,9 @@ move:
     obj->pos.x += dt * (float)m->vx;
     obj->pos.z += dt * (float)m->vz;
     counts[m->cell]--;
-    y = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &m->cell, &D_80100110, &m->unk20, &m->unk24);
+    y = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &m->cell, &D_80100110, &m->groundHit, &m->groundKey);
     off = (y == 1.17549421e-38f) ? 1.0f : 0.0f; if (off == 0.0f) {
-        slot = ObjFindTaggedInList(m->unk20, gCollHitCellIndex, m->cell, obj->slot);
+        slot = ObjFindTaggedInList(m->groundHit, gCollHitCellIndex, m->cell, obj->slot);
         if (obj->slot < 0) {
             if (obj->slot != slot) {
                 obj->prevSlot = obj->slot;

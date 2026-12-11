@@ -1,21 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    s32 car;
-    float chance;
-} CarChance;
-
-typedef struct {
-    u8 unk0[3];
-    u8 car;
-} CarSlot;
+#include "offroad_race.h"
 
 extern s32 gRacerTrucks[];
 extern s32 D_8006D9EC;
 extern s32 gNumPlayers;
-extern CarChance gAiTruckChances[][4][3];
-extern CarSlot gDefaultRacerTrucks[];
+extern RaceTruckChance gAiTruckChances[][4][3];
+extern s32 gDefaultRacerTrucks[];
 extern s32 gGridEntryFlags[];
 extern s32 gPlayerTruckPick;
 extern s32 D_8009616C;
@@ -43,15 +33,15 @@ void RaceChooseAiTrucks(void)
     s32 n;
     float r;
     u8 car;
-    CarSlot *slots;
+    s32 *slots;
 
     slots = gDefaultRacerTrucks;
     RandSetIndex(TimeGetLow32());
-    car = slots[gPlayerTruckPick].car;
+    car = RACE_TRUCK_BYTE(&slots[gPlayerTruckPick]);
     used = 0;
     AiTruckGroupMark(&used, car);
     if (gNumPlayers == 2) {
-        AiTruckGroupMark(&used, slots[D_8009616C].car);
+        AiTruckGroupMark(&used, RACE_TRUCK_BYTE(&slots[D_8009616C]));
     }
     n = 0;
     for (i = 0; i < 4; i++) {
@@ -61,7 +51,7 @@ void RaceChooseAiTrucks(void)
             while (gAiTruckChances[gTrack][i][j].chance < r) {
                 j++;
             }
-            picks[n++] = gAiTruckChances[gTrack][i][j].car;
+            picks[n++] = gAiTruckChances[gTrack][i][j].truck;
         }
     }
     if (gNumPlayers == 2 && gRacerTrucks[0] != D_8006D9EC) {

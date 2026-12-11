@@ -1,50 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_object.h"
 
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    float x, y, z;
-    float dist; /* cumulative distance along the path */
-} PathNode; /* 16 bytes */
-
-typedef struct {
-    u8 unk0[0x14];
-    u32 flags;
-    u8 unk18;
-    u8 unk19;
-    u8 unk1A[0x20 - 0x1A];
-    s32 progress;
-    u8 unk24[0x30 - 0x24];
-    Vec3f pos;
-    s32 angle[3];
-} Obj;
-
-typedef struct {
-    u8 unk0[0x4];
-    u32 callback;
-    u8 unk8[0x14 - 0x8];
-    Obj *obj;
-    u8 unk18[0x1C - 0x18];
-    u32 unk1C;
-    u8 unk20[0x24 - 0x20];
-    s32 unk24;
-    float unk28;
-    float speed;
-    s32 unk30;
-    s32 unk34;
-    s32 count;
-    PathNode *path;
-    s32 idx;
-} Ctx;
-
-extern Ctx *gCurrentTask; /* current scheduler context */
+extern ObjFlyPathCtx *gCurrentTask; /* current scheduler context */
 /* Read as an array: an [0] load stays after the context field stores
    (a plain scalar global load would be scheduled above them). */
 extern s32 *gFlyPathPoints[]; /* point list: count, then 4-float points */
-extern Vec3f *gXformVertsPtr;
+extern RacerVec3 *gXformVertsPtr;
 extern s32 RaceAnyPlayerPast(s32);
 extern s32 AngleAtan2Lerp(float, float);
 extern float FloatRecipSafe(float);
@@ -55,22 +16,22 @@ extern void ObjFlyPathStep(void);
 void ObjFlyPathStartTask(void)
 {
     if (RaceAnyPlayerPast(gCurrentTask->obj->progress - 0x10680) != 0) {
-        Ctx *context = gCurrentTask;
-        u32 value = context->obj->unk19;
+        ObjFlyPathCtx *context = gCurrentTask;
+        u32 value = OBJ_SECTION(context->obj);
         s32 *list;
         s32 count;
-        PathNode *p;
+        ObjPathNode *p;
         float w;
 
         context->speed = 156.44444f;
         context->unk28 = 0.0f;
         list = gFlyPathPoints[0];
         context->unk24 = 0;
-        context->unk30 = 0;
-        context->unk34 = -1;
-        context->unk1C = value;
+        context->soundStarted = 0;
+        context->groundKey = -1;
+        context->section = value;
         count = *list++;
-        context->path = (PathNode *)list;
+        context->path = (ObjPathNode *)list;
         context->idx = 0;
         context->count = count;
         p = context->path;

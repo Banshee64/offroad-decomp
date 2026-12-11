@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 #define _LANGUAGE_C
 #define F3DEX_GBI
 #include <PR/mbi.h>
@@ -8,50 +8,23 @@
 
 typedef signed char s8;
 
-typedef struct {
-    s32 flags;
-    s32 uv01;
-    s32 uv23;
-    s32 tile;
-    s32 vi01;
-    s32 vi23;
-} Face;
-
-typedef struct {
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 unkC[3];
-} Point;
-
-typedef struct {
-    u8 unk0[0x1C];
-    s32 lastVert;
-    u8 unk20[8];
-    s32 lastFace;
-    Face *faces;
-} Mesh;
-
-typedef struct {
-    u8 unk0[0x48];
-    s32 *palettes;
-    u8 *paletteBase;
-    u8 *textureBase;
-} FaceModel;
-
 extern Gfx *gDisplayListHead;
 extern Vtx *gVtxHead;
 extern u8 gDrawAlpha;
 extern u8 gPrimColorR;
 extern u8 gPrimColorG;
 extern u8 gPrimColorB;
-extern s32 GfxQuadOffscreen(Point *, Point *, Point *, Point *);
-extern s32 GfxQuadBackfacing(Point *, Point *, Point *, Point *);
+extern s32 GfxQuadOffscreen(DrawVertex *, DrawVertex *, DrawVertex *, DrawVertex *);
+extern s32 GfxQuadBackfacing(DrawVertex *, DrawVertex *, DrawVertex *, DrawVertex *);
 extern void GfxLoadTileCI4(u8 *, s32, s32, s32, s32, u8 *);
 
 /* Draw a whole mesh: upload its vertices in batches of 32, then set each
- * visible face's texture coordinates and draw it. */
-void GfxDrawMesh(FaceModel *model, Mesh *mesh, Point *pts)
+ * visible face's texture coordinates and draw it. ObjDrawWheel calls it only
+ * when the LOD's last vertex index is below 32 (one cache load, faces patch
+ * their ST with gSPModifyVertex) and passes the LOD record minus 0x1C, so the
+ * SceneModel's lastVert..faces are that LOD. Face fields as in GfxDrawFace;
+ * retail divides the vertex offsets as signed words, hence the (s32) casts. */
+void GfxDrawMesh(SceneObject *owner, SceneModel *mesh, DrawVertex *pts)
 {
     s32 alpha;
     s32 i;
@@ -65,11 +38,11 @@ void GfxDrawMesh(FaceModel *model, Mesh *mesh, Point *pts)
     s32 cnt;
     s32 n;
     s32 j;
-    Face *face;
-    Point *p0;
-    Point *p1;
-    Point *p2;
-    Point *p3;
+    DrawFace *face;
+    DrawVertex *p0;
+    DrawVertex *p1;
+    DrawVertex *p2;
+    DrawVertex *p3;
     s32 o;
     s32 x;
     s32 y;
@@ -117,10 +90,10 @@ void GfxDrawMesh(FaceModel *model, Mesh *mesh, Point *pts)
         if (!(face->flags & 0x100)) {
             continue;
         }
-        i0 = (face->vi01 & 0xFFFF) / 3;
-        i1 = ((face->vi01 >> 16) & 0xFFFF) / 3;
-        i2 = (face->vi23 & 0xFFFF) / 3;
-        i3 = ((face->vi23 >> 16) & 0xFFFF) / 3;
+        i0 = ((s32)face->vert01 & 0xFFFF) / 3;
+        i1 = (((s32)face->vert01 >> 16) & 0xFFFF) / 3;
+        i2 = ((s32)face->vert23 & 0xFFFF) / 3;
+        i3 = (((s32)face->vert23 >> 16) & 0xFFFF) / 3;
         p0 = &pts[i0];
         p1 = &pts[i1];
         p2 = &pts[i2];
@@ -184,10 +157,10 @@ void GfxDrawMesh(FaceModel *model, Mesh *mesh, Point *pts)
             o >>= 2;
             minT = t[o & 3];
         }
-        tex = model->textureBase;
-        pal = model->paletteBase;
-        tex += (face->tile & 0xFFFF) << 7;
-        pal += model->palettes[(face->flags >> 16) & 0xFF] * 2;
+        tex = (u8 *)owner->imageBase;
+        pal = (u8 *)owner->paletteBase;
+        tex += (FACE_NORMAL_ROW(face) & 0xFFFF) << 7;
+        pal += ((s32 *)owner->paletteTable)[(face->flags >> 16) & 0xFF] * 2;
         GfxLoadTileCI4(tex, minT >> 5, minS >> 5, maxT >> 5, maxS >> 5, pal);
         if (n == 3) {
             gSP1Triangle(gDisplayListHead++, i1, i0, i2, 0);

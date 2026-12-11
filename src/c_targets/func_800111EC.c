@@ -1,24 +1,6 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_race.h"
 
-typedef struct {
-    float steer;
-    float throttle;
-    float brake;
-    s32 item;
-} Controls;
-
-typedef struct {
-    u8 unk0[2];
-    u8 accel;
-    u8 brake;
-    u8 itemUp;
-    u8 itemDown;
-    u8 use;
-    u8 gear;
-    u8 unk8;
-    u8 unk9;
-} ButtonMap; /* 10 bytes */
 
 extern u32 gPadButtons[];
 extern u8 D_800903D4[];
@@ -28,30 +10,30 @@ extern volatile u32 gPadInputPrev[];
 extern u32 gGearInputFlags[];
 extern u32 gPadViewFlag[];
 extern s32 gManualShift[];
-extern volatile Controls gPadControls[];
-extern ButtonMap D_8010334C[];
-extern ButtonMap gPadButtonMaps[];
+extern volatile RacerControls gPadControls[];
+extern RaceButtonMap gMenuButtonMaps[];
+extern RaceButtonMap gPadButtonMaps[];
 extern s32 gGameMode;
 extern s32 gRaceInputActive;
 extern s32 gPausePlayer;
 extern s32 gRaceStarted;
 extern s32 PadRead(u8 *);
-extern void PadReadSteering(u32 *, s32, ButtonMap *);
+extern void PadReadSteering(u32 *, s32, RaceButtonMap *);
 extern void PlayerNitroButton(s32);
 
 /* Per-frame controller mapping for both players: reads the pads, maps the
    configured buttons (map[i], two layouts) to the input flags gPadInput and
-   the analog throttle/brake in gPadControls, cycles the gear flag, records
-   newly pressed flags in gPadInputPressed and steps the selected item. */
+   the analog throttle/brake in gPadControls, cycles the view flag, records
+   newly pressed flags in gPadInputPressed and steps the manual gear. */
 void PadUpdateControls(void)
 {
-    ButtonMap *map;
+    RaceButtonMap *map;
     s32 i;
 
     gPadButtons[0] = PadRead(D_800903D4);
     gPadInput[0] = gPadInput[1] = 0;
     if (gGameMode != 3 || !(gRaceInputActive & 1) || gPausePlayer != 0) {
-        map = D_8010334C;
+        map = gMenuButtonMaps;
     } else {
         map = gPadButtonMaps;
     }
@@ -69,12 +51,12 @@ void PadUpdateControls(void)
         } else {
             gPadControls[i].brake = 0.0f;
         }
-        if (gPadButtons[i] & (1 << map[i].itemUp)) {
+        if (gPadButtons[i] & (1 << map[i].shiftUp)) {
             gPadInput[i] |= 0x08000000;
-        } else if (gPadButtons[i] & (1 << map[i].itemDown)) {
+        } else if (gPadButtons[i] & (1 << map[i].shiftDown)) {
             gPadInput[i] |= 0x10000000;
         }
-        if (gPadButtons[i] & (1 << map[i].gear)) {
+        if (gPadButtons[i] & (1 << map[i].view)) {
             if (!(gPadInputPrev[i] & 0x700000)) {
                 switch (gPadViewFlag[i]) {
                 case 0x100000:
@@ -96,7 +78,7 @@ void PadUpdateControls(void)
         if (gPadButtons[i] & 0x800) {
             gPadInput[i] |= 4;
         }
-        if (gPadButtons[i] & (1 << map[i].use)) {
+        if (gPadButtons[i] & (1 << map[i].nitro)) {
             gPadInput[i] |= 0x40000000;
         }
         if (gPadButtons[i] & (1 << map[i].unk8)) {
@@ -113,20 +95,20 @@ void PadUpdateControls(void)
             }
             if (gManualShift[i] != 0) {
                 if (gPadInputPressed[i] & 0x08000000) {
-                    if (gPadControls[i].item < 4) {
-                        gPadControls[i].item++;
+                    if (gPadControls[i].gear < 4) {
+                        gPadControls[i].gear++;
                     }
                 } else if (gPadInputPressed[i] & 0x10000000) {
-                    if (gPadControls[i].item >= 2) {
-                        gPadControls[i].item--;
+                    if (gPadControls[i].gear >= 2) {
+                        gPadControls[i].gear--;
                     }
-                } else if (gPadControls[i].item == 0) {
-                    gPadControls[i].item = 1;
+                } else if (gPadControls[i].gear == 0) {
+                    gPadControls[i].gear = 1;
                 }
             }
         }
-        if (gManualShift[i] != 0 && gPadControls[i].item >= 0) {
-            gPadInput[i] |= gGearInputFlags[gPadControls[i].item];
+        if (gManualShift[i] != 0 && gPadControls[i].gear >= 0) {
+            gPadInput[i] |= gGearInputFlags[gPadControls[i].gear];
         }
     }
 }

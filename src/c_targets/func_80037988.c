@@ -1,14 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_object.h"
 
-typedef struct {
-    u8 unk0[0x4];
-    u32 callback;
-    u8 unk8[0x14 - 0x8];
-    u32 handle;
-} Ctx;
-
-extern Ctx *gCurrentTask; /* current scheduler context */
+extern SoundLoopTask *gCurrentTask; /* current scheduler context */
 extern SoundSlot *gSoundSlotsPtr;
 extern void TaskSetNext(u32 callback, s32 delay);
 

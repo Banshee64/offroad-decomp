@@ -7,26 +7,10 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
+#include "offroad_collision.h"
 
 #define NULL 0
 typedef signed char s8;
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    float unk00;
-    float x1;
-    float y0;
-    float z0;
-    float x0;
-    float y1;
-    float z1;
-} Bounds;
-
-
 
 typedef struct {
     s32 x, y, z;
@@ -48,8 +32,8 @@ extern s32 *gSectionObjCounts;
 extern s32 gCollSection;
 extern float gCollRadius;
 extern float *gScratchMtx;
-extern Vec3f *gXformVertsPtr;
-extern Vec3f *gSubXformVertsPtr;
+extern RacerVec3 *gXformVertsPtr;
+extern RacerVec3 *gSubXformVertsPtr;
 extern float *gCollRacerMtx;
 extern const float gTruckFrontSphereZ[];
 extern const float gTruckRearSphereZ[];
@@ -60,12 +44,12 @@ extern u32 gLow16Mask;
 extern u32 gObjFlagActive;
 extern u32 gObjFlagHasTask;
 extern u32 gObjFlagHasAnim;
-extern Bounds *gCollBounds;
+extern SceneModel *gCollBounds;
 extern SceneObject *gCollObj;
 extern float gCollYawCos;
 extern float gCollYawSin;
-extern Vec3f gCollPoints[4];
-extern Vec3f gCollVelDelta;
+extern RacerVec3 gCollPoints[4];
+extern RacerVec3 gCollVelDelta;
 extern float gCollTmp4, gCollTmp5;
 extern float gCollTmp6, gCollTmp7, gCollTmp8, gCollTmp9;
 extern float gCollTmp14, gCollTmp15;
@@ -80,18 +64,18 @@ extern const float gBreakObjDragByKind[];
 extern const float gBounceObjDragByKind[];
 extern s32 *gObjBreakDebris[];
 extern s32 gObjSheetData[];
-extern s32 gObjSheetTexels[];
-extern s32 gObjSheetPalettes[];
+extern s32 gObjSheetPaletteBases[];
+extern s32 gObjSheetImageBases[];
 extern s32 D_801EC91C;
 extern s32 gHitEffectTemplate;
-extern Vec3f *gThrowVelPtr;
+extern RacerVec3 *gThrowVelPtr;
 extern s32 gPathObjKnocked;
 extern s32 gFrameTicks;
 extern void MtxEuler(s32 *, float *);
-extern void MtxRotateVecs(Vec3f *, float *, Vec3f *, s32);
-extern float VecArrayMaxAbsY(Vec3f *, s32);
-extern float VecArrayMaxAbsX(Vec3f *, s32);
-extern float VecArrayMaxAbsZ(Vec3f *, s32);
+extern void MtxRotateVecs(RacerVec3 *, float *, RacerVec3 *, s32);
+extern float VecArrayMaxAbsY(RacerVec3 *, s32);
+extern float VecArrayMaxAbsX(RacerVec3 *, s32);
+extern float VecArrayMaxAbsZ(RacerVec3 *, s32);
 extern float FloatRecipSafe(float);
 extern SceneObject *ObjCloneAttached(SceneObject *);
 extern void RacerAttachWheelObj(Racer *, s32);
@@ -122,7 +106,7 @@ extern void ObjBounce50Task(void);
    objects are tested in their own frame, the others against the car's
    footprint. A hit knocks the object away (or breaks it into pieces) and
    slows the racer. Returns 0x20 or 0x10 for the last hit, else 0. */
-s32 RacerCollideObjects(Racer *r, Vec3f *pos)
+s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
 {
     s32 count;
     s32 ready;
@@ -221,24 +205,24 @@ s32 RacerCollideObjects(Racer *r, Vec3f *pos)
             gXformVertsPtr[7].z = obj->model->max.z;
             MtxRotateVecs(gXformVertsPtr, gScratchMtx, gSubXformVertsPtr, 8);
             hx = VecArrayMaxAbsY(gSubXformVertsPtr, 8);
-            if (pos->y + gCollBounds->y0 > obj->pos.y + hx) {
+            if (pos->y + gCollBounds->min.y > obj->pos.y + hx) {
                 continue;
             }
-            if (obj->pos.y - hx > pos->y + gCollBounds->y1) {
+            if (obj->pos.y - hx > pos->y + gCollBounds->max.y) {
                 continue;
             }
             hx = VecArrayMaxAbsX(gSubXformVertsPtr, 8);
             e = VecArrayMaxAbsZ(gSubXformVertsPtr, 8);
             if (!ready) {
-                gCollPoints[0].x = gCollBounds->x1 * 1.25f * gCollYawCos + gCollBounds->z1 * 1.1f * gCollYawSin;
-                gCollPoints[0].z = gCollBounds->x1 * 1.25f * -gCollYawSin + gCollBounds->z1 * 1.1f * gCollYawCos;
-                gCollPoints[1].x = gCollBounds->x0 * 1.25f * gCollYawCos + gCollBounds->z1 * 1.1f * gCollYawSin;
-                gCollPoints[1].z = gCollBounds->x0 * 1.25f * -gCollYawSin + gCollBounds->z1 * 1.1f * gCollYawCos;
-                gCollPoints[2].x = gCollBounds->x0 * 1.25f * gCollYawCos + gCollBounds->z0 * 1.1f * gCollYawSin;
-                gCollPoints[2].z = gCollBounds->x0 * 1.25f * -gCollYawSin + gCollBounds->z0 * 1.1f * gCollYawCos;
-                gCollPoints[3].x = gCollBounds->x1 * 1.25f * gCollYawCos + gCollBounds->z0 * 1.1f * gCollYawSin;
+                gCollPoints[0].x = gCollBounds->min.x * 1.25f * gCollYawCos + gCollBounds->max.z * 1.1f * gCollYawSin;
+                gCollPoints[0].z = gCollBounds->min.x * 1.25f * -gCollYawSin + gCollBounds->max.z * 1.1f * gCollYawCos;
+                gCollPoints[1].x = gCollBounds->max.x * 1.25f * gCollYawCos + gCollBounds->max.z * 1.1f * gCollYawSin;
+                gCollPoints[1].z = gCollBounds->max.x * 1.25f * -gCollYawSin + gCollBounds->max.z * 1.1f * gCollYawCos;
+                gCollPoints[2].x = gCollBounds->max.x * 1.25f * gCollYawCos + gCollBounds->min.z * 1.1f * gCollYawSin;
+                gCollPoints[2].z = gCollBounds->max.x * 1.25f * -gCollYawSin + gCollBounds->min.z * 1.1f * gCollYawCos;
+                gCollPoints[3].x = gCollBounds->min.x * 1.25f * gCollYawCos + gCollBounds->min.z * 1.1f * gCollYawSin;
                 ready = 1;
-                gCollPoints[3].z = gCollBounds->x1 * 1.25f * -gCollYawSin + gCollBounds->z0 * 1.1f * gCollYawCos;
+                gCollPoints[3].z = gCollBounds->min.x * 1.25f * -gCollYawSin + gCollBounds->min.z * 1.1f * gCollYawCos;
             }
             gCollTmp4 = dx - gCollPoints[0].x;
             gCollTmp5 = dz - gCollPoints[0].z;
@@ -457,10 +441,10 @@ s32 RacerCollideObjects(Racer *r, Vec3f *pos)
                     o->pos.y += 48.0f;
                 }
                 if (kind == 21) {
-                    o->image += 0x20;
+                    o->paletteBase += 0x20;
                 }
                 if (kind == 30) {
-                    o->image += 0x20;
+                    o->paletteBase += 0x20;
                 }
                 task = o->task;
                 if (task == NULL) {
@@ -488,11 +472,11 @@ s32 RacerCollideObjects(Racer *r, Vec3f *pos)
                 o->slot = obj->slot;
                 o->progress = obj->progress;
                 o->tag = obj->tag;
-                o->sheet = gObjSheetData[n];
-                o->image = gObjSheetTexels[n];
-                o->palette = gObjSheetPalettes[n];
+                o->paletteTable = gObjSheetData[n];
+                o->paletteBase = gObjSheetPaletteBases[n];
+                o->imageBase = gObjSheetImageBases[n];
                 if (kind == 21) {
-                    o->image += 0x20;
+                    o->paletteBase += 0x20;
                 }
                 o->flags |= 0x01001000;
                 ObjAdd(o);

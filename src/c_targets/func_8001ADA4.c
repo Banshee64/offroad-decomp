@@ -2,7 +2,7 @@
  * - i is both the wheel-count loop index and the sub-step counter (s5).
  * - Per-wheel flag shift through a u32 temp (k = (flags & 0x80000000) >> 1).
  * - The per-step counter resets go in counter order (B48, 47C, C2D8).
- * - D_80090400 is an array; D_80097090 is a Vec3f; D_80105D90 and
+ * - D_80090400 is an array; D_80097090 is a RacerVec3; D_80105D90 and
  *   D_801033E8 are read through their own symbols in one spot each.
  * - Second axle block: `c = p->cgHeight; c *= p->frontGrip; f = c * cos;` -- the
  *   reassignment of c drops the cgHeight load from CSE, so the later
@@ -15,11 +15,6 @@
 #include "offroad_scene.h"
 
 typedef float Mtx34[3][4];
-
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
 
 extern void RacerSyncBody(Racer *, RacerBody *);
 extern void RacerCheckFullInput(Racer *);
@@ -49,7 +44,7 @@ extern float gWheel1GripLoad;
 extern float gWheel2GripLoad;
 extern float gFrontAxleBaseLoad;
 extern s32 gRearWheelsDownPrev;
-extern Vec3f D_80097090;
+extern RacerVec3 D_80097090;
 extern float gWheel3Load;
 extern float gRearWheelsDownRecip;
 extern Mtx34 *gCurRacerInvMtx;
@@ -62,11 +57,11 @@ extern float gWheelForce3;
 extern float gFrontAxleForce;
 extern float gRearAxleForce;
 extern float gWheelLoad2;
-extern Vec3f gRacerGroundNormal;
+extern RacerVec3 gRacerGroundNormal;
 extern float D_801033E8;
 extern Mtx34 *gCurRacerMtx;
 extern float gWheelLoad1;
-extern Vec3f gBodyTorque;
+extern RacerVec3 gBodyTorque;
 extern float D_80105D90;
 extern s32 gPrevFrontContacts;
 extern float gPhysicsStep;

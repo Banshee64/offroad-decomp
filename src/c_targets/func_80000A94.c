@@ -1,13 +1,7 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
+#include "offroad_track.h"
 
 typedef RacerVec3 Vec3f;
-
-typedef struct {
-    u8 unk0[0x3C];
-    s32 *table;
-    s32 base;
-} Course;
 
 extern s32 gPathPrevPoint;
 extern s32 gPathCurPoint;
@@ -18,7 +12,7 @@ extern Vec3f *gPathEdgeB;
 extern Vec3f *gPathEdgeA;
 extern s32 gStartLineDist;
 extern s32 gFinishLinePos;
-extern Course *gCurPath;
+extern TrackPath *gCurPath;
 extern float VecDotXZ(Vec3f *, Vec3f *);
 extern void RacerCheckOvertake(Racer *);
 extern void PathStepPoint(Racer *);
@@ -32,7 +26,7 @@ extern s32 AngleAtan2Lerp(float, float);
    (previous), using the edge arrays gPathEdgeB/gPathEdgeA. Updates the
    facing and direction flags (0x100, 0x800), advances to the next point when
    the racer passes the current one (firing the lap checks), and sets
-   progress = base + distance along the segment, capped at its table length.
+   progress = base + distance along the segment, capped at the segment length.
    gPathScratchDir/gPathScratchOfs are scratch vectors; only x and z are used. */
 void PathUpdateProgress(Racer *r)
 {
@@ -74,7 +68,7 @@ void PathUpdateProgress(Racer *r)
         cur = r->pathPoint;
         gPathCurPoint = cur;
         gPathPrevPoint = prev;
-        r->pathDist = gCurPath->table[prev] + gCurPath->base;
+        r->pathDist = gCurPath->dist[prev] + gCurPath->baseDist;
         if (r->lap < 0) {
             if (r->pathDist == gStartLineDist) {
                 RacerCountLap(r);
@@ -91,7 +85,7 @@ void PathUpdateProgress(Racer *r)
     gPathScratchOfs.z = r->pos.z - gPathScratchOfs.z * 0.5f;
     gPathScratchDir.x = AngleSinCosLerp(AngleAtan2Lerp(gPathScratchDir.x, gPathScratchDir.z), &gPathScratchDir.z);
     gPathSegProgress = gPathScratchDir.x * gPathScratchOfs.x + gPathScratchDir.z * gPathScratchOfs.z;
-    len = gCurPath->table[gPathCurPoint] - gCurPath->table[gPathPrevPoint];
+    len = gCurPath->dist[gPathCurPoint] - gCurPath->dist[gPathPrevPoint];
     if (len < gPathSegProgress) {
         gPathSegProgress = len;
     }

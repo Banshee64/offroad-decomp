@@ -20,33 +20,12 @@
  *   searches; a host differential test (2,000 seeds) shows the same
  *   behaviour as the draft with k initialised. */
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-typedef struct {
-    s32 value;
-    s32 unk4;
-    s32 unk8;
-    float unkC;
-    float unk10;
-    float unk14;
-    float unk18;
-    float unk1C;
-    float unk20;
-    float unk24;
-    float unk28;
-} CamRecord; /* 44 bytes */
+#include "offroad_camera.h"
 
 typedef struct {
     u32 flags;
     u8 unk4[0xC];
 } Cell;
-
-typedef struct {
-    u8 unk0[0x1C];
-    s32 unk1C;
-    u8 unk20[0x40 - 0x20];
-    s32 unk40;
-} Object;
 
 typedef struct {
     u8 unk0[0xC];
@@ -58,11 +37,11 @@ extern s32 gPlayerRacers[];
 extern Racer gRacers[];
 extern Racer gCameraFollower[];
 extern s32 gCameraRoadHeading[];
-extern Object *gCameraTargets[];
+extern SceneObject *gCameraTargets[];
 extern u32 gCameraTerrainFlags[];
 extern Cell *gTrackSections;
 extern float gCameraRoadWidth[];
-extern CamRecord gCameraTarget[];
+extern CameraParams gCameraTarget[];
 extern s32 gCameraEasing[];
 extern s32 gCameraMode[];
 extern s32 *gCameraModeAdjValue[];
@@ -72,11 +51,11 @@ extern Camera *gCamera;
 extern Surface *gCameraGroundCell[];
 extern float gCameraPitchDist[];
 extern s32 gTrack;
-extern void CameraLoadParams(CamRecord *, s32);
+extern void CameraLoadParams(CameraParams *, s32);
 extern s32 AngleAtan2Lerp(float, float);
 extern float CameraProbeGround(float, float, s32 *);
 
-void CameraAdjustToRoad(CamRecord *src)
+void CameraAdjustToRoad(CameraParams *src)
 {
     float c;
     s32 target;
@@ -109,8 +88,8 @@ void CameraAdjustToRoad(CamRecord *src)
     if ((r->flags | gCameraFollower[gCameraView].flags) & 0x100) {
         base -= 0x80000000;
     }
-    target = src->unk4;
-    base -= gCameraTargets[gCameraView]->unk40;
+    target = src->yaw;
+    base -= gCameraTargets[gCameraView]->angle[1];
     if ((gCameraTerrainFlags[gCameraView] |= gTrackSections[gCameraFollower[gCameraView].section].flags & 2) == 0) {
         r = &gRacers[gPlayerRacers[gCameraView]];
         for (i = 0; i < 4; i++) {
@@ -121,7 +100,7 @@ void CameraAdjustToRoad(CamRecord *src)
         g = gCameraFollower[gCameraView].laneTarget;
         if (g <= 0.5f) {
             t = g - 0.15f;
-            k = AngleAtan2Lerp(t * gCameraRoadWidth[gCameraView], gCameraTarget[gCameraView].unkC);
+            k = AngleAtan2Lerp(t * gCameraRoadWidth[gCameraView], gCameraTarget[gCameraView].dist);
             if (gCameraFollower[gCameraView].flags & 0x100) {
                 k = -k;
                 goto far;
@@ -134,7 +113,7 @@ void CameraAdjustToRoad(CamRecord *src)
             }
         } else {
             t = g - 0.85f;
-            k = AngleAtan2Lerp(t * gCameraRoadWidth[gCameraView], gCameraTarget[gCameraView].unkC);
+            k = AngleAtan2Lerp(t * gCameraRoadWidth[gCameraView], gCameraTarget[gCameraView].dist);
             if (gCameraFollower[gCameraView].flags & 0x100) {
                 k = -k;
                 goto near;
@@ -146,21 +125,21 @@ void CameraAdjustToRoad(CamRecord *src)
             }
         }
     }
-    target = (s32)((float)(target - gCameraTarget[gCameraView].unk4) * 0.05f);
+    target = (s32)((float)(target - gCameraTarget[gCameraView].yaw) * 0.05f);
     if (target > 0x038E38E5) {
         target = 0x038E38E5;
     } else if (target < -0x038E38E5) {
         target = -0x038E38E5;
     }
-    gCameraTarget[gCameraView].unk4 += target;
-    target = src->value;
+    gCameraTarget[gCameraView].yaw += target;
+    target = src->pitch;
     table = gCameraModeAdjValue[gCameraMode[gCameraView]];
     if (table != 0) {
-        target += table[gCameraTargets[gCameraView]->unk1C];
+        target += table[gCameraTargets[gCameraView]->kind];
     }
     n = gCameraFollower[gCameraView].section;
     i = gCameraProbeOffset;
-    c = gCameraTarget[gCameraView].unkC;
+    c = gCameraTarget[gCameraView].dist;
     m = gScratchMtx;
     h = c - gCameraProbeOffset;
     gCameraTerrainFlags[gCameraView] = 0;
@@ -170,7 +149,7 @@ void CameraAdjustToRoad(CamRecord *src)
     cy = gCamera->eye.y - m[5] * 215.00002f + m[6] * i;
     dz = m[8] * 268.8f;
     dx = m[0] * 268.8f;
-    target -= gCameraTarget[gCameraView].value;
+    target -= gCameraTarget[gCameraView].pitch;
     y1 = cy + dy;
     x2 = cx - dx;
     k = n;
@@ -224,5 +203,5 @@ void CameraAdjustToRoad(CamRecord *src)
     if (gCameraEasing[gCameraView] != 0) {
         sc = 0.5f;
     }
-    gCameraTarget[gCameraView].value += (s32)(target * sc);
+    gCameraTarget[gCameraView].pitch += (s32)(target * sc);
 }

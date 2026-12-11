@@ -1,16 +1,12 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 #include "offroad_racer.h"
 
 extern u32 gTextFlags; /* text flags */
-typedef struct {
-    u32 flags;
-    u32 image;
-} QuadCommand;
 
-extern QuadCommand gBlitCmd;
+extern DrawBlit gBlitCmd;
 extern float gTextScale; /* text scale */
-extern u32 gHudTexels;
+extern u32 gHudPaletteBase;
 extern s32 gNumRacers;
 extern Racer gRacers[];
 extern void TextSetFont(s32);
@@ -30,11 +26,11 @@ void HudDrawProgressStrip(s32 unused, Racer *self)
     Racer *rec;
 
     TextSetFont(1);
-    gBlitCmd.image = 0;
+    gBlitCmd.palette = 0;
     gTextFlags |= 0xC;
     gTextScale = 0.6875f;
     HudFillRect(0, 16, 256, 64, 128);
-    gBlitCmd.image = gHudTexels + 288;
+    gBlitCmd.palette = gHudPaletteBase + 288;
     for (i = 0; i < gNumRacers; i++) {
         rec = &gRacers[i];
         if (rec->flags & 2) {

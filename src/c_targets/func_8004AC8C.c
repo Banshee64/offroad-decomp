@@ -13,13 +13,7 @@
  *   it above p, swapping the two pointers (v0/v1); retail's p in v0 needs q
  *   to be a global pseudo. Found by a clean-weight permuter run (pass 52).
  * Semtested in passes 43-45 (dot block + settle, 5,000 seeds identical). */
-#include "offroad_scene.h"
-
-typedef struct {
-    u32 flags;
-    float *radius;
-    s32 unk8;
-} Tri;
+#include "offroad_collision.h"
 
 typedef struct SceneTask {
     u8 unk0[0x14];
@@ -33,7 +27,7 @@ typedef struct SceneTask {
     s32 sound;
     s32 volume;
     s32 cell;
-    Tri *tri;
+    TrackItem *tri;
     s32 surface;
     float ground;
     union {
@@ -50,8 +44,8 @@ typedef struct SceneTask {
 
 extern void SoundPlayAtObject(s32, SceneObject *, s32);
 extern s32 MathAngleFromFloat(float *);
-extern float CollGroundHeightSkip(float, float, s32 *, void *, Tri **, s32 *);
-extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
+extern float CollGroundHeightSkip(float, float, s32 *, void *, TrackItem **, s32 *);
+extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern float *ObjBoxLowestCorner(SceneObject *);
@@ -64,14 +58,9 @@ extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
 extern float D_800969C4[];
 extern Self *gCurrentTask;
-typedef struct {
-    float x;
-    float y;
-    float z;
-} Vec3;
 
-extern Vec3 gObjLowCorner;
-extern Vec3 gObjGroundNormal;
+extern RacerVec3 gObjLowCorner;
+extern RacerVec3 gObjGroundNormal;
 
 void ObjTumbleTask(void)
 {
@@ -153,7 +142,7 @@ fall:
     o->tag = id;
     n = (s32)self->tri;
     if (n < 0) {
-        o->progress = ((Tri *)n)->unk8;
+        o->progress = ((TrackItem *)n)->progress;
     }
     if (self->ground == 1.1754942e-38f) {
         self->ground = 1e-05f;

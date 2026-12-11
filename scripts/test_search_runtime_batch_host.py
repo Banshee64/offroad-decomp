@@ -131,7 +131,7 @@ int main(void){
 
 DISPATCH = r'''
 #include "src/c_targets/func_80028460.c"
-BehaviorMapEntry *D_80094B54;u32 D_8007F96C;
+ObjBehaviorEntry *D_80094B54;u32 D_8007F96C;
 static u32 *wanted;static u32 expected_key,expected_index;static int calls;static s32 answer;
 static s32 callback(SceneObject *object,u32 index,u32 key){assert((u32 *)object==wanted && index==expected_index && key==expected_key);calls++;((u32 *)object)[2]^=0x123;return answer;}
 s32 (*D_8006D1E0[8])(SceneObject *,u32,u32)={callback,callback,callback,callback,callback,callback,callback,callback};
@@ -143,7 +143,7 @@ int main(void){
         int length=t%9,match=(t/9)%9;expected_index=(t/81)%8;expected_key=key;
         for(int i=0;i<length;i++){table[i*2]=((u32)key+1)&65535;if(table[i*2]==65535)table[i*2]=65534;table[i*2+1]=i%8;}
         if(match<length){table[match*2]=key;table[match*2+1]=expected_index;}
-        table[length*2]=65535;D_80094B54=(BehaviorMapEntry *)table;D_8007F96C=random32();wanted=object;calls=0;answer=(s32)random32();
+        table[length*2]=65535;D_80094B54=(ObjBehaviorEntry *)table;D_8007F96C=random32();wanted=object;calls=0;answer=(s32)random32();
         int found=match<length && key!=65535;
         if(found)expected[2]^=0x123;else expected[5]&=D_8007F96C;
         assert(func_80028460((SceneObject *)object)==(found?answer:0) && calls==found && !memcmp(object,expected,sizeof object));
@@ -310,7 +310,10 @@ def main():
                 harness = harness.replace(f'"{relative}"', f'"{altered}"')
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             source.write_text(PRELUDE + harness)
-            subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+            # func_80028460 takes the shared SceneObject, laid over u32 words
+            # as on the target, so its harness is built with -m32.
+            subprocess.run(["cc", *(["-m32"] if name in ("dispatch", "failure_mask") else []),
+                            "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
                             # Sources keep 32-bit pointer words as on the target; the
                             # harness objects are static and -no-pie keeps them below 4 GB.

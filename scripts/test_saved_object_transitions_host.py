@@ -189,7 +189,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix='saved-object-transitions-') as tmp:
         source, binary = Path(tmp) / 'test.c', Path(tmp) / 'test'
         source.write_text(HARNESS.replace('@SOURCES@', includes))
-        subprocess.run(['cc', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',
+        # func_80049620 takes a SceneObject (32-bit layout over object[]), so
+        # the harness is built with -m32.
+        subprocess.run(['cc', '-m32', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',
                         '-no-pie', '-fno-strict-aliasing', '-ffp-contract=off',
                         '-fsanitize=undefined', '-fno-sanitize-recover=all',
                         # func_80049620 tests bit 31 with (1 << bit), as the

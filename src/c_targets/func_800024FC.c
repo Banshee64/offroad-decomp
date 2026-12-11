@@ -16,10 +16,7 @@ extern s32 gPlayerRacers;
 extern s32 D_800D5314;
 extern s16 gAiPacing;
 extern s32 gNumPlayers;
-typedef struct {
-    s32 mode;
-} GameMode;
-extern GameMode gGameMode;
+extern s32 gGameMode;
 extern s32 gLinkSession;
 extern s32 gNumRacers;
 extern s32 gTrackLapRef;
@@ -53,7 +50,7 @@ void AiUpdatePlaceBits(Racer *r)
         } else {
             r->aiState = old | 0x10000000;
         }
-        if (gGameMode.mode == 1) {
+        if (gGameMode == 1) {
             r->aiState |= 0x10000000;
         }
         return;
@@ -61,7 +58,7 @@ void AiUpdatePlaceBits(Racer *r)
     if (gNumPlayers == 2 && gRacers[D_800D5314].place > o->place) {
         o = &gRacers[D_800D5314];
     }
-    if (gGameMode.mode == 3 && gLinkSession == 0) {
+    if (gGameMode == 3 && gLinkSession == 0) {
         n = o->place;
         if (n >= gNumRacers - 1 && (n - 1 == r->place || n - 2 == r->place)) {
             b = r->aiState & ~0x40000000;

@@ -1,26 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
-
-typedef struct {
-    u32 flags;
-    u32 palette;
-    s32 x0, y0;
-    s32 x1, y1;
-    s32 x2, y2;
-    s32 x3, y3;
-    u32 word28, word2C, word30, word34;
-    u32 texture;
-} SkyQuad; /* 0x3C bytes */
+#include "offroad_draw.h"
 
 extern s32 gViewIndex;
 extern Camera gCameras[];
 extern float gCameraRoadClearance[];
 extern float gSkyPitchScale;
 extern u32 gSkyTexture;
-extern SkyQuad gSkyQuads[];
+extern DrawBlit gSkyQuads[];
 extern float AngleSinLerp(s32);
 extern float AngleSinCosLerp(s32, float *);
-extern void GfxDrawSprite(SkyQuad *);
+extern void GfxDrawSprite(DrawBlit *);
 
 /* Draw the scrolling backdrop: an optional fill strip below the horizon and
    four pairs of 256x256 texture quads rotated by the view roll. */
@@ -30,8 +20,8 @@ void SkyDraw(s32 mode)
     float c;
     float s;
     float pitch;
-    SkyQuad *q;
-    SkyQuad *fill;
+    DrawBlit *q;
+    DrawBlit *fill;
     s32 i;
     s32 row;
     s32 n;

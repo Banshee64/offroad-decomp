@@ -1,15 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 
-typedef struct {
-    u8 data[24];
-} Suffix801ACC40;
-
-extern Suffix801ACC40 gHudGlyphSprites[]; /* [3] is the default ("th") suffix */
+extern DrawSprite gHudGlyphSprites[]; /* [3] is the default ("th") suffix */
 extern s32 gOrdinalSuffixSprite[];            /* last digit -> suffix index */
 extern s32 gTextX;              /* text x */
 extern void HudDrawNumber(s32, s32, s32, s32, s32, s32);
-extern void HudDrawSprite(Suffix801ACC40 *, s32, s32, s32, s32);
+extern void HudDrawSprite(DrawSprite *, s32, s32, s32, s32);
 
 /* Draw the number, then its ordinal suffix one position to the right. */
 void HudDrawPlace(s32 n, s32 x, s32 b, s32 c, s32 d, s32 e)

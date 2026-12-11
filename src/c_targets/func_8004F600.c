@@ -1,21 +1,15 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-/* One RSP display-list command (gbi Gfx words). */
-typedef struct DisplayCommand {
-    u32 w0;
-    u32 w1;
-} DisplayCommand;
+#include "offroad_draw.h"
 
 /* gbi commands without parameters: gDPFullSync (0xE9), gSPEndDisplayList (0xB8). */
 #define NO_PARAM_COMMAND(pkt, command)                                       \
     {                                                                        \
-        DisplayCommand *_g = (pkt);                                          \
+        DrawGfxCmd *_g = (pkt);                                              \
         _g->w0 = (u32)(command) << 24;                                       \
         _g->w1 = 0;                                                          \
     }
 
-extern DisplayCommand *gDisplayListHead;
+extern DrawGfxCmd *gDisplayListHead;
 extern volatile s32 gGfxBufferIndex;
 extern u32 D_80103AE0;
 extern u32 gGfxLists[][5];

@@ -1,30 +1,13 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
+#include "offroad_track.h"
 
-/* Shared with func_80049210.c / func_800493CC.c (host tests include both). */
+/* Shared with TrackSpawnPlacements.c / TrackSpawnSection.c (host tests include both). */
 #ifndef TRACK_PLACEMENT_TYPES
 #define TRACK_PLACEMENT_TYPES
-/* One nine-word placement entry of a track or section description. */
-typedef struct {
-    u32 flags;
-    u8 pad4[0x8 - 0x4];
-    u32 progress;
-    u32 kind;
-    u32 refs;     /* low half: linked object index (0xFFFF none); high half: second, if >= 0 */
-    float pos[3];
-    u32 yaw;
-} Placement;
-
-typedef struct {
-    u8 pad0[0x40];
-    s32 count;
-    Placement entries[0];
-} PlacementSection;
-
 /* Placed objects: unk8 and unk10 hold the packed IDs of the first and second
    linked objects; tag is (index << 24) | (section << 16) | 0x8000, or the
    stream's ID. */
-extern SceneObject *TrackObjCreate(Placement *);
+extern SceneObject *TrackObjCreate(TrackItem *);
 extern void ObjAddDormant(SceneObject *), PropApplyKnocked(SceneObject *), ObjStartBehavior(SceneObject *);
 #endif
 extern u8 gSectionFlags[];
@@ -32,9 +15,9 @@ extern u32 gObjFlagPersistent, gLow16Mask, gObjFlagKnockable, gObjFlagHasTask;
 
 /* Spawns the objects of a placement description (nine words per entry): marks the
    description used, then creates, links and registers each enabled entry. */
-void TrackSpawnSection(PlacementSection *description, u32 id)
+void TrackSpawnSection(TrackSectionData *description, u32 id)
 {
-    Placement *entry;
+    TrackItem *entry;
     SceneObject *object;
     s32 i;
     u32 tag;
@@ -44,8 +27,8 @@ void TrackSpawnSection(PlacementSection *description, u32 id)
     u32 flags;
 
     gSectionFlags[id] |= 1;
-    entry = description->entries;
-    i = description->count - 1;
+    entry = description->items;
+    i = description->itemCount - 1;
     tag = (id << 16) | 0x8000;
     for (; i >= 0; entry++, i--) {
         if (entry->flags & gObjFlagPersistent) continue;
@@ -70,9 +53,9 @@ void TrackSpawnSection(PlacementSection *description, u32 id)
                 object->prevSlot = back;
             }
         }
-        object->pos.x = entry->pos[0];
-        object->pos.y = entry->pos[1];
-        object->pos.z = entry->pos[2];
+        object->pos.x = entry->pos.x;
+        object->pos.y = entry->pos.y;
+        object->pos.z = entry->pos.z;
         object->angle[0] = 0;
         value = entry->yaw;
         object->angle[2] = 0;

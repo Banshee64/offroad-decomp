@@ -1,12 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_racer.h"
-
-typedef struct {
-    s32 minutes;
-    s32 seconds;
-    s32 hundredths;
-} RaceTime;
+#include "offroad_race.h"
 
 typedef struct {
     u8 unk0[0x10];

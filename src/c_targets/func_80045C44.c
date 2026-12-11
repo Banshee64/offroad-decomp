@@ -1,33 +1,13 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
+#include "offroad_track.h"
 
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    float x, z;
-} Vec2f;
-
-typedef struct {
-    u8 unk0[0x34];
-    Vec2f *pathA;
-    Vec2f *pathB;
-    s32 *dist;
-} Course;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0xC];
-} Cell; /* 16 bytes */
-
-extern Vec3f gPickupScratchVec;
-extern Vec3f gPickupSpawnPos;
-extern Vec3f *gPathEdgeB;
-extern Vec3f *gPathEdgeA;
+extern RacerVec3 gPickupScratchVec;
+extern RacerVec3 gPickupSpawnPos;
+extern RacerVec3 *gPathEdgeB;
+extern RacerVec3 *gPathEdgeA;
 extern s32 gFinishLinePos;
-extern Course *gCurPath;
-extern Cell *gTrackSections;
+extern TrackPath *gCurPath;
+extern TrackSection *gTrackSections;
 extern Racer *gRacersByPlace;
 extern void PathSelectCurrent(Racer *);
 extern s32 PickupSpawnRing(float, float, s32, s32, s32);
@@ -36,10 +16,10 @@ extern s32 RandRange(s32);
 extern s32 TrackSectionAt(float, float, s32);
 
 /* Pick a spot ahead of the lead racer: walk 40 path points ahead in steps of
-   10 (tracking the grid cell via TrackSectionAt), then try a randomised point
-   near the right edge and, if PickupSpawnRing accepts it, one near the left
-   edge a random distance further on. Returns 0 when too far ahead or when the
-   first placement fails. */
+   10 (tracking the section via TrackSectionAt), then try a randomised point
+   near edge A (toward outerLeft) and, if PickupSpawnRing accepts it, one near
+   edge B (toward outerRight) up to a point further on. Returns 0 when too far
+   ahead or when the first placement fails. */
 s32 PickupSpawnAhead(s32 arg0)
 {
     Racer *r;
@@ -70,8 +50,8 @@ s32 PickupSpawnAhead(s32 arg0)
         gPickupSpawnPos.x = gPickupSpawnPos.x * 0.1f;
         gPickupSpawnPos.z = gPickupSpawnPos.z * 0.1f;
     } else {
-        gPickupSpawnPos.x = (gCurPath->pathA[i].x - gPathEdgeA[i].x) * 0.25f;
-        gPickupSpawnPos.z = (gCurPath->pathA[i].z - gPathEdgeA[i].z) * 0.25f;
+        gPickupSpawnPos.x = (gCurPath->outerLeft[i].x - gPathEdgeA[i].x) * 0.25f;
+        gPickupSpawnPos.z = (gCurPath->outerLeft[i].z - gPathEdgeA[i].z) * 0.25f;
     }
     gPickupSpawnPos.x -= gPickupScratchVec.x;
     gPickupSpawnPos.z -= gPickupScratchVec.z;
@@ -90,8 +70,8 @@ s32 PickupSpawnAhead(s32 arg0)
         gPickupSpawnPos.x = gPickupSpawnPos.x * 0.1f;
         gPickupSpawnPos.z = gPickupSpawnPos.z * 0.1f;
     } else {
-        gPickupSpawnPos.x = (gCurPath->pathB[i].x - gPathEdgeB[i].x) * 0.25f;
-        gPickupSpawnPos.z = (gCurPath->pathB[i].z - gPathEdgeB[i].z) * 0.25f;
+        gPickupSpawnPos.x = (gCurPath->outerRight[i].x - gPathEdgeB[i].x) * 0.25f;
+        gPickupSpawnPos.z = (gCurPath->outerRight[i].z - gPathEdgeB[i].z) * 0.25f;
     }
     gPickupSpawnPos.x += gPickupScratchVec.x;
     gPickupSpawnPos.z += gPickupScratchVec.z;

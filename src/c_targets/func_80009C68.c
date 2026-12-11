@@ -1,54 +1,26 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
+#include "offroad_collision.h"
 
 typedef struct {
     float x, z;
 } Vec2f;
 
-typedef struct {
-    float unk00;
-    float x1;
-    float unk08;
-    float z0;
-    float x0;
-    float y;
-    float z1;
-} Bounds;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0xC];
-} Cell;
-
-typedef struct {
+/* The hit effect's motion task (SceneObject.task): velocity at 0x18. */
+struct SceneTask {
     u8 unk0[0x18];
     float vx;
     float vy;
     float vz;
-} Debris;
-
-typedef struct {
-    u8 unk0[0x18];
-    s32 tag;
-    u8 unk1C[0x30 - 0x1C];
-    float x;
-    float y;
-    float z;
-    u8 unk3C[0x58 - 0x3C];
-    Debris *debris;
-} Spark;
+};
+typedef struct SceneTask Debris;
 
 extern float (**gRacerMtxPtrs)[4];
 extern float *gScratchMtx;
-extern Bounds *gCollBounds;
-extern Cell *gTrackSections;
+extern SceneModel *gCollBounds;
+extern TrackSection *gTrackSections;
 extern SceneObject *gCollObj;
-extern Vec3f gCollPoints[4];
+extern RacerVec3 gCollPoints[4];
 extern Vec2f gEdgeOffset;
 extern Vec2f gEdgeDir;
 extern Vec2f gEdgeNormal;
@@ -66,7 +38,7 @@ extern float AngleSinCosLerp(s32, float *);
 extern s32 MathAngleFromFloat(float *);
 extern void MtxEuler(s32 *, float *);
 extern void RacerStartRecovery(Racer *, s32);
-extern Spark *ObjCloneFrom(s32 *, s32, SceneObject *);
+extern SceneObject *ObjCloneFrom(s32 *, s32, SceneObject *);
 extern s32 RacerPlayerIndex(Racer *);
 
 /* Keep the racer off the track edge: project the four bounds corners
@@ -74,11 +46,11 @@ extern s32 RacerPlayerIndex(Racer *);
    path segment; when a corner crosses the edge, push the car back, bleed
    speed along the edge, turn the car away and record the scrape. Returns
    0 when the car is clear of the edge, else 2. */
-s32 RacerCollideEdge(Racer *r, Vec3f *pos)
+s32 RacerCollideEdge(Racer *r, RacerVec3 *pos)
 {
     Vec2f *path;
     float (*m)[4];
-    Spark *spark;
+    SceneObject *spark;
     Debris *debris;
     s32 lane;
     s32 ang;
@@ -109,14 +81,14 @@ s32 RacerCollideEdge(Racer *r, Vec3f *pos)
         ang -= 0x80000000;
     }
     m = gRacerMtxPtrs[r->index];
-    gCollPoints[0].x = gCollBounds->x0;
-    gCollPoints[0].z = gCollBounds->z1;
-    gCollPoints[1].x = gCollBounds->x1;
-    gCollPoints[1].z = gCollBounds->z1;
-    gCollPoints[2].x = gCollBounds->x0;
-    gCollPoints[2].z = gCollBounds->z0;
-    gCollPoints[3].x = gCollBounds->x1;
-    gCollPoints[3].z = gCollBounds->z0;
+    gCollPoints[0].x = gCollBounds->max.x;
+    gCollPoints[0].z = gCollBounds->max.z;
+    gCollPoints[1].x = gCollBounds->min.x;
+    gCollPoints[1].z = gCollBounds->max.z;
+    gCollPoints[2].x = gCollBounds->max.x;
+    gCollPoints[2].z = gCollBounds->min.z;
+    gCollPoints[3].x = gCollBounds->min.x;
+    gCollPoints[3].z = gCollBounds->min.z;
     n = 0;
     min = 0.0f;
     second = min;
@@ -244,10 +216,10 @@ s32 RacerCollideEdge(Racer *r, Vec3f *pos)
                 spark = ObjCloneFrom(&gHitEffectTemplate, gCollSection, gCollObj);
                 if (spark != 0) {
                     spark->tag = (gCollSection << 16) | 0x8000;
-                    spark->x = gCollPoints[best].x * m[0][0] + gCollPoints[best].z * m[0][2] + pos->x - min * gEdgeNormal.x;
-                    spark->y = gCollPoints[best].x * m[1][0] + gCollPoints[best].z * m[1][2] + pos->y;
-                    spark->z = gCollPoints[best].x * m[2][0] + gCollPoints[best].z * m[2][2] + pos->z - min * gEdgeNormal.z;
-                    debris = spark->debris;
+                    spark->pos.x = gCollPoints[best].x * m[0][0] + gCollPoints[best].z * m[0][2] + pos->x - min * gEdgeNormal.x;
+                    spark->pos.y = gCollPoints[best].x * m[1][0] + gCollPoints[best].z * m[1][2] + pos->y;
+                    spark->pos.z = gCollPoints[best].x * m[2][0] + gCollPoints[best].z * m[2][2] + pos->z - min * gEdgeNormal.z;
+                    debris = spark->task;
                     if (debris != 0) {
                         debris->vx = r->vel.x * 0.9f;
                         debris->vy = r->vel.y * 0.9f;

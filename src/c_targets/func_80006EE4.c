@@ -1,14 +1,10 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    s32 words[11];
-} Record44; /* 44 bytes */
+#include "offroad_camera.h"
 
 extern s32 gCameraView;
 extern s32 gViewIndex;
-extern u8 *volatile gCamera;
-extern u8 gCameras[];
+extern Camera *volatile gCamera;
+extern Camera gCameras[];
 extern volatile s32 gCameraEasing;
 extern volatile s32 gCameraKeyIndex;
 extern volatile s32 gCameraKeyClock;
@@ -16,11 +12,11 @@ extern s32 gCameraMode;
 extern s32 gCameraTargets;
 extern s32 gRacerObjs[];
 extern s32 gDemoRacer;
-extern Record44 gCameraPreset8;   /* template */
-extern Record44 gCameraTarget[];
-extern Record44 gCameraKeyParams[];
-extern Record44 gCameraSmoothed;
-extern void CameraFollow(Record44 *);
+extern CameraParams gCameraPreset8;   /* template */
+extern CameraParams gCameraTarget[];
+extern CameraParams gCameraKeyParams[];
+extern CameraParams gCameraSmoothed;
+extern void CameraFollow(CameraParams *);
 extern u32 *TaskCreate(void (*)(void), u32);
 extern void CameraTask(void);
 

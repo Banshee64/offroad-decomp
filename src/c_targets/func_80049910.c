@@ -1,17 +1,7 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
+#include "offroad_object.h"
 
-
-typedef struct {
-    u8 pad0[0x14];
-    SceneObject *obj;
-    union {
-        s32 angle;
-        float dist;
-    } u18;
-} Ctx;
-
-extern Ctx *gCurrentTask;
+extern PropFallCtx *gCurrentTask;
 extern u32 gPropFallStartClear, gObjFlagHasAnim, gPropFallEndClear, gObjFlagHasTask;
 extern s32 gPropKnockedAngle[];
 extern u32 gPropKnockedBits[];
@@ -27,7 +17,7 @@ extern void AnimStop(SceneObject *);
    One int (`bit`) also carries the moved x/z results. */
 void PropFallAngledTask(void)
 {
-    Ctx *ctx = gCurrentTask;
+    PropFallCtx *ctx = gCurrentTask;
     SceneObject *obj = ctx->obj;
     u32 id;
     s32 bit;

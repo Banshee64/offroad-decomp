@@ -37,9 +37,9 @@ SceneObject *ObjCloneFrom(u8 *model, s32 slot, SceneObject *source)
         object->pos.z = source->pos.z;
         object->slot = source->slot;
         object->progress = source->progress;
-        object->sheet = gFxSheetData;
-        object->image = gSharedFxAsset;
-        object->palette = gFxSheetPalette;
+        object->paletteTable = gFxSheetData;
+        object->paletteBase = gSharedFxAsset;
+        object->imageBase = gFxSheetPalette;
         object->flags |= 0x01001000;
         ObjAdd(object);
         gSectionObjCounts[slot]++;

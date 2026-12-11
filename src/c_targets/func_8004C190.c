@@ -1,17 +1,16 @@
-#include "offroad_types.h"
-typedef struct { float x, y, z; } Vec3f;
+#include "offroad_racer.h"
 extern float *gXformVertsPtr;
-extern Vec3f *gSubXformVertsPtr;
+extern RacerVec3 *gSubXformVertsPtr;
 extern float gReciprocals;
 
 /* Expand six bounds to eight corners, transform them, and select lowest Y. */
-Vec3f *BoxLowestCorner(float *bounds, float *matrix)
+RacerVec3 *BoxLowestCorner(float *bounds, float *matrix)
 {
     float *corners = gXformVertsPtr;
     float minimum = gReciprocals;
-    Vec3f *lowest;
-    Vec3f *out;
-    Vec3f *point;
+    RacerVec3 *lowest;
+    RacerVec3 *out;
+    RacerVec3 *point;
     s32 i;
     corners[0] = bounds[1];
     corners[1] = bounds[2];
@@ -37,7 +36,7 @@ Vec3f *BoxLowestCorner(float *bounds, float *matrix)
     corners[21] = bounds[1];
     corners[22] = bounds[5];
     corners[23] = bounds[6];
-    point = (Vec3f *)corners;
+    point = (RacerVec3 *)corners;
     lowest = gSubXformVertsPtr;
     out = lowest;
     for (i = 0; i < 8; i++) {

@@ -9,7 +9,7 @@
      half, the popped index, stride * idx, the node's normal index and the
      draw tail's type / ~type / *5 group offset; `node` (a3) also holds the
      flag table base; `v` (a2) also holds the wheel-slot address; `y` (f4)
-     also holds the group scale; `cnt` (a1) holds -16 and the group count.
+     also holds the axle z (frontZ/rearZ); `cnt` (a1) holds -16 and the group count.
    - `n` (a0) also carries the group table argument (retail loads it into a0
      in each arm and copies it to a3 in the jal delay slot): the normal
      table pointer and the s32 table share one pointer variable, hence the
@@ -20,7 +20,7 @@
    - GfxDrawFace takes three arguments (see its source).
    The draw loop is a do-while (loop notes weight its references, which
    orders node before n in global-alloc). */
-#include "offroad_types.h"
+#include "offroad_object.h"
 
 typedef signed char s8;
 
@@ -34,26 +34,13 @@ typedef struct {
     u32 children;
 } Node; /* 0x1C bytes, 7 words */
 
-typedef struct {
-    u8 unk0[0x14];
-} Slot;
-
-typedef struct {
-    u8 unk0[0x6C];
-    float scale0;
-    u8 unk70[0x78 - 0x70];
-    float scale1;
-    u8 unk7C[0x80 - 0x7C];
-    Slot slots[4];
-} Ctx;
-
-extern void ObjDrawWheel(float, s32, void *, s32 *, Ctx *);
-extern void GfxDrawFace(Ctx *, Node *, s32 *);
+extern void ObjDrawWheel(float, s32, void *, s32 *, RacerBody *);
+extern void GfxDrawFace(RacerBody *, Node *, s32 *);
 extern float *gBspVerts;
 extern s8 *D_8007F7D4;
 extern s32 D_8007F814;
 extern s32 D_8007F818;
-extern Ctx *gDrawObj;
+extern RacerBody *gDrawObj;
 extern s32 gBspStack[];
 extern Node *gBspLeafList[];
 extern s32 gXformVerts[];
@@ -64,8 +51,8 @@ extern s32 gFrontWheelMtx[];
 
 /* Walk the BSP tree in `nodes` from the camera position gEyeObjSpace, list
    the leaves back to front in gBspLeafList and draw them. Special leaves
-   (type -1..-4) draw their shared group once per frame instead. */
-void ModelDrawBsp(Ctx *ctx, s32 *nodes)
+   (type -1..-4, the wheels) draw their wheel once per frame instead. */
+void ModelDrawBsp(RacerBody *ctx, s32 *nodes)
 {
     s32 *sp;
     Node **out;
@@ -164,14 +151,14 @@ pop:
                         v = (float *)ctx + other;
                         v += 0x20;
                         cnt = D_8007F814;
-                        y = ctx->scale0;
+                        y = ctx->frontZ;
                         n = (s8 *)gFrontWheelMtx;
                     } else {
                         other *= 5;
                         v = (float *)ctx + other;
                         v += 0x20;
                         cnt = D_8007F818;
-                        y = ctx->scale1;
+                        y = ctx->rearZ;
                         n = (s8 *)gRearWheelMtx;
                     }
                     ObjDrawWheel(y, cnt, v, (s32 *)n, ctx);

@@ -4,7 +4,7 @@
  * - The orientation matrices are a struct (Mtx34 { float m[3][4]; }): its
  *   loads are MEM_IN_STRUCT, so sched does not order them after the
  *   address-taken k/hit stack stores.
- * - The contact offset is a Vec3f *; per-gear ratios are an array of
+ * - The contact offset is a RacerVec3 *; per-gear ratios are an array of
  *   one-float structs (gearRatio[i - 1] gives retail's base + index addu).
  * - Variables shared as in retail: a = cube, throttle, gear factor, spin and
  *   angvel[0]; d = gap/target/fraction; w = suspension sum and ground height.
@@ -29,9 +29,6 @@ typedef struct {
     u8 pad4[0xC];
 } SurfaceInfo;
 
-typedef struct {
-    float x, y, z;
-} Vec3f;
 
 extern s32 RacerMoveCollideGround(Racer *);
 extern s32 SoundPlayAtRacer(s32, Racer *, s32);
@@ -48,7 +45,7 @@ extern s32 AngleAtan2Lerp(float, float);
 extern float FloatRecipSafe(float);
 extern void MtxEulerTransAndInv(s32 *, float *, Mtx34 *, Mtx34 *);
 extern float RandSigned(void);
-extern Vec3f *BoxLowestCorner(SceneModel *, Mtx34 *);
+extern RacerVec3 *BoxLowestCorner(SceneModel *, Mtx34 *);
 extern float sqrtf(float);
 extern void RacerPhysicsDrive(Racer *);
 
@@ -77,7 +74,7 @@ extern RacerParams *gCurRacerParams;
 extern s32 gRearWheelsDownPrev;
 extern float gRearWheelsDownRecip;
 extern Mtx34 *gCurRacerInvMtx;
-extern Vec3f gAvgWheelNormal;
+extern RacerVec3 gAvgWheelNormal;
 extern float gPhysSin;
 extern float gPhysCos;
 extern RacerWheel *gCurWheelPair;
@@ -120,7 +117,7 @@ void RacerCrashPhysics(Racer *r)
     float h;
     float t;
     float w;
-    Vec3f *p;
+    RacerVec3 *p;
 
     count = gPhysicsSubsteps;
     gCurRacerParams = r->params;

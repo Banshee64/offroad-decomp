@@ -1,19 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
+#include "offroad_race.h"
 
 typedef void (*Task)(void);
 
 
-typedef struct {
-    s32 flags;
-    u32 unk4;
-    u8 unk8[36 - 8];
-} Entry8008277C; /* 36 bytes */
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern Racer gRacers[];
-extern Entry8008277C *gLinkPackets;
+extern RaceLinkPacket *gLinkPackets;
 extern s32 gMarkers[];
 extern s32 gPlayerRacers[];
 extern s32 gLinkDisabled, gLinkSlot;
@@ -54,7 +49,7 @@ void RaceInputTask(void)
     s32 bit;
     s32 v;
     Racer *p;
-    Entry8008277C *e;
+    RaceLinkPacket *e;
     u32 *t;
 
     if (gRaceTimeLeft != 0 && gTimeUpLocal != 0) {
@@ -126,18 +121,18 @@ void RaceInputTask(void)
                         }
                     }
                 } else if (flags < 0) {
-                    e = (Entry8008277C *)(slot * sizeof(Entry8008277C) + (u32)gLinkPackets);
-                    if ((e->flags & 0xF) == 3 && (gLinkSlotMask & bit)) {
+                    e = (RaceLinkPacket *)(slot * sizeof(RaceLinkPacket) + (u32)gLinkPackets);
+                    if ((e->header & 0xF) == 3 && (gLinkSlotMask & bit)) {
                         if (best < slot) {
                             best = slot;
-                            gRandIndex = e->unk4 & gLow16Mask;
-                            gRaceTimeLeft = e->unk4 >> 16;
-                            gGameMode = (e->flags & 0xF0) >> 4;
+                            gRandIndex = e->timeRand & gLow16Mask;
+                            gRaceTimeLeft = e->timeRand >> 16;
+                            gGameMode = (e->header & 0xF0) >> 4;
                         }
-                        if (!(p->flags & 2) && (gLinkPackets[p->slot].flags & 0x400)) {
+                        if (!(p->flags & 2) && (gLinkPackets[p->slot].header & 0x400)) {
                             TaskCreateRaw(RadioNextTask, 0x2800);
                         }
-                        v = gLinkPackets[p->slot].flags;
+                        v = gLinkPackets[p->slot].header;
                         ready += (v & 0x100) > 0;
                         fast += (v & 0x800) > 0;
                         done += (v & 0x200) > 0;

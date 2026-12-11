@@ -21,10 +21,6 @@
 #define NULL 0
 
 
-typedef struct {
-    u8 unk0[0x14];
-    u32 flags;
-} Player;
 
 extern Racer gRacers[];
 extern s32 gNumRacers;
@@ -45,7 +41,7 @@ extern RacerVec3 gCollPoints[4];
 extern float gGravity;
 extern s32 gRacerHitSounds[];
 extern s32 gRacerImpactSounds[];
-extern Player *gCameraTargets[];
+extern RacerBody *gCameraTargets[];
 extern u32 gObjFlagCameraSettled;
 extern s32 gNumPlayers;
 extern RacerBody *gCollObj;

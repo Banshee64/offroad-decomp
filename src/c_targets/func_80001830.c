@@ -1,16 +1,10 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-
-typedef struct {
-    s32 count;
-    float bias;
-} CourseTune;
+#include "offroad_track.h"
 
 extern s16 gAiDifficulty;
 extern s16 gAiPacing;
 extern float D_8006BFF4[][4];
-extern CourseTune gAiDifficultyPace[];
+extern TrackAiPace gAiDifficultyPace[];
 extern s32 gRacers;
 extern float D_80103EC8;
 extern float D_80103ED4;

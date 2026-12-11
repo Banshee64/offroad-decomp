@@ -5,8 +5,8 @@ extern s32 *gMarkerTemplatesPtr;
 extern SceneObject *gMarkers[];
 extern Racer *gMarkerRacers[];
 extern u16 gObjSerial;
-extern s32 gMarkerTexels;
-extern s32 gMarkerPalette;
+extern s32 gMarkerPaletteBase;
+extern s32 gMarkerImageBase;
 extern u8 D_801E36B8[];
 extern SceneObject *ObjAlloc(s32);
 extern void ObjAdd(SceneObject *, SceneObject *, s32, s32);
@@ -39,10 +39,10 @@ void MarkerCreate(s32 slot, Racer *source)
         gObjSerial = serial + 1;
         object->angle[0] = 0;
         object->angle[2] = 0;
-        object->sheet = (s32)D_801E36B8;
-        object->image = gMarkerTexels;
-        object->palette = gMarkerPalette;
+        object->paletteTable = (s32)D_801E36B8;
+        object->paletteBase = gMarkerPaletteBase;
+        object->imageBase = gMarkerImageBase;
         object->slot = (s32)owner;
-        ObjAdd(object, owner, gMarkerTexels, gMarkerPalette);
+        ObjAdd(object, owner, gMarkerPaletteBase, gMarkerImageBase);
     }
 }

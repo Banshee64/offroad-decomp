@@ -1,22 +1,13 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 
 /* 800176DC is the continuation of this eight-record loop, not another entry. */
 extern u32 gSkyAssetIds[];
 extern u32 gSkyAssetDescs[];
-typedef struct PreloadTriplet {
-    u8 first, second, third;
-} PreloadTriplet;
-extern PreloadTriplet gSkyPrimColors[];
+extern DrawRgb8 gSkyPrimColors[];
 extern u32 gSkyTexture;
 extern u32 gSkyPalette;
-/* Observed 0x3c-byte stride; untouched fields retain their existing contents. */
-typedef struct PreloadRecord {
-    u32 flags, palette;
-    u32 untouched08[8];
-    u32 word28, word2C, word30, word34, word38;
-} PreloadRecord;
-extern PreloadRecord gSkyQuads[];
+extern DrawBlit gSkyQuads[];
 extern u8 gPrimColorR;
 extern u8 gPrimColorG;
 extern u8 gPrimColorB;
@@ -31,7 +22,7 @@ void SkyLoad(int index) {
     float scale;
     int recordIndex;
     u32 recordFlags;
-    u32 oddColor;
+    u32 oddCorner2;
 
     if (selector != 0xFFFFFFFFu)
         AssetLoad((int)selector, 0);
@@ -39,25 +30,25 @@ void SkyLoad(int index) {
                             &gSkyTexture);
     recordIndex = 0;
     recordFlags = 0x100;
-    oddColor = 0xAEFF;
+    oddCorner2 = 0xAEFF;
     gSkyPalette = primary;
-    gPrimColorR = gSkyPrimColors[index].first;
-    gPrimColorG = gSkyPrimColors[index].second;
-    gPrimColorB = gSkyPrimColors[index].third;
+    gPrimColorR = gSkyPrimColors[index].r;
+    gPrimColorG = gSkyPrimColors[index].g;
+    gPrimColorB = gSkyPrimColors[index].b;
     for (; recordIndex < 8; recordIndex++) {
         gSkyQuads[recordIndex].flags = recordFlags;
         if (recordIndex & 1) {
             gSkyQuads[recordIndex].palette = primary + 0x20;
-            gSkyQuads[recordIndex].word28 = 0;
-            gSkyQuads[recordIndex].word2C = 0xFF;
-            gSkyQuads[recordIndex].word30 = oddColor;
-            gSkyQuads[recordIndex].word34 = 0xAE00;
+            gSkyQuads[recordIndex].st[0] = 0;
+            gSkyQuads[recordIndex].st[1] = 0xFF;
+            gSkyQuads[recordIndex].st[2] = oddCorner2;
+            gSkyQuads[recordIndex].st[3] = 0xAE00;
         } else {
             gSkyQuads[recordIndex].palette = primary;
-            gSkyQuads[recordIndex].word28 = 0;
-            gSkyQuads[recordIndex].word2C = 0xFF;
-            gSkyQuads[recordIndex].word30 = 0xFFFF;
-            gSkyQuads[recordIndex].word34 = 0xFF00;
+            gSkyQuads[recordIndex].st[0] = 0;
+            gSkyQuads[recordIndex].st[1] = 0xFF;
+            gSkyQuads[recordIndex].st[2] = 0xFFFF;
+            gSkyQuads[recordIndex].st[3] = 0xFF00;
         }
     }
     gSkyQuads[8].flags = gSkyFillColors[index] | 0x1000;

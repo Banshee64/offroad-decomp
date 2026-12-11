@@ -5,23 +5,7 @@
    it, n carries the tri test and the walk counter, gCollHitCellIndex is read as an
    array element and the bounce factor through a pointer, which keeps the
    retail order of those loads against the stores before them. */
-#include "offroad_scene.h"
-
-typedef struct {
-    u32 flags;
-    float *radius;
-    s32 unk8;
-    u8 unkC[0x14 - 0xC];
-    float x;
-    float y;
-    float z;
-    u8 unk20[0x24 - 0x20];
-} Tri;
-
-typedef struct {
-    u8 unk0[0xC];
-    s32 *block;
-} Cell;
+#include "offroad_collision.h"
 
 typedef struct SceneTask {
     u8 unk0[0x14];
@@ -35,7 +19,7 @@ typedef struct SceneTask {
     s32 home;
     s32 unk34;
     s32 cell;
-    Tri *tri;
+    TrackItem *tri;
     s32 surface;
     float ground;
     float *pos;
@@ -44,8 +28,8 @@ typedef struct SceneTask {
 
 extern s32 MathAngleFromFloat(float *);
 extern s32 RaceAnyPlayerBetween(s32, s32);
-extern float CollGroundHeightSkip(float, float, s32 *, void *, Tri **, s32 *);
-extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
+extern float CollGroundHeightSkip(float, float, s32 *, void *, TrackItem **, s32 *);
+extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern float AngleCos(s32);
 extern float AngleSin(s32);
 extern void TaskWait(s32, s32);
@@ -55,15 +39,10 @@ extern float gGravity;
 extern s32 *gSectionObjCounts;
 extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
-extern Cell *gTrackSections;
+extern TrackSection *gTrackSections;
 extern Self *gCurrentTask;
-typedef struct {
-    float x;
-    float y;
-    float z;
-} Vec3;
 
-extern Vec3 gObjLowCorner;
+extern RacerVec3 gObjLowCorner;
 extern s32 gObjGroundNormal;
 
 void ObjHopTask(void)
@@ -154,7 +133,7 @@ fall:
             o->tag = id;
             n = (s32)self->tri;
             if (n < 0) {
-                o->progress = ((Tri *)n)->unk8;
+                o->progress = ((TrackItem *)n)->progress;
             }
             if (self->ground == 1.1754942e-38f) {
                 self->ground = 1e-05f;
@@ -185,7 +164,7 @@ land:
         id <<= 16;
         id |= 0x8000;
         o->tag = id;
-        p = gTrackSections[self->cell].block;
+        p = (s32 *)gTrackSections[self->cell].data;
         n = *p++;
         p += n * 4;
         n = *p++;
@@ -197,9 +176,9 @@ land:
         n--;
         n *= 36;
         p = (s32 *)((u8 *)p + n);
-        o->pos.x = ((Tri *)p)->x;
-        o->pos.y = ((Tri *)p)->y;
-        o->pos.z = ((Tri *)p)->z;
+        o->pos.x = ((TrackItem *)p)->pos.x;
+        o->pos.y = ((TrackItem *)p)->pos.y;
+        o->pos.z = ((TrackItem *)p)->pos.z;
         TaskWait(0, 1);
         goto reset;
 }

@@ -1,16 +1,10 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-/* One RSP display-list command (gbi Gfx words). */
-typedef struct DisplayCommand {
-    u32 w0;
-    u32 w1;
-} DisplayCommand;
+#include "offroad_draw.h"
 
 /* gSPSegment: G_MOVEWORD (0xBC) to G_MW_SEGMENT (6) at offset segment * 4. */
 #define SEGMENT_COMMAND(pkt, segment, base)                                  \
     {                                                                        \
-        DisplayCommand *_g = (pkt);                                          \
+        DrawGfxCmd *_g = (pkt);                                              \
         _g->w0 = 0xBC000006 | ((segment) * 4 << 8);                          \
         _g->w1 = (base);                                                     \
     }
@@ -25,7 +19,7 @@ extern OffroadOSTask gGfxTask;
    slot's display list. */
 void GfxPrepareTask(s32 index)
 {
-    DisplayCommand *commands = (DisplayCommand *)(unsigned long)gGfxLists[index][0];
+    DrawGfxCmd *commands = (DrawGfxCmd *)(unsigned long)gGfxLists[index][0];
 
     SEGMENT_COMMAND(commands++, 1, gFramebuffers[gFbDrawing][0] - 0x80000000U);
     SEGMENT_COMMAND(commands++, 2, gFramebuffers[gFbDrawing ^ 1][0] - 0x80000000U);

@@ -3,28 +3,16 @@
  * 800111EC, 80018CA0, 80047030 and 8004719C; without it the two `slti -25`
  * branches get a different delay slot. `x >= (y < 0 ? -y : y)` gives
  * retail's duplicated x < |y| test. */
-#include "offroad_types.h"
+#include "offroad_race.h"
 extern int abs(int);
 
-typedef struct {
-    u16 button;
-    signed char stick_x;
-    signed char stick_y;
-    u8 errnum;
-    u8 pad5;
-} Pad; /* OSContPad-sized */
 
-typedef struct {
-    float steer;
-    u8 unk4[12];
-} Steering; /* 16 bytes */
-
-extern Pad gContPads[];
+extern RacePad gContPads[];
 extern u8 gStickSatMargin[];
 extern s32 gSteerSensitivity[];
 extern float gSteerSensitivityScale[];
 extern float gSteerCurve[];
-extern volatile Steering gPadControls[];
+extern volatile RacerControls gPadControls[];
 extern s32 D_80322C70;
 extern s32 gPausePlayer;
 extern volatile u32 gPadInput[]; /* volatile as in PadUpdateControls, func_80047030 */
@@ -35,13 +23,13 @@ extern volatile u32 gPadInput[]; /* volatile as in PadUpdateControls, func_80047
    sensitivity, clamped to 1 and signed like the stick; otherwise 0. In
    modes 5, 8, 10 or when gPausePlayer is set, also flag the dominant stick
    direction past +-25 in gPadInput. */
-void PadReadSteering(u32 *buttons, s32 p, u8 (*binds)[10])
+void PadReadSteering(u32 *buttons, s32 p, RaceButtonMap *binds)
 {
     s32 x;
     s32 y;
     s32 a;
 
-    if (buttons[p] & ((1 << binds[p][0]) | (1 << binds[p][1]))) {
+    if (buttons[p] & ((1 << binds[p].steer[0]) | (1 << binds[p].steer[1]))) {
         a = abs(gContPads[p].stick_x);
         if (75 - gStickSatMargin[p] < a) {
             a = 75;

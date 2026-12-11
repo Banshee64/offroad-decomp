@@ -1,25 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    s32 unk0;
-    s32 count;
-    Vec3f *left;
-    Vec3f *right;
-} Path;
-
-typedef struct {
-    u8 unk0[0x3C];
-    s32 *splits;
-    s32 base;
-} Course;
+#include "offroad_track.h"
 
 extern s32 gNumPaths;
-extern Path **gPaths;
+extern TrackPath **gPaths;
 extern s32 gPathDirection;
 extern s32 gNumRacers;
 extern s32 gTrackStartSection;
@@ -34,7 +17,7 @@ extern s16 gAiPacing;
 extern float D_8006BFF0[][4];
 extern float D_8006C06C[][2];
 extern s32 gGameMode;
-extern Course *gCurPath;
+extern TrackPath *gCurPath;
 extern s32 gStartLineDist;
 extern s32 gNextCheckpoint;
 extern s32 gCheckpointBonusIdx;
@@ -62,7 +45,7 @@ void RacerPlaceOnGrid(s32 *pos)
     s32 found;
     s32 kind;
     float f = 1e11f;
-    Path *path;
+    TrackPath *path;
     s32 i;
     s32 j;
     s32 n;
@@ -80,7 +63,7 @@ void RacerPlaceOnGrid(s32 *pos)
     path = 0;
     n = gNumPaths;
     for (slot = 0; slot < n; slot++) {
-        Path *p = gPaths[slot];
+        TrackPath *p = gPaths[slot];
         for (j = 1; j < p->count - 2; j++) {
             dx = pos[0] - p->left[j].x;
             dz = pos[1] - p->left[j].z;
@@ -152,7 +135,7 @@ void RacerPlaceOnGrid(s32 *pos)
                 r->torqueScale = D_8006BFF0[0][1] + D_8006C06C[gAiDifficulty][0];
             }
         }
-        if (gCurPath->splits[near] + gCurPath->base >= gStartLineDist) {
+        if (gCurPath->dist[near] + gCurPath->baseDist >= gStartLineDist) {
             RacerCountLap(r);
         }
     }

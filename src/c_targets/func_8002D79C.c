@@ -1,20 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    Vec3f pos;
-    Vec3f rot;
-} PathNode; /* 24 bytes */
-
-typedef struct {
-    u8 pad0[8];
-    s32 unk8;
-} Thing;
+#include "offroad_track.h"
 
 typedef struct Ctx Ctx;
 struct Ctx {
@@ -23,11 +9,11 @@ struct Ctx {
     u8 pad8[0xC];
     SceneObject *obj;
     s32 timer;
-    PathNode *path;
+    TrackObjKey *path;
     volatile s32 count; /* volatile: retail reloads it for the last-node index */
     s32 idx;
     s32 unk28;
-    Thing *unk2C;
+    TrackItem *unk2C;
     s32 unk30;
     s32 sound;
 }; /* 0x38 bytes */
@@ -38,8 +24,8 @@ extern s32 gObjGroundNormalPtr, gCollHitCellIndex;
 extern s32 ObjFollowKeyframes(s32, float, s32);
 extern void ObjFree(SceneObject *);
 extern void ObjListMoveToLinked(SceneObject *);
-extern float CollGroundHeightSkip(float, float, s32 *, s32, Thing **, s32 *);
-extern s32 ObjFindTaggedInList(Thing *, s32, s32, s32);
+extern float CollGroundHeightSkip(float, float, s32 *, s32, TrackItem **, s32 *);
+extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern s32 CameraProgressDelta(s32);
 extern void TaskSetNext(u32 callback, s32 delay);
 
@@ -75,7 +61,7 @@ void ObjPathFollowerStep(void)
             }
         }
         gCurrentTask->obj->prevSlot = type;
-        gCurrentTask->obj->progress = gCurrentTask->unk2C->unk8;
+        gCurrentTask->obj->progress = gCurrentTask->unk2C->progress;
     }
     t = CameraProgressDelta(gCurrentTask->obj->progress);
     if (t > 0.0f) {

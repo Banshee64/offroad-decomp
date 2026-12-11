@@ -64,12 +64,12 @@ VIEW = r'''
 u32 D_80097128,D_80096178,D_80096A50[8],D_801001F4,D_8006D0A0;
 u32 D_80094A70[32],D_80105F18;volatile u32 D_80100100,D_801067C4;
 u32 D_80096170,D_80097174,D_8010227C;
-RuntimeViewRecord D_80094A08,D_8006C398,D_80102288,D_8006C20C,D_8015E698;
-static RuntimeViewRecord expected,backup;static u32 task[16];static int calls;
+CameraParams D_80094A08,D_8006C398,D_80102288,D_8006C20C,D_8015E698;
+static CameraParams expected,backup;static u32 task[16];static int calls;
 void func_80004420(void){}
-void func_80004644(RuntimeViewRecord *p){
+void func_80004644(CameraParams *p){
     assert(calls++==0 && p==&D_80102288 && !memcmp(p,&expected,sizeof expected));
-    assert(!memcmp(&D_8015E698,&backup,sizeof backup));p->words[0]^=0xDEADBEEF;expected.words[0]^=0xDEADBEEF;
+    assert(!memcmp(&D_8015E698,&backup,sizeof backup));p->pitch^=(s32)0xDEADBEEF;expected.pitch^=(s32)0xDEADBEEF;
 }
 void func_80048F2C(void){assert(calls++==1);}
 void func_800059BC(void){assert(calls++==2);}
@@ -79,10 +79,10 @@ int main(void){
     static const u32 modes[]={0,1,2,3,4,0xFFFFFFFF,0x80000000,0x80000001};
     for(int t=0;t<2048;t++){
         for(int i=0;i<11;i++){
-            D_80094A08.words[i]=random32();D_8006C398.words[i]=random32();
-            D_80102288.words[i]=random32();D_8006C20C.words[i]=random32();D_8015E698.words[i]=random32();
+            ((u32 *)&D_80094A08)[i]=random32();((u32 *)&D_8006C398)[i]=random32();
+            ((u32 *)&D_80102288)[i]=random32();((u32 *)&D_8006C20C)[i]=random32();((u32 *)&D_8015E698)[i]=random32();
         }
-        RuntimeViewRecord secondary=D_80094A08;expected=D_80102288;
+        CameraParams secondary=D_80094A08;expected=D_80102288;
         D_80096178=modes[t%8];D_80097128=t%8;D_80096A50[t%8]=random32();
         u32 counter=D_80096170=random32(),timer=D_80097174=random32(),mode=D_8010227C=random32();
         if(D_80096178==1){secondary=expected=D_8006C398;counter=timer=0;mode=6;}
@@ -135,8 +135,13 @@ int main(void){
 }
 '''
 FOLLOWUP = r'''
+/* func_8002F2FC views D_80106000 as a SoundZoneCtx pointer (32-bit layout, so
+   this harness is built with -m32); alias that view. */
+#define D_80106000 D_80106000_view
 #include "src/c_targets/func_8002F2FC.c"
+#undef D_80106000
 u32 *D_80106000,D_8007F96C;s16 *D_80081830;s32 D_800D5924;
+__asm__(".globl D_80106000_view\n.set D_80106000_view,D_80106000");
 static u32 context[2][32],object[32],records[2][36],handle,callback;static s16 table[2][64];
 static s32 delay;static int calls,updates,change;static u32 newindex;static s32 newlimit;
 void func_8002F42C(void){}
@@ -272,7 +277,7 @@ def main():
                 harness = harness.replace(f'"{relative}"', f'"{altered}"')
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             source.write_text(PRELUDE + harness)
-            subprocess.run(["cc", *(["-m32"] if name == "start" else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+            subprocess.run(["cc", *(["-m32"] if name in ("start", "followup", "detach_bit") else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
                             str(source), "-o", str(binary)], check=True)

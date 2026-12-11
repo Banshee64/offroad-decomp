@@ -22,18 +22,13 @@
      global-alloc after target, which gives retail's f0/f2.
    - count is the max of the two course counts as a conditional
      expression (retail's copy and load order). */
-#include "offroad_scene.h"
-
-typedef struct {
-    s32 count;
-    float bias;
-} CourseTune;
+#include "offroad_track.h"
 
 extern s16 gAiDifficulty;
 extern float gAiPaceTable[][4];
-extern CourseTune gAiDifficultyPace[];
-extern CourseTune gAiTrackPace[];
-extern CourseTune gAiStagePace[];
+extern TrackAiPace gAiDifficultyPace[];
+extern TrackAiPace gAiTrackPace[];
+extern TrackAiPace gAiStagePace[];
 extern s32 gPlayerRacers;
 extern s32 D_801001C4;
 extern s32 gQualifyStage;

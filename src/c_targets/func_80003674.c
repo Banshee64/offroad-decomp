@@ -1,16 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-typedef struct {
-    s32 flags;
-    u8 unk4[12];
-} Entry103AFC; /* 16 bytes */
+#include "offroad_race.h"
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern Racer gRacers[];
 extern Racer *gRacersByPlace[];
 extern Racer *gLeadHuman;
-extern Entry103AFC *gTrackSections;
+extern TrackSection *gTrackSections;
 extern s32 D_800CF608, gIdleRpmWobbleIndex, gFrameTicks, gPhysicsSubsteps;
 extern float gIdleRpmWobble[16];
 extern float gIdleRpm, gPhysicsStep;
@@ -29,7 +24,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    gRacersByPlace as leader and computes each trailing player's boost into
    catchUpBoost), then for every player saves the previous position, runs the
    physics step with the boost temporarily applied to the tuning fields,
-   and fires lap/checkpoint callbacks when unk174/unk1DC change. */
+   and fires lap/checkpoint callbacks when wheel[0]/[1].cell change. */
 void RacerPhysicsTask(void)
 {
     s32 i;

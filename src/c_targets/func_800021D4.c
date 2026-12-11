@@ -7,13 +7,9 @@
    share variables as in retail. */
 #include "offroad_racer.h"
 
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
 extern s32 gAiLaneOccupied[];
-extern Vec3f *gPathEdgeB;
-extern Vec3f *gPathEdgeA;
+extern RacerVec3 *gPathEdgeB;
+extern RacerVec3 *gPathEdgeA;
 extern s32 gNumRacers;
 extern Racer gRacers[];
 extern float FloatRecipSafe(float);

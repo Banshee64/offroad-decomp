@@ -42,9 +42,9 @@ typedef struct SceneObject {
     /* 0x28 */ s32 viewDepth[2]; /* depth key per view, from the object render loop */
     /* 0x30 */ RacerVec3 pos;
     /* 0x3C */ s32 angle[3];
-    /* 0x48 */ s32 sheet;
-    /* 0x4C */ s32 image;
-    /* 0x50 */ s32 palette;
+    /* 0x48 */ s32 paletteTable; /* u32 palette offsets in colours, indexed by face byte 1 */
+    /* 0x4C */ s32 paletteBase; /* RGBA5551 palettes: palette = base + 2 * table[i] */
+    /* 0x50 */ s32 imageBase; /* CI4 image: image = base + 128 * face row */
     /* 0x54 */ struct SceneModel *model;
     /* 0x58 */ struct SceneTask *task;
     /* 0x5C */ u32 alpha;
@@ -55,6 +55,10 @@ typedef struct SceneObject {
  * for props the kind's high half is the placement index. */
 #define OBJ_TAG_HI(o) (*(u16 *)&(o)->tag)
 #define OBJ_KIND_HI(o) (*(u16 *)&(o)->kind)
+/* Bytes of a placed object's tag ((index << 24) | (section << 16) | 0x8000):
+ * the placement index (read signed) and the section. */
+#define OBJ_TAG_INDEX(o) (((signed char *)&(o)->tag)[0])
+#define OBJ_SECTION(o) (((u8 *)&(o)->tag)[1])
 
 /* One view's camera (gCameras holds two). The angles are pitch, yaw, roll
  * (MtxEuler: angle[0] rotates about x, angle[1] about the vertical y). */
@@ -70,8 +74,9 @@ typedef struct BodyWheel {
     /* 0x00 */ RacerVec3 pos; /* body-frame wheel position: x is the lateral
                                * offset (roll arm in RacerPhysicsDrive), y the
                                * copy of RacerWheel.localY (RacerSyncBody) */
-    /* 0x0C */ s32 used;
-    /* 0x10 */ s32 unk10;
+    /* 0x0C */ struct SceneObject *sprites; /* pending particle sprites: ParticleUpdateTask
+                                          * pushes them, ObjDrawWheel draws and clears it */
+    /* 0x10 */ float restY; /* VehObjReset sets it to the rest height, as pos.y */
 } BodyWheel; /* 0x14 bytes */
 
 /* A truck's body object (Racer.body, gCurRacerBody, gCameraTargets): a
@@ -92,9 +97,9 @@ struct RacerBody {
     /* 0x28 */ s32 viewDepth[2];
     /* 0x30 */ RacerVec3 pos;
     /* 0x3C */ s32 angle[3]; /* pitch, yaw (the heading), roll */
-    /* 0x48 */ s32 sheet;
-    /* 0x4C */ s32 image;
-    /* 0x50 */ s32 palette;
+    /* 0x48 */ s32 paletteTable; /* u32 palette offsets in colours, indexed by face byte 1 */
+    /* 0x4C */ s32 paletteBase; /* RGBA5551 palettes: palette = base + 2 * table[i] */
+    /* 0x50 */ s32 imageBase; /* CI4 image: image = base + 128 * face row */
     /* 0x54 */ struct SceneModel *model;
     /* 0x58 */ struct SceneTask *task;
     /* 0x5C */ u32 alpha;
@@ -107,7 +112,7 @@ struct RacerBody {
     /* 0x78 */ float rearZ;
     /* 0x7C */ float rearY;
     /* 0x80 */ BodyWheel wheel[4];
-    /* 0xD0 */ s32 unkD0;
+    /* 0xD0 */ void *partModel; /* model ObjDrawPlaneCulledPart draws at chassisPos/chassisAngle */
     /* 0xD4 */ RacerVec3 chassisPos; /* centroid of the four wheel positions */
     /* 0xE0 */ s32 chassisAngle[3]; /* pitch, yaw, roll of the chassis */
 };

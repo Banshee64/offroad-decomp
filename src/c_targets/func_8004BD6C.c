@@ -6,7 +6,7 @@
    RaceAnyPlayerBetween range tests, which keeps it in a1 as in retail. The
    spawned test reads the object spawned on an earlier frame (s3), as
    retail does. */
-#include "offroad_types.h"
+#include "offroad_track.h"
 
 typedef struct Obj Obj;
 struct Obj {
@@ -41,7 +41,7 @@ struct Ctx {
     s32 spawn;
     s32 misses;
     s32 cell;
-    Obj *ground;
+    TrackItem *ground; /* CollGroundHeightSkip's item */
     s32 unk40;
     float height;
     s32 unk48;
@@ -60,8 +60,8 @@ extern void TaskExit(void);
 extern void ObjFree(Obj *);
 extern float AngleSinCos(s32, float *);
 extern s32 RaceAnyPlayerBetween(s32, s32);
-extern float CollGroundHeightSkip(float, float, s32 *, s32 *, Obj **, s32 *);
-extern s32 ObjFindTaggedInList(Obj *, s32, s32, s32);
+extern float CollGroundHeightSkip(float, float, s32 *, s32 *, TrackItem **, s32 *);
+extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern void SoundPlayAtObject(s32, Obj *, s32);
 extern Obj *ObjAlloc(s32);
 extern void ObjAdd(Obj *);
@@ -70,7 +70,7 @@ void ObjSlideTask(void)
 {
     Ctx *ctx = gCurrentTask;
     Obj *obj = ctx->obj;
-    Obj *ground;
+    TrackItem *ground;
     Obj *spawned;
     u32 cell;
     u32 hi;
@@ -129,12 +129,12 @@ loop:
         obj->cell = cell;
         v = (s32)ctx->ground;
         if (v < 0) {
-            ground = (Obj *)v;
-            obj->unk20 = ground->unk8;
+            ground = (TrackItem *)v;
+            obj->unk20 = ground->progress;
             node = obj->unk20;
             v = ctx->spawn;
             if (v < 0) {
-                if ((ground->type & D_8007F998) && RaceAnyPlayerBetween(node - 0x1900, node) != 0) {
+                if ((ground->flags & D_8007F998) && RaceAnyPlayerBetween(node - 0x1900, node) != 0) {
                     h = ctx->vx * 4.0f;
                     ctx->vx = h;
                     ctx->vz *= 4.0f;

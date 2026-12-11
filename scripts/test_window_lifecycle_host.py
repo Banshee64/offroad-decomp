@@ -17,15 +17,15 @@ WINDOWS = r'''
 u8 D_80105DA8[256];
 u32 D_800CF60C[4], D_8012C368[4], D_8010389C[4];
 s32 D_801001BC[4], D_801001AC[4];
-WindowRecord *D_8009713C[4], *D_80103AD8[4];
+TrackSection *D_8009713C[4], *D_80103AD8[4];
 u32 *D_80103AFC;
-static WindowRecord records[256];
+static TrackSection records[256];
 static unsigned next_call, calls;
 static int activation;
 void func_800493CC(u32 payload, u32 id) {
     while ((next_call & 3) != 2) next_call++;
     assert(activation && next_call < 256);
-    assert(payload == records[next_call].payload && id == records[next_call].id);
+    assert(payload == (u32)records[next_call].data && id == (u32)records[next_call].id);
     assert(D_80105DA8[next_call] == next_call);
     D_80105DA8[next_call] |= 1;
     next_call++; calls++;
@@ -33,7 +33,7 @@ void func_800493CC(u32 payload, u32 id) {
 void func_8004C7E4(u32 id, u32 mask) {
     while ((next_call & 3) != 1) next_call++;
     assert(!activation && next_call < 256);
-    assert(id == ((records[next_call].id << 16) | 0x8000));
+    assert(id == (u32)((records[next_call].id << 16) | 0x8000));
     assert(mask == 0x00ff8000 && D_80105DA8[next_call] == next_call);
     next_call++; calls++;
 }
@@ -41,8 +41,8 @@ int main(void) {
     int mode, forward, backward, fs, bs, i, hi, lo, slot;
     unsigned cases = 0;
     u8 expected[256];
-    assert(sizeof(WindowRecord) == 16 && offsetof(WindowRecord, backward) == 8);
-    assert(offsetof(WindowRecord, forward) == 10);
+    assert(sizeof(TrackSection) == 16 && offsetof(TrackSection, backward) == 8);
+    assert(offsetof(TrackSection, forward) == 10);
     for (mode = -1; mode <= 2; mode++)
     for (forward = 0; forward <= 4; forward++)
     for (backward = -2; backward <= 4; backward++)
@@ -50,7 +50,7 @@ int main(void) {
         for (i = 0; i < 256; i++) {
             records[i].flags = 0;
             records[i].id = (i * 37) & 255;
-            records[i].payload = 0x12340000U + i;
+            records[i].data = (TrackSectionData *)(0x12340000U + i);
             records[i].forward = 0;
             records[i].backward = 0;
             D_80105DA8[i] = expected[i] = (u8)(i * 13);
@@ -73,12 +73,12 @@ int main(void) {
         }
         func_80048A50(&records[128], slot, mode);
         assert(memcmp(D_80105DA8, expected, 256) == 0);
-        assert(D_800CF60C[slot] == records[128].id);
+        assert(D_800CF60C[slot] == (u32)records[128].id);
         assert(D_801001BC[slot] == hi && D_801001AC[slot] == lo);
         assert(D_8009713C[slot] == &records[128 + hi]);
         assert(D_80103AD8[slot] == &records[128 - lo]);
-        assert(D_8012C368[slot] == records[128 + hi].id);
-        assert(D_8010389C[slot] == records[128 - lo].id);
+        assert(D_8012C368[slot] == (u32)records[128 + hi].id);
+        assert(D_8010389C[slot] == (u32)records[128 - lo].id);
         for (i = 0; i < 4; i++) if (i != slot) {
             assert(D_800CF60C[i] == 0xdeadbeef && D_8012C368[i] == 0xdeadbeef);
             assert(D_8010389C[i] == 0xdeadbeef);
@@ -218,7 +218,9 @@ def main():
             executable = Path(temp) / name
             source.write_text(content)
             subprocess.run([
-                "cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+                # -m32: TrackSection holds a pointer, and the window helpers
+                # read the 16-byte records as u32 words, as on the N64.
+                "cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
         # func_800495D0 keeps retail's unused 8-byte frame array.
         "-Wno-unused-variable",
                 "-fno-strict-aliasing", "-fsanitize=undefined", "-fno-sanitize-recover=all",

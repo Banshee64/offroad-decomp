@@ -1,27 +1,10 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 #define _LANGUAGE_C
 #define F3DEX_GBI
 #include <PR/mbi.h>
 #include <PR/gbi.h>
-
-/* Screen-space textured quad: four corners (x right, y down) and per-corner
- * texture coordinates (st[i][3] = s, st[i][2] = t). */
-typedef struct {
-    s32 flags;
-    u8 *palette;
-    s32 x0;
-    s32 y0;
-    s32 x1;
-    s32 y1;
-    s32 x2;
-    s32 y2;
-    s32 x3;
-    s32 y3;
-    u8 st[4][4];
-    u8 *texture;
-} Sprite;
 
 extern Gfx *gDisplayListHead;
 extern Vtx *gVtxHead;
@@ -45,7 +28,7 @@ static __inline__ void SetVtx(Vtx *v, s32 x, s32 y, s32 z, s32 s, s32 t)
 /* GfxDrawSprite's flag-0x4000 path: the same strip renderer, with the strip
  * width taken from the full texture width and GfxLoadTileCI8 loading each
  * strip's texture. */
-void GfxDrawSpriteCI8(Sprite *spr)
+void GfxDrawSpriteCI8(DrawBlit *spr)
 {
     s32 s[4];
     s32 t[4];
@@ -79,8 +62,8 @@ void GfxDrawSpriteCI8(Sprite *spr)
     u8 *texture;
     u8 *palette;
 
-    texture = spr->texture;
-    palette = spr->palette;
+    texture = (u8 *)spr->texture;
+    palette = (u8 *)spr->palette;
     if ((u32)(texture - 0x80000000) > 0x400000 || (u32)(palette - 0x80000000) > 0x400000) {
         return;
     }
@@ -109,13 +92,13 @@ void GfxDrawSpriteCI8(Sprite *spr)
     }
     if (spr->flags & 0x200) {
         for (i = 0; i < 4; i++) {
-            s[i] = spr->st[i][3];
-            t[i] = spr->st[i][2];
+            s[i] = BLIT_S(spr, i);
+            t[i] = BLIT_T(spr, i);
         }
     } else {
         for (i = 0; i < 4; i++) {
-            s[i] = spr->st[i][3] * 0.625f;
-            t[i] = spr->st[i][2] * 0.6f;
+            s[i] = BLIT_S(spr, i) * 0.625f;
+            t[i] = BLIT_T(spr, i) * 0.6f;
         }
     }
     w = (s[1] - s[0] < 0 ? s[0] - s[1] : s[1] - s[0]) + 1;

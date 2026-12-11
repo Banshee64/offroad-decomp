@@ -1,13 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_racer.h"
 
-typedef struct {
-    float x, y, z;
-} Vec3f;
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gPathLeaderDone;
-extern Vec3f gPathLeaderEndPos;
+extern RacerVec3 gPathLeaderEndPos;
 extern u32 gObjFlagHasTask;
 extern s32 ObjFindTagged(s32, s32);
 extern void ObjListMoveToLinked(u32 *);
@@ -21,7 +19,7 @@ void ObjPathEndAppearStep(void)
         s32 unused[2]; /* unused; reproduces the retail 8-byte frame slot */
         u32 *node;
 
-        *(Vec3f *)((u32 *)gCurrentTask[5] + 12) = gPathLeaderEndPos;
+        *(RacerVec3 *)((u32 *)gCurrentTask[5] + 12) = gPathLeaderEndPos;
         ((u32 *)gCurrentTask[5])[2] = gCurrentTask[7];
         ((u32 *)gCurrentTask[5])[4] = gCurrentTask[8];
         if ((s32)((u32 *)gCurrentTask[5])[2] < 0

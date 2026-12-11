@@ -1,17 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    u8 pad0[0x14];
-    u32 flags;
-    u8 pad18[0x1C - 0x18];
-    u16 propIndex; /* index into gPropKnockedBits / gPropKnockedAngle */
-    u16 kind;
-    u8 pad20[0x3C - 0x20];
-    u32 angle[3];
-    u8 pad48[0x58 - 0x48];
-    u32 task;
-} KnockableProp;
+#include "offroad_object.h"
 
 /* Settle a flagged object: snap or rescale its position words, then clear its pending bits. */
 extern u32 gPropKnockedBits[], gPropKnockedAngle[];
@@ -19,9 +7,9 @@ extern u32 gObjFlagHasAnim, gPropFallEndClear, gObjFlagHasTask;
 extern float AngleSinCosLerp(s32, float *);
 extern u32 MathAngleFromFloat(float *);
 extern void AnimStop(u32 *); /* u32 * as in the drafts that share host tests */
-void PropApplyKnocked(KnockableProp *object)
+void PropApplyKnocked(SceneObject *object)
 {
-    u32 index = object->propIndex;
+    u32 index = OBJ_KIND_HI(object); /* prop index into gPropKnockedBits / gPropKnockedAngle */
     float first, second;
     float scale;
     u32 bit;

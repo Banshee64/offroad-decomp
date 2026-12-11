@@ -2,13 +2,9 @@
 #include "offroad_racer.h"
 
 typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
     s32 angle[3];
     float mtx[4][3];
-    Vec3f eye;
+    RacerVec3 eye;
 } Camera; /* 0x48 bytes */
 
 typedef struct {
@@ -24,7 +20,7 @@ typedef struct RacerBody {
     u8 unkC[4];
     u32 *cell;
     u8 unk14[0x30 - 0x14];
-    Vec3f pos;
+    RacerVec3 pos;
     u8 unk3C[0x54 - 0x3C];
     Bounds *model; /* read here only for its x/z extents */
 } SceneObject;

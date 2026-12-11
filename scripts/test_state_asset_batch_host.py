@@ -95,7 +95,7 @@ int main(void) {
         for(int i=0;i<4;i++) if(model_expected[0x16C/4+26*i]==detached) {
             model_expected[0x16C/4+26*i]=0; model_expected[0x178/4+26*i]=UINT_MAX;
         }
-        calls=0; func_80040A78((CompanionOwner *)model); assert(calls==1);
+        calls=0; func_80040A78((RacerWheelGroundView *)model); assert(calls==1);
         assert(!memcmp(model,model_expected,sizeof model));
         memcpy(expected[0],objects[0],sizeof objects[0]);
         D_8007F970=(trial&1)?UINT_MAX:0; replacement=random32(); phase=0;

@@ -1,37 +1,20 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
+#include "offroad_track.h"
 
-/* Shared with func_80049210.c / func_800493CC.c (host tests include both). */
+/* Shared with TrackSpawnPlacements.c / TrackSpawnSection.c (host tests include both). */
 #ifndef TRACK_PLACEMENT_TYPES
 #define TRACK_PLACEMENT_TYPES
-/* One nine-word placement entry of a track or section description. */
-typedef struct {
-    u32 flags;
-    u8 pad4[0x8 - 0x4];
-    u32 progress;
-    u32 kind;
-    u32 refs;     /* low half: linked object index (0xFFFF none); high half: second, if >= 0 */
-    float pos[3];
-    u32 yaw;
-} Placement;
-
-typedef struct {
-    u8 pad0[0x40];
-    s32 count;
-    Placement entries[0];
-} PlacementSection;
-
 /* Placed objects: unk8 and unk10 hold the packed IDs of the first and second
    linked objects; tag is (index << 24) | (section << 16) | 0x8000, or the
    stream's ID. */
-extern SceneObject *TrackObjCreate(Placement *);
+extern SceneObject *TrackObjCreate(TrackItem *);
 extern void ObjAddDormant(SceneObject *), PropApplyKnocked(SceneObject *), ObjStartBehavior(SceneObject *);
 #endif
 extern u32 gSpawnAllPlacements, gLow16Mask, gPlacementSkipByKind[], gObjFlagKnockable, gObjFlagHasTask;
 
 void TrackSpawnPlacements(u32 *cursor)
 {
-    Placement *description;
+    TrackItem *description;
     SceneObject *object;
     u32 flags, mask;
     u32 value;
@@ -41,7 +24,7 @@ void TrackSpawnPlacements(u32 *cursor)
     first = *cursor++;
     if (first != 0) {
         remaining = (s32)(first - 1U);
-        description = (Placement *)(unsigned long)*cursor++;
+        description = (TrackItem *)(unsigned long)*cursor++;
         if (remaining >= 0) {
             do {
                 if (!gSpawnAllPlacements && gPlacementSkipByKind[description->kind & gLow16Mask]) {
@@ -71,9 +54,9 @@ void TrackSpawnPlacements(u32 *cursor)
                             object->prevSlot = value;
                         }
                     }
-                    object->pos.x = description->pos[0];
-                    object->pos.y = description->pos[1];
-                    object->pos.z = description->pos[2];
+                    object->pos.x = description->pos.x;
+                    object->pos.y = description->pos.y;
+                    object->pos.z = description->pos.z;
                     object->angle[0] = 0;
                     value = description->yaw;
                     object->angle[2] = 0;
@@ -87,7 +70,7 @@ void TrackSpawnPlacements(u32 *cursor)
                     if (flags & gObjFlagHasTask)
                         ObjStartBehavior(object);
                 }
-                description = (Placement *)(unsigned long)*cursor++;
+                description = (TrackItem *)(unsigned long)*cursor++;
             } while (--remaining >= 0);
         }
     }

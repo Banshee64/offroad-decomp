@@ -1,11 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 extern float *gScratchMtx; /* 3x4 matrix */
-typedef struct {
-    float x, y, z;
-} Vec3f;
 
-extern Vec3f gCollVelDelta;
+extern RacerVec3 gCollVelDelta;
 extern float gCollTmp4;
 extern float gCollTmp5;
 extern float FloatRecipSafe(float);

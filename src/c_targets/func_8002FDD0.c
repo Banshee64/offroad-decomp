@@ -1,22 +1,6 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 typedef signed char s8;
-
-typedef struct {
-    u32 packed;
-    s32 width;
-} Glyph;
-
-typedef struct {
-    u32 mode;
-    s32 base;
-    s32 x0, y0;
-    s32 x1, y1;
-    s32 x2, y2;
-    s32 x3, y3;
-    s32 uv[4];
-    s32 color;
-} TextQuad;
 
 extern s32 gTextX;
 extern s32 gTextY;
@@ -25,16 +9,16 @@ extern s32 gTextCharMap[];
 extern s32 gTextQuadCount;
 extern s32 gTextMode;
 extern s32 gTextCellWidth;
-extern TextQuad gTextQuads[];
-extern TextQuad gTextScratchQuad;
+extern DrawBlit gTextQuads[];
+extern DrawBlit gTextScratchQuad;
 extern s32 gTextFlags;
-extern Glyph *gTextGlyphs;
+extern TextGlyph *gTextGlyphs;
 extern float gTextScale;
 extern s32 gTextGlyphHeight;
 extern s32 gTextFontTexels;
 extern s32 gTextFontPalette;
 extern s32 gTextPalette;
-extern void GfxDrawSprite(TextQuad *);
+extern void GfxDrawSprite(DrawBlit *);
 
 /* Text string -> glyph quads. Maps up to 40 characters through the
  * character table into gTextGlyphBuf, applies the alignment flags in
@@ -48,7 +32,7 @@ void TextDraw(s32 x, s32 y, s8 *str)
     s32 len;
     s32 c;
     s32 total;
-    TextQuad *q;
+    DrawBlit *q;
     s32 i;
     s32 end;
     s32 step;
@@ -116,7 +100,7 @@ void TextDraw(s32 x, s32 y, s8 *str)
     h = gTextGlyphHeight - 1;
     while (i != end) {
         w = gTextGlyphs[gTextGlyphBuf[i]].width;
-        packed = gTextGlyphs[gTextGlyphBuf[i]].packed;
+        packed = gTextGlyphs[gTextGlyphBuf[i]].cell;
         if (gTextFlags & 1) {
             total = w;
         } else {
@@ -131,10 +115,10 @@ void TextDraw(s32 x, s32 y, s8 *str)
         w1 = w - 1;
         u = packed & 0xFF;
         gap -= gap >> 1;
-        q->uv[0] = (v << 8) + u;
-        q->uv[1] = (v << 8) + (u + w1);
-        q->uv[2] = ((v + h) << 8) + (u + w1);
-        q->uv[3] = ((v + h) << 8) + u;
+        q->st[0] = (v << 8) + u;
+        q->st[1] = (v << 8) + (u + w1);
+        q->st[2] = ((v + h) << 8) + (u + w1);
+        q->st[3] = ((v + h) << 8) + u;
         cx = gTextX;
         right = cx + (s32)(w1 * gTextScale * 1.6f + 0.5f);
         if (gTextScale == 1.0f) {
@@ -147,7 +131,7 @@ void TextDraw(s32 x, s32 y, s8 *str)
             } while (d != want);
         }
         bottom = top + (s32)(h * gTextScale * 1.67f + 0.5f);
-        q->color = gTextFontTexels;
+        q->texture = gTextFontTexels;
         q->x0 = cx;
         q->y0 = top;
         q->x1 = right;
@@ -156,8 +140,8 @@ void TextDraw(s32 x, s32 y, s8 *str)
         q->x3 = cx;
         q->y2 = bottom;
         q->y3 = bottom;
-        q->base = gTextFontPalette + gTextPalette;
-        q->mode = (gTextMode & 0x2C00) | 0x300;
+        q->palette = gTextFontPalette + gTextPalette;
+        q->flags = (gTextMode & 0x2C00) | 0x300;
         if (gTextMode & 0x10000) {
             q++;
         } else {

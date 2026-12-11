@@ -1,19 +1,15 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_racer.h"
+#include "offroad_race.h"
 
 typedef void (*Task)(void);
-
-typedef struct {
-    s32 a, b, c;
-} Time3;
 
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gLinkDisabled, gFrontEndSound;
 extern u8 gPrimColorR, gPrimColorG, gPrimColorB, gCabinetLamps, D_8012C5A4;
 extern s32 gMinRetraces;
 extern s32 gRacerTrucks, D_8006D9EC, D_8006D9F0, D_8006D9F4;
-extern u8 gDefaultRacerTrucks[];
+extern s32 gDefaultRacerTrucks[];
 extern s32 gObjDrawExtraPart;
 extern u32 gPadEnableMask;
 extern s32 gGameMode;
@@ -23,7 +19,7 @@ extern s32 gLinkSlotMask, D_8009496C;
 extern s32 gMusicOnDefault, gEffectsOnDefault;
 extern s32 gNewRecordRank;
 extern s32 gNumPlayers;
-extern Time3 gNewRecordTime, gFinishTime;
+extern RaceTime gNewRecordTime, gFinishTime;
 extern s32 gNewRecordTruck;
 extern s32 gPlayerRacers[];
 extern Racer gRacers[];
@@ -39,7 +35,7 @@ extern void func_80048340(void);
 extern void AssetLoad(s32, s32);
 extern void RaceResetState(void);
 extern void func_80048380(void);
-extern void RacerSpawnTruckObjs(u8 *, s32);
+extern void RacerSpawnTruckObjs(s32 *, s32);
 extern void CreditsLayoutInit(void);
 extern void func_8030EF04(void);
 extern void ObjPoolInit(void);

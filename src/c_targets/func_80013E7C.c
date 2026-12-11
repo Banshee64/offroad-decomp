@@ -1,48 +1,19 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 #define _LANGUAGE_C
 #define F3DEX_GBI
 #include <PR/mbi.h>
 #include <PR/gbi.h>
 
 typedef signed char s8;
-typedef struct {
-    union {
-        s32 flags;
-        struct {
-            s8 uvExtremes; /* cached 2-bit vertex indices of min T, min S, max T, max S */
-            u8 palette;
-        } b;
-    } u;
-    s32 uv01;
-    s32 uv23;
-    u8 unkC[2];
-    u16 tile;
-    u32 vi01;
-    u32 vi23;
-} Face;
-
-typedef struct {
-    s32 x;
-    s32 y;
-    s32 z;
-} Point;
-
-typedef struct {
-    u8 unk0[0x48];
-    s32 *palettes;
-    u8 *paletteBase;
-    u8 *textureBase;
-} FaceModel;
-
 extern Gfx *gDisplayListHead;
 extern Vtx *gVtxHead;
 extern u8 gDrawAlpha;
 extern u8 gPrimColorR;
 extern u8 gPrimColorG;
 extern u8 gPrimColorB;
-extern s32 GfxQuadOffscreen(Point *, Point *, Point *, Point *);
-extern s32 GfxQuadBackfacing(Point *, Point *, Point *, Point *);
+extern s32 GfxQuadOffscreen(DrawVertex *, DrawVertex *, DrawVertex *, DrawVertex *);
+extern s32 GfxQuadBackfacing(DrawVertex *, DrawVertex *, DrawVertex *, DrawVertex *);
 extern void GfxLoadTileCI4(u8 *, s32, s32, s32, s32, u8 *);
 
 /* Fill one vertex: position, texture coordinates and alpha. The values are
@@ -58,13 +29,18 @@ extern void GfxLoadTileCI4(u8 *, s32, s32, s32, s32, u8 *);
         (vp)->v.cn[3] = (a);                                                \
     }
 
-/* Draw one textured quad (or triangle when its first and last corners match). */
-void GfxDrawFace(FaceModel *model, Face *face, s32 *verts)
+/* Draw one textured quad (or triangle when its first and last corners match).
+ * The owner's words 0x48/0x4C/0x50 are its palette-offset table, palette base
+ * and image base (SceneObject paletteTable/paletteBase/imageBase): face byte 1 picks a table
+ * entry, doubled onto the palette base; the face row selects a 128-byte
+ * CI4 image row. Vertex fields are 3 * index, so * 2 words reach the
+ * index's 0x18-byte projected vertex. */
+void GfxDrawFace(SceneObject *owner, DrawFace *face, s32 *verts)
 {
-    Point *p0;
-    Point *p1;
-    Point *p2;
-    Point *p3;
+    DrawVertex *p0;
+    DrawVertex *p1;
+    DrawVertex *p2;
+    DrawVertex *p3;
     s32 n;
     s32 shade;
     s32 o;
@@ -79,14 +55,14 @@ void GfxDrawFace(FaceModel *model, Face *face, s32 *verts)
     u8 *pal;
 
     shade = gDrawAlpha;
-    if (!(face->u.flags & 0x100)) {
+    if (!(face->flags & 0x100)) {
         return;
     }
     n = 4;
-    p0 = (Point *)&verts[(face->vi01 & 0xFFFF) * 2];
-    p1 = (Point *)&verts[(face->vi01 >> 16) * 2];
-    p2 = (Point *)&verts[(face->vi23 & 0xFFFF) * 2];
-    p3 = (Point *)&verts[(face->vi23 >> 16) * 2];
+    p0 = (DrawVertex *)&verts[(face->vert01 & 0xFFFF) * 2];
+    p1 = (DrawVertex *)&verts[(face->vert01 >> 16) * 2];
+    p2 = (DrawVertex *)&verts[(face->vert23 & 0xFFFF) * 2];
+    p3 = (DrawVertex *)&verts[(face->vert23 >> 16) * 2];
     if (p0 == p3) {
         n = 3;
     }
@@ -99,7 +75,7 @@ void GfxDrawFace(FaceModel *model, Face *face, s32 *verts)
     if (n == 4) {
         SET_VTX(&gVtxHead[3], p3->x, p3->y, p3->z, ((face->uv23 >> 16) & 0xFF) << 5, ((face->uv23 >> 24) & 0xFF) << 5, shade);
     }
-    o = face->u.b.uvExtremes & 0xFF;
+    o = FACE_UV_EXTREMES(face) & 0xFF;
     if (o == 0) {
         minT = 0x2000;
         minS = 0x2000;
@@ -130,7 +106,7 @@ void GfxDrawFace(FaceModel *model, Face *face, s32 *verts)
                 o |= i;
             }
         }
-        face->u.flags |= o << 24;
+        face->flags |= o << 24;
     } else {
         maxS = gVtxHead[o & 3].v.tc[0];
         o >>= 2;
@@ -140,10 +116,10 @@ void GfxDrawFace(FaceModel *model, Face *face, s32 *verts)
         o >>= 2;
         minT = gVtxHead[o & 3].v.tc[1];
     }
-    tex = model->textureBase;
-    pal = model->paletteBase;
-    tex += (face->tile << 7);
-    pal += model->palettes[face->u.b.palette] * 2;
+    tex = (u8 *)owner->imageBase;
+    pal = (u8 *)owner->paletteBase;
+    tex += (face->row << 7);
+    pal += ((s32 *)owner->paletteTable)[FACE_PALETTE(face)] * 2;
     GfxLoadTileCI4(tex, minT >> 5, minS >> 5, maxT >> 5, maxS >> 5, pal);
     if (shade != 0xFF) {
         gDPSetPrimColor(gDisplayListHead++, 0xFF, 0xFF, gPrimColorR, gPrimColorG, gPrimColorB, shade);

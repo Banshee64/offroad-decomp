@@ -1,30 +1,21 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    s32 value;
-    s32 unk4;
-    s32 unk8;
-    float unkC;
-    float unk10;
-    float unk14[6];
-} Record80102288; /* 44 bytes */
+#include "offroad_camera.h"
 
 extern s32 gCameraView;
 extern u32 gRaceTimeLeft;
 extern s32 gStartTime;
 extern s32 gCameraEasing[];
-extern Record80102288 gCameraPreset2;
-extern Record80102288 gCameraPreset0;
-extern Record80102288 gCameraKeyParams[];
-extern Record80102288 gCameraTarget[];
+extern CameraParams gCameraPreset2;
+extern CameraParams gCameraPreset0;
+extern CameraParams gCameraKeyParams[];
+extern CameraParams gCameraTarget[];
 extern s32 gLinkDisabled;
 extern s32 gLinkSlot;
 extern u32 gLinkSlotMask;
-extern void CameraEaseKeyParams(Record80102288 *);
-extern void CameraAdjustToRoad(Record80102288 *, s32);
-extern void CameraLoadParams(Record80102288 *, s32);
-extern void CameraFollow(Record80102288 *);
+extern void CameraEaseKeyParams(CameraParams *);
+extern void CameraAdjustToRoad(CameraParams *, s32);
+extern void CameraLoadParams(CameraParams *, s32);
+extern void CameraFollow(CameraParams *);
 extern void CameraUpdateFollower(void);
 
 /* Camera setup by race progress: in the first half (gRaceTimeLeft below
@@ -47,10 +38,10 @@ void CameraModeTimeSplit(void)
         if (gLinkDisabled == 0) {
             if (gLinkSlot & 1) {
                 if (gLinkSlotMask & (1 << (gLinkSlot - 1))) {
-                    gCameraTarget[gCameraView].unk4 += 0xEFA4FA49;
+                    gCameraTarget[gCameraView].yaw += 0xEFA4FA49;
                 }
             } else if (gLinkSlotMask & (1 << (gLinkSlot + 1))) {
-                gCameraTarget[gCameraView].unk4 += 0x105B05B7;
+                gCameraTarget[gCameraView].yaw += 0x105B05B7;
             }
         }
         gCameraKeyParams[gCameraView] = gCameraTarget[gCameraView];

@@ -1,26 +1,18 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    s32 value;
-    s32 unk4[2];
-    float unkC;
-    float unk10;
-    s32 unk14[6];
-} Record80102288; /* 44 bytes */
+#include "offroad_camera.h"
 
 extern s32 gCameraView;
-extern u8 gCameraKeysMode7[];
-extern Record80102288 gCameraKeyParams[];
-extern Record80102288 gCameraTarget[];
+extern CameraKeyTrack gCameraKeysMode7;
+extern CameraParams gCameraKeyParams[];
+extern CameraParams gCameraTarget[];
 extern float gCameraRoadClearance[];
-extern void CameraKeyframeStep(void *);
-extern void CameraFollow(Record80102288 *);
+extern void CameraKeyframeStep(CameraKeyTrack *);
+extern void CameraFollow(CameraParams *);
 
 void CameraModeKeyframe(void)
 {
-    CameraKeyframeStep(gCameraKeysMode7);
+    CameraKeyframeStep(&gCameraKeysMode7);
     gCameraTarget[gCameraView] = gCameraKeyParams[gCameraView];
     CameraFollow(&gCameraTarget[gCameraView]);
-    gCameraRoadClearance[gCameraView] = gCameraTarget[gCameraView].unk10 + 9000.0f;
+    gCameraRoadClearance[gCameraView] = gCameraTarget[gCameraView].height + 9000.0f;
 }

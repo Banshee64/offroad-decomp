@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 gCountdownScale,gCountdownSprite,gHudTexels,gDigitTexels,gLinkSession,gMarkerTexels;
-extern u32 gHudSheetDesc[],gHudPalette[],gHudGlyphSheetDesc[],gDigitPalette[],gMarkerSheetDesc[],gMarkerPalette[];
+extern u32 gCountdownScale,gCountdownSprite,gHudPaletteBase,gDigitTexels,gLinkSession,gMarkerPaletteBase;
+extern u32 gHudSheetDesc[],gHudImageBase[],gHudGlyphSheetDesc[],gDigitPalette[],gMarkerSheetDesc[],gMarkerImageBase[];
 extern u32 gMarkers[],gShiftSoundCooldown[],gPrevRpm[],gHudPrevThrottle[],gHudPrevGear[];
 extern u32 gEngineSoundVolume,D_8012C254,gRaceHudActive,gHudRateTimer,gEngineVolCamBias;
 extern u32 D_800D5324,gHudBlinkTimer,gAirTimeBonus,gAirTimeRecord,D_8015E634,gNitroBlinkTimer;
@@ -15,11 +15,11 @@ void HudRaceInit(void)
     s32 i;
     gCountdownScale = 0;
     gCountdownSprite = 0;
-    gHudTexels = AssetDescUnpack(gHudSheetDesc, gHudPalette);
+    gHudPaletteBase = AssetDescUnpack(gHudSheetDesc, gHudImageBase);
     gDigitTexels = AssetDescUnpack(gHudGlyphSheetDesc, gDigitPalette);
     ParticleInit();
     if (gLinkSession) {
-        gMarkerTexels = AssetDescUnpack(gMarkerSheetDesc, gMarkerPalette);
+        gMarkerPaletteBase = AssetDescUnpack(gMarkerSheetDesc, gMarkerImageBase);
     }
     for (i = 3; i >= 0; i--) {
         gMarkers[i] = 0;

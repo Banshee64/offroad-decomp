@@ -8,18 +8,7 @@
    which keeps those loads after the stores to f; k carries the
    gCollHitCellIndex value and then the lost triangle, t the ground value and the
    landing height, and each `x = ...; x *= scale;` sits on two lines. */
-#include "offroad_scene.h"
-
-typedef struct {
-    u32 flags;
-    float *radius;
-    s32 unk8;
-} Tri;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0xC];
-} Cell;
+#include "offroad_collision.h"
 
 typedef struct SceneTask {
     u8 unk0[0x14];
@@ -33,7 +22,7 @@ typedef struct SceneTask {
     s32 sound;
     s32 volume;
     s32 cell;
-    Tri *tri;
+    TrackItem *tri;
     s32 surface;
     float ground;
     float *pos;
@@ -47,15 +36,15 @@ typedef struct SceneTask {
 
 extern void SoundPlayAtObject(s32, SceneObject *, s32);
 extern s32 MathAngleFromFloat(float *);
-extern float CollGroundHeight(float, float, s32 *, void *, Tri **, s32 *);
-extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
+extern float CollGroundHeight(float, float, s32 *, void *, TrackItem **, s32 *);
+extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern float CollSectionItemsHeight(float, float, s32 *, void *, void *);
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern float *ObjBoxLowestCorner(SceneObject *);
 extern float ObjBoxTopY(void);
 extern s32 ObjSettleSpin(SceneObject *, Self *);
-extern void ObjRailBounce(Tri *, SceneObject *, Self *);
+extern void ObjRailBounce(TrackItem *, SceneObject *, Self *);
 extern float gGravity;
 extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
@@ -64,16 +53,11 @@ extern s32 D_80096304;
 extern float D_80096308;
 extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
-extern Cell *gTrackSections;
+extern TrackSection *gTrackSections;
 extern Self *gCurrentTask;
-typedef struct {
-    float x;
-    float y;
-    float z;
-} Vec3;
 
-extern Vec3 gObjLowCorner;
-extern Vec3 gObjGroundNormal;
+extern RacerVec3 gObjLowCorner;
+extern RacerVec3 gObjGroundNormal;
 
 void ObjBounceRun(s32 mode)
 {
@@ -145,7 +129,7 @@ fall:
         self->tri = 0;
         self->surface = -1;
         if (k != 0) {
-            ObjRailBounce((Tri *)k, o, self);
+            ObjRailBounce((TrackItem *)k, o, self);
             if (((gTrackSections[self->cell].flags >> 1) & 1) & (mode == 0)) {
                 if (self->sound > 0) {
                     SoundPlayAtObject(self->sound, o, self->volume);
@@ -160,7 +144,7 @@ fall:
     id |= 0x8000;
     o->tag = id;
     if (self->tri != 0) {
-        o->progress = self->tri->unk8;
+        o->progress = self->tri->progress;
     }
     if (self->ground == 1.1754942e-38f) {
         self->ground = 1e-05f;

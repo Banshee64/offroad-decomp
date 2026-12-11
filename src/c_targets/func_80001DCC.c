@@ -1,31 +1,22 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    u8 unk0[0x44];
-    s32 *dist;
-} Course;
+#include "offroad_track.h"
 
 extern s32 gAiSteerLookahead[];
 extern s32 gAiLookLastPoint;
 extern s32 gAiLookCount;
 extern s32 gAiLookStart;
-extern float gAiLookDistSum;
-extern float gAiLookDist;
-extern float gAiLookDistBase;
+extern float gAiLookTurnSum;
+extern float gAiLookHeading;
+extern float gAiLookHeadingBase;
 extern float gAiSteerAngleErr;
 extern float gAiLaneWeightA;
 extern float gAiLaneWeightB;
-extern Vec3f *gAiEdgeA;
-extern Vec3f *gAiEdgeB;
-extern Vec3f gAiSteerTarget;
-extern Vec3f *gPathEdgeB;
-extern Vec3f *gPathEdgeA;
-extern Course *gCurPath;
+extern RacerVec3 *gAiEdgeA;
+extern RacerVec3 *gAiEdgeB;
+extern RacerVec3 gAiSteerTarget;
+extern RacerVec3 *gPathEdgeB;
+extern RacerVec3 *gPathEdgeA;
+extern TrackPath *gCurPath;
 extern float FloatRecipSafe(float);
 extern s32 AngleAtan2Lerp(float, float);
 extern s32 MathAngleFromFloat(float *);
@@ -39,9 +30,9 @@ void AiSteer(Racer *r)
 {
     s32 i;
     s32 k;
-    Vec3f *right;
+    RacerVec3 *right;
     s32 start;
-    Vec3f *sum;
+    RacerVec3 *sum;
     float scale;
     float sq;
 
@@ -49,7 +40,7 @@ void AiSteer(Racer *r)
     if (gAiLookCount > 7) {
         gAiLookCount = 7;
     }
-    gAiLookDistSum = 0.0f;
+    gAiLookTurnSum = 0.0f;
     start = gAiSteerLookahead[gAiLookCount];
     gAiLookStart = start;
     gAiLookCount++;
@@ -66,17 +57,17 @@ void AiSteer(Racer *r)
         gAiSteerTarget.x += (gAiLaneWeightA * gAiEdgeA[k].x + gAiLaneWeightB * gAiEdgeB[k].x) - r->pos.x;
         gAiSteerTarget.z += (gAiLaneWeightA * gAiEdgeA[k].z + gAiLaneWeightB * gAiEdgeB[k].z) - r->pos.z;
         gAiLookLastPoint = k;
-        gAiLookDist = gCurPath->dist[k];
+        gAiLookHeading = gCurPath->heading[k];
         if (i == 0) {
-            gAiLookDistBase = gAiLookDist;
+            gAiLookHeadingBase = gAiLookHeading;
         } else {
-            gAiLookDistSum += gAiLookDist - gAiLookDistBase;
+            gAiLookTurnSum += gAiLookHeading - gAiLookHeadingBase;
         }
     }
     scale = FloatRecipSafe(gAiLookCount);
     gAiSteerTarget.x *= scale;
     gAiSteerTarget.z *= scale;
-    r->turnAhead = gAiLookDistSum * scale;
+    r->turnAhead = gAiLookTurnSum * scale;
     gAiEdgeA = &gPathEdgeA[r->pathPoint] + 1;
     gAiEdgeB = &gPathEdgeB[r->pathPoint] + 1;
     gAiSteerTarget.x = gAiSteerTarget.x * 0.55f + ((gAiLaneWeightA * gAiEdgeA->x + gAiLaneWeightB * gAiEdgeB->x) - r->pos.x) * 0.45f;

@@ -39,7 +39,7 @@
  * - Gear interpolation: a short temp for c * 0.002f; the rpm delta reuses b;
  *   gDriveTorque = 0 before d; `d = interp; d *= ratio;`; else arm computes the
  *   interpolation into i before clearing flag 0x400; gear factor in b.
- * - gPathBoostVel/80/84 are one Vec3f (in-struct: the vel -= stores now block
+ * - gPathBoostVel/80/84 are one RacerVec3 (in-struct: the vel -= stores now block
  *   the next load as in retail).
  * - Suspension: wheel[0] flags &= ~2 after the h2 dot product.
  * - gAxleForce x/z update order picks retail's s8 vs absolute addressing
@@ -141,9 +141,6 @@ typedef struct {
     float m[3][4];
 } Mtx34;
 
-typedef struct {
-    float x, y, z;
-} Vec3f;
 
 
 typedef struct {
@@ -189,9 +186,9 @@ extern Mtx34 *gRacerInvMtx;
 extern Mtx34 **gRacerMtxPtrs;
 extern Mtx34 **gRacerInvMtxPtrs;
 extern s32 gObjFlagActive;
-extern Vec3f gSurfaceGrip[];
+extern RacerVec3 gSurfaceGrip[];
 extern const s8 gSurfaceLooseFlags[];
-extern const Vec3f gSurfaceGripTyreAdj[];
+extern const RacerVec3 gSurfaceGripTyreAdj[];
 extern s32 gBitCount2[];
 extern float gGearTorqueScale[];
 extern float gEngineTorqueCurve[];
@@ -212,8 +209,8 @@ extern float gAxleGripPeak;
 extern float gAxleGripSlide;
 extern float gGripSum;
 extern float D_800881A0;
-extern Vec3f gAxleForce;
-extern Vec3f D_800881B0;
+extern RacerVec3 gAxleForce;
+extern RacerVec3 D_800881B0;
 extern float gEngineTorque;
 extern float gDriveTorque;
 extern float gRpmWork;
@@ -228,28 +225,28 @@ extern float gFwdDragSum;
 extern float D_800881E8;
 extern float gYawDelta;
 extern float D_800903B8;
-extern Vec3f gRacerForce;
-extern Vec3f *gPathEdgeB;
+extern RacerVec3 gRacerForce;
+extern RacerVec3 *gPathEdgeB;
 extern s32 gFrontWheelsDown;
 extern RacerWheel *gCurWheel;
 extern s32 gSlopeEulerAngles[3];
 extern float D_80094964;
 extern s32 gWheelsDown;
-extern Vec3f *gPathEdgeA;
+extern RacerVec3 *gPathEdgeA;
 extern RacerParams *gCurRacerParams;
 extern s32 gFrameParity;
 extern float gWheel1GripLoad;
 extern float gWheel2GripLoad;
 extern float gFrontAxleBaseLoad;
 extern s32 gRearWheelsDownPrev;
-extern Vec3f D_80097090;
+extern RacerVec3 D_80097090;
 extern float gWheel3Load;
 extern float D_800970A0;
 extern float gRearWheelsDownRecip;
 extern float gTotalLoadRecip;
 extern float gWheel2Penetration;
 extern Mtx34 *gCurRacerInvMtx;
-extern Vec3f gAvgWheelNormal;
+extern RacerVec3 gAvgWheelNormal;
 extern float gPhysSin;
 extern float gWheel0GripLoad;
 extern float gPhysCos;
@@ -260,11 +257,11 @@ extern float gFrontAxleForce;
 extern float gRearAxleForce;
 extern float gUphillFactor;
 extern float gWheelLoad2;
-extern Vec3f gRacerGroundNormal;
+extern RacerVec3 gRacerGroundNormal;
 extern Mtx34 *gCurRacerMtx;
 extern Track *gCurPath;
 extern float gWheelLoad1;
-extern Vec3f gBodyTorque;
+extern RacerVec3 gBodyTorque;
 extern s32 gPrevFrontContacts;
 extern float gPhysicsStep;
 extern s32 gPhysicsSubsteps;
@@ -278,7 +275,7 @@ extern float gTotalWheelLoad;
 extern float gWheelLoad0;
 extern float gWheelSink2;
 extern RacerBody *gCurRacerBody;
-extern Vec3f gPathBoostVel;
+extern RacerVec3 gPathBoostVel;
 
 
 /* Rebuild the body angles and orientation matrices from the racer state. */

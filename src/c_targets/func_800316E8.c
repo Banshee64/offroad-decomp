@@ -1,9 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_racer.h"
-
-typedef struct {
-    u32 time[6];
-} Entry12C498;
+#include "offroad_race.h"
 
 extern s32 gRacerInitMask;
 extern u32 gAiTuningBase[6];
@@ -12,12 +8,12 @@ extern s32 gNumRacers;
 extern s32 gNumHumanRacers;
 extern float gReciprocals[];
 extern u32 gGridEntryFlags[];
-extern Entry12C498 gPlayerTuning[];
+extern RaceTuning gPlayerTuning[];
 extern s32 gRacerObjs[];
 extern Racer gRacers[];
 extern s32 gLinkSession;
 extern void RacerInit(Racer *, s32, s32);
-extern void RacerApplyTuning(Racer *, Entry12C498 *);
+extern void RacerApplyTuning(Racer *, RaceTuning *);
 extern void RacerTuneByDifficulty(Racer *, u32 *, float);
 extern float func_8001A0E0(Racer *, float);
 extern void MarkerCreate(s32, Racer *);
@@ -52,7 +48,7 @@ void RacerInitAll(void)
                 u32 t;
 
                 limit = gGridEntryFlags[i] & 0xFFFF;
-                t = gPlayerTuning[limit].time[i];
+                t = gPlayerTuning[limit].value[i];
 
                 if (gAiTuningBase[i] < t) {
                     gAiTuningBase[i] = t;

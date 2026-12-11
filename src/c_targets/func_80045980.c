@@ -4,13 +4,13 @@
    two 4-word slot arrays, then picks the course value. */
 extern u32 gPickupCount, D_8009636C, D_80101F88, gRewardTask;
 extern u8 D_800959A1, gRewardShowing;
-extern u8 *gHudTexels;
+extern u8 *gHudPaletteBase;
 extern u8 *gPickupTexels, *D_8015E644, *D_8015E648, *D_8015E64C;
 extern u32 D_80102228[8], gTrack, gPickupSchedules[], gPickupSchedule;
 void RaceRewardsReset(void)
 {
     s32 i;
-    u8 *base = gHudTexels;
+    u8 *base = gHudPaletteBase;
     gPickupCount = 0;
     D_8009636C = 0;
     D_800959A1 = 0;

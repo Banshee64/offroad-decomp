@@ -1,20 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    Vec3f pos;
-    Vec3f rot;
-} PathNode; /* 24 bytes */
-
-typedef struct {
-    u8 pad0[8];
-    s32 unk8;
-} Thing;
+#include "offroad_track.h"
 
 typedef struct Ctx Ctx;
 struct Ctx {
@@ -23,28 +9,28 @@ struct Ctx {
     u8 pad8[0xC];
     SceneObject *obj;
     s32 timer;
-    PathNode *path;
+    TrackObjKey *path;
     volatile s32 count; /* volatile: retail reloads it for the last-node index */
     s32 idx;
     s32 unk28;
-    Thing *unk2C;
+    TrackItem *unk2C;
     s32 unk30;
     s32 sound;
 }; /* 0x38 bytes */
 
 extern Ctx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
-extern Vec3f gPathLeaderEndPos;
+extern RacerVec3 gPathLeaderEndPos;
 extern u32 gObjFlagHasTask, gObjFlagActive;
 extern s32 gPathLeaderDone;
-extern Vec3f *gXformVertsPtr;
+extern RacerVec3 *gXformVertsPtr;
 extern s32 gObjGroundNormalPtr, gCollHitCellIndex;
 extern u8 D_801EC91C[], D_801E44C0[];
 extern s32 gSharedFxAsset, gFxSheetPalette;
 extern void ObjFree(SceneObject *);
 extern void ObjListMoveToLinked(SceneObject *);
-extern float CollGroundHeightSkip(float, float, s32 *, s32, Thing **, s32 *);
-extern s32 ObjFindTaggedInList(Thing *, s32, s32, s32);
+extern float CollGroundHeightSkip(float, float, s32 *, s32, TrackItem **, s32 *);
+extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern s32 CameraProgressDelta(s32);
 extern SceneObject *ObjCloneCurrent(void *, s32);
 extern void TaskSetNext(u32 callback, s32 delay);
@@ -58,7 +44,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void ObjPathLeaderStep(void)
 {
     s32 step = 0;
-    PathNode *n;
+    TrackObjKey *n;
     float t;
     s32 type;
     SceneObject *o;
@@ -128,7 +114,7 @@ void ObjPathLeaderStep(void)
             }
         }
         gCurrentTask->obj->prevSlot = type;
-        gCurrentTask->obj->progress = gCurrentTask->unk2C->unk8;
+        gCurrentTask->obj->progress = gCurrentTask->unk2C->progress;
     }
     t = CameraProgressDelta(gCurrentTask->obj->progress);
     if (t > 0.0f) {
@@ -151,9 +137,9 @@ void ObjPathLeaderStep(void)
             o->pos.x = n->pos.x;
             o->pos.y = n->pos.y;
             o->pos.z = n->pos.z;
-            o->sheet = (s32)D_801E44C0;
-            o->image = gSharedFxAsset;
-            o->palette = gFxSheetPalette;
+            o->paletteTable = (s32)D_801E44C0;
+            o->paletteBase = gSharedFxAsset;
+            o->imageBase = gFxSheetPalette;
         }
     } else if (step < 0) {
         o = ObjCloneCurrent(D_801EC91C, gCurrentTask->unk28);
@@ -162,9 +148,9 @@ void ObjPathLeaderStep(void)
             o->pos.x = n->pos.x;
             o->pos.y = n->pos.y;
             o->pos.z = n->pos.z;
-            o->sheet = (s32)D_801E44C0;
-            o->image = gSharedFxAsset;
-            o->palette = gFxSheetPalette;
+            o->paletteTable = (s32)D_801E44C0;
+            o->paletteBase = gSharedFxAsset;
+            o->imageBase = gFxSheetPalette;
         }
     }
     TaskSetNext(gCurrentTask->callback, 1);

@@ -1,47 +1,20 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    s32 flags;
-    s32 image;
-    s32 x0;
-    s32 y0;
-    s32 x1;
-    s32 y1;
-    s32 x2;
-    s32 y2;
-    s32 x3;
-    s32 y3;
-    s32 u0;
-    s32 u1;
-    s32 tile0;
-    s32 tile1;
-    s32 palette;
-} Blit;
-
-typedef struct {
-    s32 flags;
-    s32 offset;
-    s32 width;
-    s32 height;
-    s32 u;
-    s32 palette;
-} Sprite;
+#include "offroad_draw.h"
 
 extern s32 gHudBlitMode, gTextX;
-extern Blit gBlitCmd;
-extern void GfxDrawSprite(Blit *);
+extern DrawBlit gBlitCmd;
+extern void GfxDrawSprite(DrawBlit *);
 
 /* Blit a sprite into the rectangle at (x, y) of the given size. */
-void HudDrawSpriteSized(s32 x, s32 y, s32 width, s32 height, Sprite *sprite,
-                   s32 texels, s32 palettes)
+void HudDrawSpriteSized(s32 x, s32 y, s32 width, s32 height, DrawSprite *sprite,
+                   s32 palBase, s32 imageBase)
 {
-    Blit *blit;
+    DrawBlit *blit;
     s32 right;
     s32 bottom;
     s32 mode = gHudBlitMode;
     s32 flags;
-    s32 pal;
+    s32 row;
 
     right = x + width;
     flags = sprite->flags;
@@ -50,8 +23,8 @@ void HudDrawSpriteSized(s32 x, s32 y, s32 width, s32 height, Sprite *sprite,
     gTextX = right;
     blit->flags = flags | 0x200;
     if (mode) blit->flags = flags | 0x2200;
-    gBlitCmd.image = texels + sprite->offset * 2;
-    pal = sprite->palette;
+    gBlitCmd.palette = palBase + sprite->palette * 2;
+    row = sprite->row;
     gBlitCmd.x0 = x;
     gBlitCmd.y0 = y;
     gBlitCmd.x1 = right;
@@ -60,11 +33,11 @@ void HudDrawSpriteSized(s32 x, s32 y, s32 width, s32 height, Sprite *sprite,
     gBlitCmd.y2 = bottom;
     gBlitCmd.x3 = x;
     gBlitCmd.y3 = bottom;
-    gBlitCmd.palette = palettes + pal * 128;
-    gBlitCmd.u0 = sprite->u;
-    gBlitCmd.u1 = sprite->u + sprite->width - 1;
-    gBlitCmd.tile0 = ((sprite->height - 1) << 8) | (sprite->u + sprite->width - 1);
-    gBlitCmd.tile1 = ((sprite->height - 1) << 8) | sprite->u;
+    gBlitCmd.texture = imageBase + row * 128;
+    gBlitCmd.st[0] = sprite->s;
+    gBlitCmd.st[1] = sprite->s + sprite->width - 1;
+    gBlitCmd.st[2] = ((sprite->height - 1) << 8) | (sprite->s + sprite->width - 1);
+    gBlitCmd.st[3] = ((sprite->height - 1) << 8) | sprite->s;
     GfxDrawSprite(blit);
     gTextX++;
 }

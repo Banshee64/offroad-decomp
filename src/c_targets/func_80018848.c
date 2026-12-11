@@ -1,13 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
 
-typedef struct {
-    float x, y, z;
-} Vec3f;
 extern RacerParams *gCurRacerParams;
 extern RacerWheel *gCurWheel;
 extern float gRearPitchGain;
-extern Vec3f gWheel0WorldPos, gWheel1WorldPos, gWheelPos2, gWheelPos3, gBodyScratchVec;
+extern RacerVec3 gWheel0WorldPos, gWheel1WorldPos, gWheelPos2, gWheelPos3, gBodyScratchVec;
 extern s32 BodyAngleStep(u32, float, RacerBody *, float);
 extern s32 AngleAtan2Lerp(float, float);
 

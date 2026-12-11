@@ -1,18 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    u8 unk0[0x70];
-    float x;
-    float unk74;
-    float z;
-    u8 unk7C[0xF0 - 0x7C];
-    float unkF0;
-    u8 unkF4[0xF8 - 0xF4];
-    s32 angle;
-    u8 unkFC[0x2C0 - 0xFC];
-    s32 unk2C0;
-} Racer800098E0;
+#include "offroad_racer.h"
 
 extern float gCollTmp4;
 extern float gCollTmp5;
@@ -24,18 +11,18 @@ extern float AngleSinCos(s32, float *);
 
 /* Compare the direction from b to a with b's heading and return 1 when
    they are within ~22.5 degrees (|cos| > 0.9239, ahead or behind), else 0.
-   Returns 0 when a's word 0x2C0 is set, or when b faces away from a and
-   their field 0xF0 values are less than 39.1 apart. */
-s32 RacerHitInline(Racer800098E0 *a, Racer800098E0 *b)
+   Returns 0 when a's helmetValue is set, or when b faces away from a and
+   their speeds are less than 39.1 apart. */
+s32 RacerHitInline(Racer *a, Racer *b)
 {
     s32 n = 0;
 
-    if (a->unk2C0 != 0) {
+    if (a->helmetValue != 0) {
         goto fail;
     }
-    gCollTmp8 = a->unkF0 - b->unkF0;
-    gCollTmp4 = AngleSinCos(AngleAtan2(a->x - b->x, a->z - b->z), &gCollTmp5);
-    gCollTmp6 = AngleSinCos(b->angle, &gCollTmp7);
+    gCollTmp8 = a->speed - b->speed;
+    gCollTmp4 = AngleSinCos(AngleAtan2(a->pos.x - b->pos.x, a->pos.z - b->pos.z), &gCollTmp5);
+    gCollTmp6 = AngleSinCos(b->heading, &gCollTmp7);
     gCollTmp4 = gCollTmp4 * gCollTmp6 + gCollTmp5 * gCollTmp7;
     if (gCollTmp4 < 0.0f) {
         if ((gCollTmp8 = (gCollTmp8 < 0.0f) ? -gCollTmp8 : gCollTmp8) < 39.1111107f) {

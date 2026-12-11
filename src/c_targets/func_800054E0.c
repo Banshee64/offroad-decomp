@@ -1,47 +1,22 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-typedef struct {
-    s32 value;
-    s32 unk4;
-    s32 unk8;
-    float unkC;
-    float unk10;
-    float unk14[6];
-} Record80102288; /* 44 bytes */
-
-typedef struct {
-    u8 unk0[0x30];
-    float x;
-    float unk34;
-    float z;
-    u8 unk3C[0x40 - 0x3C];
-    s32 unk40;
-} Object;
-
-/* Part of a 0x2F4-byte per-player record (view starts at 0x80096AD4). */
-typedef struct {
-    u8 unk0[0x20];
-    s32 progress;
-    u8 unk24[0x2F4 - 0x24];
-} Record80096AD4;
+#include "offroad_camera.h"
 
 extern s32 gCameraView;
 extern s32 gCameraMode[];
-extern Object *gCameraTargets[];
+extern SceneObject *gCameraTargets[];
 extern Camera *gCamera;
 extern s32 gPlayerRacers[];
 extern Racer gRacers[];
-extern Record80096AD4 D_80096AD4[];
+extern Racer gCameraFollower[];
 extern s32 gCameraEasing[];
-extern Record80102288 gCameraKeyParams[];
-extern Record80102288 gCameraTarget[];
-extern float D_8006C2A4[];
-extern Record80102288 *gCameraPresets[];
+extern CameraParams gCameraKeyParams[];
+extern CameraParams gCameraTarget[];
+extern float D_8006C2A4[]; /* blend and followRate of gCameraPresets[11] (0x8006C290) */
+extern CameraParams *gCameraPresets[];
 extern s32 AngleAtan2Lerp(float, float);
-extern void CameraEaseKeyParams(Record80102288 *);
-extern void CameraAdjustToRoad(Record80102288 *);
-extern void CameraFollow(Record80102288 *);
+extern void CameraEaseKeyParams(CameraParams *);
+extern void CameraAdjustToRoad(CameraParams *);
+extern void CameraFollow(CameraParams *);
 extern void CameraUpdateFollower(void);
 
 /* Camera modes 10 and 11 for the current player: mode 10 aims at the
@@ -54,25 +29,25 @@ void CameraModeWaitChase(void)
 
     switch (gCameraMode[gCameraView]) {
     case 10:
-        gCamera->angle[1] = AngleAtan2Lerp(gCameraTargets[gCameraView]->x - gCamera->eye.x,
-                                          gCameraTargets[gCameraView]->z - gCamera->eye.z);
-        d = gRacers[gPlayerRacers[0]].progress - D_80096AD4[gCameraView].progress;
+        gCamera->angle[1] = AngleAtan2Lerp(gCameraTargets[gCameraView]->pos.x - gCamera->eye.x,
+                                          gCameraTargets[gCameraView]->pos.z - gCamera->eye.z);
+        d = gRacers[gPlayerRacers[0]].progress - gCameraFollower[gCameraView].progress;
         if (d <= 1280) {
             break;
         }
         gCameraEasing[gCameraView] = 1;
         gCameraMode[gCameraView] = 11;
-        gCameraKeyParams[gCameraView].value = gCamera->angle[0];
-        gCameraKeyParams[gCameraView].unk4 = gCameraTargets[gCameraView]->unk40 - gCamera->angle[1];
-        gCameraKeyParams[gCameraView].unk8 = 0;
-        gCameraKeyParams[gCameraView].unk10 = 0.0f;
-        gCameraKeyParams[gCameraView].unkC = d;
-        gCameraKeyParams[gCameraView].unk14[0] = D_8006C2A4[0];
-        gCameraKeyParams[gCameraView].unk14[1] = D_8006C2A4[1];
-        gCameraKeyParams[gCameraView].unk14[2] = D_8006C2A4[2];
-        gCameraKeyParams[gCameraView].unk14[3] = D_8006C2A4[3];
-        gCameraKeyParams[gCameraView].unk14[4] = D_8006C2A4[4];
-        gCameraKeyParams[gCameraView].unk14[5] = D_8006C2A4[5];
+        gCameraKeyParams[gCameraView].pitch = gCamera->angle[0];
+        gCameraKeyParams[gCameraView].yaw = gCameraTargets[gCameraView]->angle[1] - gCamera->angle[1];
+        gCameraKeyParams[gCameraView].roll = 0;
+        gCameraKeyParams[gCameraView].height = 0.0f;
+        gCameraKeyParams[gCameraView].dist = d;
+        gCameraKeyParams[gCameraView].blend[0] = D_8006C2A4[0];
+        gCameraKeyParams[gCameraView].blend[1] = D_8006C2A4[1];
+        gCameraKeyParams[gCameraView].blend[2] = D_8006C2A4[2];
+        gCameraKeyParams[gCameraView].followRate[0] = D_8006C2A4[3];
+        gCameraKeyParams[gCameraView].followRate[1] = D_8006C2A4[4];
+        gCameraKeyParams[gCameraView].followRate[2] = D_8006C2A4[5];
     case 11:
         CameraEaseKeyParams(gCameraPresets[gCameraMode[gCameraView]]);
         CameraAdjustToRoad(&gCameraKeyParams[gCameraView]);

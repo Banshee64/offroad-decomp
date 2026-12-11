@@ -14,29 +14,10 @@
  *   mov.s in it, and its f8.
  * - The third angle is wrapped using the second angle's test, as in retail. */
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    u8 unk0[0x30];
-    float x;
-    float y;
-    float z;
-    s32 rx;
-    s32 ry;
-    s32 rz;
-} Obj;
-
-typedef struct {
-    u8 unk0[0x14];
-    Obj *obj;
-    s32 timer;
-    float *keys;
-    s32 count;
-    s32 frame;
-} Anim;
+#include "offroad_object.h"
 
 extern s32 gFrameTicks;
-extern Anim *gCurrentTask;
+extern ObjKeyCtx *gCurrentTask;
 
 /* Advance the current keyframe animation by the frame time and write the
    interpolated position and rotation (degrees) to the object. Returns how
@@ -44,8 +25,8 @@ extern Anim *gCurrentTask;
    The third angle is wrapped using the second angle's test, as in retail. */
 s32 ObjFollowKeyframes(s32 period, float scale, s32 flags)
 {
-    Anim *c;
-    Obj *o;
+    ObjKeyCtx *c;
+    SceneObject *o;
     s32 t;
     s32 frame;
     float *a;
@@ -89,13 +70,13 @@ s32 ObjFollowKeyframes(s32 period, float scale, s32 flags)
     dz *= scale;
     dx += a[-2];
     dy += a[-1];
-    o->x = dx;
+    o->pos.x = dx;
     a++;
     dx = *a;
     dx = *b++ - dx;
     dz += a[-1];
-    o->y = dy;
-    o->z = dz;
+    o->pos.y = dy;
+    o->pos.z = dz;
     if (dx < 0.0f) {
         goto rx_neg;
     }
@@ -170,9 +151,9 @@ rz_done:
     dx *= 11930465.0f;
     dy *= 11930465.0f;
     dz *= 11930465.0f;
-    o->rx = dx;
-    o->ry = dy;
-    o->rz = dz;
+    o->angle[0] = dx;
+    o->angle[1] = dy;
+    o->angle[2] = dz;
     n = c->frame - c->count + 2;
     return n < 0 ? 0 : n;
 }

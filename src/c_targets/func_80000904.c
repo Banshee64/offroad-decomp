@@ -1,55 +1,36 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct PathNode {
-    s32 unk0;
-    s32 count;              /* points in this node */
-    s32 unk8[2];
-    s32 prev_count;         /* +0x10 */
-    struct PathNode *prev[3]; /* +0x14 */
-    s32 next_count;         /* +0x20 */
-    struct PathNode *next[3]; /* +0x24 */
-} PathNode;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x34];
-    PathNode *node;  /* +0x38 */
-    s32 last;        /* +0x3C */
-    s32 index;       /* +0x40 */
-    s32 branch;      /* +0x44 */
-} PathFollower;
+#include "offroad_track.h"
 
 extern s32 gPathBranchCounter; /* branch selection counter */
-extern void PathSelectCurrent(PathFollower *);
+extern void PathSelectCurrent(Racer *);
 
-/* Appears to step along a node path (backwards when flag 0x800 is set), choosing the
-   branch ten points before a node ends and switching node at its end. */
-void PathStepPoint(PathFollower *f)
+/* Step the racer one point along its path (backwards when flag 0x800 is set), choosing
+   the branch ten points before the path ends and switching path at its end. */
+void PathStepPoint(Racer *f)
 {
     if (f->flags & 0x800) {
-        if (--f->index == 10) {
-            f->branch = gPathBranchCounter++ % f->node->prev_count;
+        if (--f->pathPoint == 10) {
+            f->pathBranch = gPathBranchCounter++ % f->path->prevCount;
         }
-        if (f->index <= 0) {
-            f->node = f->node->prev[f->branch];
-            f->index = f->node->count - 2;
+        if (f->pathPoint <= 0) {
+            f->path = f->path->prev[f->pathBranch];
+            f->pathPoint = f->path->count - 2;
             PathSelectCurrent(f);
         }
     } else {
-        PathNode *node = f->node;
+        TrackPath *node = f->path;
 
-        if (++f->index == node->count - 10) {
-            f->branch = gPathBranchCounter++ % node->next_count;
+        if (++f->pathPoint == node->count - 10) {
+            f->pathBranch = gPathBranchCounter++ % node->nextCount;
         }
-        node = f->node;
-        if (node->count - 2 < f->index) {
-            PathNode *next = node->next[f->branch];
+        node = f->path;
+        if (node->count - 2 < f->pathPoint) {
+            TrackPath *next = node->next[f->pathBranch];
 
-            f->index = 1;
-            f->node = next;
+            f->pathPoint = 1;
+            f->path = next;
             PathSelectCurrent(f);
         }
     }
-    f->last = f->index - 1;
+    f->prevPathPoint = f->pathPoint - 1;
 }

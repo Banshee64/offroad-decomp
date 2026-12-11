@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_object.h"
 
-typedef struct { u32 base, offset; } ObjectTemplateEntry;
-extern ObjectTemplateEntry gObjTemplates[];
+extern ObjTemplateEntry gObjTemplates[];
 extern u32 *gObjLastAlloc;
 extern volatile u32 gObjActiveList;
 extern u32 gObjFlagHasAnim, gObjFlagActive;

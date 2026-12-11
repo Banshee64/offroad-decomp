@@ -1,72 +1,48 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_race.h"
 
-typedef struct {
-    float a;
-    float b;
-    float c;
-    s32 limit;
-} Params19A00;
-
-typedef struct {
-    u8 unk0[0xC];
-    u32 flags;
-    Params19A00 params;
-    u32 mask;
-} Entry8008277C; /* 36 bytes */
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0xC - 0x4];
-    s32 index;
-    u8 unk10[0x20 - 0x10];
-    Params19A00 params;
-    u8 unk30[0xE0 - 0x30];
-    float unkE0;
-} Record19A00;
-
-extern Entry8008277C *gLinkPackets;
-extern u32 D_80092954;
+extern RaceLinkPacket *gLinkPackets;
+extern u32 gLinkInitMask;
 extern float gLinkSteerBase;
 
-/* Load the record's parameters from its gLinkPackets entry (setting field
-   0xE0 to -0.363 first when its old limit is below the entry's), merge
-   the entry's flags (0x10002400 bits) and mask, clamp a to [-1, 1] and
-   b, c to [0, 1], then scale a by gLinkSteerBase +/- (1 - gLinkSteerBase) * a. */
-void RacerControlFromLink(Record19A00 *r)
+/* Load the racer's controls from its gLinkPackets slot (setting unkE0 to
+   -0.363 first when the slot's gear is above the racer's), merge the slot's
+   racer flags (0x10002400 bits) and init mask, clamp steer to [-1, 1] and
+   throttle, brake to [0, 1], then scale steer by gLinkSteerBase +/- (1 - gLinkSteerBase) * steer. */
+void RacerControlFromLink(Racer *r)
 {
     float k;
 
-    if (!(r->flags & 0x20000000) && r->params.limit != 0) {
-        if (gLinkPackets[r->index].params.limit != 0 && r->params.limit < gLinkPackets[r->index].params.limit) {
+    if (!(r->flags & 0x20000000) && r->gear != 0) {
+        if (gLinkPackets[r->slot].controls.gear != 0 && r->gear < gLinkPackets[r->slot].controls.gear) {
             r->unkE0 = -0.36300004f;
         }
     }
-    r->params = gLinkPackets[r->index].params;
-    r->flags |= gLinkPackets[r->index].flags & 0x10002400;
-    D_80092954 |= gLinkPackets[r->index].mask;
-    if (r->params.a < -1.0f) {
-        r->params.a = -1.0f;
+    *(RacerControls *)&r->steer = gLinkPackets[r->slot].controls; /* one block copy, as retail */
+    r->flags |= gLinkPackets[r->slot].racerFlags & 0x10002400;
+    gLinkInitMask |= gLinkPackets[r->slot].initMask;
+    if (r->steer < -1.0f) {
+        r->steer = -1.0f;
     }
-    if (r->params.b < 0.0f) {
-        r->params.b = 0.0f;
+    if (r->throttle < 0.0f) {
+        r->throttle = 0.0f;
     }
-    if (r->params.c < 0.0f) {
-        r->params.c = 0.0f;
+    if (r->brake < 0.0f) {
+        r->brake = 0.0f;
     }
-    if (r->params.a > 1.0f) {
-        r->params.a = 1.0f;
+    if (r->steer > 1.0f) {
+        r->steer = 1.0f;
     }
-    if (r->params.b > 1.0f) {
-        r->params.b = 1.0f;
+    if (r->throttle > 1.0f) {
+        r->throttle = 1.0f;
     }
-    if (r->params.c > 1.0f) {
-        r->params.c = 1.0f;
+    if (r->brake > 1.0f) {
+        r->brake = 1.0f;
     }
-    if (r->params.a < 0.0f) {
-        k = gLinkSteerBase - (1.0f - gLinkSteerBase) * r->params.a;
+    if (r->steer < 0.0f) {
+        k = gLinkSteerBase - (1.0f - gLinkSteerBase) * r->steer;
     } else {
-        k = gLinkSteerBase + (1.0f - gLinkSteerBase) * r->params.a;
+        k = gLinkSteerBase + (1.0f - gLinkSteerBase) * r->steer;
     }
-    r->params.a *= k;
+    r->steer *= k;
 }

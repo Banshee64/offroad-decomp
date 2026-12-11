@@ -1,15 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 
 extern float AngleSinCosLerp(s32, float *);
 
-typedef struct {
-    float m[3][4];
-} Mtx;
-
 /* Inverse of MtxEulerTransAndInv's rotation-plus-translation matrix only: the
    transposed rotation and the back-rotated translation. */
-void MtxEulerTransInv(s32 *angles, float *pos, Mtx *inv)
+void MtxEulerTransInv(s32 *angles, float *pos, MtxF34 *inv)
 {
     float cx, cy, cz;
     float sx, sy, sz;

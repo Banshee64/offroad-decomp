@@ -1,0 +1,343 @@
+#ifndef OFFROAD_OBJECT_H
+#define OFFROAD_OBJECT_H
+
+#include "offroad_track.h"
+
+/*
+ * Scene-object behaviours and the scheduler tasks that run them.
+ *
+ * Every task is a scheduler item (OffroadSchedulerItem, 0x4B0 bytes): the
+ * five-word head below, then task words from 0x14 whose meaning depends on
+ * the task's code, then the saved registers at 0x68. Object behaviours keep
+ * their object at 0x14 (ObjStartTask links task->obj and obj->task). The
+ * per-kind types below repeat the head and name the words that kind uses.
+ */
+
+/* The scheduler head (OffroadSchedulerItem 0x00-0x13). callback is the
+ * resume point: TaskSetNext(task->callback, n) runs the same step again
+ * after n ticks (-1 ends the task). */
+#define GAME_TASK_HEAD \
+    /* 0x00 */ struct GameTask *next; \
+    /* 0x04 */ u32 callback; \
+    /* 0x08 */ u32 entry; \
+    /* 0x0C */ u32 classMask; \
+    /* 0x10 */ s32 delay;
+
+/* A task that only uses the head (DemoRaceStartTask). */
+typedef struct GameTask {
+    GAME_TASK_HEAD
+} GameTask; /* 0x14 bytes seen */
+
+/* Tasks started for a player: the camera-mode tasks (RacerStartSpinOut
+ * and 80003CC8 pass RacerPlayerIndex()) and the marker HUD task, which
+ * indexes viewDepth and gPlayerRacers by it. */
+typedef struct PlayerTask {
+    GAME_TASK_HEAD
+    /* 0x14 */ s32 player;
+} PlayerTask;
+
+/* FinishLoopSoundStep: the looping finish sound's slot. */
+typedef struct SoundLoopTask {
+    GAME_TASK_HEAD
+    /* 0x14 */ u32 handle;
+} SoundLoopTask;
+
+/* PickupSpawnTask: ticks since the last random pickup (fires at 600). */
+typedef struct PickupTask {
+    GAME_TASK_HEAD
+    /* 0x14 */ s32 timer;
+} PickupTask;
+
+/* One timed pickup in gPickupSchedule (PickupSpawnTask); a group's
+ * variants follow it. time 0 ends the schedule. */
+typedef struct PickupEvent {
+    /* 0x00 */ s32 time; /* track section it is due before */
+    /* 0x04 */ float x;
+    /* 0x08 */ float z;
+    /* 0x0C */ s32 kind; /* indexes gPickupVariantCounts */
+} PickupEvent; /* 0x10 bytes */
+
+/* The default object task (the one ObjCloneCurrent attaches, and the
+ * knocked/falling prop physics): velocity, spin per axis, landing sound,
+ * ground contact. Behaviour threads use their own layouts below. */
+struct SceneTask {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ float vel[3]; /* per tick; ObjEmitLaunchedPiece sets the launch velocity */
+    /* 0x24 */ float spin[3]; /* angle rate per axis; ObjSettleSpin writes x and z */
+    /* 0x30 */ s32 sound;
+    /* 0x34 */ s32 volume;
+    /* 0x38 */ s32 cell;
+    /* 0x3C */ void *tri;
+    /* 0x40 */ s32 surface;
+    /* 0x44 */ float ground;
+    /* 0x48 */ float *pos;
+    /* 0x4C */ s32 unk4C; /* ObjSettleSpin spreads the settle angles over this many ticks */
+};
+typedef struct SceneTask SceneTask;
+
+/* ObjFlyBankTask's thread. */
+typedef struct ObjFlyBankCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 dist; /* distance flown; ends at 80000 */
+    /* 0x1C */ s32 bank; /* yaw turned so far, past 35200 */
+} ObjFlyBankCtx;
+
+/* ObjFlySpinTask's thread. */
+typedef struct ObjFlySpinCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 dist; /* distance flown; ends at 51200 */
+    /* 0x1C */ s32 sound; /* slot of sound 87, 0 until started */
+} ObjFlySpinCtx;
+
+/* ObjMoveStraight's task (ObjMoveStraightTask / ObjMoveStraightFlipTask). */
+typedef struct ObjMoveCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 distance; /* start distance behind the racers, then distance moved */
+    /* 0x1C */ s32 cell; /* track cell, counted in gSectionObjCounts */
+    /* 0x20 */ s32 groundHit; /* ground shape hit by CollGroundHeightSkip; ObjFindTaggedInList's key */
+    /* 0x24 */ s32 groundKey; /* CollGroundHeightSkip's last-hit key, -1 at start */
+    /* 0x28 */ s32 vx; /* per tick */
+    /* 0x2C */ s32 speed;
+    /* 0x30 */ s32 vz;
+} ObjMoveCtx;
+
+/* ObjDrift's task (ObjDriftForwardTask / ObjDriftAlongMtxTask). */
+typedef struct ObjDriftCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 timer; /* 40000 countdown, less elapsed * rate per frame */
+    /* 0x1C */ s32 offset; /* start distance behind the racers (n * 32) */
+    /* 0x20 */ s32 vx; /* per tick */
+    /* 0x24 */ s32 vy;
+    /* 0x28 */ s32 vz;
+} ObjDriftCtx;
+
+/* Key-list followers (ObjFollowPoints, ObjFollowKeyframes). */
+typedef struct ObjKeyCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 timer; /* ticks into the current key */
+    /* 0x1C */ float *keys;
+    /* 0x20 */ s32 count;
+    /* 0x24 */ s32 frame; /* current key */
+} ObjKeyCtx;
+
+/* One node of an ObjFlyPath path (16 bytes). */
+typedef struct ObjPathNode {
+    float x, y, z;
+    float dist; /* cumulative distance along the path */
+} ObjPathNode;
+
+/* ObjFlyPathStartTask / ObjFlyPathStep. */
+typedef struct ObjFlyPathCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ u32 section; /* the object's track section; ObjFlyPathStep keeps it as the cell */
+    /* 0x20 */ s32 unk20;
+    /* 0x24 */ s32 unk24;
+    /* 0x28 */ float unk28; /* ObjFlyPathStep: ground shape hit (CollGroundHeight);
+                             * the start task zeroes it as a float */
+    /* 0x2C */ float speed;
+    /* 0x30 */ s32 soundStarted; /* ObjFlyPathStep starts ObjFlySoundTask once */
+    /* 0x34 */ s32 groundKey; /* CollGroundHeight's last-hit key, -1 at start */
+    /* 0x38 */ s32 count;
+    /* 0x3C */ ObjPathNode *path;
+    /* 0x40 */ s32 idx;
+} ObjFlyPathCtx;
+
+/* ObjFlySoundTask / ObjFlySoundWait / ObjFlySoundStop. */
+typedef struct ObjFlySoundCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ u32 handle; /* slot of sound 0x57 */
+} ObjFlySoundCtx;
+
+/* ObjRiseLoopTask's steps (ObjRiseReset / ObjRiseDelay / ObjRiseStep). */
+typedef struct ObjRiseCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ u32 section; /* OBJ_SECTION of the object */
+    /* 0x1C */ u32 idx; /* placement index (OBJ_TAG_INDEX), then the items left after it */
+    /* 0x20 */ TrackItem *points; /* the section's item list, walked as a point path */
+    /* 0x24 */ float speed; /* rise per tick */
+    /* 0x28 */ s32 timer;
+    /* 0x2C */ s32 unk2C;
+} ObjRiseCtx;
+
+/* ObjSlideLoopFastTask / ObjSlideLoopSlowTask (then ObjSlideLoopReset):
+ * an object that slides along its section's item list. */
+typedef struct ObjSlideCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ u32 section; /* OBJ_SECTION of the object */
+    /* 0x1C */ u32 idx; /* placement index, then the items left after it */
+    /* 0x20 */ TrackItem *points; /* the section's item list */
+    /* 0x24 */ u8 unk24[0x2C - 0x24];
+    /* 0x2C */ u32 unk2C; /* copy of the object's slot word */
+    /* 0x30 */ u8 unk30[0x3C - 0x30];
+    /* 0x3C */ u32 unk3C; /* 0xC800 fast, 0x7D00 slow */
+    /* 0x40 */ float unk40; /* 11520 fast */
+    /* 0x44 */ float velX;
+    /* 0x48 */ float speed; /* 78.2 fast */
+    /* 0x4C */ float velZ;
+} ObjSlideCtx;
+
+/* ObjDelayedFlyTask / ObjDelayedFlyWait / ObjFlyStraightStep. */
+typedef struct ObjDelayedFlyCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ float dist; /* distance flown; ends at 38400 */
+    /* 0x1C */ u32 sound; /* slot of sound 138 */
+    /* 0x20 */ u32 section;
+} ObjDelayedFlyCtx;
+
+/* ObjPathEndEmitterTask's steps (ObjEmitLaunchedPiece). */
+typedef struct ObjEmitterCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 section;
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ s32 unk20;
+    /* 0x24 */ s32 angle; /* launch heading */
+} ObjEmitterCtx;
+
+/* ObjToppleTask / ObjToppleDelay / ObjToppleStep. */
+typedef struct ObjToppleCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ float speed; /* fall rate, accelerating */
+    /* 0x1C */ float angle; /* pitch, from the object's angle[0] */
+    /* 0x20 */ s32 timer; /* 58-tick delay (ObjToppleDelay), then the bounce count */
+    /* 0x24 */ u32 section;
+    /* 0x28 */ s32 sound;
+} ObjToppleCtx;
+
+/* ObjHoverRunTask / ObjHoverRunWait / ObjHoverRunStep. */
+typedef struct ObjHoverCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ u32 unk18;
+    /* 0x1C */ u32 unk1C;
+    /* 0x20 */ u32 section; /* cell passed to CollGroundHeightSkip */
+    /* 0x24 */ u32 groundHit; /* ground shape hit */
+    /* 0x28 */ u32 groundKey; /* last-hit key, -1 at start */
+    /* 0x2C */ float speed; /* random, negative */
+} ObjHoverCtx;
+
+/* One sound zone (0x24 bytes): the zone plays `sound` while the camera's
+ * track distance to the object (or to the task's target) is in [lo, hi),
+ * fading in over fadeLo/fadeHi. Flags: 1 also fade by the height between
+ * the object and the player trucks, 2 duck the music, 4 measure from the
+ * task's target, not the object. */
+typedef struct SoundZone {
+    /* 0x00 */ s32 sound;
+    /* 0x04 */ u32 flags;
+    /* 0x08 */ s32 hi;
+    /* 0x0C */ s32 lo;
+    /* 0x10 */ s32 fadeHi;
+    /* 0x14 */ s32 fadeLo;
+    /* 0x18 */ float scaleHi;
+    /* 0x1C */ float scaleLo;
+    /* 0x20 */ float max;
+} SoundZone; /* 0x24 bytes */
+
+/* The sound-zone task's words from 0x14 (ObjSoundZoneTask /
+ * ObjSoundZoneStep / ObjSoundZoneEnd address them as one block). */
+typedef struct SoundZoneState {
+    /* 0x00 */ struct SceneObject *obj;
+    /* 0x04 */ s32 wait; /* task class: end once no such task runs */
+    /* 0x08 */ SoundZone *zones;
+    /* 0x0C */ s32 zone; /* current entry in zones */
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ s32 handle; /* sound slot */
+    /* 0x18 */ s32 sound; /* id playing in that slot */
+    /* 0x1C */ s32 volume;
+    /* 0x20 */ s32 target; /* track distance to measure from (zone flag 4) */
+} SoundZoneState;
+
+/* The sound-zone task; SoundZoneTaskFind matches it by d.zones. */
+typedef struct SoundZoneCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ SoundZoneState d;
+} SoundZoneCtx;
+
+/* The knocked-prop fall threads (PropFallTask, PropFallAngledTask): the
+ * starter leaves the fall heading at 0x18; the thread then reuses the
+ * word for the degrees fallen so far. */
+typedef struct PropFallCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ union {
+        s32 angle;
+        float dist;
+    } u18;
+} PropFallCtx;
+
+/* An object's animation state (AnimStart; 200 in a pool). */
+typedef struct ObjAnim {
+    /* 0x00 */ struct ObjAnim *next;
+    /* 0x04 */ struct SceneObject *obj;
+    /* 0x08 */ s32 timer; /* ticks left on the current op; bit 31 holds the animation */
+    /* 0x0C */ s32 pc; /* current op */
+    /* 0x10 */ s32 *script; /* [0] = op count, then (op, arg) pairs */
+} ObjAnim; /* 0x14 bytes */
+
+/* A particle's sprite: a scene object (same 0x60-byte layout) whose owner
+ * and wheel words hold pointers and whose task word holds its animation. */
+typedef struct ParticleSprite {
+    /* 0x00 */ struct ParticleSprite *next; /* on its wheel's pending list */
+    /* 0x04 */ struct SceneObject *listNext;
+    /* 0x08 */ struct SceneObject *owner; /* object it was spawned from */
+    /* 0x0C */ struct SceneObject *link;
+    /* 0x10 */ BodyWheel *wheel; /* body wheel whose sprite list (BodyWheel.used) it joins */
+    /* 0x14 */ u32 flags;
+    /* 0x18 */ u32 tag; /* serial << 16 | 0x1000 | particle flags (ParticleAlloc):
+                         * 1, 2, 0x10, 0x20 drift and gravity; 4 linked as
+                         * a normal object (freed with ObjFree), not on the
+                         * wheel list; 8 moves by velocity alone */
+    /* 0x1C */ s32 kind;
+    /* 0x20 */ s32 progress;
+    /* 0x24 */ s32 cameraDelta;
+    /* 0x28 */ s32 viewDepth[2]; /* render loop's depth key per view; reset to -1 each frame */
+    /* 0x30 */ RacerVec3 pos;
+    /* 0x3C */ s32 angle[3];
+    /* 0x48 */ s32 paletteTable; /* u32 palette offsets in colours, indexed by face byte 1 */
+    /* 0x4C */ s32 paletteBase; /* RGBA5551 palettes: palette = base + 2 * table[i] */
+    /* 0x50 */ s32 imageBase; /* CI4 image: image = base + 128 * face row */
+    /* 0x54 */ u32 *model; /* animation script given to AnimStart */
+    /* 0x58 */ ObjAnim *anim;
+    /* 0x5C */ u32 alpha;
+} ParticleSprite; /* 0x60 bytes */
+
+/* A live particle (gParticleList / gParticleFree, 0x28 bytes). */
+typedef struct Particle {
+    /* 0x00 */ struct Particle *next;
+    /* 0x04 */ ParticleSprite *sprite;
+    /* 0x08 */ RacerWheel *wheel; /* racer wheel it trails (ParticleInitWheel) */
+    /* 0x0C */ float x; /* offset from the wheel's worldPos */
+    /* 0x10 */ float y;
+    /* 0x14 */ float z;
+    /* 0x18 */ float vx;
+    /* 0x1C */ float vy;
+    /* 0x20 */ float vz;
+    /* 0x24 */ s32 age; /* frames unseen in two-player mode */
+} Particle; /* 0x28 bytes */
+
+/* gObjBehaviorMap entry: an object tag and its starter. */
+typedef struct ObjBehaviorEntry {
+    /* 0x00 */ u32 tag; /* 0xFFFF ends the map */
+    /* 0x04 */ u32 starter; /* index into gObjBehaviorStarters */
+} ObjBehaviorEntry;
+
+/* gObjTemplates entry: the template is at base + offset. */
+typedef struct ObjTemplateEntry {
+    /* 0x00 */ u32 base;
+    /* 0x04 */ u32 offset;
+} ObjTemplateEntry;
+
+#endif

@@ -23,7 +23,7 @@ struct Ctx {
 extern Ctx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern u8 D_801F1AD8[];
-extern s32 gObjSheetData[2], gObjSheetTexels[2], gObjSheetPalettes[2];
+extern s32 gObjSheetData[2], gObjSheetPaletteBases[2], gObjSheetImageBases[2];
 extern SceneObject *ObjAlloc(void *);
 extern void ObjAdd(SceneObject *);
 extern void ObjFree(SceneObject *);
@@ -69,9 +69,9 @@ loop:
                 n->slot = obj->slot;
                 n->progress = obj->progress;
                 n->tag = obj->tag;
-                n->sheet = gObjSheetData[1];
-                n->image = gObjSheetTexels[1];
-                n->palette = gObjSheetPalettes[1];
+                n->paletteTable = gObjSheetData[1];
+                n->paletteBase = gObjSheetPaletteBases[1];
+                n->imageBase = gObjSheetImageBases[1];
                 n->flags = 0x800;
                 n->angle[0] = 0;
                 n->angle[2] = 0;

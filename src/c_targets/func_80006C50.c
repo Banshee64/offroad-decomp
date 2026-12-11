@@ -1,19 +1,15 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-typedef struct {
-    s32 w[11];
-} Record44; /* 44 bytes */
+#include "offroad_camera.h"
 
 extern Camera gCameras[];
 extern s32 gCameraMode[];
 extern s32 gCameraModeChoice[];
 extern Camera *gCamera;
-extern Record44 *gCameraPresets[];
-extern Record44 gCameraSmoothed[];
-extern Record44 gCameraTarget[];
-extern Record44 gCameraKeyParams[];
-extern Record44 gCameraPreset5;
+extern CameraParams *gCameraPresets[];
+extern CameraParams gCameraSmoothed[];
+extern CameraParams gCameraTarget[];
+extern CameraParams gCameraKeyParams[];
+extern CameraParams gCameraPreset5;
 extern s32 gCameraTrackDist[];
 extern s32 gCameraPitchDist[];
 extern s32 gCameraGroundCell[];
@@ -31,19 +27,19 @@ extern RacerVec3 gCameraPrevPos[];
 void CameraResetAll(void)
 {
     s32 i;
-    Camera *obj;
+    Camera *cam;
 
     for (i = 0; i < 2; i++) {
-        obj = &gCameras[i];
-        obj->eye.x = 0;
-        obj->eye.z = 0;
-        obj->eye.y = 1280.0f;
-        obj->angle[1] = 0;
-        obj->angle[0] = 0xFD27D27C;
-        obj->angle[2] = 0;
+        cam = &gCameras[i];
+        cam->eye.x = 0;
+        cam->eye.z = 0;
+        cam->eye.y = 1280.0f;
+        cam->angle[1] = 0;
+        cam->angle[0] = 0xFD27D27C;
+        cam->angle[2] = 0;
         gCameraMode[i] = 1;
         gCameraModeChoice[i] = 1;
-        gCamera = obj;
+        gCamera = cam;
         gCameraSmoothed[i] = *gCameraPresets[gCameraMode[i]];
         gCameraTarget[i] = gCameraPreset5;
         gCameraKeyParams[i] = gCameraPreset5;

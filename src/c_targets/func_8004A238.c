@@ -11,10 +11,10 @@
      fold the two) is retail's `move v0,v1; addiu v0,v0,4`; the loop then
      walks the list from q - 22.
    - One set of floats serves the whole function: a/b/c hold the box
-     minimum (box[1..3]) and then the loop's partial products, u/v/w hold
-     the box maximum (box[4..6]) and then the corner being transformed.
-     Retail gives box[1]/box[2]/box[3] the product registers (f8/f6/f4)
-     and box[4..6] the point registers (f10..f14); only shared pseudos
+     minimum (box->min) and then the loop's partial products, u/v/w hold
+     the box maximum (box->max) and then the corner being transformed.
+     Retail gives min.x/min.y/min.z the product registers (f8/f6/f4)
+     and max the point registers (f10..f14); only shared pseudos
      explain that. p is likewise reused as the matrix walker (retail v1).
    - k = 2 is a variable: retail hoists `li a3,8` out of the loop and uses
      it for `q += 2` and the second matrix skip, while the first skip is an
@@ -23,13 +23,7 @@
      partial product is reassigned, CSE has no register for it and reloads
      *o (retail's reload after the m2*z store); row 0/2 sums accumulate in
      c, which lifts c above b and a in global-alloc (f4/f6/f8). */
-#include "offroad_types.h"
-
-typedef struct {
-    u8 unk0[0x3C];
-    s32 angles[6];
-    float *bounds;
-} Obj;
+#include "offroad_object.h"
 
 extern void MtxEuler(s32 *, float *);
 extern float gObjRotMtx[12];
@@ -37,9 +31,9 @@ extern float gXformVerts[24];
 extern float gObjBoxCorners[24];
 extern float gReciprocals;
 
-float *ObjBoxLowestCorner(Obj *obj)
+float *ObjBoxLowestCorner(SceneObject *obj)
 {
-    float *box;
+    SceneModel *box;
     float *p;
     float *q;
     float *o;
@@ -51,18 +45,18 @@ float *ObjBoxLowestCorner(Obj *obj)
     s32 i;
     s32 k;
 
-    MtxEuler(obj->angles, gObjRotMtx);
-    box = obj->bounds;
-    a = box[1];
-    c = box[3];
-    b = box[2];
+    MtxEuler(obj->angle, gObjRotMtx);
+    box = obj->model;
+    a = box->min.x;
+    c = box->min.z;
+    b = box->min.y;
     p = gXformVerts;
     *p++ = a;
-    v = box[4];
+    v = box->max.x;
     *p++ = b;
-    w = box[5];
+    w = box->max.y;
     *p++ = c;
-    u = box[6];
+    u = box->max.z;
     q = p;
     *p = v;
     p += 2;

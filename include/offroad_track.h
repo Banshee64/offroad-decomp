@@ -1,0 +1,125 @@
+#ifndef OFFROAD_TRACK_H
+#define OFFROAD_TRACK_H
+
+#include "offroad_scene.h"
+
+/*
+ * Track records: the racing paths (Racer.path, gPaths, gCurPath), the
+ * 16-byte section records (gTrackSections) with their item blocks,
+ * the AI pace tables and the point lists that path-following objects walk.
+ */
+
+/* An (x, z) pair: the outer edge points of a path. */
+typedef struct TrackXZ {
+    float x, z;
+} TrackXZ;
+
+/* One racing path (gPaths[i], Racer.path, gCurPath). Its points come in
+ * left/right edge pairs; the centreline is their midpoint. A path links to
+ * up to three paths before and after it (branches): PathStepPoint picks
+ * one ten points before the end. PathSelectCurrent copies left/right into
+ * gPathEdgeA/B (swapped when gPathDirection != 1). */
+struct RacerPath {
+    /* 0x00 */ s32 unk0;
+    /* 0x04 */ s32 count; /* points in this path */
+    /* 0x08 */ RacerVec3 *left; /* road edge points (laneTarget 0) */
+    /* 0x0C */ RacerVec3 *right; /* (laneTarget 1) */
+    /* 0x10 */ s32 prevCount; /* paths in prev[] (branches when driving backwards) */
+    /* 0x14 */ struct RacerPath *prev[3];
+    /* 0x20 */ s32 nextCount;
+    /* 0x24 */ struct RacerPath *next[3];
+    /* 0x30 */ s32 unk30;
+    /* 0x34 */ TrackXZ *outerLeft; /* outer edges: TrackEdgeTest collides with them, */
+    /* 0x38 */ TrackXZ *outerRight; /* pickups spawn between them and the road edge */
+    /* 0x3C */ s32 *dist; /* distance of each point from baseDist (progress units) */
+    /* 0x40 */ s32 baseDist; /* pathDist = dist[point] + baseDist */
+    /* 0x44 */ s32 *heading; /* per-point angle (2^32 per turn); AiSteer averages
+                              * its change over the look-ahead into turnAhead */
+};
+typedef struct RacerPath TrackPath; /* at least 0x48 bytes */
+
+/* One 0x24-byte item of a section's data block: an object to place, a
+ * ground triangle, a prop or a guard-rail point. The collision samplers
+ * test the model's radius against the distance from pos first, then
+ * dispatch on the flags; TrackSpawnPlacements creates an object from it
+ * (the rise/slide objects also walk the list as a point path). */
+typedef struct TrackItem {
+    /* 0x00 */ u32 flags; /* 1: axis-aligned (no rotation by yaw); 8: mesh
+                           * (CollShapeHeightMesh); 0x100: guard-rail point
+                           * (ObjRailBounce); 0x04000000: skipped by
+                           * CollGroundHeightSkip, and the model pointer is
+                           * read from word 2 of the record at 0x04 */
+    /* 0x04 */ SceneModel *model;
+    /* 0x08 */ s32 progress; /* track distance; an object placed on or
+                              * landing on the item takes it */
+    /* 0x0C */ s32 kind; /* copied to SceneObject.kind. Low half: object
+                          * kind (gPlacementSkipByKind) or the ground
+                          * surface id (RacerWheel.surface); top half:
+                          * terrain flags, or the prop index
+                          * (gPropKnockedBits) for props */
+    /* 0x10 */ s32 refs; /* low half: linked object index (0xFFFF none);
+                          * high half: second, if >= 0 */
+    /* 0x14 */ RacerVec3 pos;
+    /* 0x20 */ s32 yaw; /* rotation about y (AngleSinCosLerp in the samplers) */
+} TrackItem; /* 0x24 bytes */
+
+/* A section's data block (TrackSection.data). TrackSectionStep reads the
+ * head as {count, count x {x0, z0, x1, z1}} for the edges into the next
+ * section, then the same for the previous one; every other reader
+ * (ObjHopTask aside) assumes one edge each way. The items come in six
+ * counted groups, then the rest up to itemCount; gCollSectionProps points
+ * at groupCount, and CollGroundHeightSkip tests groups 0-2 and the items
+ * after group 5. */
+typedef struct TrackSectionData {
+    /* 0x00 */ s32 nextEdgeCount;
+    /* 0x04 */ s32 nextEdge[4];
+    /* 0x14 */ s32 prevEdgeCount;
+    /* 0x18 */ s32 prevEdge[4];
+    /* 0x28 */ s32 groupCount[6]; /* items per group: [1] ground triangles
+                                   * (WheelFindGround), [3] solid props
+                                   * (RacerCollideProps), [4] loose props
+                                   * (RacerCollideLooseProps) */
+    /* 0x40 */ s32 itemCount; /* hit index = itemCount - 1 - item number */
+    /* 0x44 */ TrackItem items[1];
+} TrackSectionData;
+
+/* One 16-byte track section (gTrackSections); the racers' and wheels'
+ * section values index this table. */
+typedef struct TrackSection {
+    /* 0x00 */ u32 flags; /* bit 0: the backward step wraps and the back end
+                           * of a window, sign bit: the forward step wraps
+                           * and the ahead end (TrackSectionStep,
+                           * TrackMarkWindow); 2: ORed into
+                           * gCameraTerrainFlags, ceiling test
+                           * (RacerCollideCeiling), sound 915
+                           * (RacerSurfaceSoundTask), edge scrape speed cap
+                           * (RacerCollideEdge); 8: RacerVelTowardPath */
+    /* 0x04 */ s32 id; /* TrackSectionAt returns it; index into gSectionFlags */
+    /* 0x08 */ s16 backward; /* sections to mark behind (TrackMarkWindow) */
+    /* 0x0A */ u16 forward; /* sections to mark ahead */
+    /* 0x0C */ TrackSectionData *data;
+} TrackSection; /* 0x10 bytes */
+
+/* An AI pace entry (gAiDifficultyPace, gAiTrackPace, gAiStagePace):
+ * count is an AI place threshold (AiStartControl and AiPaceMode compare
+ * the racer's place with it); bias is added to torqueScale / the pace target. */
+typedef struct TrackAiPace {
+    /* 0x00 */ s32 count;
+    /* 0x04 */ float bias;
+} TrackAiPace;
+
+/* A point of an object's flight or two-point path (16 bytes). The
+ * two-point list (gTwoPointPathNodes) starts with a count word. */
+typedef struct TrackObjPoint {
+    /* 0x00 */ float x, y, z;
+    /* 0x0C */ float dist; /* cumulative distance along the path */
+} TrackObjPoint;
+
+/* A keyframe of an object's path (ObjPathLeaderStep): position and
+ * rotation in degrees. */
+typedef struct TrackObjKey {
+    /* 0x00 */ RacerVec3 pos;
+    /* 0x0C */ RacerVec3 rot;
+} TrackObjKey; /* 0x18 bytes */
+
+#endif

@@ -1,44 +1,37 @@
-/* Emitter sound trigger. The return-0 layout comes from jump2 cross-jumping:
+/* Racer sound trigger. The return-0 layout comes from jump2 cross-jumping:
  * the `mode != 3 || !mask` then-block is labelled (the mode test jumps to
  * it), so it merges into the distance-fail block, and the mode branch is
  * threaded there. The distance test is `if (t <= 9600) { ...; return 1; }
  * return 0;`, which keeps that block ahead of the play path. */
 /* kmc-flags: -g */
-#include "offroad_racer.h"
-
-typedef struct {
-    u8 unk0[0x10];
-    u32 *target;
-    u8 unk14[0x50 - 0x14];
-    s32 progress;
-} Emitter;
+#include "offroad_scene.h"
 
 extern Racer gRacers[];
 extern s32 gPlayerRacers[];
 extern s32 gGameMode;
 extern s32 gNumPlayers;
 extern u32 gObjFlagActive;
-extern u32 *gCameraTargets[];
+extern RacerBody *gCameraTargets[];
 extern s32 gCameraMode[];
 extern void func_800475FC(s32, u8, float);
 extern void func_800475D4(s32, u8, float);
 
-/* In mode 3, for an emitter whose target is flagged in gObjFlagActive: if the
-   target is a player's object, play sound `a` at full volume (level lowered
+/* In mode 3, for a racer whose body is flagged in gObjFlagActive: if the
+   body is a player's object, play sound `a` at full volume (level lowered
    by 8 or 16 for gCameraMode kinds 1 and 2); otherwise play it when the
-   emitter's progress (0x50) is within reach of the nearest player
+   racer's pathDist is within reach of the nearest player
    (distances behind count double, plus 1920, up to 9600), fading with
    distance. Returns 1 when a sound was started. */
-s32 SoundPlayAtRacer(s32 a, Emitter *e, s32 level)
+s32 SoundPlayAtRacer(s32 a, Racer *r, s32 level)
 {
-    u32 *target = e->target;
+    RacerBody *target = r->body;
     s32 found;
     s32 i;
     float d;
     float d2;
     float t;
 
-    if (gGameMode != 3 || !(target[5] & gObjFlagActive)) {
+    if (gGameMode != 3 || !(target->flags & gObjFlagActive)) {
         return 0;
     }
     found = -1;
@@ -57,9 +50,9 @@ s32 SoundPlayAtRacer(s32 a, Emitter *e, s32 level)
         func_800475FC(a, level, 1.0f);
         return 1;
     }
-    d = (float)(e->progress - gRacers[gPlayerRacers[0]].pathDist);
+    d = (float)(r->pathDist - gRacers[gPlayerRacers[0]].pathDist);
     if (gNumPlayers == 2) {
-        d2 = (float)(e->progress - gRacers[gPlayerRacers[1]].pathDist);
+        d2 = (float)(r->pathDist - gRacers[gPlayerRacers[1]].pathDist);
         if (d < d2) {
             d2 = d;
         }

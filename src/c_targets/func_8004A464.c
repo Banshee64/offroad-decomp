@@ -1,13 +1,12 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-typedef struct { float x, y, z; } Point3;
+#include "offroad_object.h"
 extern float gReciprocals;
-extern Point3 gObjBoxCorners[8];
+extern RacerVec3 gObjBoxCorners[8];
 
 /* Highest Y among the eight points, starting from -gReciprocals. */
 float ObjBoxTopY(void)
 {
-    Point3 *point = gObjBoxCorners;
+    RacerVec3 *point = gObjBoxCorners;
     s32 i = 7;
     float best = -gReciprocals;
     do {

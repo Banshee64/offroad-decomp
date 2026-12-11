@@ -16,17 +16,7 @@
  * - The fall block's 0.1 and 35791396 constants sit in block-local
  *   variables (retail f20/f22). */
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-typedef struct {
-    float x, y, z;
-    float dist;
-} PathNode; /* 16 bytes */
-
-typedef struct {
-    u8 pad0[8];
-    s32 unk8;
-} Tri;
+#include "offroad_track.h"
 
 extern s32 *gCurrentTask;
 extern s32 *gTwoPointPathNodes;
@@ -45,8 +35,8 @@ extern float AngleSinCosLerp(s32, float *);
 extern float FloatRecipSafe(float);
 extern s32 AngleAtan2Lerp(float, float);
 extern float RandSigned(void);
-extern float CollGroundHeightSkip(float, float, s32 *, void *, Tri **, s32 *);
-extern s32 ObjFindTaggedInList(Tri *, s32, s32, s32);
+extern float CollGroundHeightSkip(float, float, s32 *, void *, TrackItem **, s32 *);
+extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern s32 TrackObjSectionAt(SceneObject *, s32);
 extern void ObjFreeAndExit(SceneObject *);
 extern void ObjTumbleTask(void);
@@ -62,8 +52,8 @@ void ObjFollowPathTwoPointTask(void)
 {
     s32 *ctx;
     SceneObject *obj;
-    PathNode *rear;
-    PathNode *front;
+    TrackObjPoint *rear;
+    TrackObjPoint *front;
     s32 last;
     s32 n;
     s32 m;
@@ -80,7 +70,7 @@ void ObjFollowPathTwoPointTask(void)
     float w;
 
     ctx = gCurrentTask;
-    rear = (PathNode *)gTwoPointPathNodes;
+    rear = (TrackObjPoint *)gTwoPointPathNodes;
     obj = ((SceneObject *)ctx[5]);
     D_800D5318 = 0;
     gPathObjKnocked = 0;
@@ -91,7 +81,7 @@ void ObjFollowPathTwoPointTask(void)
     ctx[23] = 0;
     ctx[21] = -1;
     ctx[22] = -1;
-    last = *(s32 *)rear - 1;
+    last = *(s32 *)rear - 1; /* point count */
     n = (obj->tag >> 16) & 0xFF;
     ctx[6] = n;
     ctx[17] = n;
@@ -116,7 +106,7 @@ void ObjFollowPathTwoPointTask(void)
     CF(12) = s;
     c = obj->pos.z - w;
     CF(14) = c;
-    rear = (PathNode *)((s32 *)rear + 1);
+    rear = (TrackObjPoint *)((s32 *)rear + 1); /* the list starts with a count word */
     front = rear;
 wait:
     TaskWait(0, 1);
@@ -267,11 +257,11 @@ done:
     CF(10) = k;
     s = CF(9);
     c = CF(11);
-    t = CollGroundHeightSkip(s, c, &ctx[17], &D_80100110, (Tri **)&ctx[19], &ctx[21]);
+    t = CollGroundHeightSkip(s, c, &ctx[17], &D_80100110, (TrackItem **)&ctx[19], &ctx[21]);
     m = gCollHitCellIndex;
     if (t != 1.1754942e-38f) {
-        obj->progress = ((Tri *)ctx[19])->unk8;
-        obj->slot = ObjFindTaggedInList(((Tri *)ctx[19]), m, ctx[17], obj->slot);
+        obj->progress = ((TrackItem *)ctx[19])->progress;
+        obj->slot = ObjFindTaggedInList(((TrackItem *)ctx[19]), m, ctx[17], obj->slot);
     } else {
         obj->slot = 0;
         obj->progress += (s32)step;
@@ -325,11 +315,11 @@ done:
     CF(13) = k;
     s = CF(12);
     c = CF(14);
-    t = CollGroundHeightSkip(s, c, &ctx[18], &D_80100110, (Tri **)&ctx[20], &ctx[22]);
+    t = CollGroundHeightSkip(s, c, &ctx[18], &D_80100110, (TrackItem **)&ctx[20], &ctx[22]);
     m = gCollHitCellIndex;
     if (t != 1.1754942e-38f) {
-        obj->progress = ((Tri *)ctx[20])->unk8;
-        obj->prevSlot = ObjFindTaggedInList(((Tri *)ctx[20]), m, ctx[18], obj->prevSlot);
+        obj->progress = ((TrackItem *)ctx[20])->progress;
+        obj->prevSlot = ObjFindTaggedInList(((TrackItem *)ctx[20]), m, ctx[18], obj->prevSlot);
         ctx[23] = 0;
     } else {
         j = step;

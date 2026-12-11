@@ -1,20 +1,13 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    s32 unk0;
-    s32 unk4;
-    s32 width;
-    u8 unkC[24 - 0xC];
-} Glyph; /* 24 bytes */
+#include "offroad_draw.h"
 
 extern u32 gTextFlags; /* text flags */
 extern s32 gTextX; /* text cursor x */
 extern char gTextBuf[];
 extern signed char gSizedDigitSprites[];
-extern Glyph gHudGlyphSprites[];
+extern DrawSprite gHudGlyphSprites[];
 extern s32 gDigitSizes[]; /* (a, b) pairs per digit */
-extern void HudDrawSpriteSized(s32, s32, s32, s32, Glyph *, s32, s32);
+extern void HudDrawSpriteSized(s32, s32, s32, s32, DrawSprite *, s32, s32);
 
 /* Draw `value` (negative values as 0) in decimal with the digit glyphs of
    `font` at (x, y), centred on x when text flag 4 is set. */

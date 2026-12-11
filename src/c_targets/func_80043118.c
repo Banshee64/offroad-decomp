@@ -1,16 +1,12 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 
 extern float AngleSinCosLerp(s32, float *);
-
-typedef struct {
-    float m[4][4];
-} Mtx;
 
 /* dst = src (rows 0-2, columns 0-2) times the rotation built from the three
    angles. The rotation terms are written inline in every statement; named
    temporaries change GCC's register allocation. */
-void MtxMulEuler(s32 *angles, Mtx *src, Mtx *dst)
+void MtxMulEuler(s32 *angles, MtxF34 *src, MtxF34 *dst)
 {
     float cx, cy, cz;
     float sx, sy, sz;

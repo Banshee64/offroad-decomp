@@ -1,12 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-
-typedef struct {
-    float m[3][4];
-} Matrix34;
+#include "offroad_draw.h"
 
 /* Copy a 3x4 matrix. */
-void MtxCopy34(Matrix34 *dst, Matrix34 *src)
+void MtxCopy34(MtxF34 *dst, MtxF34 *src)
 {
     *dst = *src;
 }

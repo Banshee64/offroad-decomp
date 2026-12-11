@@ -1,26 +1,12 @@
 /* kmc-flags: -g */
 /* Camera follow step for the current view slot: eases the pitch, yaw, roll,
-   distance and height record toward the target (0.6 and 0.3 for distance
-   and height), blends the camera angles, clamps the pitch in two-player
-   modes, rebuilds the view matrix and places the eye behind the target.
-   The delta updates run dist, pitch, yaw, height, roll; the slot address is
+   distance and height record toward the target (0.6 and 0.3 for height
+   and distance), blends the camera angles, clamps the pitch in 1P modes 1
+   and 2, rebuilds the view matrix and places the eye behind the target.
+   The delta updates run height, pitch, yaw, dist, roll; the slot address is
    `base + gCameraView` through a local base, which emits the symbol load
    before the index shift (so it takes v0, as in retail). */
-#include "offroad_scene.h"
-
-typedef struct {
-    s32 pitch;
-    s32 yaw;
-    s32 roll;
-    float height;
-    float dist;
-    float blendPitch;
-    float blendYaw;
-    float blendRoll;
-    float scalePitch;
-    float scaleYaw;
-    float scaleRoll;
-} Record80102288; /* 44 bytes */
+#include "offroad_camera.h"
 
 extern s32 gNumPlayers;
 extern float *gScratchMtx;
@@ -31,21 +17,21 @@ extern s32 gCameraMode[];
 extern Racer gRacers[];
 extern SceneObject *gCameraTargets[];
 extern s32 gCameraEasing[];
-extern Record80102288 gCameraSmoothed[];
+extern CameraParams gCameraSmoothed[];
 extern float CameraNitroPullback(void);
 extern s32 MathAngleFromFloat(float *);
 extern void MtxEuler(Camera *, float *);
 
-void CameraFollow(Record80102288 *target)
+void CameraFollow(CameraParams *target)
 {
     s32 *moving;
     s32 *base;
     s32 dpitch;
     s32 dyaw;
     s32 droll;
-    float ddist;
     float dheight;
-    float h;
+    float ddist;
+    float back;
     float tmp;
     Racer *racer;
 
@@ -54,18 +40,18 @@ void CameraFollow(Record80102288 *target)
     if (*moving != 0) {
         dpitch = target->pitch - gCameraSmoothed[gCameraView].pitch;
         dyaw = target->yaw - gCameraSmoothed[gCameraView].yaw;
-        ddist = (target->dist - gCameraSmoothed[gCameraView].dist) * 0.6f;
+        dheight = (target->height - gCameraSmoothed[gCameraView].height) * 0.6f;
         droll = target->roll - gCameraSmoothed[gCameraView].roll;
-        dheight = (target->height - gCameraSmoothed[gCameraView].height) * 0.3f;
-        gCameraSmoothed[gCameraView].dist += ddist;
+        ddist = (target->dist - gCameraSmoothed[gCameraView].dist) * 0.3f;
+        gCameraSmoothed[gCameraView].height += dheight;
         gCameraSmoothed[gCameraView].pitch += dpitch;
         gCameraSmoothed[gCameraView].yaw += dyaw;
-        gCameraSmoothed[gCameraView].height += dheight;
+        gCameraSmoothed[gCameraView].dist += ddist;
         gCameraSmoothed[gCameraView].roll += droll;
-        *moving = (s32)ddist | (s32)dheight | dpitch | dyaw | droll;
+        *moving = (s32)dheight | (s32)ddist | dpitch | dyaw | droll;
     } else {
-        gCameraSmoothed[gCameraView].dist = target->dist;
         gCameraSmoothed[gCameraView].height = target->height;
+        gCameraSmoothed[gCameraView].dist = target->dist;
         gCameraSmoothed[gCameraView].pitch = target->pitch;
         gCameraSmoothed[gCameraView].yaw = target->yaw;
         gCameraSmoothed[gCameraView].roll = target->roll;
@@ -76,15 +62,15 @@ void CameraFollow(Record80102288 *target)
         droll = 0;
         dyaw = 0;
     } else {
-        dpitch = ((gCameraSmoothed[gCameraView].pitch + gCameraTargets[gCameraView]->angle[0]) - gCamera->angle[0]) * target->scalePitch;
-        droll = ((gCameraSmoothed[gCameraView].roll + gCameraTargets[gCameraView]->angle[2]) - gCamera->angle[2]) * target->scaleRoll;
-        dyaw = ((gCameraSmoothed[gCameraView].yaw + gCameraTargets[gCameraView]->angle[1]) - gCamera->angle[1]) * target->scaleYaw;
+        dpitch = ((gCameraSmoothed[gCameraView].pitch + gCameraTargets[gCameraView]->angle[0]) - gCamera->angle[0]) * target->followRate[0];
+        droll = ((gCameraSmoothed[gCameraView].roll + gCameraTargets[gCameraView]->angle[2]) - gCamera->angle[2]) * target->followRate[2];
+        dyaw = ((gCameraSmoothed[gCameraView].yaw + gCameraTargets[gCameraView]->angle[1]) - gCamera->angle[1]) * target->followRate[1];
     }
-    tmp = (gCamera->angle[0] + dpitch) * target->blendPitch + (1.0f - target->blendPitch) * gCameraSmoothed[gCameraView].pitch;
+    tmp = (gCamera->angle[0] + dpitch) * target->blend[0] + (1.0f - target->blend[0]) * gCameraSmoothed[gCameraView].pitch;
     gCamera->angle[0] = MathAngleFromFloat(&tmp);
-    tmp = (gCamera->angle[2] + droll) * target->blendRoll + (1.0f - target->blendRoll) * gCameraSmoothed[gCameraView].roll;
+    tmp = (gCamera->angle[2] + droll) * target->blend[2] + (1.0f - target->blend[2]) * gCameraSmoothed[gCameraView].roll;
     gCamera->angle[2] = MathAngleFromFloat(&tmp);
-    tmp = (gCamera->angle[1] + dyaw) * target->blendYaw + (1.0f - target->blendYaw) * gCameraSmoothed[gCameraView].yaw;
+    tmp = (gCamera->angle[1] + dyaw) * target->blend[1] + (1.0f - target->blend[1]) * gCameraSmoothed[gCameraView].yaw;
     gCamera->angle[1] = MathAngleFromFloat(&tmp);
     if (!(racer->flags & 0x30) && (u32)(gCameraMode[gCameraView] - 1) < 2 && gNumPlayers < 2) {
         if (gCamera->angle[0] > target->pitch) {
@@ -92,8 +78,8 @@ void CameraFollow(Record80102288 *target)
         }
     }
     MtxEuler(gCamera, gScratchMtx);
-    h = gCameraSmoothed[gCameraView].height + CameraNitroPullback();
-    gCamera->eye.x = gScratchMtx[1] * gCameraSmoothed[gCameraView].dist - gScratchMtx[2] * h + gCameraTargets[gCameraView]->pos.x;
-    gCamera->eye.y = gScratchMtx[5] * gCameraSmoothed[gCameraView].dist - gScratchMtx[6] * h + gCameraTargets[gCameraView]->pos.y;
-    gCamera->eye.z = gScratchMtx[9] * gCameraSmoothed[gCameraView].dist - gScratchMtx[10] * h + gCameraTargets[gCameraView]->pos.z;
+    back = gCameraSmoothed[gCameraView].dist + CameraNitroPullback();
+    gCamera->eye.x = gScratchMtx[1] * gCameraSmoothed[gCameraView].height - gScratchMtx[2] * back + gCameraTargets[gCameraView]->pos.x;
+    gCamera->eye.y = gScratchMtx[5] * gCameraSmoothed[gCameraView].height - gScratchMtx[6] * back + gCameraTargets[gCameraView]->pos.y;
+    gCamera->eye.z = gScratchMtx[9] * gCameraSmoothed[gCameraView].height - gScratchMtx[10] * back + gCameraTargets[gCameraView]->pos.z;
 }

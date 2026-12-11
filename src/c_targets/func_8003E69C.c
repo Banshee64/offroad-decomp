@@ -1,34 +1,15 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_collision.h"
 
 typedef signed char s8;
 
-typedef struct {
-    u32 flags;
-    s32 unk4;
-    u8 unk8[0x14 - 0x8];
-    float x;
-    float y;
-    float z;
-} Shape;
-
-typedef struct {
-    u8 unk0[0xC];
-    s16 index;
-} Surface;
-
-typedef struct {
-    s32 unk0;
-    float y;
-} Level;
-
 extern float gCollLocalProbe[3];
-extern float D_8012C1F8;
+extern float gCollItemBaseY;
 extern s32 gCollNormalsOffset;
 extern float *gCollNormalOut;
 extern float *gXformVertsPtr;
-extern Surface *gCollHitFace;
-extern Level *gCollHitVertex;
+extern CollFace *gCollHitFace;
+extern RacerVec3 *gCollHitVertex;
 extern s8 *gStepSection;
 extern float gCollShapeCos;
 extern float gCollShapeSin;
@@ -43,7 +24,7 @@ extern float FloatRecipSafe(float);
    plane height above the level base, or 1.1754942e-38f (FLT_MIN) on a miss.
    The retail source reuses a few float temporaries for every role; the
    register allocation depends on that reuse. */
-float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, Shape *shape, float *p)
+float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, TrackItem *shape, float *p)
 {
     s32 outside;
     s32 n;
@@ -71,20 +52,20 @@ float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, Shape *shape, f
             if (nx < 0.0f) {
                 outside = 1;
             }
-            ny = shape->y;
+            ny = shape->pos.y;
             gCollLocalProbe[0] = x;
-            D_8012C1F8 = ny;
+            gCollItemBaseY = ny;
             if (outside == 0) {
                 gCollLocalProbe[2] = z;
                 n = ((s32 *)p)[7];
                 n++;
                 gCollNormalsOffset = n * 12;
                 if (CollFindFace24(p) != 0) {
-                    n = gCollHitFace->index;
+                    n = COLL_FACE_NORMAL(gCollHitFace);
                     normal = gStepSection;
                     base = gCollHitVertex->y;
                     p = gCollNormalOut;
-                    base += D_8012C1F8;
+                    base += gCollItemBaseY;
                     cam = gXformVertsPtr;
                     normal += n * 4;
                     n = shape->flags;
@@ -125,8 +106,8 @@ float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, Shape *shape, f
                         dz *= nx;
                         dx = x + z;
                         dz = pz - dz;
-                        dx += shape->x;
-                        dz += shape->z;
+                        dx += shape->pos.x;
+                        dz += shape->pos.z;
                         dx -= gCollProbeX;
                         dz -= gCollProbeZ;
                     }

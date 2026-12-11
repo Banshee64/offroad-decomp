@@ -1,13 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-/* Only the observed 44-byte copy extent is described here, not field meanings. */
-typedef struct {u32 words[11];} RuntimeViewRecord;
+#include "offroad_camera.h"
 extern u32 gDemoRacer,gDemoSegment,gRacerObjs[],gCameraView,gViewIndex;
 extern u32 gCameras[],gCameraTargets;
 extern volatile u32 gCamera,gCameraEasing;
 extern u32 gCameraKeyIndex,gCameraKeyClock,gCameraMode;
-extern RuntimeViewRecord gCameraKeyParams,gCameraPreset5,gCameraTarget,gCameraPreset0,gCameraSmoothed;
-extern void CameraFollow(RuntimeViewRecord *),TrackSettleSections(void),CameraSnapFollower(void),CameraUpdateFollower(void),CameraTask(void);
+extern CameraParams gCameraKeyParams,gCameraPreset5,gCameraTarget,gCameraPreset0,gCameraSmoothed;
+extern void CameraFollow(CameraParams *),TrackSettleSections(void),CameraSnapFollower(void),CameraUpdateFollower(void),CameraTask(void);
 extern u32 *TaskCreate(u32,u32);
 void CameraStartDemo(void)
 {

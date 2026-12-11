@@ -1,13 +1,8 @@
 #include "offroad_names.h"
-typedef struct Node {
-    int pad0;
-    struct Node *next;
-    struct Node *prev;
-    int state;
-} Node;
+#include "offroad_object.h"
 
-void ObjListPush(Node *head, Node *node) {
-    node->next = head->next;
-    head->next = node;
-    node->state = 0;
+void ObjListPush(SceneObject *head, SceneObject *node) {
+    node->listNext = head->listNext;
+    head->listNext = node;
+    node->link = 0;
 }

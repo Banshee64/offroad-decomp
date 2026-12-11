@@ -7,16 +7,9 @@
    variable (subu) rather than a literal. */
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
+#include "offroad_object.h"
 
-typedef struct {
-    u8 pad0[0x14];
-    SceneObject *obj;
-    s32 dist;
-    s32 bank;
-} Task;
-
-extern Task *gCurrentTask; /* current scheduler context */
+extern ObjFlyBankCtx *gCurrentTask; /* current scheduler context */
 extern Camera *gCamera;
 extern s32 D_80102324;
 extern s32 gFrameTicks;
@@ -35,7 +28,7 @@ extern void MtxEuler(s32 *, float *);
    direction by gTrack), until 80000, then hands it to ObjFreeAndExit. */
 void ObjFlyBankTask(void)
 {
-    Task *ctx = gCurrentTask;
+    ObjFlyBankCtx *ctx = gCurrentTask;
     SceneObject *obj;
     float c;
     float s;

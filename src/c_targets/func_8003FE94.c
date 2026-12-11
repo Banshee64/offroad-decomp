@@ -2,8 +2,8 @@
 /* Twin of CollObjMeshHeight with a front part that rotates the probe into the
  * body frame. Matched in pass 57 (2026-12-08).
  * Forms with retail evidence:
- * - `n = gCollHitFace->index; n >>= 16;`: the field is a word whose top half
- *   is the index, as in matched 8003FA8C and 8003E9DC, where retail keeps the
+ * - `n = gCollHitFace->normal; n >>= 16;`: the field is a word whose top half
+ *   is the normal index, as in matched 8003FA8C and 8003E9DC, where retail keeps the
  *   shift. Here combine folds both into retail's lh. The shift's references
  *   give n priority over p (s1/s2).
  * - Each arm of the call chain loads m, base and dz itself; jump2 merges the
@@ -11,31 +11,12 @@
  * - gCollFaceCache shares `outside`; pz also holds the first rotation product.
  * - The surface pointer is the matrix walker plus the cell offset. On the
  *   flags-bit-0 path it is never initialised in retail (original bug). */
-#include "offroad_types.h"
+#include "offroad_collision.h"
 
 typedef signed char s8;
 
-typedef struct {
-    u8 unk0[0x14];
-    u32 flags;
-    u8 unk18[0x30 - 0x18];
-    float x;
-    float y;
-    float z;
-    s32 angles[1];
-    s32 unk40;
-    s32 unk44;
-    u8 unk48[0x54 - 0x48];
-    float *bounds;
-} Body;
-
-typedef struct {
-    u8 unk0[0xC];
-    s32 index;
-} Surface;
-
 extern float gCollLocalProbe[3];
-extern float D_8012C1F8;
+extern float gCollItemBaseY;
 extern s32 gCollNormalsOffset;
 extern s32 gCollFaceCache;
 extern s32 gObjLastAlloc;
@@ -43,7 +24,7 @@ extern float *gCollNormalOut;
 extern float *gCollPointOut;
 extern float *gXformVertsPtr;
 extern float *gScratchMtx;
-extern Surface *gCollHitFace;
+extern CollFace *gCollHitFace;
 extern float *gCollHitVertex;
 extern float gCollProbeX;
 extern float gCollProbeZ;
@@ -53,7 +34,7 @@ extern void CollFindFace28Cached(float *);
 extern float FloatRecipSafe(float);
 
 /* Sibling of CollObjMeshHeight for bodies flagged 8 (see CollObjContactHeight). */
-float CollObjHeightYaw(float x, float z, Body *body, s32 key, s32 arg4, s32 flags)
+float CollObjHeightYaw(float x, float z, SceneObject *body, s32 key, s32 arg4, s32 flags)
 {
     s32 outside;
     s32 n;
@@ -77,31 +58,31 @@ float CollObjHeightYaw(float x, float z, Body *body, s32 key, s32 arg4, s32 flag
     gCollProbeZ = z;
     n = flags;
     if (n & 1) {
-        x = body->x - x;
-        z = body->z - z;
-        p = body->bounds;
+        x = body->pos.x - x;
+        z = body->pos.z - z;
+        p = (float *)body->model;
     } else {
-        outside |= body->unk44;
-        n = body->angles[0];
+        outside |= body->angle[2];
+        n = body->angle[0];
         level = gScratchMtx;
         if (flags & 0x10) {
-            MtxSetRotY(body->unk40);
+            MtxSetRotY(body->angle[1]);
             m = gScratchMtx;
             base = gCollProbeX;
             dz = gCollProbeZ;
         } else if (outside != 0) {
-            MtxEuler(body->angles, level);
+            MtxEuler(body->angle, level);
             m = gScratchMtx;
             base = gCollProbeX;
             dz = gCollProbeZ;
         } else {
-            MtxSetRotY(body->unk40);
+            MtxSetRotY(body->angle[1]);
             m = gScratchMtx;
             base = gCollProbeX;
             dz = gCollProbeZ;
         }
-        base = body->x - base;
-        dz = body->z - dz;
+        base = body->pos.x - base;
+        dz = body->pos.z - dz;
         c = FloatRecipSafe(m[5]);
         pz = base * m[1];
         dx = dz * m[9];
@@ -119,7 +100,7 @@ float CollObjHeightYaw(float x, float z, Body *body, s32 key, s32 arg4, s32 flag
         pz = dz * m[4];
         pz += a;
         z += pz;
-        p = body->bounds;
+        p = (float *)body->model;
     }
     outside = 0;
     xlo = p[1] + x;
@@ -133,16 +114,16 @@ float CollObjHeightYaw(float x, float z, Body *body, s32 key, s32 arg4, s32 flag
             if (n < 0) {
                 outside = 1;
             }
-            b = body->y;
+            b = body->pos.y;
             gCollLocalProbe[0] = x;
-            D_8012C1F8 = b;
+            gCollItemBaseY = b;
             if (outside == 0) {
                 gCollLocalProbe[2] = z;
                 n = ((s32 *)p)[7];
                 n++;
                 gCollNormalsOffset = n * 12;
                 CollFindFace28Cached(p);
-                n = gCollHitFace->index;
+                n = gCollHitFace->normal;
                 n >>= 16;
                 level = gCollHitVertex;
                 n = gCollNormalsOffset + n * 4;
@@ -155,7 +136,7 @@ float CollObjHeightYaw(float x, float z, Body *body, s32 key, s32 arg4, s32 flag
                     if (n & 1) {
                         base = level[1];
                         pz = ((s8 *)m)[2] * 0.0078125f;
-                        base += D_8012C1F8;
+                        base += gCollItemBaseY;
                         c = ((s8 *)m)[3] * 0.0078125f;
                         p[0] = c;
                         c = ((s8 *)m)[1] * 0.0078125f;
@@ -231,12 +212,12 @@ float CollObjHeightYaw(float x, float z, Body *body, s32 key, s32 arg4, s32 flag
                         dz = x + a;
                         base = b + *out;
                         out[1] = a;
-                        base += body->y;
+                        base += body->pos.y;
                         dz += z;
                         dx = *(out - 1);
                         *out = base;
-                        dz += body->z;
-                        dx += body->x;
+                        dz += body->pos.z;
+                        dx += body->pos.x;
                         *(out - 1) = dx;
                         out[1] = dz;
                         dx -= gCollProbeX;

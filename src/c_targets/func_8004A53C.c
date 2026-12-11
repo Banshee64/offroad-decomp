@@ -1,21 +1,12 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_object.h"
 
-typedef struct {
-    u8 pad0[0x24];
-    float spinX;
-    u8 pad28[0x4];
-    float spinZ;
-    u8 pad30[0x1C];
-    s32 unk4C;
-} Motion;
-
-extern void ObjGroundTiltAngles(u32 *, Motion *, float *, float *);
+extern void ObjGroundTiltAngles(u32 *, SceneTask *, float *, float *);
 extern s32 MathAngleFromFloat(float *);
 extern float FloatRecipSafe(float);
 
 /* Convert the two relative projections into the motion's spin X/Z. */
-s32 ObjSettleSpin(u32 *object, Motion *motion)
+s32 ObjSettleSpin(u32 *object, SceneTask *motion)
 {
     float first, second;
     s32 a, b, value;
@@ -38,7 +29,7 @@ s32 ObjSettleSpin(u32 *object, Motion *motion)
     f = FloatRecipSafe(value);
     first *= f;
     second *= f;
-    motion->spinX = first;
-    motion->spinZ = second;
+    motion->spin[0] = first;
+    motion->spin[2] = second;
     return value;
 }

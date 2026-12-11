@@ -1,36 +1,16 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_collision.h"
 
 typedef signed char s8;
 
-typedef struct {
-    u32 flags;
-    float *bounds;
-    u8 unk8[0x14 - 0x8];
-    float x;
-    float y;
-    float z;
-    s32 angle;
-} Shape;
-
-typedef struct {
-    u8 unk0[0xC];
-    s32 index;
-} Surface;
-
-typedef struct {
-    s32 unk0;
-    float y;
-} Level;
-
 extern float gCollLocalProbe[3];
-extern float D_8012C1F8;
+extern float gCollItemBaseY;
 extern s32 gCollNormalsOffset;
 extern s32 gObjLastAlloc;
 extern float *gCollNormalOut;
 extern float *gXformVertsPtr;
-extern Surface *gCollHitFace;
-extern Level *gCollHitVertex;
+extern CollFace *gCollHitFace;
+extern RacerVec3 *gCollHitVertex;
 extern s8 *gStepSection;
 extern float gCollShapeCos;
 extern float gCollShapeSin;
@@ -44,7 +24,7 @@ extern float FloatRecipSafe(float);
    world coordinates and, unless `local` is set, first rotates them into the
    shape's frame with AngleSinCosLerp (sin returned, cos to gCollShapeCos), and
    calls CollFindFace28 to select the surface (hit flag in gObjLastAlloc). */
-float CollShapeHeightMesh(float x, float z, Shape *shape, s32 d, s32 local)
+float CollShapeHeightMesh(float x, float z, TrackItem *shape, s32 d, s32 local)
 {
     s32 outside;
     s32 n;
@@ -63,17 +43,17 @@ float CollShapeHeightMesh(float x, float z, Shape *shape, s32 d, s32 local)
     gCollProbeX = x;
     gCollProbeZ = z;
     if (local) {
-        x -= shape->x;
-        p = shape->bounds;
-        z -= shape->z;
+        x -= shape->pos.x;
+        p = (float *)shape->model;
+        z -= shape->pos.z;
     } else {
-        p = shape->bounds;
-        nx = AngleSinCosLerp(shape->angle, &gCollShapeCos);
+        p = (float *)shape->model;
+        nx = AngleSinCosLerp(shape->yaw, &gCollShapeCos);
         x = gCollProbeX;
-        x -= shape->x;
+        x -= shape->pos.x;
         base = gCollShapeCos;
         z = gCollProbeZ;
-        z -= shape->z;
+        z -= shape->pos.z;
         ny = nx * x;
         x *= base;
         c = nx * z;
@@ -96,9 +76,9 @@ float CollShapeHeightMesh(float x, float z, Shape *shape, s32 d, s32 local)
             if (nx < 0.0f) {
                 outside = 1;
             }
-            ny = shape->y;
+            ny = shape->pos.y;
             gCollLocalProbe[0] = x;
-            D_8012C1F8 = ny;
+            gCollItemBaseY = ny;
             if (outside == 0) {
                 gCollLocalProbe[2] = z;
                 n = ((s32 *)p)[7];
@@ -107,8 +87,8 @@ float CollShapeHeightMesh(float x, float z, Shape *shape, s32 d, s32 local)
                 CollFindFace28(p, n);
                 normal = gStepSection;
                 base = gCollHitVertex->y;
-                base += D_8012C1F8;
-                n = gCollHitFace->index;
+                base += gCollItemBaseY;
+                n = gCollHitFace->normal;
                 if (gObjLastAlloc != 0) {
                     normal += (n >> 16) * 4;
                     normal += gCollNormalsOffset;
@@ -151,8 +131,8 @@ float CollShapeHeightMesh(float x, float z, Shape *shape, s32 d, s32 local)
                         dz *= nx;
                         dx = x + z;
                         dz = pz - dz;
-                        dx += shape->x;
-                        dz += shape->z;
+                        dx += shape->pos.x;
+                        dz += shape->pos.z;
                         dx -= gCollProbeX;
                         dz -= gCollProbeZ;
                     }

@@ -24,7 +24,7 @@ int main(void) {
     int i;
     for (i = 0; i != 16; i++) {
         record_at(i)->next = (OffroadPoolRecord *)1;
-        record_at(i)->state = -1;
+        record_at(i)->flags = -1;
     }
     head.next = (OffroadPoolRecord *)1;
     D_8007F844 = record_at(0);
@@ -32,9 +32,9 @@ int main(void) {
     func_80044410();
     if (head.next != record_at(0)) return 1;
     for (i = 0; i != 15; i++) {
-        if (record_at(i)->next != record_at(i + 1) || record_at(i)->state != 0) return 2;
+        if (record_at(i)->next != record_at(i + 1) || record_at(i)->flags != 0) return 2;
     }
-    return record_at(15)->next != 0 || record_at(15)->state != 0;
+    return record_at(15)->next != 0 || record_at(15)->flags != 0;
 }
 '''
 

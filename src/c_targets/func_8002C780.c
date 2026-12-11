@@ -1,12 +1,9 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gPathLeaderDone;
-typedef struct {
-    float x, y, z;
-} Vec3f;
 
-extern Vec3f gPathLeaderEndPos;
+extern RacerVec3 gPathLeaderEndPos;
 extern s32 ObjFindTagged(s32, s32);
 extern void ObjListMoveToLinked(u32 *);
 extern void TaskSetNext(u32 callback, s32 delay);
@@ -18,7 +15,7 @@ void ObjPathEndEmitterWait(void)
         register u32 mask = 0x80000000; /* kept in a register: retail tests with AND, not a sign branch */
         s32 unused[2]; /* unused; reproduces the retail 8-byte frame slot */
 
-        *(Vec3f *)((u32 *)gCurrentTask[5] + 12) = gPathLeaderEndPos;
+        *(RacerVec3 *)((u32 *)gCurrentTask[5] + 12) = gPathLeaderEndPos;
         ((u32 *)gCurrentTask[5])[2] = gCurrentTask[7];
         ((u32 *)gCurrentTask[5])[4] = gCurrentTask[8];
         if ((s32)((u32 *)gCurrentTask[5])[2] < 0

@@ -1,25 +1,17 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_racer.h"
+#include "offroad_draw.h"
 
 typedef signed char s8;
-
-typedef struct {
-    u8 unk0[0x18];
-} Sprite; /* 24 bytes */
-
-typedef struct {
-    s32 x;
-    s32 y;
-} Point;
 
 extern s32 gPlayerRacers[];
 extern Racer gRacers[];
 extern Racer *gRacersByPlace[];
 extern s32 gHudBlitMode;
 extern u32 gTextFlags;
-extern s32 gHudTexels;
-extern s32 gHudPalette;
+extern s32 gHudPaletteBase;
+extern s32 gHudImageBase;
 extern s32 gDigitTexels;
 extern s32 gDigitPalette;
 extern float gTextScale;
@@ -39,13 +31,13 @@ extern s8 D_8012C5A4;
 extern float D_8012C51C;
 extern s32 gRaceTime[];
 extern s32 gFinishTime[];
-extern Sprite D_801BE820[];
-extern Sprite D_801BE8E0[];
-extern Sprite D_801BE8F8[];
-extern Sprite D_801BE838[];
-extern Sprite D_801BE808[];
-extern Sprite D_801BE7F0[];
-extern Sprite D_801BE910[];
+extern DrawSprite D_801BE820[];
+extern DrawSprite D_801BE8E0[];
+extern DrawSprite D_801BE8F8[];
+extern DrawSprite D_801BE838[];
+extern DrawSprite D_801BE808[];
+extern DrawSprite D_801BE7F0[];
+extern DrawSprite D_801BE910[];
 
 extern s32 gGameMode;
 extern s32 gHudRateTimer;
@@ -65,16 +57,16 @@ extern float gHudPrevGear[];
 extern float gPrevRpm[];
 extern float gHudPrevThrottle[];
 extern s32 gEngineRevSounds[];
-extern Point gGearSpritePos[];
+extern DrawPoint gGearSpritePos[];
 extern s32 gGearSpriteIds[];
 extern s32 gTextY;
-extern Sprite gHudGlyphSprites[];
-extern Sprite D_801ACD90[];
-extern Sprite D_801BE970[];
-extern Sprite D_801BE7D8[];
-extern Sprite D_801BE8C8[];
-extern Sprite gHudSprites[];
-extern Sprite D_801BE790[];
+extern DrawSprite gHudGlyphSprites[];
+extern DrawSprite D_801ACD90[];
+extern DrawSprite D_801BE970[];
+extern DrawSprite D_801BE7D8[];
+extern DrawSprite D_801BE8C8[];
+extern DrawSprite gHudSprites[];
+extern DrawSprite D_801BE790[];
 extern s32 D_8012C598[3];
 extern s32 D_8006E650;
 extern s32 D_8012C244;
@@ -86,7 +78,7 @@ extern s32 gCountdownScale;
 extern void TextSetFont(s32);
 extern void TextDrawInt(s32, s32, s32);
 extern void TextDrawChar(s32, s32, s32);
-extern void HudDrawSprite(Sprite *, s32, s32, s32, s32);
+extern void HudDrawSprite(DrawSprite *, s32, s32, s32, s32);
 extern void HudDrawPlace(s32, s32, s32, s32, s32, s32);
 extern void HudClearTachBg(s32);
 extern void HudDrawTachNeedle(s32, float, s32);
@@ -100,7 +92,7 @@ extern void HudDrawTime(u16, u16, u16, s32);
 extern void HudClearSpeedoBg(void);
 extern void HudDrawNumber(s32, s32, s32, s32, s32, s32);
 extern float func_8001A1DC(Racer *);
-extern void HudDrawProgressStrip(Sprite *, Racer *);
+extern void HudDrawProgressStrip(DrawSprite *, Racer *);
 
 
 /* Single-player race HUD for player p: time, lap and position counters, the
@@ -121,7 +113,7 @@ void HudDrawRace1P(s32 p)
     TextSetFont(0);
     gHudBlitMode = 0;
     HudClearTimeBg(0);
-    HudDrawSprite(D_801BE820, 0x1B6, 0x20, gHudTexels, gHudPalette);
+    HudDrawSprite(D_801BE820, 0x1B6, 0x20, gHudPaletteBase, gHudImageBase);
     gTextPalette = 0;
     gTextScale = 1.0f;
     HudDrawTimeLeft(0x1CE, 0x36);
@@ -130,13 +122,13 @@ void HudDrawRace1P(s32 p)
         gNitroIconFrame = 0;
     }
     if (r->flags & 0x01000000) {
-        HudDrawSprite(D_801BE8F8, 0x1B8, 0x56, gHudTexels, gHudPalette);
+        HudDrawSprite(D_801BE8F8, 0x1B8, 0x56, gHudPaletteBase, gHudImageBase);
     } else {
-        HudDrawSprite(D_801BE8E0, 0x1B8, 0x56, gHudTexels, gHudPalette);
+        HudDrawSprite(D_801BE8E0, 0x1B8, 0x56, gHudPaletteBase, gHudImageBase);
     }
     i = gNitroIconFrame >> 1;
     if (i != 0) {
-        HudDrawSprite(&D_801BE8F8[i], 0x1D7, 0x53, gHudTexels, gHudPalette);
+        HudDrawSprite(&D_801BE8F8[i], 0x1D7, 0x53, gHudPaletteBase, gHudImageBase);
     }
     TextSetFont(1);
     gTextFlags |= 4;
@@ -146,7 +138,7 @@ void HudDrawRace1P(s32 p)
         f = r->helmetValue * 0.06666667f;
         b = f;
         if (r->helmetValue > 240 || !(b & 1)) {
-            HudDrawSprite(D_801BE970, 13, 0x79, gHudTexels, gHudPalette);
+            HudDrawSprite(D_801BE970, 13, 0x79, gHudPaletteBase, gHudImageBase);
         }
     }
     b = 0;
@@ -177,7 +169,7 @@ void HudDrawRace1P(s32 p)
     } else {
         gCabinetLamps &= 0x3F;
     }
-    HudDrawSprite(D_801BE838, 0x1D, 0x4D, gHudTexels, gHudPalette);
+    HudDrawSprite(D_801BE838, 0x1D, 0x4D, gHudPaletteBase, gHudImageBase);
     gTextY = 0x63;
     gTextPalette = 0;
     gTextX = 0x1D;
@@ -261,18 +253,18 @@ void HudDrawRace1P(s32 p)
             gHudPrevGear[p] = r->gear;
         }
         HudClearTachBg(0);
-        HudDrawSprite(D_801BE7D8, 0x1AA, 0x109, gHudTexels, gHudPalette);
-        HudDrawSprite(D_801BE7D8 - 2, 0x192, 0x109, gHudTexels, gHudPalette);
+        HudDrawSprite(D_801BE7D8, 0x1AA, 0x109, gHudPaletteBase, gHudImageBase);
+        HudDrawSprite(D_801BE7D8 - 2, 0x192, 0x109, gHudPaletteBase, gHudImageBase);
         f = gTachLevel[0] * 16.0f;
         i = (s32)((float)(s32)f + 0.01f);
         HudDrawTachNeedle(i, f - (float)i, 0);
     }
     HudClearSpeedoBg();
     if (gSpeedInMph != 0) {
-        HudDrawSprite(D_801BE808, 0xEA, 0x19, gHudTexels, gHudPalette);
+        HudDrawSprite(D_801BE808, 0xEA, 0x19, gHudPaletteBase, gHudImageBase);
         f = (r->wheelSpeed > 0.0f) ? r->wheelSpeed * 1.2784091f : 0.0f;
     } else {
-        HudDrawSprite(D_801BE7F0, 0xEA, 0x19, gHudTexels, gHudPalette);
+        HudDrawSprite(D_801BE7F0, 0xEA, 0x19, gHudPaletteBase, gHudImageBase);
         f = (r->wheelSpeed > 0.0f) ? r->wheelSpeed * 2.0569603f : 0.0f;
     }
     gHudSpeed = gHudSpeed * 0.75f + f * 0.25f;
@@ -290,12 +282,12 @@ void HudDrawRace1P(s32 p)
         HudDrawSprite(&gHudGlyphSprites[gGearSpriteIds[r->gear]], gTextX, gTextY, gDigitTexels, gDigitPalette);
     } else {
         HudDrawSprite(D_801ACD90, 0x1C8, 0x130, gDigitTexels, gDigitPalette);
-        HudDrawSprite(D_801BE8C8, 0xC2, 0xA5, gHudTexels, gHudPalette);
+        HudDrawSprite(D_801BE8C8, 0xC2, 0xA5, gHudPaletteBase, gHudImageBase);
     }
     if (gManualShift[p] == 1) {
-        HudDrawSprite(D_801BE790, 0x1B6, 0x15F, gHudTexels, gHudPalette);
+        HudDrawSprite(D_801BE790, 0x1B6, 0x15F, gHudPaletteBase, gHudImageBase);
     } else {
-        HudDrawSprite(gHudSprites, 0x1B6, 0x15F, gHudTexels, gHudPalette);
+        HudDrawSprite(gHudSprites, 0x1B6, 0x15F, gHudPaletteBase, gHudImageBase);
     }
     gTextPalette = 0;
     if (r->nitroTimer != 0) {

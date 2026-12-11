@@ -1,30 +1,16 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_collision.h"
 
 typedef signed char s8;
 
-typedef struct {
-    u8 unk0[0x14];
-    u32 flags;
-    u8 unk18[0x30 - 0x18];
-    float x;
-    float y;
-    float z;
-} Body;
-
-typedef struct {
-    u8 unk0[0xC];
-    s16 index;
-} Surface;
-
 extern float gCollLocalProbe[3];
-extern float D_8012C1F8;
+extern float gCollItemBaseY;
 extern s32 gCollNormalsOffset;
 extern float *gCollNormalOut;
 extern float *gCollPointOut;
 extern float *gXformVertsPtr;
 extern float *gScratchMtx;
-extern Surface *gCollHitFace;
+extern CollFace *gCollHitFace;
 extern float *gCollHitVertex;
 extern s8 *gStepSection;
 extern float gCollProbeX;
@@ -41,7 +27,7 @@ extern float FloatRecipSafe(float);
    As in CollShapeHeightLocal the retail source reuses a few float temporaries
    (and the level pointer as the matrix walker); the partial products are
    stored to the output rows and reloaded once their temporary is reused. */
-float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, Body *body, float *p)
+float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, SceneObject *body, float *p)
 {
     s32 outside;
     s32 n;
@@ -72,16 +58,16 @@ float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, Body *body,
             if (a < 0.0f) {
                 outside = 1;
             }
-            b = body->y;
+            b = body->pos.y;
             gCollLocalProbe[0] = x;
-            D_8012C1F8 = b;
+            gCollItemBaseY = b;
             if (outside == 0) {
                 gCollLocalProbe[2] = z;
                 n = ((s32 *)p)[7];
                 n++;
                 gCollNormalsOffset = n * 12;
                 hit = CollFindFace24Cached(p);
-                n = gCollHitFace->index;
+                n = COLL_FACE_NORMAL(gCollHitFace);
                 level = gCollHitVertex;
                 normal = gStepSection;
                 n = gCollNormalsOffset + n * 4;
@@ -94,7 +80,7 @@ float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, Body *body,
                     if (n & 1) {
                         base = level[1];
                         b = normal[2] * 0.0078125f;
-                        base += D_8012C1F8;
+                        base += gCollItemBaseY;
                         a = normal[3] * 0.0078125f;
                         p[0] = a;
                         a = normal[1] * 0.0078125f;
@@ -170,12 +156,12 @@ float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, Body *body,
                         dz = x + a;
                         base = b + *out;
                         out[1] = a;
-                        base += body->y;
+                        base += body->pos.y;
                         dz += z;
                         dx = *(out - 1);
                         *out = base;
-                        dz += body->z;
-                        dx += body->x;
+                        dz += body->pos.z;
+                        dx += body->pos.x;
                         *(out - 1) = dx;
                         out[1] = dz;
                         dx -= gCollProbeX;

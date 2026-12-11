@@ -1,27 +1,10 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 #define _LANGUAGE_C
 #define F3DEX_GBI
 #include <PR/mbi.h>
 #include <PR/gbi.h>
-
-/* Screen-space textured quad: four corners (x right, y down) and per-corner
- * texture coordinates (st[i][3] = s, st[i][2] = t). */
-typedef struct {
-    s32 flags;
-    u8 *palette;
-    s32 x0;
-    s32 y0;
-    s32 x1;
-    s32 y1;
-    s32 x2;
-    s32 y2;
-    s32 x3;
-    s32 y3;
-    u8 st[4][4];
-    u8 *texture;
-} Sprite;
 
 extern s32 gScreenBlanked;
 extern Gfx *gDisplayListHead;
@@ -31,7 +14,7 @@ extern u8 gPrimColorR;
 extern u8 gPrimColorG;
 extern u8 gPrimColorB;
 extern void GfxDrawFlatQuad();
-extern void GfxDrawSpriteCI8(Sprite *);
+extern void GfxDrawSpriteCI8(DrawBlit *);
 extern void GfxLoadTileCI4(u8 *, s32, s32, s32, s32, u8 *);
 
 /* Fill one vertex: position, texture coordinates and opaque alpha. */
@@ -47,7 +30,7 @@ static __inline__ void SetVtx(Vtx *v, s32 x, s32 y, s32 z, s32 s, s32 t)
 
 /* Draw a screen-space textured quad as a strip of quads, each small enough for
  * one texture load (at most 0x708 texels per strip). */
-void GfxDrawSprite(Sprite *spr)
+void GfxDrawSprite(DrawBlit *spr)
 {
     s32 s[4];
     s32 t[4];
@@ -92,8 +75,8 @@ void GfxDrawSprite(Sprite *spr)
         GfxDrawSpriteCI8(spr);
         return;
     }
-    texture = spr->texture;
-    palette = spr->palette;
+    texture = (u8 *)spr->texture;
+    palette = (u8 *)spr->palette;
     if ((u32)(texture - 0x80000000) > 0x400000 || (u32)(palette - 0x80000000) > 0x400000) {
         return;
     }
@@ -122,13 +105,13 @@ void GfxDrawSprite(Sprite *spr)
     }
     if (spr->flags & 0x200) {
         for (i = 0; i < 4; i++) {
-            s[i] = spr->st[i][3];
-            t[i] = spr->st[i][2];
+            s[i] = BLIT_S(spr, i);
+            t[i] = BLIT_T(spr, i);
         }
     } else {
         for (i = 0; i < 4; i++) {
-            s[i] = spr->st[i][3] * 0.625f;
-            t[i] = spr->st[i][2] * 0.6f;
+            s[i] = BLIT_S(spr, i) * 0.625f;
+            t[i] = BLIT_T(spr, i) * 0.6f;
         }
     }
     w = (s[1] - s[0] < 0 ? s[0] - s[1] : s[1] - s[0]) + 1;

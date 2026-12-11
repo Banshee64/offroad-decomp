@@ -4,38 +4,7 @@
  * one struct global (stores through r alias them), the task selection calls
  * TaskCreateRaw in both arms, and the tag is written lap | 0x8000 | left << 24. */
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    float unk00;
-    float x1;
-    float unk08;
-    float z0;
-    float x0;
-    float y;
-    float z1;
-} Bounds;
-
-typedef struct {
-    u8 unk0[0x14];
-    float height;
-} Model;
-
-typedef struct {
-    u32 flags;
-    Model *model;
-    s32 unk8;
-    s32 ident;
-    s32 unk10;
-    float x;
-    float y;
-    float z;
-    s32 unk20;
-} Prop; /* 0x24 bytes */
+#include "offroad_collision.h"
 
 typedef struct PropObj PropObj;
 struct PropObj {
@@ -58,11 +27,11 @@ typedef struct Task {
 extern s32 *gCollSectionProps;
 extern u32 gPropKnockedBits[];
 extern float gCollRadiusSq;
-extern Bounds *gCollBounds;
+extern SceneModel *gCollBounds;
 extern float gCollYawCos;
 extern float gCollYawSin;
-extern Vec3f gCollPoints[4];
-extern Vec3f gCollVelDelta; /* push-back velocity */
+extern RacerVec3 gCollPoints[4];
+extern RacerVec3 gCollVelDelta; /* push-back velocity */
 extern float gCollTmp4, gCollTmp5;
 extern float gCollTmp6, gCollTmp7, gCollTmp8, gCollTmp9;
 extern float gCollTmp10, gCollTmp11, gCollTmp12, gCollTmp13;
@@ -93,11 +62,11 @@ extern s32 SoundPlayAtPlayerBody(s32, s32, s32);
    A hit pushes the racer back, starts the prop's sound task (or marks the
    prop) and plays the prop's crash sound for the player. Returns 4 on a
    hit, else 0. */
-s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
+s32 RacerCollideLooseProps(Racer *r, RacerVec3 *pos)
 {
     s32 *p;
-    Prop *prop;
-    Model *model;
+    TrackItem *prop;
+    SceneModel *model;
     PropObj *pobj;
     Task *task;
     s32 result;
@@ -124,7 +93,7 @@ s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
     n3 = *p++;
     count = *p++;
     p++;
-    prop = (Prop *)(p + 1);
+    prop = (TrackItem *)(p + 1);
     left += n1;
     left += n2;
     left += n3;
@@ -132,32 +101,32 @@ s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
     left = *p - left;
     for (count--; count != -1; prop++, count--) {
         if (prop->flags & 0x04000000) {
-            model = ((Model **)prop->model)[2];
+            model = ((SceneModel **)prop->model)[2];
         } else {
             model = prop->model;
         }
-        id = (s16)(prop->ident >> 16);
+        id = (s16)(prop->kind >> 16);
         left--;
         if (gPropKnockedBits[(u32)id >> 5] & (1 << (id & 0x1F))) {
             continue;
         }
-        dz = prop->z - pos->z;
-        dx = prop->x - pos->x;
+        dz = prop->pos.z - pos->z;
+        dx = prop->pos.x - pos->x;
         if (dz * dz + dx * dx >= gCollRadiusSq) {
             continue;
         }
-        if (prop->y + model->height < pos->y) {
+        if (prop->pos.y + model->max.y < pos->y) {
             continue;
         }
         if (!ready) {
-            gCollPoints[0].x = gCollBounds->x1 * 1.25f * gCollYawCos + gCollBounds->z1 * 1.1f * gCollYawSin;
-            gCollPoints[0].z = gCollBounds->x1 * 1.25f * -gCollYawSin + gCollBounds->z1 * 1.1f * gCollYawCos;
-            gCollPoints[1].x = gCollBounds->x0 * 1.25f * gCollYawCos + gCollBounds->z1 * 1.1f * gCollYawSin;
-            gCollPoints[1].z = gCollBounds->x0 * 1.25f * -gCollYawSin + gCollBounds->z1 * 1.1f * gCollYawCos;
-            gCollPoints[2].x = gCollBounds->x0 * 1.25f * gCollYawCos + gCollBounds->z0 * 1.1f * gCollYawSin;
-            gCollPoints[2].z = gCollBounds->x0 * 1.25f * -gCollYawSin + gCollBounds->z0 * 1.1f * gCollYawCos;
-            gCollPoints[3].x = gCollBounds->x1 * 1.25f * gCollYawCos + gCollBounds->z0 * 1.1f * gCollYawSin;
-            gCollPoints[3].z = gCollBounds->x1 * 1.25f * -gCollYawSin + gCollBounds->z0 * 1.1f * gCollYawCos;
+            gCollPoints[0].x = gCollBounds->min.x * 1.25f * gCollYawCos + gCollBounds->max.z * 1.1f * gCollYawSin;
+            gCollPoints[0].z = gCollBounds->min.x * 1.25f * -gCollYawSin + gCollBounds->max.z * 1.1f * gCollYawCos;
+            gCollPoints[1].x = gCollBounds->max.x * 1.25f * gCollYawCos + gCollBounds->max.z * 1.1f * gCollYawSin;
+            gCollPoints[1].z = gCollBounds->max.x * 1.25f * -gCollYawSin + gCollBounds->max.z * 1.1f * gCollYawCos;
+            gCollPoints[2].x = gCollBounds->max.x * 1.25f * gCollYawCos + gCollBounds->min.z * 1.1f * gCollYawSin;
+            gCollPoints[2].z = gCollBounds->max.x * 1.25f * -gCollYawSin + gCollBounds->min.z * 1.1f * gCollYawCos;
+            gCollPoints[3].x = gCollBounds->min.x * 1.25f * gCollYawCos + gCollBounds->min.z * 1.1f * gCollYawSin;
+            gCollPoints[3].z = gCollBounds->min.x * 1.25f * -gCollYawSin + gCollBounds->min.z * 1.1f * gCollYawCos;
             gCollTmp6 = gCollPoints[1].x - gCollPoints[0].x;
             gCollTmp7 = gCollPoints[1].z - gCollPoints[0].z;
             ready = 1;
@@ -258,7 +227,7 @@ s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
                     pobj->task = task;
                     pobj->flags |= gObjFlagHasTask;
                 } else {
-                    PropMarkKnocked(prop->ident, r->heading);
+                    PropMarkKnocked(prop->kind, r->heading);
                 }
                 if (r->flags & 2) {
                     id = pobj->kind & gLow16Mask;
@@ -270,7 +239,7 @@ s32 RacerCollideLooseProps(Racer *r, Vec3f *pos)
                 continue;
             }
         }
-        PropMarkKnocked(prop->ident, r->heading);
+        PropMarkKnocked(prop->kind, r->heading);
     }
     return result;
 }

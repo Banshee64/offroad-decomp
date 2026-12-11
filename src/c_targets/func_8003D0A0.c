@@ -17,58 +17,25 @@
  *   copies; nrm/pnt are set at each call, so loop.c does not reduce them.
  * - Block-scoped `dist` goes through local-alloc first and takes f0.
  * - gCollFaceOut is volatile: retail loads it twice before loopR. */
-#include "offroad_scene.h"
+#include "offroad_collision.h"
 
-typedef struct {
-    float radius;
-} Shape;
-
-typedef struct {
-    u32 flags;
-    Shape *shape;
-    s32 unk8;
-    u32 info;
-    s32 unk10;
-    float x;
-    float y;
-    float z;
-    s32 unk20;
-} Tri; /* static triangle, 0x24 bytes */
-
-typedef struct {
-    void *tri[8];
-    s32 cell[8];
-    s32 count[8];
-} TriList;
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0x8];
-    s32 *block;
-} Cell; /* 16 bytes */
-
-typedef struct {
-    s32 unk0;
-    s32 cell;
-} Probe;
-
-extern Probe *gStepSection;
-extern TriList *gWheelTriSetPtr;
-extern TriList *gWheelObjSetPtr;
+extern TrackSection *gStepSection;
+extern CollWheelSet *gWheelTriSetPtr;
+extern CollWheelSet *gWheelObjSetPtr;
 extern s32 **gWheelTriWheelLists;
 extern s32 **gWheelObjWheelLists;
-extern s32 D_800903F0;
-extern s32 D_8015E6F4;
-extern Cell *gTrackSections;
+extern s32 gWheelTriSetLast;
+extern s32 gWheelObjSetLast;
+extern TrackSection *gTrackSections;
 extern s32 gCollFaceCacheCount;
 extern s32 *gCollFaceCache;
-extern Tri *D_80097150;
+extern TrackItem *gCollLastItem;
 extern volatile s32 gCollFaceOut;
 extern s32 gCollHitFaceOffset;
 extern u32 gLow16Mask;
-extern void TrackSectionStep(Cell *, s32, s32);
+extern void TrackSectionStep(TrackSection *, s32, s32);
 extern float CollObjContactHeight(float, float, SceneObject *, float *, float *);
-extern float CollContactHeight(float, float, Tri *, float *, float *);
+extern float CollContactHeight(float, float, TrackItem *, float *, float *);
 extern float FloatRecipSafe(float);
 
 /* Find the ground under each of the four wheels: register the triangles
@@ -82,10 +49,10 @@ void WheelFindGround(RacerWheel *wheel)
     s32 j;
     s32 c;
     s32 vc;
-    Probe *saved;
-    TriList *list;
+    TrackSection *saved;
+    CollWheelSet *list;
     s32 *p;
-    Tri *tri;
+    TrackItem *tri;
     s32 *blk;
     s32 nA;
     s32 nB;
@@ -112,7 +79,7 @@ void WheelFindGround(RacerWheel *wheel)
         key = (s32)v->groundTri;
         c = v->cell;
         if (key != 0) {
-            m = (s32)gWheelTriSetPtr->tri;
+            m = (s32)gWheelTriSetPtr->item;
             for (k = nA; k >= 0; k--, m += 4) {
                 if (*(s32 *)m == key) {
                     goto foundA;
@@ -146,7 +113,7 @@ void WheelFindGround(RacerWheel *wheel)
             goto inc;
         } else {
             key = (s32)v->groundObj;
-            m = (s32)gWheelObjSetPtr->tri;
+            m = (s32)gWheelObjSetPtr->item;
             if (key == 0) {
                 continue;
             }
@@ -188,8 +155,8 @@ void WheelFindGround(RacerWheel *wheel)
         }
     next:;
     }
-    D_800903F0 = nA;
-    D_8015E6F4 = nB;
+    gWheelTriSetLast = nA;
+    gWheelObjSetLast = nB;
     for (i = 3; i >= 0; wheel++, i--) {
         p = (s32 *)wheel->cell;
         TrackSectionStep(&gTrackSections[(s32)p], (s32)wheel->worldPos.x, (s32)wheel->worldPos.z);
@@ -201,14 +168,14 @@ void WheelFindGround(RacerWheel *wheel)
         nB = nA != wheel->cell;
         wheel->cell = nA;
         list = gWheelObjSetPtr;
-        p = (s32 *)list->tri;
-        key = D_8015E6F4;
+        p = (s32 *)list->item;
+        key = gWheelObjSetLast;
         k = key;
-        tri = (Tri *)*p;
+        tri = (TrackItem *)*p;
         if (key >= 0) {
         loopB:
             m = (s32)((SceneObject *)tri)->model;
-            r = ((Shape *)m)->radius;
+            r = ((SceneModel *)m)->radius;
             r *= r;
             if (nA == p[8]) {
                 gCollFaceCacheCount = p[16];
@@ -221,7 +188,7 @@ void WheelFindGround(RacerWheel *wheel)
                 dz += dx;
                 m = k;
                 if (!(r < dz)) {
-                    m = D_8015E6F4 - m;
+                    m = gWheelObjSetLast - m;
                     m = (s32)gWheelObjWheelLists + m * 4;
                     n = *(s32 *)m;
                     gCollFaceCache = (s32 *)n;
@@ -236,34 +203,34 @@ void WheelFindGround(RacerWheel *wheel)
             }
             k--;
             p++;
-            tri = (Tri *)*p;
+            tri = (TrackItem *)*p;
             if (k >= 0) {
                 goto loopB;
             }
         }
         blk = (s32 *)&gTrackSections[nA];
-        blk = ((Cell *)blk)->block;
+        blk = (s32 *)((TrackSection *)blk)->data;
         gCollFaceCacheCount = 0;
         blk += 10;
-        tri = (Tri *)*blk;
+        tri = (TrackItem *)*blk;
         blk++;
         key = *blk;
-        tri = (Tri *)((s32)tri * sizeof(Tri));
-        tri = (Tri *)((s32)tri + (s32)blk);
-        tri = (Tri *)((s32)tri + 24);
+        tri = (TrackItem *)((s32)tri * sizeof(TrackItem));
+        tri = (TrackItem *)((s32)tri + (s32)blk);
+        tri = (TrackItem *)((s32)tri + 24);
         blk++;
-        m = (s32)tri->shape;
+        m = (s32)tri->model;
         count = key--;
         k = key;
         if (count != 0) {
             float dist;
 
-            r = ((Shape *)m)->radius;
+            r = ((SceneModel *)m)->radius;
         loopS:
-            dx = tri->x;
+            dx = tri->pos.x;
             dx = x - dx;
             dx *= dx;
-            dz = tri->z;
+            dz = tri->pos.z;
             dz = z - dz;
             dz *= dz;
             r *= r;
@@ -279,18 +246,18 @@ void WheelFindGround(RacerWheel *wheel)
                 }
             }
             tri++;
-            m = (s32)tri->shape;
+            m = (s32)tri->model;
             k--;
-            r = ((Shape *)m)->radius;
+            r = ((SceneModel *)m)->radius;
             if (k >= 0) {
                 goto loopS;
             }
         }
-        D_80097150 = tri;
+        gCollLastItem = tri;
         list = gWheelTriSetPtr;
-        key = D_800903F0;
-        p = (s32 *)list->tri;
-        tri = (Tri *)*p;
+        key = gWheelTriSetLast;
+        p = (s32 *)list->item;
+        tri = (TrackItem *)*p;
         k = key;
         if (key >= 0) {
             cell = p[8];
@@ -298,19 +265,19 @@ void WheelFindGround(RacerWheel *wheel)
             if (nA == cell) {
                 key = p[16];
                 gCollFaceCacheCount = key;
-                dz = tri->z;
+                dz = tri->pos.z;
                 dz = z - dz;
-                dx = tri->x;
+                dx = tri->pos.x;
                 dx = x - dx;
                 dx *= dx;
-                m = (s32)tri->shape;
-                r = ((Shape *)m)->radius;
+                m = (s32)tri->model;
+                r = ((SceneModel *)m)->radius;
                 dz *= dz;
                 dz += dx;
                 r *= r;
                 m = k;
                 if (!(r < dz)) {
-                    m = D_800903F0 - m;
+                    m = gWheelTriSetLast - m;
                     m = (s32)gWheelTriWheelLists + m * 4;
                     n = *(s32 *)m;
                     gCollFaceCache = (s32 *)n;
@@ -324,7 +291,7 @@ void WheelFindGround(RacerWheel *wheel)
                 }
             }
             p++;
-            tri = (Tri *)*p;
+            tri = (TrackItem *)*p;
             k--;
             if (k >= 0) {
                 cell = p[8];
@@ -336,14 +303,14 @@ void WheelFindGround(RacerWheel *wheel)
         if (!nB) {
             n = (s32)wheel->groundTri;
             gCollFaceOut = 0;
-            tri = (Tri *)n + 1;
+            tri = (TrackItem *)n + 1;
             if (n != 0) {
                 key = n;
-                n -= sizeof(Tri);
-                key -= (s32)D_80097150;
+                n -= sizeof(TrackItem);
+                key -= (s32)gCollLastItem;
                 key = (key < 0) ? 0 : key;
-                D_80097150 = (Tri *)n;
-                key = (u32)key / sizeof(Tri);
+                gCollLastItem = (TrackItem *)n;
+                key = (u32)key / sizeof(TrackItem);
                 gCollFaceOut = key;
                 key = k - key;
                 key--;
@@ -352,7 +319,7 @@ void WheelFindGround(RacerWheel *wheel)
         } else {
             gCollFaceOut = 0;
         }
-        tri = D_80097150;
+        tri = gCollLastItem;
         key = k;
     forward:
         key--;
@@ -360,13 +327,13 @@ void WheelFindGround(RacerWheel *wheel)
         if (k >= 0) {
             float dist;
 
-            m = (s32)tri->shape;
-            r = ((Shape *)m)->radius;
+            m = (s32)tri->model;
+            r = ((SceneModel *)m)->radius;
         loopF:
-            dx = tri->x;
+            dx = tri->pos.x;
             dx = x - dx;
             dx *= dx;
-            dz = tri->z;
+            dz = tri->pos.z;
             dz = z - dz;
             dz *= dz;
             r *= r;
@@ -384,24 +351,24 @@ void WheelFindGround(RacerWheel *wheel)
             k--;
             tri++;
             if (k >= 0) {
-                m = (s32)tri->shape;
-                r = ((Shape *)m)->radius;
+                m = (s32)tri->model;
+                r = ((SceneModel *)m)->radius;
                 goto loopF;
             }
         }
         key = gCollFaceOut;
         k = key - 1;
-        tri = D_80097150;
+        tri = gCollLastItem;
         if (gCollFaceOut > 0) {
             float dist;
 
-            m = (s32)tri->shape;
-            r = ((Shape *)m)->radius;
+            m = (s32)tri->model;
+            r = ((SceneModel *)m)->radius;
         loopR:
-            dx = tri->x;
+            dx = tri->pos.x;
             dx = x - dx;
             dx *= dx;
-            dz = tri->z;
+            dz = tri->pos.z;
             dz = z - dz;
             dz *= dz;
             r *= r;
@@ -419,8 +386,8 @@ void WheelFindGround(RacerWheel *wheel)
             k--;
             tri--;
             if (k >= 0) {
-                m = (s32)tri->shape;
-                r = ((Shape *)m)->radius;
+                m = (s32)tri->model;
+                r = ((SceneModel *)m)->radius;
                 goto loopR;
             }
         }
@@ -471,16 +438,16 @@ void WheelFindGround(RacerWheel *wheel)
         wheel->surfaceFlags = ((SceneObject *)tri)->flags;
         goto found;
     hitA:
-        p = (s32 *)gWheelTriSetPtr->tri;
-        key = D_800903F0;
+        p = (s32 *)gWheelTriSetPtr->item;
+        key = gWheelTriSetLast;
         for (m = key; m >= 0; m--, p++) {
             if ((s32)tri == *p) {
                 goto knownA;
             }
         }
-        key = D_800903F0;
+        key = gWheelTriSetLast;
         key++;
-        D_800903F0 = key;
+        gWheelTriSetLast = key;
         *p = (s32)tri;
         m = (s32)gWheelTriWheelLists + key * 4;
         key = gCollHitFaceOffset;
@@ -489,7 +456,7 @@ void WheelFindGround(RacerWheel *wheel)
         n = 1;
         goto storeA;
     knownA:
-        m = D_800903F0 - m;
+        m = gWheelTriSetLast - m;
         m = (s32)gWheelTriWheelLists + m * 4;
         m = *(s32 *)m;
     addA:
@@ -514,7 +481,7 @@ void WheelFindGround(RacerWheel *wheel)
         wheel->groundHeight = h;
         wheel->missCount = 0;
         wheel->groundObj = 0;
-        n = tri->info;
+        n = tri->kind;
         wheel->surface = n & gLow16Mask;
         n >>= 16;
         wheel->terrainFlags = n;

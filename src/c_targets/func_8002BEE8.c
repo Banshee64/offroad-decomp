@@ -1,17 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
-typedef struct {
-    u8 unk0[0x4];
-    u32 callback;
-    u8 unk8[0x14 - 0x8];
-    SceneObject *obj;
-    float dist;
-    u32 sound;
-    u32 section;
-} Ctx;
+#include "offroad_object.h"
 
-extern Ctx *gCurrentTask; /* current scheduler context */
+extern ObjDelayedFlyCtx *gCurrentTask; /* current scheduler context */
 extern u32 gObjFlagActive, gObjFlagHasTask;
 extern SoundSlot *gSoundSlotsPtr;
 extern float *gScratchMtx; /* 3x4 matrix */

@@ -1,26 +1,12 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
+#include "offroad_object.h"
 
-typedef struct {
-    s32 time;
-    float x;
-    float z;
-    s32 kind;
-} Event801001A8; /* 16 bytes */
-
-typedef struct {
-    u8 pad0[0x4];
-    u32 callback;
-    u8 pad8[0xC];
-    s32 timer;
-} Ctx;
-
-extern Ctx *gCurrentTask; /* current scheduler context */
+extern PickupTask *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern s32 gPickupCount;
 extern float gPickupKindOdds[];
 extern s32 gPickupVariantCounts[];
-extern Event801001A8 *gPickupSchedule;
+extern PickupEvent *gPickupSchedule;
 extern Racer *gRacersByPlace[];
 extern float RandSigned(void);
 extern float RandAbs(void);
@@ -38,7 +24,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void PickupSpawnTask(void)
 {
     s32 n;
-    Event801001A8 *event;
+    PickupEvent *event;
     float roll;
 
     gCurrentTask->timer += gFrameTicks;

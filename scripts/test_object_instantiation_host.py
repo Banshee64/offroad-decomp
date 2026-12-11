@@ -28,7 +28,7 @@ static unsigned object_index(u32 *object) {
     for (i = 0; i < allocated; i++) if (object == (u32 *)objects[i]) return i;
     assert(0); return 0;
 }
-SceneObject *func_80049568(Placement *placement) {
+SceneObject *func_80049568(TrackItem *placement) {
     u32 *source = (u32 *)placement;
     unsigned j, index;
     u32 encoded, refs, low;
@@ -117,7 +117,7 @@ int main(void) {
         }
         /* The world-list routine fetches one trailing descriptor word. */
         stream[1 + count * 2] = 0;
-        if (group_mode) func_800493CC((PlacementSection *)region, region_id);
+        if (group_mode) func_800493CC((TrackSectionData *)region, region_id);
         else func_80049210(stream);
         assert(allocated == wanted && configured == wanted);
         expected_follow = expected_final = 0;
@@ -145,7 +145,7 @@ TASK = r'''
 #include <string.h>
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_8004F600.c"
-DisplayCommand *D_80103894;
+DrawGfxCmd *D_80103894;
 volatile s32 D_801001E8;
 u32 D_80103AE0;
 u32 D_80105EB0[2][5];
@@ -155,7 +155,7 @@ static unsigned calls, offset;
 static s32 slot;
 void func_8004FE60(void) {
     assert(D_801001E8 == -1 && D_80096998 == slot);
-    assert(D_80103894 == (DisplayCommand *)(commands + offset + 4));
+    assert(D_80103894 == (DrawGfxCmd *)(commands + offset + 4));
     assert(D_80105EB0[slot][2] == (offset + 4) * 4);
     calls++;
 }
@@ -169,7 +169,7 @@ int main(void) {
         for (i = 0; i < 2; i++) for (j = 0; j < 5; j++) D_80105EB0[i][j] = 0x100 + 8 * i + j;
         D_80105EB0[slot][0] = (u32)(uintptr_t)commands;
         memcpy(tables, D_80105EB0, sizeof tables);
-        D_80103894 = (DisplayCommand *)(commands + offset); D_801001E8 = slot; D_80103AE0 = counts[k]; calls = 0;
+        D_80103894 = (DrawGfxCmd *)(commands + offset); D_801001E8 = slot; D_80103AE0 = counts[k]; calls = 0;
         func_8004F600();
         assert(calls == 1 && D_80103AE0 == counts[k] + 1U);
         before[offset] = 0xe9000000; before[offset + 1] = 0;

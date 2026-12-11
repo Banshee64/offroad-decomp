@@ -1,23 +1,13 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_types.h"
+#include "offroad_collision.h"
 
 typedef signed char s8;
-
-typedef struct {
-    u8 unk0[0xC];
-    s16 normal;
-    u8 unkE[0x10 - 0xE];
-    s16 v1;
-    u16 v0;
-    s16 v3;
-    u16 v2;
-} Face;
 
 extern s32 gCollNormalsOffset;
 extern float gCollLocalProbe[3];
 extern float *gXformVertsPtr;
-extern Face *gCollHitFace;
+extern CollFace *gCollHitFace;
 extern float *gStepSection;
 extern float *gCollHitVertex;
 
@@ -27,7 +17,7 @@ extern float *gCollHitVertex;
    rejected. On a hit the face's corners are copied to gXformVertsPtr and the
    face is remembered. The normal address is built in two steps, as retail
    adds gCollNormalsOffset to the vertex base before the normal offset. */
-s32 CollPointInFace(Face *face, float *points, float facing)
+s32 CollPointInFace(CollFace *face, float *points, float facing)
 {
     s32 idx[4];
     s32 n;
@@ -43,15 +33,15 @@ s32 CollPointInFace(Face *face, float *points, float facing)
     s8 *nrm;
 
     nrm = (s8 *)points + gCollNormalsOffset;
-    nrm += face->normal * 4;
+    nrm += COLL_FACE_NORMAL(face) * 4;
     ny = nrm[2] * 0.0078125f;
     if (facing != 0.0f && ny * facing <= 0.0f) {
         return 0;
     }
-    idx[1] = face->v1;
-    idx[0] = face->v0;
-    idx[3] = face->v3;
-    idx[2] = face->v2;
+    idx[1] = FACE_HI(face->vert[0]);
+    idx[0] = FACE_LO(face->vert[0]);
+    idx[3] = FACE_HI(face->vert[1]);
+    idx[2] = FACE_LO(face->vert[1]);
     n = 4;
     qx = -gCollLocalProbe[0];
     qz = -gCollLocalProbe[2];

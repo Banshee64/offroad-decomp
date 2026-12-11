@@ -6,13 +6,8 @@
    the wheel-flag masks are built two-address. Retail's 'vol2 = -vol1' bug
    is reproduced deliberately. */
 #include "offroad_sound.h"
-#include "offroad_racer.h"
+#include "offroad_collision.h"
 
-
-typedef struct {
-    s32 flags;
-    u8 pad4[12];
-} Cell; /* 16 bytes */
 
 typedef struct {
     u8 pad0[2];
@@ -44,7 +39,7 @@ extern u32 gAirTimeBonus;
 extern s32 gSurfaceSoundPriority[]; /* surface priority */
 extern signed char gSurfaceLooseFlags[];
 extern s32 gSurfaceRollSounds[], gSurfaceRearSlipSounds[], gSurfaceSlideSounds[], gSurfaceBrakeSounds[];
-extern Cell *gTrackSections;
+extern TrackSection *gTrackSections;
 extern Voice *gSoundSlotsPtr;
 extern u32 RandUpToA(s32);
 extern void TaskSetNext(u32 callback, s32 delay);

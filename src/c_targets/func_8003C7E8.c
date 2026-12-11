@@ -1,36 +1,25 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
+#include "offroad_object.h"
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
-typedef struct {
-    u8 unk0[0x8];
-    RacerBody *target;
-    u8 unkC[0x14 - 0xC];
-    u32 flags;
-    u8 unk18[0x30 - 0x18];
-    float x;
-    float y;
-    float z;
-} Marker;
-
-extern u32 *gCurrentTask; /* current scheduler context */
-extern Marker *gMarkers[];
+extern PlayerTask *gCurrentTask; /* current scheduler context */
+extern SceneObject *gMarkers[];
 extern Racer *gMarkerRacers[];
 extern RacerBody *gCameraTargets[];
 extern s32 gPlayerRacers[];
 extern Racer gRacers[];
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* HUD task for player context word 5: for each of the four markers, show
+/* HUD task for the task's player: for each of the four markers, show
    it above its racer's object (flag 4) when that racer is within 32000 of
    the player's leader and not lapped, else place it on the progress strip
    by lateral offset, fading with distance (flag 1). */
 void MarkerUpdateTask(void)
 {
-    s32 p = gCurrentTask[5];
+    s32 p = gCurrentTask->player;
     s32 i;
-    Marker *m;
+    SceneObject *m;
     Racer *r;
     RacerBody *o;
 
@@ -44,21 +33,21 @@ void MarkerUpdateTask(void)
         if (!(o->viewDepth[p] > (gCameraTargets[p]->viewDepth[p] >> 1))
             && ABS(r->progress - gRacers[gPlayerRacers[p]].progress) < 32000) {
             m->flags = (m->flags | 1) & ~4;
-            m->z = ABS(gRacers[gPlayerRacers[p]].progress - r->progress) * 3.12500015e-05f;
+            m->pos.z = ABS(gRacers[gPlayerRacers[p]].progress - r->progress) * 3.12500015e-05f;
         } else {
             m->flags = (m->flags & ~1) | 4;
         }
         if (m->flags & 4) {
-            m->x = o->pos.x;
-            m->y = o->pos.y + o->model->max.y + 64.0f;
-            m->z = o->pos.z;
-            m->target = o;
+            m->pos.x = o->pos.x;
+            m->pos.y = o->pos.y + o->model->max.y + 64.0f;
+            m->pos.z = o->pos.z;
+            m->slot = (s32)o; /* a marker's slot word holds the body it floats over */
         } else {
-            m->x = (r->roadPos - gRacers[gPlayerRacers[p]].roadPos + 1.0f) * 256.0f;
-            m->y = 384.0f;
-            m->z = m->z * 0.85f + ABS(gRacers[gPlayerRacers[p]].progress - r->progress) * 4.68750022e-06f;
-            m->target = 0;
+            m->pos.x = (r->roadPos - gRacers[gPlayerRacers[p]].roadPos + 1.0f) * 256.0f;
+            m->pos.y = 384.0f;
+            m->pos.z = m->pos.z * 0.85f + ABS(gRacers[gPlayerRacers[p]].progress - r->progress) * 4.68750022e-06f;
+            m->slot = 0;
         }
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

@@ -1,19 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
-
-typedef struct {
-    float x, y, z;
-} Vec3f;
-
-typedef struct {
-    s32 w[6]; /* packed pairs: high half via lh, low half & gLow16Mask */
-} Tri; /* 24 bytes */
+#include "offroad_collision.h"
 
 typedef struct {
     u8 pad0[0x14];
     u32 flags;
     u8 pad18[0x30 - 0x18];
-    Vec3f pos;
+    RacerVec3 pos;
     u8 pad3C[0x48 - 0x3C];
     s32 *sheet;
     s32 image;
@@ -30,7 +22,7 @@ typedef struct {
 } DrawTri;
 
 extern Obj *gMarkers[];
-extern Vec3f *gXformVertsPtr;
+extern RacerVec3 *gXformVertsPtr;
 extern u32 gLow16Mask;
 extern DrawTri gBlitCmd;
 extern void GfxDrawSprite(DrawTri *);
@@ -45,8 +37,8 @@ void MarkerDraw(void)
     s32 j;
     Obj *o;
     SceneModel *m;
-    Vec3f *v;
-    Tri *t;
+    RacerVec3 *v;
+    CollFace *t;
     float s;
     DrawTri *d;
     float *p;
@@ -70,25 +62,25 @@ void MarkerDraw(void)
         t = m->faces;
         d = &gBlitCmd;
         for (j = 0; j <= m->lastFace; j++) {
-            d->unk0 = t->w[0] & gLow16Mask;
-            p = &((float *)v)[t->w[4] & gLow16Mask];
+            d->unk0 = t->tex & gLow16Mask;
+            p = &((float *)v)[t->vert[0] & gLow16Mask];
             d->xy[0] = p[0];
             d->xy[1] = p[1];
-            p = &((float *)v)[*(s16 *)&t->w[4]];
+            p = &((float *)v)[FACE_HI(t->vert[0])];
             d->xy[2] = p[0];
             d->xy[3] = p[1];
-            p = &((float *)v)[t->w[5] & gLow16Mask];
+            p = &((float *)v)[t->vert[1] & gLow16Mask];
             d->xy[4] = p[0];
             d->xy[5] = p[1];
-            p = &((float *)v)[*(s16 *)&t->w[5]];
+            p = &((float *)v)[FACE_HI(t->vert[1])];
             d->xy[6] = p[0];
             d->xy[7] = p[1];
-            d->unk28 = t->w[1] & gLow16Mask;
-            d->unk2C = *(s16 *)&t->w[1];
-            d->unk30 = t->w[2] & gLow16Mask;
-            d->unk34 = *(s16 *)&t->w[2];
-            d->unk38 = o->palette + t->w[3];
-            d->unk4 = o->sheet[*(s16 *)&t->w[0]] + o->image;
+            d->unk28 = t->unk4 & gLow16Mask;
+            d->unk2C = FACE_HI(t->unk4);
+            d->unk30 = t->unk8 & gLow16Mask;
+            d->unk34 = FACE_HI(t->unk8);
+            d->unk38 = o->palette + t->normal;
+            d->unk4 = o->sheet[FACE_HI(t->tex)] + o->image;
             GfxDrawSprite(d);
             t++;
         }

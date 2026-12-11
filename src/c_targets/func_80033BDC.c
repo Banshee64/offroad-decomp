@@ -1,11 +1,6 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_race.h"
 
-typedef struct {
-    u32 unk0;
-    u32 unk4;
-    u8 unk8[36 - 8];
-} Entry8008277C; /* 36 bytes */
 
 extern s32 *gCurrentTask; /* current scheduler context */
 extern s32 *gCoinSettings;
@@ -21,7 +16,7 @@ extern s32 D_80097144, gContinuing, D_8009577C;
 extern s32 gGameMode;
 extern u32 gFrameFunc, gFrameFuncDefault;
 extern s32 D_800CF620, gLinkHeaderFlags;
-extern Entry8008277C *gLinkPackets;
+extern RaceLinkPacket *gLinkPackets;
 extern s32 gLinkSlot;
 extern u32 gRaceTimeLeft, gRandIndex;
 extern s32 ArcadeValueGet(s32);
@@ -79,8 +74,8 @@ void CreditsStartWatchTask(void)
             gLinkHeaderFlags = 0;
             gGameMode = 2;
             gPadInputPressed[1] &= ~4;
-            gLinkPackets[gLinkSlot].unk0 = 0;
-            gLinkPackets[gLinkSlot].unk4 = (gRaceTimeLeft << 16) | gRandIndex;
+            gLinkPackets[gLinkSlot].header = 0;
+            gLinkPackets[gLinkSlot].timeRand = (gRaceTimeLeft << 16) | gRandIndex;
             GfxFullScreenQuad();
             TaskCreate(GameModeStartTask, 0xC000);
             TaskSetNext(gCurrentTask[1], -1);

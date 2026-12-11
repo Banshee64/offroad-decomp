@@ -1,16 +1,13 @@
 #include "offroad_names.h"
-typedef struct OffroadKeyNode {
-    struct OffroadKeyNode *next;
-    int key;
-} OffroadKeyNode;
+#include "offroad_camera.h"
 
-extern OffroadKeyNode *gAnimActiveList;
+extern AnimState *gAnimActiveList;
 
-OffroadKeyNode *AnimFind(int key) {
-    OffroadKeyNode *node = gAnimActiveList;
+AnimState *AnimFind(SceneObject *obj) {
+    AnimState *node = gAnimActiveList;
 
     while (node != 0) {
-        if (node->key == key) {
+        if (node->obj == obj) {
             break;
         }
         node = node->next;

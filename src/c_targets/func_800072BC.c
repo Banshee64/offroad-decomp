@@ -1,25 +1,11 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_scene.h"
+#include "offroad_camera.h"
 
-typedef struct {
-    s32 pitch;
-    s32 yaw;
-    s32 roll;
-    float height;
-    float dist;
-    float blend[3];
-    float scale[3];
-} Record80102288; /* 44 bytes */
-
-extern s32 gCameraPreset1;
-extern float D_8006C244;
-extern float D_8006C258;
-extern s32 gCameraPreset2;
-extern float D_8006C270;
-extern float D_8006C284;
-extern float D_8006C2C8;
-extern Record80102288 *gCameraPresets[];
+extern CameraParams gCameraPreset1;
+extern CameraParams gCameraPreset2;
+extern float D_8006C2C8; /* gCameraPresets[4].dist (preset at 0x8006C2BC) */
+extern CameraParams *gCameraPresets[];
 extern s32 gNumPlayers;
 extern u32 gObjFlagCameraSettled;
 extern u8 gCabinetLamps;
@@ -34,17 +20,17 @@ extern Camera *gCamera;
 extern s32 gCameraRacer[];
 extern s32 gCameraView;
 extern s32 gCameraMode[];
-extern Record80102288 gCameraTarget[];
+extern CameraParams gCameraTarget[];
 extern SceneObject *gCameraTargets[];
 extern s32 gCameraEasing[];
 extern s32 gTrack;
 extern s32 gSavedCameraModes[];
-extern Record80102288 gCameraSmoothed[];
+extern CameraParams gCameraSmoothed[];
 extern void CameraTask(void);
-extern void CameraFollow(Record80102288 *);
+extern void CameraFollow(CameraParams *);
 extern void CameraSnapFollower(void);
 extern void CameraUpdateFollower(void);
-extern void CameraLoadParams(Record80102288 *, s32);
+extern void CameraLoadParams(CameraParams *, s32);
 extern u32 *TaskCreate(void (*)(void), u32);
 extern void TrackSettleSections(void);
 
@@ -60,25 +46,25 @@ void CameraStartRace(void)
 
     gCabinetLamps &= 0xF1;
     if (gNumPlayers < 2) {
-        gCameraPreset1 = 0xFDDDDDDD;
-        gCameraPreset2 = 0xF8E38E36;
-        D_8006C244 = 896.0f;
-        D_8006C258 = 0.2f;
-        D_8006C270 = 1408.0f;
-        D_8006C284 = 0.15f;
+        gCameraPreset1.pitch = 0xFDDDDDDD;
+        gCameraPreset2.pitch = 0xF8E38E36;
+        gCameraPreset1.dist = 896.0f;
+        gCameraPreset1.followRate[0] = 0.2f;
+        gCameraPreset2.dist = 1408.0f;
+        gCameraPreset2.followRate[0] = 0.15f;
         D_8006C2C8 = 896.0f;
     } else {
-        gCameraPreset1 = 0xFE93E93E;
-        D_8006C244 = 1568.0f;
+        gCameraPreset1.pitch = 0xFE93E93E;
+        gCameraPreset1.dist = 1568.0f;
         if (gTrack == 3) {
-            D_8006C258 = 0.4f;
-            D_8006C284 = 0.4f;
+            gCameraPreset1.followRate[0] = 0.4f;
+            gCameraPreset2.followRate[0] = 0.4f;
         } else {
-            D_8006C258 = 0.2f;
-            D_8006C284 = 0.2f;
+            gCameraPreset1.followRate[0] = 0.2f;
+            gCameraPreset2.followRate[0] = 0.2f;
         }
-        gCameraPreset2 = 0xFDDDDDDD;
-        D_8006C270 = 2208.0f;
+        gCameraPreset2.pitch = 0xFDDDDDDD;
+        gCameraPreset2.dist = 2208.0f;
         D_8006C2C8 = 1568.0f;
     }
     for (i = 0; i < gNumPlayers; i++) {

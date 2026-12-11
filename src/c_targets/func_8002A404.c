@@ -13,8 +13,8 @@ typedef struct SceneTask Task;
 
 extern Task *gCurrentTask; /* current scheduler context */
 extern u8 gLaunchedPieceTemplate[];
-extern s32 gParticleTexels;
-extern s32 gParticlePalette;
+extern s32 gParticlePaletteBase;
+extern s32 gParticleImageBase;
 extern s32 D_8006E658;
 extern u32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
@@ -45,9 +45,9 @@ SceneObject *ObjCloneCurrent(u8 *model, s32 slot)
         object->angle[2] = 0;
         object->angle[1] = 0;
         object->angle[0] = 0;
-        object->sheet = D_8006E658;
-        object->image = gParticleTexels;
-        object->palette = gParticlePalette;
+        object->paletteTable = D_8006E658;
+        object->paletteBase = gParticlePaletteBase;
+        object->imageBase = gParticleImageBase;
         object->flags |= 0x01001000;
         ObjAdd(object);
         gSectionObjCounts[slot]++;

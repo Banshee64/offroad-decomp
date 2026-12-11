@@ -269,8 +269,11 @@ def main():
             source = Path(temp) / (name + ".c")
             executable = Path(temp) / name
             source.write_text(content)
+            # func_80044CE0 walks the shared SceneObject over u32 records
+            # (32-bit layout), so that harness is built with -m32.
             subprocess.run([
-                "cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+                "cc", *(["-m32"] if name == "references" else []),
+                "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                 "-no-pie", "-fno-strict-aliasing", "-ffp-contract=off",
                 "-fsanitize=undefined", "-fno-sanitize-recover=all",
                 "-I", str(ROOT), "-I", str(ROOT / "include"),
