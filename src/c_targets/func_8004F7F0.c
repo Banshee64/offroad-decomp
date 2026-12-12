@@ -6,7 +6,7 @@ extern volatile u16 gGfxYielded;
 extern volatile s32 gGfxListRunning;
 extern u32 D_80105EBC[];
 extern u8 gGfxTask[];
-extern s32 func_8005DAE0(void *);
+extern s32 osSpTaskYielded(void *);
 extern void RspStartTask(void *), VideoKick(void);
 
 void VideoOnSpDone(void)
@@ -17,7 +17,7 @@ void VideoOnSpDone(void)
             VideoKick();
             return;
         }
-        if (!func_8005DAE0(gGfxTask)) {
+        if (!osSpTaskYielded(gGfxTask)) {
             gGfxYielded = 0;
             *(u32 *)((u8 *)D_80105EBC + gGfxListRunning * 20) = 1;
             gGfxListRunning = -1;

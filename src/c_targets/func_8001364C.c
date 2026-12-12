@@ -38,8 +38,8 @@ extern void ObjDrawWheel(float, s32, void *, s32 *, RacerBody *);
 extern void GfxDrawFace(RacerBody *, Node *, s32 *);
 extern float *gBspVerts;
 extern s8 *D_8007F7D4;
-extern s32 D_8007F814;
-extern s32 D_8007F818;
+extern s32 gFrontWheelDrawFlag;
+extern s32 gRearWheelDrawFlag;
 extern RacerBody *gDrawObj;
 extern s32 gBspStack[];
 extern Node *gBspLeafList[];
@@ -150,14 +150,14 @@ pop:
                         other *= 5;
                         v = (float *)ctx + other;
                         v += 0x20;
-                        cnt = D_8007F814;
+                        cnt = gFrontWheelDrawFlag;
                         y = ctx->frontZ;
                         n = (s8 *)gFrontWheelMtx;
                     } else {
                         other *= 5;
                         v = (float *)ctx + other;
                         v += 0x20;
-                        cnt = D_8007F818;
+                        cnt = gRearWheelDrawFlag;
                         y = ctx->rearZ;
                         n = (s8 *)gRearWheelMtx;
                     }

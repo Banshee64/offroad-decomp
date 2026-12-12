@@ -1,7 +1,7 @@
 #include "offroad_types.h"
 
 /* guMtxF2L: separate integer and fractional halves of pairs of 16.16 values. */
-void func_8005D420(float mf[4][4], u32 *matrix)
+void guMtxF2L(float mf[4][4], u32 *matrix)
 {
     int i, j;
     s32 e1, e2;

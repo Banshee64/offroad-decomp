@@ -9,7 +9,7 @@
 extern Gfx *gDisplayListHead;
 extern s32 GfxBeginList(void);
 extern void guFrustumF(float mf[4][4], float l, float r, float b, float t, float n, float f, float scale);
-extern void func_8005D420(float mf[4][4], Mtx *m);
+extern void guMtxF2L(float mf[4][4], Mtx *m);
 extern void guMtxIdent(Mtx *m);
 
 extern volatile s32 gGfxBufferIndex;
@@ -89,7 +89,7 @@ void GfxBeginFrame(s32 mode)
     gProjMtxF[2][1] = -gProjMtxF[2][1];
     gProjMtxF[2][2] = -gProjMtxF[2][2];
     gProjMtxF[2][3] = -gProjMtxF[2][3];
-    func_8005D420(gProjMtxF, &gProjMtx);
+    guMtxF2L(gProjMtxF, &gProjMtx);
     gSPMatrix(gDisplayListHead++, OS_K0_TO_PHYSICAL(&gProjMtx), G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     guMtxIdent(&gIdentityMtx);
     gSPMatrix(gDisplayListHead++, OS_K0_TO_PHYSICAL(&gIdentityMtx), G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);

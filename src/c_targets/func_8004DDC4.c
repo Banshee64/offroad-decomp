@@ -5,7 +5,7 @@ extern u32 *gCurrentTask, gRumbleOn[];
 extern u8 gRumbleFs[][104], gSiQueue[];
 extern s16 gRumblePriority[], gRumbleTime[], gRumbleOnTime[], gRumbleOffTime[];
 extern s16 gRumbleOnStep[], gRumbleOffStep[], gRumbleOnRepeat[], gRumbleOffRepeat[];
-extern s32 func_80060440(void *), func_800602B0(void *), func_800605D0(void *, void *, s32);
+extern s32 osMotorStart(void *), osMotorStop(void *), osMotorInit(void *, void *, s32);
 extern void TaskWait(u32, s32), TaskExit(void);
 
 void RumbleTask(void)
@@ -15,7 +15,7 @@ void RumbleTask(void)
     s16 off_count = 0;
 
     while (gRumbleTime[port] > 0) {
-        func_80060440(gRumbleFs[port]);
+        osMotorStart(gRumbleFs[port]);
         gRumbleOn[port] = 1;
         TaskWait(0, gRumbleOnTime[port]);
         gRumbleTime[port] -= gRumbleOnTime[port];
@@ -23,7 +23,7 @@ void RumbleTask(void)
             on_count = 0;
             gRumbleOnTime[port] += gRumbleOnStep[port];
         }
-        func_800602B0(gRumbleFs[port]);
+        osMotorStop(gRumbleFs[port]);
         gRumbleOn[port] = 0;
         TaskWait(0, gRumbleOffTime[port]);
         gRumbleTime[port] -= gRumbleOffTime[port];
@@ -33,7 +33,7 @@ void RumbleTask(void)
         }
     }
     gRumblePriority[port] = -1;
-    func_800605D0(gSiQueue, gRumbleFs[port], port);
-    func_800602B0(gRumbleFs[port]);
+    osMotorInit(gSiQueue, gRumbleFs[port], port);
+    osMotorStop(gRumbleFs[port]);
     TaskExit();
 }

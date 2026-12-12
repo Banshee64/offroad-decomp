@@ -28,7 +28,7 @@ struct RacerPath {
     /* 0x14 */ struct RacerPath *prev[3];
     /* 0x20 */ s32 nextCount;
     /* 0x24 */ struct RacerPath *next[3];
-    /* 0x30 */ s32 unk30;
+    /* 0x30 */ s32 outerCount; /* (medium) no C reader; equals count in every track's paths */
     /* 0x34 */ TrackXZ *outerLeft; /* outer edges: TrackEdgeTest collides with them, */
     /* 0x38 */ TrackXZ *outerRight; /* pickups spawn between them and the road edge */
     /* 0x3C */ s32 *dist; /* distance of each point from baseDist (progress units) */

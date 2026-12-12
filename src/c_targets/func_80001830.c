@@ -9,13 +9,13 @@ extern s32 gRacers;
 extern float D_80103EC8;
 extern float D_80103ED4;
 extern Racer *gTextCellWidth[];
-extern void D_80002DA4(Racer *);
+extern void AiControl(Racer *);
 extern void AiAutoShift(Racer *, RacerControls *);
 extern void AiSteer(Racer *);
 
 /* Per-frame callback for racer records (installed by RacerInitDemoControls).
    At timer 0 it seeds torqueScale/speedBonus from the course tables and hands over
-   to D_80002DA4; after 60 frames it nudges throttle (0..1.5) by 0.05 to
+   to AiControl; after 60 frames it nudges throttle (0..1.5) by 0.05 to
    keep progress within 2% of the record in gTextCellWidth[slot]. */
 void AiStartControl(Racer *r)
 {
@@ -43,7 +43,7 @@ void AiStartControl(Racer *r)
                 }
             }
         }
-        r->controlFunc = r->defaultControlFunc = D_80002DA4;
+        r->controlFunc = r->defaultControlFunc = AiControl;
         return;
     }
     if ((gRacers & 0x400001) == 0x400001 && gAiPacing != 0) {

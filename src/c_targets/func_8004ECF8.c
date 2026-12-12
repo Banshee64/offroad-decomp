@@ -10,15 +10,15 @@ OffroadDmaRequest *DmaSubmit(OffroadDmaRequest *request)
     if (request->flags & 8) queue = &gDmaQueueHigh;
     /* Clear completion before entering the protected submit/queue section. */
     request->flags &= ~0x8000U;
-    mask = func_80061B70();
-    func_80061DA0(1);
+    mask = osGetIntMask();
+    osSetIntMask(1);
     if (gDmaCurrent) {
         if (request->flags & 0x10) DmaQueuePushFront(queue, request);
         else DmaQueuePushBack(queue, request);
-        func_80061DA0(mask);
+        osSetIntMask(mask);
         result = request;
     } else {
-        func_80061DA0(mask);
+        osSetIntMask(mask);
         DmaStart(request);
         result = request;
     }

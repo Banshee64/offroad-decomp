@@ -28,12 +28,12 @@ void TruckLoadAsset(s32 channel)
     AssetLoad(gTruckAssetIds[channel], 0);
 }
 
-void func_80040FBC(void)
+void AssetLoadFrontEndBankF(void)
 {
     AssetLoad(15, 0);
 }
 
-void func_80040FE0(void)
+void AssetLoadFrontEndBankE(void)
 {
     AssetLoad(14, 0);
 }

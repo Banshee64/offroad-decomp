@@ -12,8 +12,8 @@ struct SceneTask {
 typedef struct SceneTask Task;
 
 extern s32 gFxSheetData;
-extern s32 gSharedFxAsset;
-extern s32 gFxSheetPalette;
+extern s32 gFxPaletteBase;
+extern s32 gFxImageBase;
 extern u32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
 extern SceneObject *ObjAlloc(u8 *);
@@ -38,8 +38,8 @@ SceneObject *ObjCloneFrom(u8 *model, s32 slot, SceneObject *source)
         object->slot = source->slot;
         object->progress = source->progress;
         object->paletteTable = gFxSheetData;
-        object->paletteBase = gSharedFxAsset;
-        object->imageBase = gFxSheetPalette;
+        object->paletteBase = gFxPaletteBase;
+        object->imageBase = gFxImageBase;
         object->flags |= 0x01001000;
         ObjAdd(object);
         gSectionObjCounts[slot]++;

@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -26,7 +27,7 @@ typedef struct {
 extern int func_80067550(SemanticFindPfs *pfs);
 extern int func_800666F0(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-int func_8005FBA0(SemanticFindPfs *pfs, unsigned short company_code,
+int osPfsFindFile(SemanticFindPfs *pfs, unsigned short company_code,
                   unsigned int game_code, unsigned char *game_name,
                   unsigned char *ext_name, int *file_number) {
     int directory_index;

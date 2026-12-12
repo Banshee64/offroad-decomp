@@ -5,7 +5,7 @@ extern u32 gPickupCount;
 extern u32 *gPickupListPtr;
 extern u32 gObjOrphanList[], gObjChildLinked[], gTrackObjSentinel[];
 extern u32 gObjList2000[], gObjList4000[], gObjDormantHead[];
-extern u32 D_80096140[], gObjList100[], gObjList200[];
+extern u32 gObjPersistentList[], gObjList100[], gObjList200[];
 extern u32 AnimStart(u32 *, u32);
 extern void ObjListPush(u32 *, u32 *), ObjListPushDouble(u32 *, u32 *);
 
@@ -47,7 +47,7 @@ ordinary:
         list[0] = (u32)(unsigned long)object;
         if (mask) {
             if (!(flags & gObjDoubleListMask)) goto done;
-            list = D_80096140;
+            list = gObjPersistentList;
         } else if (flags & 0x100) {
             list = gObjList100;
         } else if (flags & 0x200) {

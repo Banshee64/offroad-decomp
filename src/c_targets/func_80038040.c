@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern u32 gParticleSheetDesc[], gParticleSheet2Desc[], gParticleImageBase, D_80105FA4;
-extern u32 gParticlePaletteBase, gParticleTexels2, gNumParticles, gParticleList;
+extern u32 gParticlePaletteBase, gParticle2PaletteBase, gNumParticles, gParticleList;
 extern u32 gParticlePool[], *gParticleFree, D_800D52A8;
 extern u32 AssetDescUnpack(u32 *, u32 *);
 void ParticleInit(void)
@@ -20,7 +20,7 @@ void ParticleInit(void)
     pool = gParticlePool;
     next = (u32)(unsigned long)pool + 0xF78;
     offset = 0xF50;
-    gParticleTexels2 = loaded;
+    gParticle2PaletteBase = loaded;
     gNumParticles = 0;
     gParticleList = 0;
     gParticleFree = pool;

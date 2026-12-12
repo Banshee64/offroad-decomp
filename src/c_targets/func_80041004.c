@@ -3,6 +3,6 @@
 
 extern void AssetLoad(int index, int dramOverride);
 
-void func_80041004(void) {
+void AssetLoadHudFonts(void) {
     AssetLoad(4, 0);
 }

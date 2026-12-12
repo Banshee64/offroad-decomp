@@ -91,7 +91,7 @@ typedef struct DrawVertex {
     /* 0x08 */ s32 z; /* depth; GfxQuadBackfacing keeps faces with a negative one */
     /* 0x0C */ s32 sx;
     /* 0x10 */ s32 sy;
-    /* 0x14 */ s32 unk14;
+    /* 0x14 */ s32 pad14; /* never written by VecTransformProject (the record is six words) */
 } DrawVertex; /* 0x18 bytes */
 
 /* A textured model face (quad, or a triangle when vertex 3 equals vertex 0),
@@ -113,11 +113,6 @@ typedef struct DrawFace {
 #define FACE_PALETTE(f) (((u8 *)&(f)->flags)[1])
 /* normal and row as one word (GfxDrawMesh reads it with lw and masks the row). */
 #define FACE_NORMAL_ROW(f) (*(s32 *)&(f)->normal)
-
-/* A 3x4 matrix: rotation rows with the translation in column 3. */
-typedef struct MtxF34 {
-    float m[3][4];
-} MtxF34; /* 0x30 bytes */
 
 /* One RSP display-list command (gbi Gfx words). */
 typedef struct DrawGfxCmd {

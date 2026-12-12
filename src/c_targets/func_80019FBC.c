@@ -2,7 +2,7 @@
 #include "offroad_racer.h"
 
 extern void ArcadeStubCount(u32), RumbleRacerNitro(Racer *, u32);
-extern float func_8001A0E0(Racer *, float);
+extern float RacerDriveRatioAddTopSpeed(Racer *, float);
 extern u32 gNitroCamFrames;
 
 /* Use one nitro: start or extend nitroTimer (180 or 360 frames). */
@@ -23,7 +23,7 @@ void RacerStartNitro(Racer *racer)
         racer->torqueScale = a;
         racer->boost = b;
         racer->gripScale = c;
-        racer->driveRatio = func_8001A0E0(racer, 39.11111068725586f);
+        racer->driveRatio = RacerDriveRatioAddTopSpeed(racer, 39.11111068725586f);
     } else {
         racer->nitroTimer = timer + ((racer->flags & 0x1000000) ? 360 : 180);
     }

@@ -1,10 +1,11 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 extern unsigned int D_80090438;
 extern unsigned long long D_80097160;
 extern unsigned int func_80061B60(void);
 extern unsigned int func_80061D00(void);
 extern void func_80061D20(unsigned int mask);
-unsigned long long func_80062010(void) {
+unsigned long long osGetTime(void) {
     unsigned int temporary;
     unsigned int elapsed;
     unsigned long long current;

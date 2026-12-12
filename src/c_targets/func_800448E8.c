@@ -15,7 +15,7 @@ extern s32 gPickupCount;
 extern u32 gPickupList[], gObjOrphanList[], gObjChildLinked[], gTrackObjSentinel[], gObjList2000[], gObjList4000[];
 extern SceneObj *gObjActiveList;
 extern u32 gObjFlagActive, gObjFlagPersistent, gObjDoubleListMask;
-extern u32 D_80096140[], gObjList100[], gObjList200[];
+extern u32 gObjPersistentList[], gObjList100[], gObjList200[];
 extern void ObjListPush(u32 *, SceneObj *), ObjListPushDouble(u32 *, SceneObj *);
 
 /* File an object into the list selected by its flag bits. */
@@ -57,7 +57,7 @@ void ObjLink(SceneObj *object)
         }
         if (kind) {
             if (flags & gObjDoubleListMask) {
-                ObjListPushDouble(D_80096140, object);
+                ObjListPushDouble(gObjPersistentList, object);
             }
         } else if (flags & 0x100) {
             ObjListPushDouble(gObjList100, object);

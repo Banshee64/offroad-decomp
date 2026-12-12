@@ -13,7 +13,7 @@ extern s32 gPropKnockedCount, gTrackSectionCount;
 extern u32 *gTrackSectionInit;
 extern u32 gWindowBackCount[], gWindowAheadCount[], gPlayerSectionId[], gWindowBackEndId[];
 extern u32 gWindowAheadEndId[], gWindowBackEnd[], gWindowAheadEnd[], gPlayerSection[];
-extern u32 gPropKnockedBits[], D_800D5520[];
+extern u32 gPropKnockedBits[], gSectionObjCountBuf[];
 
 void TrackObjectsRestart(u32 *state, s32 slot)
 {
@@ -41,7 +41,7 @@ void TrackObjectsRestart(u32 *state, s32 slot)
     for (j = 0; j < gPropKnockedCount >> 5; j++)
         gPropKnockedBits[j] = 0;
     for (j = 0; j <= gTrackSectionCount; j++)
-        D_800D5520[j] = gTrackSectionInit[j];
+        gSectionObjCountBuf[j] = gTrackSectionInit[j];
     TrackSpawnPlacements(gTrackPlacements);
     TrackRefreshWindows();
     ObjResolveLinks(ObjActivateInside(0), 0);

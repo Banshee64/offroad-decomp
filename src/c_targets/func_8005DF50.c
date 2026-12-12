@@ -17,7 +17,7 @@ extern u32 func_80061D00(void);
 extern void func_80061D20(u32 mask);
 
 /* Apply requested VI control-register features and mark the context changed. */
-void func_8005DF50(u32 features) {
+void osViSetSpecialFeatures(u32 features) {
     u32 mask = func_80061D00();
 
     if (features & 0x01) D_80085E14->control |= 0x08;

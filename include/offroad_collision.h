@@ -19,8 +19,8 @@
  * half with FACE_LO (MarkerDraw masks the word with gLow16Mask). */
 typedef struct CollFace {
     /* 0x00 */ s32 tex; /* top half: sheet index (MarkerDraw) */
-    /* 0x04 */ s32 unk4;
-    /* 0x08 */ s32 unk8;
+    /* 0x04 */ s32 uv01; /* corner 0 and 1 texture coordinates, bytes s0, t0, s1, t1 from the low end (DrawFace.uv01) */
+    /* 0x08 */ s32 uv23; /* corners 2 and 3 */
     /* 0x0C */ s32 normal; /* top half: normal index (COLL_FACE_NORMAL);
                             * MarkerDraw adds the word to the palette */
     /* 0x10 */ s32 vert[2]; /* corner offsets: top half corner 1 (3), low

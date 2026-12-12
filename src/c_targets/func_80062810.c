@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticSetTimer SemanticSetTimer;
 struct SemanticSetTimer {
@@ -11,7 +12,7 @@ struct SemanticSetTimer {
 extern SemanticSetTimer *D_80085AF0;
 extern unsigned long long func_80062C00(SemanticSetTimer *timer);
 extern void func_80062BA0(unsigned long long time);
-int func_80062810(
+int osSetTimer(
     SemanticSetTimer *timer, unsigned long long value,
     unsigned long long interval, void *queue, void *message
 ) {

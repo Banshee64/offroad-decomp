@@ -24,7 +24,7 @@ extern unsigned long long D_80097160;
 extern OffroadViContext *func_80066380(void);
 extern void func_800623F0(void *queue, void **message, s32 block);
 extern void func_8005E110(void);
-extern void func_80062570(void *queue, void *message, s32 block);
+extern void osSendMesg(void *queue, void *message, s32 block);
 extern u32 func_80061B60(void);
 extern void func_80062A64(void);
 
@@ -55,7 +55,7 @@ void func_8005DD08(void *argument)
             if (D_8008DFA0 == 0) {
                 context = func_80066380();
                 if (context->message_queue != 0)
-                    func_80062570(context->message_queue, context->message, 0);
+                    osSendMesg(context->message_queue, context->message, 0);
                 D_8008DFA0 = context->retrace_count;
             }
             D_8009613C++;

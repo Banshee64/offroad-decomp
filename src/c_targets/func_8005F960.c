@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     int status;
@@ -45,7 +46,7 @@ extern int func_800666F0(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 extern int func_80067614(SemanticStatePfs *pfs, SemanticStateInode *inode,
                         unsigned char flag, unsigned char bank);
-int func_8005F960(SemanticStatePfs *pfs, int file_number,
+int osPfsFileState(SemanticStatePfs *pfs, int file_number,
                   SemanticFileState *state) {
     int result;
     int pages;

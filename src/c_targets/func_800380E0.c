@@ -25,10 +25,10 @@ extern s32 gLinkSession;
 extern float gHudSpeed;
 extern s32 gNitroIconFrame;
 extern u8 gCabinetLamps;
-extern s32 D_800963AC;
+extern s32 gLeadLampTimer;
 extern s32 gNitroBlinkTimer;
-extern s8 D_8012C5A4;
-extern float D_8012C51C;
+extern s8 gRoadFeelLevel;
+extern float gRoadFeelRate;
 extern s32 gRaceTime[];
 extern s32 gFinishTime[];
 extern DrawSprite D_801BE820[];
@@ -68,7 +68,7 @@ extern DrawSprite D_801BE8C8[];
 extern DrawSprite gHudSprites[];
 extern DrawSprite D_801BE790[];
 extern s32 D_8012C598[3];
-extern s32 D_8006E650;
+extern s32 gFrontScrubSum;
 extern s32 D_8012C244;
 extern Racer *gRaceWinner;
 extern s32 gWinShowTrackSprite;
@@ -91,14 +91,14 @@ extern void HudDrawTimeLeft(s32, s32);
 extern void HudDrawTime(u16, u16, u16, s32);
 extern void HudClearSpeedoBg(void);
 extern void HudDrawNumber(s32, s32, s32, s32, s32, s32);
-extern float func_8001A1DC(Racer *);
+extern float RacerRpmPerSpeed(Racer *);
 extern void HudDrawProgressStrip(DrawSprite *, Racer *);
 
 
 /* Single-player race HUD for player p: time, lap and position counters, the
    engine sound pitch (same block as HudDrawRace2P), the speedometer
    (gHudSpeed smoothed, red between 100 and 200), the item icon, the boost
-   blink and the rumble strength/period (D_8012C5A4, D_8012C51C), then the
+   blink and the rumble strength/period (gRoadFeelLevel, gRoadFeelRate), then the
    finish banner. As in HudDrawRace2P one int (b), one index (i) and one
    float (f) are reused for several values. */
 void HudDrawRace1P(s32 p)
@@ -154,17 +154,17 @@ void HudDrawRace1P(s32 p)
     TextDrawInt(gTextX + 1, 0x2A, gHudRacerCount);
     gTextPalette = 0;
     if (gLinkSession != 0 && b == 0) {
-        D_800963AC -= gFrameTicks;
-        if (D_800963AC < 0) {
+        gLeadLampTimer -= gFrameTicks;
+        if (gLeadLampTimer < 0) {
             gCabinetLamps &= 0x3F;
-            if (D_800963AC < -15) {
-                D_800963AC = 15;
+            if (gLeadLampTimer < -15) {
+                gLeadLampTimer = 15;
             }
         } else {
             gCabinetLamps |= 0xC0;
         }
     } else if (gLinkSession != 0) {
-        D_800963AC = 15;
+        gLeadLampTimer = 15;
         gCabinetLamps |= 0xC0;
     } else {
         gCabinetLamps &= 0x3F;
@@ -312,7 +312,7 @@ void HudDrawRace1P(s32 p)
         }
         gNitroIconFrame = 0;
     }
-    f = r->speed * 1.45f * func_8001A1DC(r);
+    f = r->speed * 1.45f * RacerRpmPerSpeed(r);
     if (f > 1.0f) {
         f = 1.0f;
     }
@@ -326,16 +326,16 @@ void HudDrawRace1P(s32 p)
     w *= 127.0f;
     f += r->uphill * 1.5f;
     if (!(r->flags & 8) && ((r->groundedWheels | r->prevGroundedWheels) & 3)) {
-        D_8012C51C = D_8012C51C * 0.7f + (f * 4.5f + 1.0f) * 0.3f;
-        D_8012C5A4 = (s32)(D_8012C5A4 * 0.7f + w * 0.3f);
+        gRoadFeelRate = gRoadFeelRate * 0.7f + (f * 4.5f + 1.0f) * 0.3f;
+        gRoadFeelLevel = (s32)(gRoadFeelLevel * 0.7f + w * 0.3f);
     } else {
-        D_8012C51C = D_8012C51C * 0.8f + 0.2f;
-        D_8012C5A4 = (s32)(D_8012C5A4 * 0.7f + 24.765001f);
+        gRoadFeelRate = gRoadFeelRate * 0.8f + 0.2f;
+        gRoadFeelLevel = (s32)(gRoadFeelLevel * 0.7f + 24.765001f);
     }
     D_8012C598[0] = 0;
     D_8012C598[1] = 0;
     D_8012C598[2] = 0;
-    D_8006E650 = 0;
+    gFrontScrubSum = 0;
     D_8012C244 = 0;
     if ((r->flags & 8) && r == gRaceWinner) {
         if (gWinShowTrackSprite != 0 && gNumPlayers == 1) {

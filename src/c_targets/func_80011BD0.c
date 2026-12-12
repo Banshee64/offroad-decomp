@@ -77,10 +77,10 @@ extern s32 gWheelEulerAngles[2];
 extern float gFrontWheelMtx[];
 extern float gRearWheelMtx[];
 extern u32 gObjFlagPersistent;
-extern s32 D_8007F814;
-extern s32 D_8007F818;
+extern s32 gFrontWheelDrawFlag;
+extern s32 gRearWheelDrawFlag;
 extern float gSortGridPoints[27][3];
-extern SortEntry D_800D5428[27];
+extern SortEntry gSortGridOrder[27];
 extern s32 gWheelDrawn[4];
 extern RacerBody *gDrawObj;
 
@@ -512,12 +512,12 @@ top:
                 gWheelEulerAngles[1] = 0;
                 MtxEuler(gWheelEulerAngles, gRearWheelMtx);
                 if (obj->flags & gObjFlagPersistent) {
-                    D_8007F814 = (obj->flags >> 20) & 2;
-                    D_8007F818 = (obj->flags >> 19) & 2;
+                    gFrontWheelDrawFlag = (obj->flags >> 20) & 2;
+                    gRearWheelDrawFlag = (obj->flags >> 19) & 2;
                 }
                 i = 26;
                 p = gSortGridPoints[0];
-                dst = (s32 *)D_800D5428;
+                dst = (s32 *)gSortGridOrder;
                 m = gModelViewMtx[0];
                 q = p + 2;
                 for (; i >= 0; i--) {
@@ -540,7 +540,7 @@ top:
                 gWheelDrawn[3] = 0;
                 faces = model->faces;
                 k = 25;
-                dst = (s32 *)D_800D5428;
+                dst = (s32 *)gSortGridOrder;
             sort:
                 {
                     t = (SortEntry *)dst + k;
@@ -568,7 +568,7 @@ top:
                 *dst = faces[*dst];
                 gDrawObj = obj;
                 i = 0;
-                e = D_800D5428;
+                e = gSortGridOrder;
                 for (; i < 27; i++) {
                     if (e->key != 0) {
                         ModelDrawBsp(obj, (void *)e->key);

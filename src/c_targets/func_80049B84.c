@@ -49,7 +49,7 @@ extern float gGravity;
 extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
 extern s32 D_800959A8;
-extern s32 D_80096304;
+extern s32 gBounceGroundNormal;
 extern float D_80096308;
 extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
@@ -163,7 +163,7 @@ fall:
             self->prev = f;
             self->delta = d;
             if (!(d < 0.0f)) {
-                f = CollSectionItemsHeight(o->pos.x, o->pos.z, &self->cell, &D_80096304, &D_800959A8);
+                f = CollSectionItemsHeight(o->pos.x, o->pos.z, &self->cell, &gBounceGroundNormal, &D_800959A8);
                 if (f != 1.1754942e-38f) {
                     t = ObjBoxTopY() + o->pos.y;
                     if (!(t < f)) {

@@ -74,7 +74,7 @@ extern SceneObject *gPropObjList;
 extern s32 gPropHitSounds[];
 extern SceneObject *gCollObj;
 extern s32 gHitEffectTemplate;
-extern s32 D_801EC8B8;
+extern s32 gProp9HitTemplate;
 extern s32 gFrameTicks;
 extern RacerVec3 *gXformVertsPtr;
 extern RacerVec3 *gSubXformVertsPtr;
@@ -297,7 +297,7 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                     }
                 }
                 if (kind == 9) {
-                    spark = ObjCloneFrom(&D_801EC8B8, gCollSection, pobj);
+                    spark = ObjCloneFrom(&gProp9HitTemplate, gCollSection, pobj);
                     if (spark != 0) {
                         spark->pos.y += 96.0f;
                         debris = spark->task;

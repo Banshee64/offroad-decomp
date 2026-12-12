@@ -26,19 +26,19 @@ extern OffroadIoMessage D_8008F190;
 extern OffroadIoMessage D_8008F1A8;
 extern void func_80062A10(void);
 extern void func_80061EF0(void *queue, void *messages, s32 count);
-extern void func_800626A0(s32 event, void *queue, void *message);
+extern void osSetEventMesg(s32 event, void *queue, void *message);
 extern s32 func_80061FF0(void *thread);
 extern void func_80062740(void *thread, s32 priority);
 extern u32 func_80061D00(void);
-extern void func_80061F20(void *thread, s32 id, void (*entry)(void *), void *argument,
+extern void osCreateThread(void *thread, s32 id, void (*entry)(void *), void *argument,
                           void *stack, s32 priority);
 extern void func_80066270(void);
-extern void func_800628B0(void *thread);
+extern void osStartThread(void *thread);
 extern void func_80061D20(u32 mask);
 extern void func_8005DD08(void *argument);
 
 /* osCreateViManager: initialize the VI event manager once and start its thread. */
-void func_8005DB70(s32 priority)
+void osCreateViManager(s32 priority)
 {
     u32 saved_mask;
     s32 old_priority;
@@ -53,8 +53,8 @@ void func_8005DB70(s32 priority)
         D_8008F1A8.type = 14;
         D_8008F1A8.priority = 0;
         D_8008F1A8.return_queue = 0;
-        func_800626A0(7, &D_8008F160, &D_8008F190);
-        func_800626A0(3, &D_8008F160, &D_8008F1A8);
+        osSetEventMesg(7, &D_8008F160, &D_8008F190);
+        osSetEventMesg(3, &D_8008F160, &D_8008F1A8);
         old_priority = -1;
         current_priority = func_80061FF0(0);
         if (current_priority < priority) {
@@ -69,10 +69,10 @@ void func_8005DB70(s32 priority)
         D_80084D20.access_queue = 0;
         D_80084D20.dma = 0;
         D_80084D20.edma = 0;
-        func_80061F20(&D_8008DFA8, 0, func_8005DD08, &D_80084D20,
+        osCreateThread(&D_8008DFA8, 0, func_8005DD08, &D_80084D20,
                        &vimgr_bss_11C0, priority);
         func_80066270();
-        func_800628B0(&D_8008DFA8);
+        osStartThread(&D_8008DFA8);
         func_80061D20(saved_mask);
         if (old_priority != -1)
             func_80062740(0, old_priority);

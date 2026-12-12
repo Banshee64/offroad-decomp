@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -30,7 +31,7 @@ typedef struct {
 } SemanticDeleteDir;
 extern int func_80067550(SemanticDeletePfs *pfs);
 extern int func_800678EC(SemanticDeletePfs *pfs);
-extern int func_8005FBA0(SemanticDeletePfs *pfs, unsigned short company_code,
+extern int osPfsFindFile(SemanticDeletePfs *pfs, unsigned short company_code,
                         unsigned int game_code, unsigned char *game_name,
                         unsigned char *ext_name, int *file_number);
 extern int func_800666F0(void *queue, int channel, unsigned short address,
@@ -43,7 +44,7 @@ extern int func_8005F2CC(SemanticDeletePfs *pfs, SemanticDeleteInode *inode,
                         int flag);
 extern int func_80066AD0(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
-int func_8005F0A0(SemanticDeletePfs *pfs, unsigned short company_code,
+int osPfsDeleteFile(SemanticDeletePfs *pfs, unsigned short company_code,
                   unsigned int game_code, unsigned char *game_name,
                   unsigned char *ext_name) {
     int file_number;
@@ -65,7 +66,7 @@ int func_8005F0A0(SemanticDeletePfs *pfs, unsigned short company_code,
         result = func_800678EC(pfs);
         if (result != 0) return result;
     }
-    result = func_8005FBA0(pfs, company_code, game_code, game_name,
+    result = osPfsFindFile(pfs, company_code, game_code, game_name,
                            ext_name, &file_number);
     if (result != 0) return result;
     if (file_number == -1) return 5;

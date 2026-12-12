@@ -1,7 +1,7 @@
 #include "offroad_types.h"
 
 extern void func_8005D560(float matrix[4][4]);
-extern void func_8005D420(float matrix[4][4], u32 *packed);
+extern void guMtxF2L(float matrix[4][4], u32 *packed);
 
 /* Perspective frustum in the SDK's row-vector matrix convention.
  * KMC must also inline this body into the fixed-point wrapper below. */
@@ -29,5 +29,5 @@ void func_8005D2D0(u32 *packed, float left, float right,
 {
     float matrix[4][4];
     func_8005D1A0(matrix, left, right, bottom, top, near, far, scale);
-    func_8005D420(matrix, packed);
+    guMtxF2L(matrix, packed);
 }

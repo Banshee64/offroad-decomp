@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -29,7 +30,7 @@ extern void func_800665A4(void);
 extern void func_80066610(void);
 extern int func_80066490(int direction, void *address);
 extern int func_800623F0(void *queue, void *message, int flags);
-int func_80060440(SemanticMotorPfs *pfs) {
+int osMotorStart(SemanticMotorPfs *pfs) {
     int i;
     int result;
     unsigned char *pointer;

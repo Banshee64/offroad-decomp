@@ -9,7 +9,7 @@ extern float gPickupRingZ[];
 extern u32 gPickupTexels[];
 extern s32 gPickupCount;
 extern u32 gHudImageBase;
-extern u8 D_8007FDF0[];
+extern u8 gPickupPaletteTable[];
 extern float CollGroundHeight(float, float, s32 *, float *, s32 *, s32 *);
 extern s32 ObjFindTagged(s32, s32);
 extern float FloatRecipSafe(float);
@@ -54,7 +54,7 @@ SceneObject *PickupSpawnRing(float x, float z, s32 key, s32 kind, u32 count)
         obj->angle[2] = 0;
         obj->tag = (gPickupCount << 24) | (cell << 16) | 0x800;
         obj->paletteBase = gPickupTexels[kind];
-        obj->paletteTable = (s32)D_8007FDF0;
+        obj->paletteTable = (s32)gPickupPaletteTable;
         obj->imageBase = gHudImageBase;
         r = obj->model->max.x + 96.0f;
         dx = gPickupRingX[i] * r;

@@ -286,7 +286,7 @@ def main():
                                       "gRacers[D_800D5310].section > threshold"), QUERIES_UNITS)
         run("cache_stride", CACHE, ("80031054", "    u32 cache;\n} LoadEntry;", "    u32 cache;\n    u32 extra;\n} LoadEntry;"),
             CACHE_UNITS, flags=("-m32",))
-        run("region_select", VIDEO, ("8004F8E0", "D_80000300 == 2", "D_80000300 == 3"))
+        run("region_select", VIDEO, ("8004F8E0", "osTvType == 2", "osTvType == 3"))
         run("alternate_command", COUNTERS, ("80033348", "ArcadeStubCount(0x6C)", "ArcadeStubCount(0x6A)"))
         print("61441 cases passed; all 4 deliberate mutations rejected")
 

@@ -8,7 +8,7 @@ extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gLinkDisabled, gLinkSlot;
 extern RaceLinkPacket *gLinkPackets;
 extern s32 gLocalRaceStarted, gRaceTimeUp;
-extern u32 gRaceTimeLeft, gRandIndex, D_80102068;
+extern u32 gRaceTimeLeft, gRandIndex, gLinkSyncTimeLeft;
 extern u32 gLinkPresentMask, gLinkSlotMask;
 extern s32 gLinkPlayerCount;
 extern u32 gLow16Mask;
@@ -57,7 +57,7 @@ void LinkWaitTask(void)
         gLinkPackets[cur].header |= 0x200;
     }
     gLinkPackets[cur].timeRand = (gRaceTimeLeft << 16) | gRandIndex;
-    D_80102068 = gRaceTimeLeft;
+    gLinkSyncTimeLeft = gRaceTimeLeft;
     func_80048330();
     for (i = 3, mask = 8; i >= 0; i--, mask >>= 1) {
         if (!(gLinkPresentMask & mask)) {

@@ -2,7 +2,7 @@
 /* kmc-rodata: 0x80087A98 92 */
 #include "offroad_types.h"
 
-extern u32 D_80000300;
+extern u32 osTvType;
 extern s32 gPakReady[];
 extern s32 gPakNoteCreated;
 extern u8 gPakGameName[];
@@ -36,7 +36,7 @@ s32 PakWriteSave(s32 port, u32 *block)
     state = 0;
     game = 0x4E4F4645;
     gPakNoteCreated = 0;
-    if (D_80000300 == 0) {
+    if (osTvType == 0) {
         game = 0x4E4F4650;
     }
     if (gPakReady[port] == 0) {

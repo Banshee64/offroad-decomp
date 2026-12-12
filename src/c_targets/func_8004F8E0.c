@@ -3,12 +3,12 @@
 
 extern s32 gFbDrawing, gFbWaiting;
 extern s32 gViFirstFrame, D_80100138;
-extern s32 D_80000300, gViUnblanked;
+extern s32 osTvType, gViUnblanked;
 extern u32 gViSpecialFeatures, gViSavedXScale, gViSavedHStart, gViSavedYScale, gViSavedVStart;
 extern u32 D_80084D5C, D_80084D60, D_8008561C, D_80085620;
 extern u32 D_800851BC, D_800851C0, D_800851CC, D_800851D0;
 extern void *gFramebuffers[];
-extern void func_8005DF50(u32), func_8005E400(s32), func_8005E0C0(void *);
+extern void osViSetSpecialFeatures(u32), osViBlack(s32), osViSwapBuffer(void *);
 extern void VideoKick(void);
 
 void VideoOnDpDone(void)
@@ -19,9 +19,9 @@ void VideoOnDpDone(void)
     gFbWaiting = framebuffer;
     if (gViFirstFrame) {
         D_80100138 = 1;
-        func_8005DF50(gViSpecialFeatures);
+        osViSetSpecialFeatures(gViSpecialFeatures);
         gViFirstFrame = 0;
-        if (D_80000300 == 1) {
+        if (osTvType == 1) {
             u32 *word = &D_80084D60;
             u32 a = *word;
             u32 b = D_80084D5C;
@@ -29,7 +29,7 @@ void VideoOnDpDone(void)
             gViSavedHStart = b;
             gViSavedXScale = a;
             D_80084D5C = b + 0xFFFF0;
-        } else if (D_80000300 == 2) {
+        } else if (osTvType == 2) {
             u32 *word = &D_80085620;
             u32 a = *word;
             u32 b = D_8008561C;
@@ -53,8 +53,8 @@ void VideoOnDpDone(void)
             D_800851D0 = 0x320258;
         }
         gViUnblanked = 1;
-        func_8005E400(0);
+        osViBlack(0);
     }
-    func_8005E0C0(gFramebuffers[framebuffer * 2]);
+    osViSwapBuffer(gFramebuffers[framebuffer * 2]);
     VideoKick();
 }

@@ -3,9 +3,9 @@
 extern u32 gCountdownScale,gCountdownSprite,gHudPaletteBase,gDigitTexels,gLinkSession,gMarkerPaletteBase;
 extern u32 gHudSheetDesc[],gHudImageBase[],gHudGlyphSheetDesc[],gDigitPalette[],gMarkerSheetDesc[],gMarkerImageBase[];
 extern u32 gMarkers[],gShiftSoundCooldown[],gPrevRpm[],gHudPrevThrottle[],gHudPrevGear[];
-extern u32 gEngineSoundVolume,D_8012C254,gRaceHudActive,gHudRateTimer,gEngineVolCamBias;
+extern u32 gEngineSoundVolume,gEngineSoundUnused,gRaceHudActive,gHudRateTimer,gEngineVolCamBias;
 extern u32 D_800D5324,gHudBlinkTimer,gAirTimeBonus,gAirTimeRecord,D_8015E634,gNitroBlinkTimer;
-extern u32 gNitroIconFrame,D_800963AC,gTachLevel,D_8006E774,gHudSpeed;
+extern u32 gNitroIconFrame,gLeadLampTimer,gTachLevel,D_8006E774,gHudSpeed;
 extern u16 gObjSerial;
 extern u32 AssetDescUnpack(u32 *,u32 *);
 extern void ParticleInit(void);
@@ -25,7 +25,7 @@ void HudRaceInit(void)
         gMarkers[i] = 0;
     }
     gEngineSoundVolume = 16;
-    D_8012C254 = 0;
+    gEngineSoundUnused = 0;
     gRaceHudActive = 0;
     gHudRateTimer = 15;
     gEngineVolCamBias = 0;
@@ -42,7 +42,7 @@ void HudRaceInit(void)
     D_8015E634 = 0;
     gNitroBlinkTimer = 0;
     gNitroIconFrame = 0;
-    D_800963AC = 0;
+    gLeadLampTimer = 0;
     gTachLevel = 0;
     D_8006E774 = 0;
     gHudSpeed = 0;

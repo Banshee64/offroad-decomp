@@ -9,7 +9,7 @@ extern u32 SeqGetRangeLoadSize(s32 firstId, s32 count);
 extern void SeqLoadRange(s32 firstId, s32 count, void *dst);
 
 /* Load every sequence, then let the game start sounds. */
-void func_80050128(void)
+void SeqLoadAll(void)
 {
     u32 size = SeqGetRangeLoadSize(0, SeqGetNumSequences());
     void *memory = alHeapDBAlloc(0, 0, gAudioHeap, 1, size);

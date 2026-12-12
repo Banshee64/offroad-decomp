@@ -16,7 +16,7 @@ extern u32 gWindowAheadEndId[], gWindowBackEnd[], gWindowAheadEnd[], gPlayerSect
 extern u32 gTrackStartCamPos[2], gTrackLapRef, gFinishLinePos; /* gTrackStartCamPos[1] is D_80102324 */
 extern s32 gPropKnockedCount;
 extern u32 *gTrackSectionInit;
-extern u32 gPropKnockedBits[], D_800D5520[];
+extern u32 gPropKnockedBits[], gSectionObjCountBuf[];
 
 /* Apply descriptor `selection`: load its two asset lists, then copy its fields into the globals. */
 void TrackLoad(s32 selection)
@@ -105,6 +105,6 @@ void TrackLoad(s32 selection)
         gPropKnockedBits[remaining] = 0;
     last = gTrackSectionCount;
     for (remaining = 0; (s32)remaining < last; remaining++)
-        D_800D5520[remaining] = description[18 + remaining];
+        gSectionObjCountBuf[remaining] = description[18 + remaining];
     HudLoadTrackSprite(selection);
 }

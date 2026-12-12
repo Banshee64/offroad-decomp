@@ -72,7 +72,7 @@ struct SceneTask {
     /* 0x40 */ s32 surface;
     /* 0x44 */ float ground;
     /* 0x48 */ float *pos;
-    /* 0x4C */ s32 unk4C; /* ObjSettleSpin spreads the settle angles over this many ticks */
+    /* 0x4C */ s32 settleTicks; /* ObjSettleSpin spreads the settle angles over this many ticks (the fall threads keep a float bounce factor here) */
 };
 typedef struct SceneTask SceneTask;
 
@@ -139,9 +139,9 @@ typedef struct ObjFlyPathCtx {
     /* 0x18 */ s32 unk18;
     /* 0x1C */ u32 section; /* the object's track section; ObjFlyPathStep keeps it as the cell */
     /* 0x20 */ s32 unk20;
-    /* 0x24 */ s32 unk24;
-    /* 0x28 */ float unk28; /* ObjFlyPathStep: ground shape hit (CollGroundHeight);
-                             * the start task zeroes it as a float */
+    /* 0x24 */ s32 exitTurn; /* ObjFlyPathExit turns the yaw by up to 30 degrees */
+    /* 0x28 */ float groundHit; /* a TrackItem * (CollGroundHeight's hit, ObjFlyPathStep);
+                                * the start task zeroes it as a float */
     /* 0x2C */ float speed;
     /* 0x30 */ s32 soundStarted; /* ObjFlyPathStep starts ObjFlySoundTask once */
     /* 0x34 */ s32 groundKey; /* CollGroundHeight's last-hit key, -1 at start */
@@ -166,7 +166,7 @@ typedef struct ObjRiseCtx {
     /* 0x20 */ TrackItem *points; /* the section's item list, walked as a point path */
     /* 0x24 */ float speed; /* rise per tick */
     /* 0x28 */ s32 timer;
-    /* 0x2C */ s32 unk2C;
+    /* 0x2C */ s32 homeSlot; /* the object's slot, restored by ObjRiseDelay */
 } ObjRiseCtx;
 
 /* ObjSlideLoopFastTask / ObjSlideLoopSlowTask (then ObjSlideLoopReset):
@@ -177,11 +177,14 @@ typedef struct ObjSlideCtx {
     /* 0x18 */ u32 section; /* OBJ_SECTION of the object */
     /* 0x1C */ u32 idx; /* placement index, then the items left after it */
     /* 0x20 */ TrackItem *points; /* the section's item list */
-    /* 0x24 */ u8 unk24[0x2C - 0x24];
-    /* 0x2C */ u32 unk2C; /* copy of the object's slot word */
-    /* 0x30 */ u8 unk30[0x3C - 0x30];
-    /* 0x3C */ u32 unk3C; /* 0xC800 fast, 0x7D00 slow */
-    /* 0x40 */ float unk40; /* 11520 fast */
+    /* 0x24 */ float dist; /* run so far (ObjSlideLoopStep) */
+    /* 0x28 */ s32 cell; /* CollGroundHeightSkip's cell */
+    /* 0x2C */ u32 homeSlot; /* copy of the object's slot word */
+    /* 0x30 */ s32 groundHit;
+    /* 0x34 */ s32 curSlot;
+    /* 0x38 */ s32 groundKey; /* -1 at each restart */
+    /* 0x3C */ u32 window; /* players within progress - window .. + window / 8 start the run; 0xC800 fast, 0x7D00 slow */
+    /* 0x40 */ float runDist; /* restart once dist reaches it; 11520 fast, 8960 slow */
     /* 0x44 */ float velX;
     /* 0x48 */ float speed; /* 78.2 fast */
     /* 0x4C */ float velZ;
@@ -201,8 +204,8 @@ typedef struct ObjEmitterCtx {
     GAME_TASK_HEAD
     /* 0x14 */ struct SceneObject *obj;
     /* 0x18 */ s32 section;
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ s32 unk20;
+    /* 0x1C */ s32 homeSlot; /* saved slot, restored by ObjPathEndEmitterWait */
+    /* 0x20 */ s32 homePrevSlot; /* saved prevSlot */
     /* 0x24 */ s32 angle; /* launch heading */
 } ObjEmitterCtx;
 
@@ -221,8 +224,8 @@ typedef struct ObjToppleCtx {
 typedef struct ObjHoverCtx {
     GAME_TASK_HEAD
     /* 0x14 */ struct SceneObject *obj;
-    /* 0x18 */ u32 unk18;
-    /* 0x1C */ u32 unk1C;
+    /* 0x18 */ u32 dist; /* distance run, read as a float by ObjHoverRunStep (the start task stores int 0) */
+    /* 0x1C */ u32 sound; /* slot of sound 129 */
     /* 0x20 */ u32 section; /* cell passed to CollGroundHeightSkip */
     /* 0x24 */ u32 groundHit; /* ground shape hit */
     /* 0x28 */ u32 groundKey; /* last-hit key, -1 at start */

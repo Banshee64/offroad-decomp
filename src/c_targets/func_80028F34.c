@@ -9,7 +9,7 @@
 extern s32 gFrameTicks;
 extern s32 gCollHitCellIndex;
 extern s32 *gSectionObjCounts;
-extern s32 D_80100110;
+extern s32 gObjPathGroundNormal;
 extern float AngleSinCosLerp(s32, float *);
 extern void TaskWait(s32, s32);
 extern s32 RaceAnyPlayerPast(s32);
@@ -69,7 +69,7 @@ move:
     obj->pos.x += dt * (float)m->vx;
     obj->pos.z += dt * (float)m->vz;
     counts[m->cell]--;
-    y = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &m->cell, &D_80100110, &m->groundHit, &m->groundKey);
+    y = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &m->cell, &gObjPathGroundNormal, &m->groundHit, &m->groundKey);
     off = (y == 1.17549421e-38f) ? 1.0f : 0.0f; if (off == 0.0f) {
         slot = ObjFindTaggedInList(m->groundHit, gCollHitCellIndex, m->cell, obj->slot);
         if (obj->slot < 0) {

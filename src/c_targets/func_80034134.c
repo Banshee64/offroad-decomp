@@ -8,7 +8,7 @@ extern s32 gCreditsAvail;
 extern s32 gCreditsNeeded;
 extern u32 gTextFlags;
 extern u32 gCreditsTextFlags;
-extern s32 D_8015E638;
+extern s32 gCreditsCountX;
 extern s32 gCreditsCountY;
 extern void *gCreditsPromptSuffix;
 extern s32 gPromptMsgEnabled;
@@ -41,7 +41,7 @@ void CreditsPromptHide(void)
     if (gFreePlay == 0 && gCreditsAvail < gCreditsNeeded) {
         gTextScale = 0.8125f;
         gTextFlags |= gCreditsTextFlags;
-        TextDrawIntSuffix(D_8015E638, gCreditsCountY, gCreditsNeeded, gCreditsPromptSuffix);
+        TextDrawIntSuffix(gCreditsCountX, gCreditsCountY, gCreditsNeeded, gCreditsPromptSuffix);
         gTextScale = 1.0f;
         gTextFlags &= ~gCreditsTextFlags;
     }

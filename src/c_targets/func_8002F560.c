@@ -8,11 +8,11 @@ extern void ObjHoverRunWait(void);
 
 void ObjHoverRunTask(void)
 {
-    gCurrentTask->unk18 = 0;
+    gCurrentTask->dist = 0;
     gCurrentTask->section = OBJ_SECTION(gCurrentTask->obj);
     gCurrentTask->speed = (RandSigned() * 0.5f + 1.25f) * -46.933334f;
     gCurrentTask->groundHit = 0;
     gCurrentTask->groundKey = -1;
-    gCurrentTask->unk1C = 0;
+    gCurrentTask->sound = 0;
     TaskSetNext((u32)ObjHoverRunWait, 0);
 }

@@ -51,7 +51,7 @@ struct Ctx {
 
 extern Ctx *gCurrentTask;
 extern s32 gFrameTicks;
-extern u32 gObjFlagHasTask, D_8007F998, gObjDoubleListMask;
+extern u32 gObjFlagHasTask, gSlideBoostItemFlag, gObjDoubleListMask;
 extern s32 gCollHitCellIndex[];
 extern s32 gObjGroundNormal;
 extern s32 gSlideSpawnTemplates[];
@@ -134,7 +134,7 @@ loop:
             node = obj->unk20;
             v = ctx->spawn;
             if (v < 0) {
-                if ((ground->flags & D_8007F998) && RaceAnyPlayerBetween(node - 0x1900, node) != 0) {
+                if ((ground->flags & gSlideBoostItemFlag) && RaceAnyPlayerBetween(node - 0x1900, node) != 0) {
                     h = ctx->vx * 4.0f;
                     ctx->vx = h;
                     ctx->vz *= 4.0f;

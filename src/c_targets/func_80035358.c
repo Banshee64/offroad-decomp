@@ -13,7 +13,7 @@ extern float gCountdownScale;
 extern s32 gNumPlayers;
 extern s32 gPlayerRacers[];
 extern u32 gAnnouncerEvents;
-extern s32 D_801001C4;
+extern s32 gQualifyMode;
 extern s32 gQualifyStage;
 extern s32 gPrizeLastPlace[];
 extern s32 gPlacePrizes[];
@@ -78,7 +78,7 @@ void RaceFinishTask(void)
     for (j = 0; j < gNumPlayers; j++) {
         if ((gRacers[gPlayerRacers[j]].flags & 8) || (gLinkSession != 0 && gPlayerFinished != 0)) {
             gAnnouncerEvents |= 0x4000;
-            if (D_801001C4 == 1 && gRacers[gPlayerRacers[j]].place > gPrizeLastPlace[gQualifyStage]) {
+            if (gQualifyMode == 1 && gRacers[gPlayerRacers[j]].place > gPrizeLastPlace[gQualifyStage]) {
                 CTX[7] = 0;
             } else {
                 CTX[7] = gPlacePrizes[gRacers[gPlayerRacers[j]].place];

@@ -25,8 +25,8 @@ extern u32 gObjFlagHasTask, gObjFlagActive;
 extern s32 gPathLeaderDone;
 extern RacerVec3 *gXformVertsPtr;
 extern s32 gObjGroundNormalPtr, gCollHitCellIndex;
-extern u8 D_801EC91C[], D_801E44C0[];
-extern s32 gSharedFxAsset, gFxSheetPalette;
+extern u8 gFxPuffTemplate[], gFxPaletteTable[];
+extern s32 gFxPaletteBase, gFxImageBase;
 extern void ObjFree(SceneObject *);
 extern void ObjListMoveToLinked(SceneObject *);
 extern float CollGroundHeightSkip(float, float, s32 *, s32, TrackItem **, s32 *);
@@ -128,7 +128,7 @@ void ObjPathLeaderStep(void)
     gCurrentTask->obj->tag &= 0xFF00FFFF;
     gCurrentTask->obj->tag |= gCurrentTask->unk28 << 16;
     if (step > 0) {
-        o = ObjCloneCurrent(D_801EC91C, gCurrentTask->unk28);
+        o = ObjCloneCurrent(gFxPuffTemplate, gCurrentTask->unk28);
         if (o != 0) {
             if (gCurrentTask->obj->flags & gObjFlagActive) {
                 SoundPlayScaled(48, 255, 1.0f);
@@ -137,20 +137,20 @@ void ObjPathLeaderStep(void)
             o->pos.x = n->pos.x;
             o->pos.y = n->pos.y;
             o->pos.z = n->pos.z;
-            o->paletteTable = (s32)D_801E44C0;
-            o->paletteBase = gSharedFxAsset;
-            o->imageBase = gFxSheetPalette;
+            o->paletteTable = (s32)gFxPaletteTable;
+            o->paletteBase = gFxPaletteBase;
+            o->imageBase = gFxImageBase;
         }
     } else if (step < 0) {
-        o = ObjCloneCurrent(D_801EC91C, gCurrentTask->unk28);
+        o = ObjCloneCurrent(gFxPuffTemplate, gCurrentTask->unk28);
         if (o != 0) {
             n -= 1;
             o->pos.x = n->pos.x;
             o->pos.y = n->pos.y;
             o->pos.z = n->pos.z;
-            o->paletteTable = (s32)D_801E44C0;
-            o->paletteBase = gSharedFxAsset;
-            o->imageBase = gFxSheetPalette;
+            o->paletteTable = (s32)gFxPaletteTable;
+            o->paletteBase = gFxPaletteBase;
+            o->imageBase = gFxImageBase;
         }
     }
     TaskSetNext(gCurrentTask->callback, 1);

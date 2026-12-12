@@ -8,13 +8,13 @@ extern RacePad gContPads[];
 extern RaceButtonRemap gPadButtonRemap[];
 extern u8 gSiQueue[];
 extern int func_800623F0(void *, void *, int);
-extern void func_8005E5B0(void *);
+extern void osContGetReadData(void *);
 
 int PadRead(int *second) {
     int output[2];
     int i, j;
     func_800623F0(gSiQueue, 0, 1);
-    func_8005E5B0(gContPads);
+    osContGetReadData(gContPads);
     for (i = 0; i < 2; i++) {
         output[i] = 0;
         if (gContPads[i].errnum != 8 && gContPads[i].errnum != 4) {

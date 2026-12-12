@@ -9,10 +9,10 @@ extern s32 gFrameTicks;
 extern u32 gTextFlags; /* text flags */
 extern u8 gCabinetLamps;
 extern s32 gFreePlay;
-extern s32 gCreditsTextX, D_801021B8, gTextY, gTextLineHeight;
+extern s32 gCreditsTextX, gCreditsTextY, gTextY, gTextLineHeight;
 extern char gTextPressA[], gTextContinueInsertCoins[], gTextInsertCoin[], gTextToContinue[], gTextPressBToExit[];
 extern s32 gContinueBonus;
-extern s32 gTextPalette, D_801032EC, D_8012C20C;
+extern s32 gTextPalette, gCreditsAuxX, gCreditsAuxY;
 extern s32 gNumPlayers;
 extern s16 gContinuePlayer;
 extern volatile u32 gPadInputPressed[];
@@ -46,27 +46,27 @@ void ContinueStep(void)
     gCabinetLamps &= ~1;
     if (gCurrentTask[6] >= 0) {
         if (gFreePlay != 0 || gCreditsAvail >= gCreditsNeeded) {
-            TextDraw(gCreditsTextX, D_801021B8, gTextPressA);
+            TextDraw(gCreditsTextX, gCreditsTextY, gTextPressA);
             gCabinetLamps |= 1;
         } else if (gCoinsNeeded >= 2) {
-            TextDraw(gCreditsTextX, D_801021B8, gTextContinueInsertCoins);
+            TextDraw(gCreditsTextX, gCreditsTextY, gTextContinueInsertCoins);
         } else {
-            TextDraw(gCreditsTextX, D_801021B8, gTextInsertCoin);
+            TextDraw(gCreditsTextX, gCreditsTextY, gTextInsertCoin);
         }
     }
-    TextDraw(gCreditsTextX, D_801021B8 + 35, gTextToContinue);
+    TextDraw(gCreditsTextX, gCreditsTextY + 35, gTextToContinue);
     if (gContinueBonus > 0) {
         gTextPalette = 64;
         TextDrawBonus(gCreditsTextX, gTextY + gTextLineHeight + 8, gContinueBonus * 10000);
     }
     gTextPalette = 32;
-    D_801032EC = gCreditsTextX;
-    D_8012C20C = gTextY + gTextLineHeight + 8;
+    gCreditsAuxX = gCreditsTextX;
+    gCreditsAuxY = gTextY + gTextLineHeight + 8;
     func_80034524();
     TextSetFont(1);
     gTextPalette = 96;
     gTextFlags |= 4;
-    TextDraw(gCreditsTextX, D_801021B8 + 75, gTextPressBToExit);
+    TextDraw(gCreditsTextX, gCreditsTextY + 75, gTextPressBToExit);
     TextSetFont(0);
     if (gFreePlay == 0 && gCurrentTask[5] < gCreditsAvail && CreditsSpend()) {
         goto finish;

@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern u32 *gCurrentTask;
-extern u32 D_8015E638, gCreditsCountY, gCreditsTextFlags, gCreditsPromptSuffix, gTextFlags, gFrameTicks;
+extern u32 gCreditsCountX, gCreditsCountY, gCreditsTextFlags, gCreditsPromptSuffix, gTextFlags, gFrameTicks;
 extern char gTextInsert[], gTextCoins[];
 extern float gTextScale;
 extern void TextSetFont(s32), TextDrawIntSuffix(u32, u32, u32, u32), TextDraw(s32, s32, char *), TaskSetNext(u32, s32);
@@ -15,7 +15,7 @@ void CreditsInsertCoinsStep(void)
         TextSetFont(1);
         gTextScale = 0.8125f;
         gTextFlags |= gCreditsTextFlags;
-        TextDrawIntSuffix(D_8015E638, gCreditsCountY, gCurrentTask[6], gCreditsPromptSuffix);
+        TextDrawIntSuffix(gCreditsCountX, gCreditsCountY, gCurrentTask[6], gCreditsPromptSuffix);
         TextSetFont(0);
         gTextFlags |= 4;
         gTextScale = 1.5f;

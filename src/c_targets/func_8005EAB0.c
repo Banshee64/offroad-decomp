@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -29,12 +30,12 @@ typedef struct {
     unsigned char game_name[16];
 } SemanticAllocateDir;
 extern int func_80067550(SemanticAllocatePfs *pfs);
-extern int func_8005FBA0(SemanticAllocatePfs *pfs,
+extern int osPfsFindFile(SemanticAllocatePfs *pfs,
                         unsigned short company_code,
                         unsigned int game_code,
                         unsigned char *game_name,
                         unsigned char *ext_name, int *file_number);
-extern int func_8005FD30(SemanticAllocatePfs *pfs, int *bytes_unused);
+extern int osPfsFreeBlocks(SemanticAllocatePfs *pfs, int *bytes_unused);
 extern int func_80067614(SemanticAllocatePfs *pfs,
                         SemanticAllocateInode *inode,
                         unsigned char flag, unsigned char bank);
@@ -44,7 +45,7 @@ extern int func_8005EE40(SemanticAllocatePfs *pfs,
                         unsigned char bank, int *decleared, int *last_page);
 extern int func_80066AD0(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
-int func_8005EAB0(SemanticAllocatePfs *pfs, unsigned short company_code,
+int osPfsAllocateFile(SemanticAllocatePfs *pfs, unsigned short company_code,
                   unsigned int game_code, unsigned char *game_name,
                   unsigned char *ext_name, int file_size_in_bytes,
                   int *file_number) {
@@ -72,16 +73,16 @@ int func_8005EAB0(SemanticAllocatePfs *pfs, unsigned short company_code,
     if ((pfs->status & 1) == 0) return 5;
     result = func_80067550(pfs);
     if (result == 2) return result;
-    result = func_8005FBA0(pfs, company_code, game_code, game_name,
+    result = osPfsFindFile(pfs, company_code, game_code, game_name,
                            ext_name, file_number);
     if (result != 0) {
         if (result != 5) return result;
     }
     if (*file_number != -1) return 9;
-    result = func_8005FD30(pfs, &bytes_unused);
+    result = osPfsFreeBlocks(pfs, &bytes_unused);
     if (file_size_in_bytes > bytes_unused) return 7;
     if (file_size_in_pages != 0) {
-        result = func_8005FBA0(pfs, 0, 0, 0, 0, file_number);
+        result = osPfsFindFile(pfs, 0, 0, 0, 0, file_number);
         if (result != 0) {
             if (result != 5) return result;
         }

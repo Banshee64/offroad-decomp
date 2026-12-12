@@ -7,7 +7,7 @@ extern float RacerTrackHeadingDiff(Racer *);
 extern PlayerTask *TaskCreateRaw(void (*)(void), u32);
 extern void CameraMode1Task(void);
 
-void func_80003CC8(Racer *racer)
+void RacerStartWrongWayTurn(Racer *racer)
 {
     s32 value = RacerPlayerIndex();
     float angle;

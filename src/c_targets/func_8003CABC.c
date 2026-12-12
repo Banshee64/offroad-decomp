@@ -75,10 +75,10 @@ void MarkerDraw(void)
             p = &((float *)v)[FACE_HI(t->vert[1])];
             d->xy[6] = p[0];
             d->xy[7] = p[1];
-            d->unk28 = t->unk4 & gLow16Mask;
-            d->unk2C = FACE_HI(t->unk4);
-            d->unk30 = t->unk8 & gLow16Mask;
-            d->unk34 = FACE_HI(t->unk8);
+            d->unk28 = t->uv01 & gLow16Mask;
+            d->unk2C = FACE_HI(t->uv01);
+            d->unk30 = t->uv23 & gLow16Mask;
+            d->unk34 = FACE_HI(t->uv23);
             d->unk38 = o->palette + t->normal;
             d->unk4 = o->sheet[FACE_HI(t->tex)] + o->image;
             GfxDrawSprite(d);

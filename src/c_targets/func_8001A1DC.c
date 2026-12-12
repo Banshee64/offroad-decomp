@@ -9,7 +9,7 @@ extern float FloatRecipSafe(float);
 /* Publish racer->params and racer->body to globals; return
  * FloatRecipSafe(body->rearY * 13.962634f) scaled by
  * params->gearRatio[3] * racer->driveRatio. */
-float func_8001A1DC(Racer *racer)
+float RacerRpmPerSpeed(Racer *racer)
 {
     RacerBody *linked = racer->body;
     float scaled = linked->rearY * 13.962634f;

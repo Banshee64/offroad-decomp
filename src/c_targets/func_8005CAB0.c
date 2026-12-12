@@ -12,17 +12,17 @@ typedef struct {
     s32 current_samples;
 } AudioSynth;
 
-extern u32 func_80061DA0(u32 mask);
+extern u32 osSetIntMask(u32 mask);
 
 /* alSynAddPlayer: atomically prepend a player to the synthesizer list. */
 void func_8005CAB0(synth, player)
 AudioSynth *synth;
 AudioPlayer *player;
 {
-    u32 mask = func_80061DA0(1);
+    u32 mask = osSetIntMask(1);
 
     player->samples_left = synth->current_samples;
     player->next = synth->head;
     synth->head = player;
-    func_80061DA0(mask);
+    osSetIntMask(mask);
 }

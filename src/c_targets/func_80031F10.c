@@ -81,8 +81,8 @@ void RacerInit(Racer *r, RacerBody *body, u32 index)
     r->twoWheelTime = 0;
     r->wheelRpm = 0;
     r->rpm = 0;
-    r->unkDC = 0;
-    r->unkE0 = 0;
+    r->latAccel = 0;
+    r->longAccel = 0;
     r->uphill = 0;
     r->forwardSpeed = 0;
     r->sideSpeed = 0;
@@ -205,7 +205,7 @@ void RacerInit(Racer *r, RacerBody *body, u32 index)
     r->shiftBoostTimer = 0;
     r->helmetValue = 0;
     r->nitroCount = 2;
-    r->unk2CC = 0;
+    r->droopRate = 0;
     r->boost = 0.9f;
     r->driveRatio = 1.0f;
     r->torqueScale = 1.0f;

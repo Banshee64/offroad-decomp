@@ -13,7 +13,7 @@ extern s32 gSteerSensitivity[];
 extern float gSteerSensitivityScale[];
 extern float gSteerCurve[];
 extern volatile RacerControls gPadControls[];
-extern s32 D_80322C70;
+extern s32 gMenuScreen;
 extern s32 gPausePlayer;
 extern volatile u32 gPadInput[]; /* volatile as in PadUpdateControls, func_80047030 */
 
@@ -44,7 +44,7 @@ void PadReadSteering(u32 *buttons, s32 p, RaceButtonMap *binds)
     } else {
         gPadControls[p].steer = 0;
     }
-    if (D_80322C70 == 10 || D_80322C70 == 8 || gPausePlayer != 0 || D_80322C70 == 5) {
+    if (gMenuScreen == 10 || gMenuScreen == 8 || gPausePlayer != 0 || gMenuScreen == 5) {
         x = gContPads[p].stick_x;
         y = gContPads[p].stick_y;
         if (x < 0) {

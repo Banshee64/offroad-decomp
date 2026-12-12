@@ -27,7 +27,7 @@ void AiAutoShift(Racer *racer, RacerControls *ctrl)
             ctrl->gear = gear - 1;
             racer->flags |= 0x400;
         }
-        if (racer->forwardSpeed < 4.0f && racer->unkE0 < 8.0f) {
+        if (racer->forwardSpeed < 4.0f && racer->longAccel < 8.0f) {
             gear = ctrl->gear;
             if (gear >= 2) {
                 ctrl->gear = gear - 1;

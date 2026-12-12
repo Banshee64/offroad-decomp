@@ -22,7 +22,7 @@ struct Ctx {
 
 extern Ctx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
-extern u8 D_801F1AD8[];
+extern u8 gSpinChildTemplate[];
 extern s32 gObjSheetData[2], gObjSheetPaletteBases[2], gObjSheetImageBases[2];
 extern SceneObject *ObjAlloc(void *);
 extern void ObjAdd(SceneObject *);
@@ -63,7 +63,7 @@ loop:
         ctx->state = state;
         switch (state) {
         case 0:
-            n = ObjAlloc(D_801F1AD8);
+            n = ObjAlloc(gSpinChildTemplate);
             if (n != 0) {
                 ctx->child = n;
                 n->slot = obj->slot;

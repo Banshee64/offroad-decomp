@@ -6,7 +6,7 @@ extern RacerParams *gCurRacerParams;
 extern RacerBody *gCurRacerBody;
 extern float FloatRecipSafe(float);
 
-float func_8001A170(Racer *racer)
+float RacerTopSpeed(Racer *racer)
 {
     RacerParams *a = racer->params;
     RacerBody *b = racer->body;

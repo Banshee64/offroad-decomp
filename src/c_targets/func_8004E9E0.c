@@ -2,8 +2,8 @@
 #include "offroad_dma_matching.h"
 OffroadDmaRequest *DmaQueueRemove(OffroadDmaRequestQueue *queue, OffroadDmaRequest *node)
 {
-    s32 mask = func_80061B70();
-    func_80061DA0(1);
+    s32 mask = osGetIntMask();
+    osSetIntMask(1);
     /* A nonempty queue requires a valid member; retail does not check node membership. */
     if (queue->head) {
         if (node->prev) node->prev->next = node->next;
@@ -13,6 +13,6 @@ OffroadDmaRequest *DmaQueueRemove(OffroadDmaRequestQueue *queue, OffroadDmaReque
         node->next = 0;
         node->prev = 0;
     } else node = 0;
-    func_80061DA0(mask);
+    osSetIntMask(mask);
     return node;
 }

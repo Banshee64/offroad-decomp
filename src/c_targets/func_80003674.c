@@ -16,7 +16,7 @@ extern s16 gAiPacing;
 extern void PathSelectCurrent(Racer *), PathUpdateProgress(Racer *);
 extern float PathRoadFraction(Racer *);
 extern void RacerCheckCheckpoint(Racer *, s32);
-extern void func_80003CC8(Racer *), RacerVelTowardPath(Racer *);
+extern void RacerStartWrongWayTurn(Racer *), RacerVelTowardPath(Racer *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Per-frame player physics task. Advances the idle-rpm wobble (gIdleRpmWobble),
@@ -80,7 +80,7 @@ void RacerPhysicsTask(void)
         gCatchUpWork = p->catchUpBoost;
         p->torqueScale += gCatchUpWork * 0.1f;
         p->boost += gCatchUpWork * 0.3f;
-        p->unk2CC += gCatchUpWork * 0.25f;
+        p->droopRate += gCatchUpWork * 0.25f;
         p->gripScale -= gCatchUpWork * 0.2f;
         if (gAiPacing == 0) {
             p->speedBonus += gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
@@ -90,7 +90,7 @@ void RacerPhysicsTask(void)
         }
         p->torqueScale -= gCatchUpWork * 0.1f;
         p->boost -= gCatchUpWork * 0.3f;
-        p->unk2CC -= gCatchUpWork * 0.25f;
+        p->droopRate -= gCatchUpWork * 0.25f;
         p->gripScale += gCatchUpWork * 0.2f;
         if (gAiPacing == 0) {
             p->speedBonus -= gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
@@ -102,12 +102,12 @@ void RacerPhysicsTask(void)
             if (gPrevCheckpointA != p->wheel[0].cell) {
                 RacerCheckCheckpoint(p, p->wheel[0].cell);
                 if (gPrevCheckpointA > p->wheel[0].cell && (p->flags & 0x100)) {
-                    func_80003CC8(p);
+                    RacerStartWrongWayTurn(p);
                 }
             } else if (gPrevCheckpointB != p->wheel[1].cell) {
                 RacerCheckCheckpoint(p, p->wheel[1].cell);
                 if (gPrevCheckpointB > p->wheel[1].cell && (p->flags & 0x100)) {
-                    func_80003CC8(p);
+                    RacerStartWrongWayTurn(p);
                 }
             }
             if (gTrackSections[p->section].flags & 8) {

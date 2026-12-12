@@ -10,9 +10,9 @@ extern s32 gFreePlay;
 extern s32 gCreditsAvail;
 extern s32 gCreditsNeeded;
 extern u32 gCreditsTextX;
-extern u32 D_801021B8;
+extern u32 gCreditsTextY;
 extern u32 gCreditsTextFlags;
-extern u32 D_8015E638;
+extern u32 gCreditsCountX;
 extern u32 gCreditsCountY;
 extern u32 gCreditsPromptSuffix;
 extern s32 gCoinsNeeded;
@@ -51,18 +51,18 @@ void CreditsPromptShow(void)
             gCurrentTask[5] = 1;
             SoundPlayInOwnSlot(1209);
         }
-        TextDrawTruncated(gTextPressStart, 0, gCreditsTextX, D_801021B8, gCreditsTextFlags);
+        TextDrawTruncated(gTextPressStart, 0, gCreditsTextX, gCreditsTextY, gCreditsTextFlags);
         gCabinetLamps |= 1;
     } else {
         gTextScale = 0.8125f;
         gTextFlags |= gCreditsTextFlags;
-        TextDrawIntSuffix(D_8015E638, gCreditsCountY, gCreditsNeeded, gCreditsPromptSuffix);
+        TextDrawIntSuffix(gCreditsCountX, gCreditsCountY, gCreditsNeeded, gCreditsPromptSuffix);
         gTextScale = 1.0f;
         gTextFlags &= ~gCreditsTextFlags;
         if (gCoinsNeeded >= 2) {
-            TextDrawTruncated(gTextInsertCoins, 0, gCreditsTextX, D_801021B8, gCreditsTextFlags);
+            TextDrawTruncated(gTextInsertCoins, 0, gCreditsTextX, gCreditsTextY, gCreditsTextFlags);
         } else {
-            TextDrawTruncated(gTextInsertCoins, 1, gCreditsTextX, D_801021B8, gCreditsTextFlags);
+            TextDrawTruncated(gTextInsertCoins, 1, gCreditsTextX, gCreditsTextY, gCreditsTextFlags);
         }
     }
     func_80034524();

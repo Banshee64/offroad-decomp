@@ -13,7 +13,7 @@ extern u32 func_80061D00(void);
 extern void func_80061D20(u32 mask);
 
 /* Update the VI retrace notification and preserve the caller's interrupt state. */
-void func_8005DEA0(void *queue, void *message, u16 retrace_count) {
+void osViSetEvent(void *queue, void *message, u16 retrace_count) {
     u32 mask = func_80061D00();
     OffroadViManager *manager = D_80085E14;
     manager->retrace_queue = queue;

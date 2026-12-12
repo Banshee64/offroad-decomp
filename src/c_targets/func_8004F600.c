@@ -11,7 +11,7 @@
 
 extern DrawGfxCmd *gDisplayListHead;
 extern volatile s32 gGfxBufferIndex;
-extern u32 D_80103AE0;
+extern u32 gGfxListsSubmitted;
 extern u32 gGfxLists[][5];
 extern volatile s32 gGfxListReady;
 extern void VideoKick(void);
@@ -21,7 +21,7 @@ void GfxEndList(void)
 {
     u32 length;
 
-    D_80103AE0++;
+    gGfxListsSubmitted++;
     NO_PARAM_COMMAND(gDisplayListHead++, 0xE9);
     NO_PARAM_COMMAND(gDisplayListHead++, 0xB8);
     length = (u32)(unsigned long)gDisplayListHead - gGfxLists[gGfxBufferIndex][0];

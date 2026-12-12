@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -58,7 +59,7 @@ static __inline void semantic_make_motor_data(
     pointer += sizeof(SemanticMotorInitFormat);
     pointer[0] = 0xfe;
 }
-int func_800605D0(void *queue, SemanticMotorInitPfs *pfs, int channel) {
+int osMotorInit(void *queue, SemanticMotorInitPfs *pfs, int channel) {
     int i;
     int result;
     unsigned char temporary[32];

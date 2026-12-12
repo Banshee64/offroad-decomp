@@ -6,7 +6,7 @@ extern void func_800665A4(void);
 extern void func_80066610(void);
 
 /* Set the active controller channel count and invalidate the PIF command cache. */
-s32 func_8005EA50(u8 channels) {
+s32 osContSetCh(u8 channels) {
     s32 result;
 
     result = 0;

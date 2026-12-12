@@ -22,7 +22,7 @@ extern u8 D_800970E4;
 extern u8 D_80094B00[];
 
 /* Decode each controller response record from the PIF DMA buffer. */
-void func_8005E5B0(OffroadContPad *data) {
+void osContGetReadData(OffroadContPad *data) {
     u8 *input = D_80094B00;
     s32 index;
     OffroadContReadFormat read_format;

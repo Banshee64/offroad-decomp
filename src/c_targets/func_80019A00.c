@@ -15,7 +15,7 @@ void RacerControlFromLink(Racer *r)
 
     if (!(r->flags & 0x20000000) && r->gear != 0) {
         if (gLinkPackets[r->slot].controls.gear != 0 && r->gear < gLinkPackets[r->slot].controls.gear) {
-            r->unkE0 = -0.36300004f;
+            r->longAccel = -0.36300004f;
         }
     }
     *(RacerControls *)&r->steer = gLinkPackets[r->slot].controls; /* one block copy, as retail */

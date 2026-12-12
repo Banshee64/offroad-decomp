@@ -159,7 +159,7 @@ void RacerSurfaceSoundTask(void)
         }
     }
     if (p->brake > 0.850000024f) {
-        if (p->unkE0 < -0.0109999999f) {
+        if (p->longAccel < -0.0109999999f) {
             snd1 = gSurfaceBrakeSounds[rear];
             vol1 = 1.0f;
         }

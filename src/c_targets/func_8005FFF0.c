@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     int status;
@@ -35,7 +36,7 @@ extern int func_8006720C(SemanticRepairIdPfs *pfs,
 extern int func_80066F2C(SemanticRepairIdPfs *pfs,
                         SemanticRepairIdPack *bad_id,
                         SemanticRepairIdPack *new_id);
-int func_8005FFF0(SemanticRepairIdPfs *pfs) {
+int osPfsRepairId(SemanticRepairIdPfs *pfs) {
     int i;
     unsigned short sum;
     unsigned short inverted_sum;

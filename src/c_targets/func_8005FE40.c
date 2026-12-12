@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -36,7 +37,7 @@ extern int func_80066F2C(SemanticInitPfs *pfs, SemanticInitPackId *bad_id,
 extern int func_800666F0(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 extern int func_80067940(SemanticInitPfs *pfs);
-int func_8005FE40(void *queue, SemanticInitPfs *pfs, int channel) {
+int osPfsInit(void *queue, SemanticInitPfs *pfs, int channel) {
     int i;
     int result;
     unsigned short sum;

@@ -30,7 +30,7 @@ extern TrackAiPace gAiDifficultyPace[];
 extern TrackAiPace gAiTrackPace[];
 extern TrackAiPace gAiStagePace[];
 extern s32 gPlayerRacers;
-extern s32 D_801001C4;
+extern s32 gQualifyMode;
 extern s32 gQualifyStage;
 extern Racer gRacers[];
 extern s32 gTrack;
@@ -48,7 +48,7 @@ s32 AiPaceMode(Racer *r)
     slot = RACER_AI_PLACE_BYTE(r) & 0xF;
     bias = gAiDifficultyPace[gAiDifficulty].bias;
     lead = &gRacers[gPlayerRacers];
-    if (D_801001C4 != 0) {
+    if (gQualifyMode != 0) {
         count = gAiStagePace[gQualifyStage].count;
         bias += gAiStagePace[gQualifyStage].bias;
         if (gAiTrackPace[gTrack].bias < 0.015f) {

@@ -13,15 +13,15 @@ extern s32 gPathDirection;
 extern s16 gNumLaps;
 extern s32 gRaceStarted, gLocalRaceStarted, gRaceEndReady, gRaceTimeUp, gTimeUpAll;
 extern s32 gTimeUpLocal, gAnnouncerEvents, gLinkHeaderFlags;
-extern u8 D_8012C5A4;
+extern u8 gRoadFeelLevel;
 extern s32 gMusicOnDefault, gEffectsOnDefault;
 extern s32 gRacerTrucks[];
 extern s32 gNumRacers;
-extern u8 gFxSheetDesc[], gObjSheetDesc[], D_801E44C0[], D_801D0560[];
-extern s32 gFxSheetPalette[], gObjSheetImageBases[];
+extern u8 gFxSheetDesc[], gObjSheetDesc[], gFxPaletteTable[], gObjCommonPaletteTable[];
+extern s32 gFxImageBase[], gObjSheetImageBases[];
 extern void *gTrackSlot1Descs[];
 extern s32 gTrackSlot1Words[];
-extern void *gSharedFxAsset, *gFxSheetData;
+extern void *gFxPaletteBase, *gFxSheetData;
 extern void *gObjSheetPaletteBases[2];
 extern s32 gObjSheetData[2];
 extern s32 gIdleRpmWobbleIndex;
@@ -110,7 +110,7 @@ void RaceStartTask(void)
     gAnnouncerEvents = 0;
     gLinkHeaderFlags = 0;
     func_80048380();
-    D_8012C5A4 = 127;
+    gRoadFeelLevel = 127;
     if (gNumPlayers == 1) {
         gMusicEnabled = gMusicOnDefault;
     } else {
@@ -159,10 +159,10 @@ void RaceStartTask(void)
     HudRaceInit();
     TrackLoad(gTrack);
     GfxPlaceListBuffers(gTrack);
-    gSharedFxAsset = AssetDescUnpack(gFxSheetDesc, gFxSheetPalette);
-    gFxSheetData = D_801E44C0;
+    gFxPaletteBase = AssetDescUnpack(gFxSheetDesc, gFxImageBase);
+    gFxSheetData = gFxPaletteTable;
     gObjSheetPaletteBases[0] = AssetDescUnpack(gObjSheetDesc, gObjSheetImageBases);
-    gObjSheetData[0] = (s32)D_801D0560;
+    gObjSheetData[0] = (s32)gObjCommonPaletteTable;
     gObjSheetPaletteBases[1] = AssetDescUnpack(gTrackSlot1Descs[gTrack], &gObjSheetImageBases[1]);
     gObjSheetData[1] = gTrackSlot1Words[gTrack];
     RaceRewardsReset();

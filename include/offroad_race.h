@@ -70,16 +70,16 @@ typedef struct RaceTime {
 
 /* One row of a track's best-times table (gBestTimeTables, ten per track). */
 typedef struct RaceRecordTime {
-    /* 0x00 */ s32 unk0;
+    /* 0x00 */ s32 initials; /* (medium) three 1-based letter codes and a 0 byte in the ROM rows */
     /* 0x04 */ s32 minutes;
     /* 0x08 */ s32 seconds;
     /* 0x0C */ s32 hundredths;
-    /* 0x10 */ s32 unk10;
+    /* 0x10 */ s32 truck; /* (medium) 0-7 in the ROM rows; cf. gNewRecordTruck */
 } RaceRecordTime; /* 0x14 bytes */
 
 /* A grid slot's tuning words (gPlayerTuning). RacerApplyTuning adds them to
  * the racer: value[0] is the nitro count, [1] scales torqueScale, [2]
- * speedBonus, [3] unk2CC and gripScale, [4] boost; RacerDecayTuning wears
+ * speedBonus, [3] droopRate and gripScale, [4] boost; RacerDecayTuning wears
  * [1]-[4] down after a race. RacerInitAll indexes them by racer. */
 typedef struct RaceTuning {
     /* 0x00 */ u32 value[6];

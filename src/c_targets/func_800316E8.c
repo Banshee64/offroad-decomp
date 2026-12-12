@@ -15,7 +15,7 @@ extern s32 gLinkSession;
 extern void RacerInit(Racer *, s32, s32);
 extern void RacerApplyTuning(Racer *, RaceTuning *);
 extern void RacerTuneByDifficulty(Racer *, u32 *, float);
-extern float func_8001A0E0(Racer *, float);
+extern float RacerDriveRatioAddTopSpeed(Racer *, float);
 extern void MarkerCreate(s32, Racer *);
 extern void ObjAdd(s32);
 
@@ -94,11 +94,11 @@ void RacerInitAll(void)
             }
             if (r->flags & 0x20000000) {
                 r->torqueScale += 0.1f;
-                r->baseDriveRatio = r->driveRatio = func_8001A0E0(r, 3.9111111f);
+                r->baseDriveRatio = r->driveRatio = RacerDriveRatioAddTopSpeed(r, 3.9111111f);
             }
             if (r->flags & 0x100000) {
                 r->boost += 0.17999999f; /* 0x3E3851EB */
-                r->unk2CC += 0.255f;
+                r->droopRate += 0.255f;
                 r->gripScale -= 0.24f;
             }
             if (gLinkSession != 0 && (r->flags & 3) == 1) {

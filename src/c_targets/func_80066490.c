@@ -1,9 +1,10 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 extern char D_80087F30;
 extern char D_80087F34;
 extern int func_80069150(void);
 extern void func_80062DC0(void *file, void *line, int error);
-extern void func_80061E40(void *address, int size);
+extern void osWritebackDCache(void *address, int size);
 extern void func_80061BD0(void *address, int size);
 extern unsigned int func_80062D10(void *address);
 int func_80066490(int direction, void *dram_address) {
@@ -11,7 +12,7 @@ int func_80066490(int direction, void *dram_address) {
         func_80062DC0(&D_80087F30, &D_80087F34, 0x37);
     }
     if (func_80069150()) return -1;
-    if (direction == 1) func_80061E40(dram_address, 64);
+    if (direction == 1) osWritebackDCache(dram_address, 64);
     *(volatile unsigned int *)0xA4800000 = func_80062D10(dram_address);
     if (direction == 0) {
         *(volatile unsigned int *)0xA4800004 = 0x1FC007C0;

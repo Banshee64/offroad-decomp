@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     char pad00[0x18];
     unsigned long long a0;
@@ -28,7 +29,7 @@ extern SemanticCreateThread *D_80085ADC;
 extern unsigned int func_80061D00(void);
 extern void func_80061D20(unsigned int mask);
 extern void func_80068F10(void);
-void func_80061F20(
+void osCreateThread(
     SemanticCreateThread *thread, int id, void (*entry)(void *), void *arg,
     void *stack, int priority
 ) {

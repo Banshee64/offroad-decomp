@@ -66,7 +66,7 @@ extern s32 *gObjBreakDebris[];
 extern s32 gObjSheetData[];
 extern s32 gObjSheetPaletteBases[];
 extern s32 gObjSheetImageBases[];
-extern s32 D_801EC91C;
+extern s32 gFxPuffTemplate;
 extern s32 gHitEffectTemplate;
 extern RacerVec3 *gThrowVelPtr;
 extern s32 gPathObjKnocked;
@@ -433,7 +433,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                 if (o == NULL) {
                     continue;
                 }
-                if (tmpl == &D_801EC91C) {
+                if (tmpl == &gFxPuffTemplate) {
                     o->alpha = 0x60002090;
                 }
                 o->pos.y += 96.0f;

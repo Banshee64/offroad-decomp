@@ -5,13 +5,13 @@
 extern SoundZoneCtx *gCurrentTask;
 extern Racer gRacers[];
 extern s32 gPlayerRacers[];
-extern s32 D_8006D708;
+extern s32 gSoundZone28BSteps;
 extern s32 gNumPlayers;
 extern float gOneOver32;
 extern SoundSlot *gSoundSlotsPtr;
 extern s32 gGameMode;
-extern u8 D_8002F2FC[];
-extern u8 D_8002F42C[];
+extern void ObjSoundZoneEnd(void);
+extern void MusicVolumeRestoreTask(void);
 extern s32 CameraProgressDelta(s32);
 extern void TaskCreate(void *, s32);
 extern void TaskSetNext(void *, s32);
@@ -35,7 +35,7 @@ void ObjSoundZoneStep(void)
     z = &gCurrentTask->d.zones[gCurrentTask->d.zone];
     d = &gCurrentTask->d;
     if (z->sound == 0x28B) {
-        D_8006D708++;
+        gSoundZone28BSteps++;
     }
     pos = gRacers[gPlayerRacers[0]].flags & 8;
     if (gNumPlayers == 2) {
@@ -49,7 +49,7 @@ void ObjSoundZoneStep(void)
         }
     }
     if (pos) {
-        TaskSetNext(D_8002F2FC, 0);
+        TaskSetNext((void *)ObjSoundZoneEnd, 0);
         return;
     }
     if (z->flags & 4) {
@@ -132,7 +132,7 @@ void ObjSoundZoneStep(void)
                 }
                 SoundSetVolume(d->handle, d->volume);
                 if (z->flags & 2) {
-                    h = TaskFind(D_8002F42C);
+                    h = TaskFind((void *)MusicVolumeRestoreTask);
                     if (h != 0) {
                         TaskKill(h);
                     }
@@ -148,16 +148,16 @@ void ObjSoundZoneStep(void)
                 }
             } else {
                 if (d->handle != 0 && (z->flags & 2) && gSoundSlotsPtr->volume < gMusicStartVolume &&
-                    TaskFind(D_8002F42C) == 0) {
-                    TaskCreate(D_8002F42C, 0x2800);
+                    TaskFind((void *)MusicVolumeRestoreTask) == 0) {
+                    TaskCreate((void *)MusicVolumeRestoreTask, 0x2800);
                 }
                 d->handle = 0;
                 d->sound = 0;
                 d->volume = 0;
             }
         } else if (d->handle != 0) {
-            if ((z->flags & 2) && gSoundSlotsPtr->volume < gMusicStartVolume && TaskFind(D_8002F42C) == 0) {
-                TaskCreate(D_8002F42C, 0x2800);
+            if ((z->flags & 2) && gSoundSlotsPtr->volume < gMusicStartVolume && TaskFind((void *)MusicVolumeRestoreTask) == 0) {
+                TaskCreate((void *)MusicVolumeRestoreTask, 0x2800);
             }
             if (d->sound == gSoundSlotsPtr[d->handle].id) {
                 SoundStopSlot(d->handle);

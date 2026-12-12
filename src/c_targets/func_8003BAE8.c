@@ -4,7 +4,7 @@ extern u32 gNumParticles;
 extern u16 gObjSerial;
 extern u32 *gSurfaceParticleTemplates[];
 extern u32 gSurfaceParticleFlags[];
-extern u32 D_801EC758[], D_801EC7AC[];
+extern u32 gSurface9TemplateA[], gSurface9TemplateB[];
 extern s32 ParticleSpawnTemplate(u32 *, u32 *, u32, u32 *);
 extern u32 *ObjAlloc(u32);
 extern u32 *ParticleInitWheel(u32 *, u32 *, u32 *, s32, u32);
@@ -22,10 +22,10 @@ u32 *ParticleSpawnSurface(u32 *model, u32 slot)
     }
     owner = (u32 *)(unsigned long)model[4];
     if ((model[0] & 2) && part[18] == 9) {
-        if (!ParticleSpawnTemplate(model, owner, slot, D_801EC758)) {
+        if (!ParticleSpawnTemplate(model, owner, slot, gSurface9TemplateA)) {
             return 0;
         }
-        if (!ParticleSpawnTemplate(model, owner, slot, D_801EC7AC)) {
+        if (!ParticleSpawnTemplate(model, owner, slot, gSurface9TemplateB)) {
             return 0;
         }
     }

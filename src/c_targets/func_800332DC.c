@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern volatile u32 gCreditsTextFlags, D_801032EC, gCreditsPromptSuffix, gCreditsTextX, D_801021B8, D_800970A4, D_8012C20C, D_8015E638, gCreditsCountY;
+extern volatile u32 gCreditsTextFlags, gCreditsAuxX, gCreditsPromptSuffix, gCreditsTextX, gCreditsTextY, D_800970A4, gCreditsAuxY, gCreditsCountX, gCreditsCountY;
 extern u32 gTextCreditsToStart[];
 
 /* QUESTIONABLE (judgement call): exact only with the three values held in
@@ -19,12 +19,12 @@ void CreditsLayoutInit(void)
     Word x = {256};
     Word y = {352};
     gCreditsTextFlags = m.v;
-    D_801032EC = 20;
+    gCreditsAuxX = 20;
     gCreditsPromptSuffix = (u32)(unsigned long)gTextCreditsToStart;
     gCreditsTextX = x.v;
-    D_801021B8 = y.v;
+    gCreditsTextY = y.v;
     D_800970A4 = 0;
-    D_8012C20C = y.v;
-    D_8015E638 = x.v;
+    gCreditsAuxY = y.v;
+    gCreditsCountX = x.v;
     gCreditsCountY = 332;
 }

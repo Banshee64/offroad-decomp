@@ -2,7 +2,7 @@
 #include "offroad_sound.h"
 extern s32 gPausePlayer, gGameMode;
 extern s32 gPauseSelection;
-extern volatile u32 D_800903B8[];
+extern volatile u32 D_800903B8[]; /* gPadInputPressed - 1 (one word before it): gPausePlayer is 1-based */
 extern void (*gFrameFuncDefault)(void);
 extern void (*gFrameFunc)(void);
 extern void GfxFullScreenQuad(void);

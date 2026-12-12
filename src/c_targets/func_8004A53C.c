@@ -22,7 +22,7 @@ s32 ObjSettleSpin(u32 *object, SceneTask *motion)
     first -= f;
     f = first * scale;
     second -= b;
-    value = motion->unk4C;
+    value = motion->settleTicks;
     scale *= second;
     first = f;
     second = scale;

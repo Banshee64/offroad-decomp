@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -17,7 +18,7 @@ typedef struct { unsigned short page[128]; } SemanticFreeInode;
 extern int func_80067550(SemanticFreePfs *pfs);
 extern int func_80067614(SemanticFreePfs *pfs, SemanticFreeInode *inode,
                         unsigned char flag, unsigned char bank);
-int func_8005FD30(SemanticFreePfs *pfs, int *bytes_unused) {
+int osPfsFreeBlocks(SemanticFreePfs *pfs, int *bytes_unused) {
     int i;
     int pages;
     SemanticFreeInode inode;

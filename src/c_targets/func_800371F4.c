@@ -8,11 +8,11 @@ typedef struct {
     s32 unk14;
 } Task;
 
-extern void D_8000334C(Racer *);
-extern s32 D_800347E8;
-extern s32 D_800348B0;
-extern s32 D_800362A8;
-extern s32 D_80037954;
+extern void RacerStopControl(Racer *);
+extern void HudNewRecordStep(void);
+extern void HudFreeRaceBanner(void);
+extern void RaceFinishCountdownTask(void);
+extern void FinishLoopSoundTask(void);
 extern u32 gPadEnableMask;
 extern u32 gAnnouncerEvents;
 extern s32 gNumPlayers;
@@ -77,12 +77,12 @@ void RacerFinish(Racer *r)
     }
     if (r->flags & 4) {
         r->flags |= 8;
-        r->controlFunc = &D_8000334C;
+        r->controlFunc = RacerStopControl;
         return;
     }
     if (gPlayerFinished == 0 && (r->flags & 1)) {
         gPlayerFinished = 1;
-        t = TaskCreate(&D_800362A8, 0xC00);
+        t = TaskCreate((void *)RaceFinishCountdownTask, 0xC00);
         if (t) {
             t->unk14 = 180;
         }
@@ -111,12 +111,12 @@ void RacerFinish(Racer *r)
         gRecordTrack = gTrack;
         gNewRecordRank = ScoreBestTimeRank();
         if (gNewRecordRank != -1) {
-            t = TaskCreate(&D_800347E8, 0xC01);
+            t = TaskCreate((void *)HudNewRecordStep, 0xC01);
             if (t) {
                 t->unk14 = 20;
             }
         }
-        TaskCreate(&D_80037954, 0x2801)->unk10 = 2;
+        TaskCreate((void *)FinishLoopSoundTask, 0x2801)->unk10 = 2;
         ClockStopCountdown();
         gPadEnableMask &= 0xBF8DFFFF;
         if (gRaceWinner != &gRacers[gPlayerRacers]) {
@@ -152,7 +152,7 @@ void RacerFinish(Racer *r)
                 n = ArcadeValueGet(0x29);
                 if (gFreePlay == 0 && n != 0 && gLinkSession >= n) {
                     D_801001D0 = 1;
-                    t = TaskCreate(&D_800348B0, 0xC01);
+                    t = TaskCreate((void *)HudFreeRaceBanner, 0xC01);
                     if (t) {
                         t->unk14 = delay;
                     }
@@ -168,7 +168,7 @@ void RacerFinish(Racer *r)
             gAnnouncerEvents |= 0x20;
         }
     }
-    r->controlFunc = &D_8000334C;
+    r->controlFunc = RacerStopControl;
     r->flags &= ~0x40000000;
     for (i = 0; i < gNumPlayers; i++) {
         if (r->body == gCameraTargets[i]) {

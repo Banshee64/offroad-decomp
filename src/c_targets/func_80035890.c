@@ -20,17 +20,17 @@ extern s32 gTextY;
 extern s32 gFrameTicks;
 extern s32 gDemoRacer;
 extern s32 gFinishedBeforePlayer;
-extern volatile s32 D_800D530C;
+extern volatile s32 gSoundStopPending;
 extern s32 gPlayerRacers[]; /* selected vehicle per human player */
 extern s32 gAttractTrack;
 extern s32 gTextFlags;
-extern s32 D_801001C4;
+extern s32 gQualifyMode;
 extern s32 gTextX;
 extern s32 gLinkSession;
 extern s32 gPlayerFinished;
 extern float gCountdownScale;
 extern s32 D_801067D0;
-extern u8 D_80035F70[];
+extern void RaceLeaveTask(void);
 extern void TextDraw(s32, s32, u8 *);
 extern void TextDrawOrdinal(s32, s32, s32);
 extern void TextDrawBonus(s32, s32, s32);
@@ -126,7 +126,7 @@ void RaceResultsStep(void)
         }
         SoundStopPlayer(2);
         do {
-        } while (D_800D530C != 0);
+        } while (gSoundStopPending != 0);
         MasterVolumeSet(gMasterVolumeTarget);
         gCountdownScale = 0.0f;
         gCountdownSprite = 0;
@@ -144,7 +144,7 @@ void RaceResultsStep(void)
             if (gCarriedDifficulty < gDifficulty && gFinishedBeforePlayer < 4) {
                 gCarriedDifficulty = gDifficulty;
             }
-            if (D_801001C4 != 1) {
+            if (gQualifyMode != 1) {
                 gCarriedDifficulty += gFinishDifficultyStep[gFinishedBeforePlayer];
             }
             if (gCarriedDifficulty > 1.0f) {
@@ -153,6 +153,6 @@ void RaceResultsStep(void)
                 gCarriedDifficulty = 0.0f;
             }
         }
-        TaskSetNext(D_80035F70, 2);
+        TaskSetNext((void *)RaceLeaveTask, 2);
     }
 }

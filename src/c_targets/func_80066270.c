@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     unsigned char type;
@@ -12,7 +13,7 @@ typedef struct {
     unsigned int control;
     char pad10[0x20];
 } SemanticViContext;
-extern int D_80000300;
+extern int osTvType;
 extern SemanticViContext D_80085DB0[2];
 extern SemanticViContext *D_80085E10;
 extern SemanticViContext *D_80085E14;
@@ -29,8 +30,8 @@ void func_80066270(void) {
     D_80085E10->retraceCount = 1;
     D_80085E14->frameBuffer = (void *)0x80000000;
     D_80085E10->frameBuffer = (void *)0x80000000;
-    if (D_80000300 == 0) D_80085E14->mode = &D_80085E80;
-    else if (D_80000300 == 2) D_80085E14->mode = &D_80085ED0;
+    if (osTvType == 0) D_80085E14->mode = &D_80085E80;
+    else if (osTvType == 2) D_80085E14->mode = &D_80085ED0;
     else D_80085E14->mode = &D_80085E30;
     D_80085E14->state = 0x20;
     D_80085E14->control = D_80085E14->mode->control;

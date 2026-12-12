@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -56,7 +57,7 @@ static __inline int semantic_get_next_page(SemanticReadWritePfs *pfs,
     }
     return 0;
 }
-int func_8005F540(SemanticReadWritePfs *pfs, int file_number,
+int osPfsReadWriteFile(SemanticReadWritePfs *pfs, int file_number,
                   unsigned char flag, int offset, int size_in_bytes,
                   unsigned char *data_buffer) {
     int result;

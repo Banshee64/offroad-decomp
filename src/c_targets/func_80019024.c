@@ -13,7 +13,7 @@ extern s32 gMarkers[];
 extern s32 gPlayerRacers[];
 extern s32 gLinkDisabled, gLinkSlot;
 extern s32 gLocalRaceStarted, gRaceTimeUp;
-extern u32 gRaceTimeLeft, gRandIndex, D_80102068, gGameMode;
+extern u32 gRaceTimeLeft, gRandIndex, gLinkSyncTimeLeft, gGameMode;
 extern u32 gLinkPresentMask, gLinkSlotMask, gLinkHeaderFlags;
 extern s32 gLinkPlayerCount, gNumHumanRacers, gHudRacerCount, gNumRacers;
 extern s32 gTimeUpLocal, gNumPlayers, gLinkSession;
@@ -60,7 +60,7 @@ void RaceInputTask(void)
     }
     if (gLinkDisabled == 0) {
         best = gLinkSlot;
-        D_80102068 = gRaceTimeLeft;
+        gLinkSyncTimeLeft = gRaceTimeLeft;
         func_80048330();
         gLinkHeaderFlags &= ~0x400;
     }

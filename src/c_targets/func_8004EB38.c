@@ -6,12 +6,12 @@
    interrupts disabled. */
 void DmaQueueInitArray(OffroadDmaRequestQueue *queue, OffroadDmaRequest *first, u32 stride, u32 count)
 {
-    s32 mask = func_80061B70();
+    s32 mask = osGetIntMask();
     OffroadDmaRequest *node;
     OffroadDmaRequest *previous;
     u32 i;
 
-    func_80061DA0(1);
+    osSetIntMask(1);
     if (count == 0) {
         queue->head = 0;
         queue->tail = 0;
@@ -28,5 +28,5 @@ void DmaQueueInitArray(OffroadDmaRequestQueue *queue, OffroadDmaRequest *first, 
         node->next = 0;
         queue->tail = node;
     }
-    func_80061DA0(mask);
+    osSetIntMask(mask);
 }

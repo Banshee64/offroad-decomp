@@ -47,7 +47,7 @@ extern DrawSprite D_801BE8C8[];
 extern DrawSprite gHudSprites[];
 extern DrawSprite D_801BE790[];
 extern s32 D_8012C598[3];
-extern s32 D_8006E650;
+extern s32 gFrontScrubSum;
 extern s32 D_8012C244;
 extern Racer *gRaceWinner;
 extern s32 gWinShowTrackSprite;
@@ -205,7 +205,7 @@ void HudDrawRace2P(s32 p)
     D_8012C598[1] = 0;
     D_8012C598[2] = 0;
     gTextPalette = 0;
-    D_8006E650 = 0;
+    gFrontScrubSum = 0;
     D_8012C244 = 0;
     if ((r->flags & 8) && gRaceWinner == r) {
         if (gWinShowTrackSprite != 0 && gNumPlayers == 1) {

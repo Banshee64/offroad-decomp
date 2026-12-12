@@ -5,7 +5,7 @@
 extern RacerParams *gCurRacerParams;
 extern RacerBody *gCurRacerBody;
 extern float FloatRecipSafe(float);
-float func_8001A0E0(Racer *racer,float input)
+float RacerDriveRatioAddTopSpeed(Racer *racer,float input)
 {
     RacerBody *owner=racer->body;
     RacerParams *physics=racer->params;

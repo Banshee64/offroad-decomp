@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct SemanticDevBlockInfo {
     unsigned int error_status;
     void *dram_address;
@@ -68,7 +69,7 @@ extern int func_800684E0(
     SemanticDevPiHandle *handle, unsigned int address, unsigned int *value
 );
 extern void func_80062700(unsigned int mask);
-extern int func_80062570(void *queue, void *message, int flags);
+extern int osSendMesg(void *queue, void *message, int flags);
 extern void func_80062D70(void);
 void func_80060F10(void *arguments) {
     SemanticDevIoMessage *message;
@@ -139,7 +140,7 @@ void func_80060F10(void *arguments) {
                     *(volatile unsigned long *)((unsigned long)(0x04600010) | 0xA0000000) = (unsigned long)2;
                     func_80062700(0x00100C01);
                 }
-                func_80062570(
+                osSendMesg(
                     message->header.return_queue, message, 0
                 );
                 if (send_another_message == 1 &&
@@ -147,7 +148,7 @@ void func_80060F10(void *arguments) {
                     send_another_message = 0;
                     goto next_event;
                 }
-            func_80062570(manager->access_queue, 0, 0);
+            osSendMesg(manager->access_queue, 0, 0);
             if (message->pi_handle->transfer_info.block_number == 1)
                 func_80062D70();
         } else {
@@ -181,7 +182,7 @@ void func_80060F10(void *arguments) {
                 );
                 break;
             case 10:
-                func_80062570(message->header.return_queue, message, 0);
+                osSendMesg(message->header.return_queue, message, 0);
                 result = -1;
                 break;
             default:
@@ -190,10 +191,10 @@ void func_80060F10(void *arguments) {
             }
             if (result == 0) {
                 func_800623F0(manager->event_queue, &event_message, 1);
-                func_80062570(
+                osSendMesg(
                     message->header.return_queue, message, 0
                 );
-                func_80062570(manager->access_queue, 0, 0);
+                osSendMesg(manager->access_queue, 0, 0);
             }
         }
     }

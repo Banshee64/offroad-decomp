@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-extern u32 D_80000300;
+extern u32 osTvType;
 extern s32 gPakReady[];
 extern u8 gPakGameName[];
 extern u8 gPakExtName[];
@@ -13,7 +13,7 @@ extern u32 PakSaveChecksum(u32 *);
 extern void PakSaveClear(u32 *);
 
 /* Find the game's Controller Pak note on `port` (company/game code
-   0x3544 with game code "NOFE", or "NOFP" when D_80000300 is clear) and
+   0x3544 with game code "NOFE", or "NOFP" when osTvType is clear) and
    read it into `block`. Returns 0 on success, 4 when the block's
    checksum (word 2) is wrong; other codes come from the pak calls. */
 s32 PakLoadSave(s32 port, u32 *block)
@@ -23,7 +23,7 @@ s32 PakLoadSave(s32 port, u32 *block)
     u32 game = 0x4E4F4645;
     s32 result;
 
-    if (D_80000300 == 0) {
+    if (osTvType == 0) {
         game = 0x4E4F4650;
     }
     if (gPakReady[port] == 0) {

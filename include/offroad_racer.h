@@ -70,7 +70,7 @@ typedef struct RacerParams {
     /* 0x30 */ float cgHeight; /* load transfer: (axleZ * cos + cgHeight * sin) / wheelbase */
     /* 0x34 */ float frontAxleZ;
     /* 0x38 */ float rearAxleZ; /* negative */
-    /* 0x3C */ float unk3C; /* lever arm of the tyre forces in the pitch torque */
+    /* 0x3C */ float wheelbase; /* = 1 / invWheelbase in every truck table; arm of the pitch torque */
     /* 0x40 */ float invWheelbase;
     /* 0x44 */ float frontHalfTrack; /* roll torque arms */
     /* 0x48 */ float frontGrip;
@@ -139,8 +139,8 @@ typedef struct Racer {
     /* 0x0D0 */ s32 twoWheelTime; /* frames on one axle or one side (mask 3, 0xC, 5, 0xA) */
     /* 0x0D4 */ float wheelRpm; /* driven-wheel rpm, eased 0.75/0.25 */
     /* 0x0D8 */ float rpm;
-    /* 0x0DC */ float unkDC;
-    /* 0x0E0 */ float unkE0;
+    /* 0x0DC */ float latAccel; /* eased forwardSpeed^2 * curvature (steerAngle * invWheelbase); side load transfer */
+    /* 0x0E0 */ float longAccel; /* eased acceleration along the body z row; front/rear load transfer */
     /* 0x0E4 */ float uphill; /* gUphillFactor, eased 0.67/0.33; raises engine pitch */
     /* 0x0E8 */ float forwardSpeed;
     /* 0x0EC */ float sideSpeed;
@@ -160,7 +160,7 @@ typedef struct Racer {
     /* 0x2C0 */ s32 helmetValue;
     /* 0x2C4 */ s32 shiftBoostTimer;
     /* 0x2C8 */ s32 nitroCount;
-    /* 0x2CC */ float unk2CC;
+    /* 0x2CC */ float droopRate; /* (medium) airborne suspension extends by (droopRate * 0.4 + 0.1) * max per step; tuning value[3] */
     /* 0x2D0 */ float boost; /* engine boost: nitro +0.3, catch-up */
     /* 0x2D4 */ float driveRatio; /* final drive multiplier on the gear ratio */
     /* 0x2D8 */ float torqueScale; /* drive torque multiplier: nitro +0.67 */

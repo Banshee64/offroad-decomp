@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct SemanticMesgThread SemanticMesgThread;
 typedef struct {
     SemanticMesgThread *mtqueue;
@@ -19,8 +20,8 @@ extern unsigned int func_80061D00(void);
 extern void func_80061D20(unsigned int mask);
 extern void func_80068C34(SemanticMesgThread **queue);
 extern SemanticMesgThread *func_80068D84(SemanticMesgThread **queue);
-extern void func_800628B0(SemanticMesgThread *thread);
-int func_80062570(SemanticMesgQueue *queue, void *message, int flags) {
+extern void osStartThread(SemanticMesgThread *thread);
+int osSendMesg(SemanticMesgQueue *queue, void *message, int flags) {
     register unsigned int saved;
     register int last;
     saved = func_80061D00();
@@ -37,7 +38,7 @@ int func_80062570(SemanticMesgQueue *queue, void *message, int flags) {
     queue->msg[last] = message;
     queue->validCount++;
     if (queue->mtqueue->next != 0) {
-        func_800628B0(func_80068D84(&queue->mtqueue));
+        osStartThread(func_80068D84(&queue->mtqueue));
     }
     func_80061D20(saved);
     return 0;

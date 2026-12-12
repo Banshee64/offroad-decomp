@@ -20,14 +20,14 @@
 
 extern s32 *gCurrentTask;
 extern s32 *gTwoPointPathNodes;
-extern s32 D_800D5318;
+extern s32 gPathObjStarted;
 extern s32 gPathObjKnocked;
 extern s32 gLinkSession;
 extern s32 gFrameTicks;
 extern s32 gCollHitCellIndex;
 extern s32 *gSectionObjCounts;
 extern float gKnockedObjVel, D_801020A4, D_801020A8;
-extern s32 D_80100110;
+extern s32 gObjPathGroundNormal;
 extern void TaskWait(s32, s32);
 extern void TaskRestart(s32 *, void (*)(void));
 extern s32 RaceAnyPlayerPast(s32);
@@ -44,7 +44,7 @@ extern void ObjTumbleTask(void);
 /* Two-point path follower: the front and rear points of the object each
    walk the shared path (front node pointer `front`, rear `rear`); the object
    sits midway between them, faces from rear to front and is pitched by the
-   height difference. Until D_800D5318 is set it only tracks its start
+   height difference. Until gPathObjStarted is set it only tracks its start
    nodes; when gPathObjKnocked is set it is thrown off with a random spin. */
 #define CF(i) (*(float *)&ctx[i])
 
@@ -72,7 +72,7 @@ void ObjFollowPathTwoPointTask(void)
     ctx = gCurrentTask;
     rear = (TrackObjPoint *)gTwoPointPathNodes;
     obj = ((SceneObject *)ctx[5]);
-    D_800D5318 = 0;
+    gPathObjStarted = 0;
     gPathObjKnocked = 0;
     ctx[7] = 0;
     ctx[8] = 0;
@@ -110,12 +110,12 @@ void ObjFollowPathTwoPointTask(void)
     front = rear;
 wait:
     TaskWait(0, 1);
-    n = D_800D5318;
+    n = gPathObjStarted;
     if (n != 0) {
         goto run;
     }
     n = RaceAnyPlayerPast((float)obj->progress - 51200.0f);
-    D_800D5318 = n;
+    gPathObjStarted = n;
     if (n != 0) {
         goto run;
     }
@@ -257,7 +257,7 @@ done:
     CF(10) = k;
     s = CF(9);
     c = CF(11);
-    t = CollGroundHeightSkip(s, c, &ctx[17], &D_80100110, (TrackItem **)&ctx[19], &ctx[21]);
+    t = CollGroundHeightSkip(s, c, &ctx[17], &gObjPathGroundNormal, (TrackItem **)&ctx[19], &ctx[21]);
     m = gCollHitCellIndex;
     if (t != 1.1754942e-38f) {
         obj->progress = ((TrackItem *)ctx[19])->progress;
@@ -315,7 +315,7 @@ done:
     CF(13) = k;
     s = CF(12);
     c = CF(14);
-    t = CollGroundHeightSkip(s, c, &ctx[18], &D_80100110, (TrackItem **)&ctx[20], &ctx[22]);
+    t = CollGroundHeightSkip(s, c, &ctx[18], &gObjPathGroundNormal, (TrackItem **)&ctx[20], &ctx[22]);
     m = gCollHitCellIndex;
     if (t != 1.1754942e-38f) {
         obj->progress = ((TrackItem *)ctx[20])->progress;

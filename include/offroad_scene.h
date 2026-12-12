@@ -20,7 +20,7 @@ typedef struct SceneModel {
     /* 0x10 */ RacerVec3 max;
     /* 0x1C */ s32 lastVert;
     /* 0x20 */ float *verts;
-    /* 0x24 */ s32 unk24;
+    /* 0x24 */ s32 lastNormal; /* last index of the packed normals (s8 x, y, z, pad) after the vertices */
     /* 0x28 */ s32 lastFace;
     /* 0x2C */ void *faces;
 } SceneModel;
@@ -59,6 +59,13 @@ typedef struct SceneObject {
  * the placement index (read signed) and the section. */
 #define OBJ_TAG_INDEX(o) (((signed char *)&(o)->tag)[0])
 #define OBJ_SECTION(o) (((u8 *)&(o)->tag)[1])
+
+/* A 3x4 float matrix: rotation rows with the translation in column 3
+ * (MtxEuler, gRacerMatrices, gModelViewMtx). */
+/* A 3x4 matrix: rotation rows with the translation in column 3. */
+typedef struct MtxF34 {
+    float m[3][4];
+} MtxF34; /* 0x30 bytes */
 
 /* One view's camera (gCameras holds two). The angles are pitch, yaw, roll
  * (MtxEuler: angle[0] rotates about x, angle[1] about the vertical y). */

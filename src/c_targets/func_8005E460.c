@@ -9,7 +9,7 @@ extern void func_800623F0(void *queue, void *message, s32 flags);
 extern void func_80066610(void);
 
 /* Submit a controller-status query, first flushing any pending PIF command. */
-s32 func_8005E460(void *queue) {
+s32 osContStartQuery(void *queue) {
     s32 result;
 
     func_800665A4();

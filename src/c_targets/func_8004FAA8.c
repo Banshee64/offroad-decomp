@@ -4,11 +4,11 @@
 
 extern void * volatile gAudioTaskNew, * volatile gAudioTaskQueued;
 extern void * volatile gFramebuffers, * volatile D_800971B0;
-extern volatile s32 gFbShown, gFbWaiting, gSoundReady, D_80000300;
+extern volatile s32 gFbShown, gFbWaiting, gSoundReady, osTvType;
 extern u32 D_800971AC[];
 extern void (* volatile gTickCallback)(void);
 extern void VideoStartNextTask(void), VideoKick(void);
-extern void *func_8005DB30(void), *func_800509CC(void);
+extern void *osViGetCurrentFramebuffer(void), *func_800509CC(void);
 
 void VideoOnRetrace(void)
 {
@@ -20,7 +20,7 @@ void VideoOnRetrace(void)
         gAudioTaskNew = 0;
         VideoStartNextTask();
     }
-    frame = func_8005DB30();
+    frame = osViGetCurrentFramebuffer();
     if (frame == gFramebuffers) index = 0;
     else index = frame == D_800971B0 ? 1 : -1;
     if (index != gFbShown) {
@@ -30,7 +30,7 @@ void VideoOnRetrace(void)
         VideoKick();
     }
     if (gSoundReady) gAudioTaskNew = func_800509CC();
-    if (D_80000300) {
+    if (osTvType) {
         void (*callback)(void) = gTickCallback;
         if (callback) callback();
     }

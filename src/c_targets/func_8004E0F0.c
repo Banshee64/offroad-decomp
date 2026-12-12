@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 /* Not a generic success flag: low space or sixteen successful file-state queries returns one. */
-extern u32 D_80000300, gPakReady[];
+extern u32 osTvType, gPakReady[];
 extern u8 gPakFs[][104], gPakExtName[], gPakGameName[];
 extern s32 PakFindFile(void *, u32, u32, void *, void *, s32 *);
-extern s32 func_8005FD30(void *, u32 *), func_8005F960(void *, s32, void *);
+extern s32 osPfsFreeBlocks(void *, u32 *), osPfsFileState(void *, s32, void *);
 s32 PakIsFull(u32 port)
 {
     u8 state[32];
@@ -17,7 +17,7 @@ s32 PakIsFull(u32 port)
     u8 * loop_base;
     u32 game = 0x4e4f4645U;
     s32 result;
-    if (!D_80000300) game = 0x4e4f4650U;
+    if (!osTvType) game = 0x4e4f4650U;
     if (!gPakReady[port]) { result = 0; goto done; }
     result = port * 13;
     offset = (u32)result << 3;
@@ -26,13 +26,13 @@ s32 PakIsFull(u32 port)
     if (!PakFindFile(device, 0x3544, game, gPakGameName, gPakExtName, &file)) {
         result = 0; goto done;
     }
-    if (func_8005FD30(device, &free_bytes)) { result = 0; goto done; }
+    if (osPfsFreeBlocks(device, &free_bytes)) { result = 0; goto done; }
     if (free_bytes < 0x800) { result = 1; goto done; }
     file = 0;
     loop_offset = offset;
     loop_base = base;
     do {
-        if (func_8005F960((u8 *)(loop_offset + (unsigned long)loop_base), file, state)) { result = 0; goto done; }
+        if (osPfsFileState((u8 *)(loop_offset + (unsigned long)loop_base), file, state)) { result = 0; goto done; }
         file++;
     } while (file < 16);
     result = 1;

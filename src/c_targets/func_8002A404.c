@@ -15,7 +15,7 @@ extern Task *gCurrentTask; /* current scheduler context */
 extern u8 gLaunchedPieceTemplate[];
 extern s32 gParticlePaletteBase;
 extern s32 gParticleImageBase;
-extern s32 D_8006E658;
+extern s32 gParticlePaletteTable;
 extern u32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
 extern SceneObject *ObjAlloc(u8 *);
@@ -45,7 +45,7 @@ SceneObject *ObjCloneCurrent(u8 *model, s32 slot)
         object->angle[2] = 0;
         object->angle[1] = 0;
         object->angle[0] = 0;
-        object->paletteTable = D_8006E658;
+        object->paletteTable = gParticlePaletteTable;
         object->paletteBase = gParticlePaletteBase;
         object->imageBase = gParticleImageBase;
         object->flags |= 0x01001000;

@@ -23,6 +23,6 @@ void ObjRiseLoopTask(void)
         /* A KSEG0 pointer (negative as s32) instead of an index. */
         value = ((s16 *)value)[12];
     }
-    gCurrentTask->unk2C = value;
+    gCurrentTask->homeSlot = value;
     TaskSetNext((u32)ObjRiseReset, 0);
 }

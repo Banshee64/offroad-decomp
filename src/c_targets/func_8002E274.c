@@ -20,11 +20,11 @@ void ObjSlideLoopFastTask(void)
     count = data->itemCount - base - 1;
     context->points = data->items;
     context->idx = count;
-    context->unk2C = context->obj->slot;
+    context->homeSlot = context->obj->slot;
     context->speed = 78.22222f;
     context->velX = context->speed * AngleSinCosLerp(context->obj->angle[1], &context->velZ);
     context->velZ = context->velZ * context->speed;
-    gCurrentTask->unk3C = 0xC800;
-    gCurrentTask->unk40 = 11520.0f;
+    gCurrentTask->window = 0xC800;
+    gCurrentTask->runDist = 11520.0f;
     TaskSetNext((u32)ObjSlideLoopReset, 0);
 }

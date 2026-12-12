@@ -22,7 +22,7 @@ typedef struct {
 extern OffroadSpTask D_8008DF60;
 extern void func_80061470(void *source, void *destination, s32 size);
 extern u32 func_80062D10(u32 address);
-extern void func_80061E40(void *address, s32 size);
+extern void osWritebackDCache(void *address, s32 size);
 extern void func_80066130(s32 status);
 extern s32 func_80066140(u32 pc);
 extern s32 func_80066170(s32 direction, u32 sp_address, void *dram_address,
@@ -55,7 +55,7 @@ static __inline__ OffroadSpTask *physical_task(OffroadSpTask *input)
 }
 
 /* osSpTaskLoad: prepare a task's physical descriptor and upload its boot code. */
-void func_8005D880(OffroadSpTask *input)
+void osSpTaskLoad(OffroadSpTask *input)
 {
     OffroadSpTask *task;
 
@@ -67,7 +67,7 @@ void func_8005D880(OffroadSpTask *input)
         if (task->flags & 4)
             task->ucode = *(void **)((u32)input->yield_data_ptr + 0xbfc | 0xa0000000);
     }
-    func_80061E40(task, 0x40);
+    osWritebackDCache(task, 0x40);
     func_80066130(0x2b00);
     while (func_80066140(0x04001000) == -1)
         ;
