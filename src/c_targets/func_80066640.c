@@ -1,4 +1,5 @@
-unsigned char func_80066640(unsigned short address) {
+#include "offroad_names.h"
+unsigned char __osContAddressCrc(unsigned short address) {
     unsigned char value;
     unsigned char mask;
     int i;

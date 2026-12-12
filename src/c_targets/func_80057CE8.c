@@ -3,20 +3,20 @@
 #include "offroad_sequencer.h"
 
 extern void (*D_80084B40[])(void);
-extern volatile s32 D_80084B7C;
-extern s32 D_80084B80;
-extern u8 *D_80084B84;
-extern u8 D_8008B8D0[];
-extern u8 D_8008D8D0[];
-extern u8 *D_8008DAD0;
+extern volatile s32 gSeqNumCmds;
+extern s32 gSeqCmdQueueFull;
+extern u8 *gSeqCmdArgsEnd;
+extern u8 gSeqCmdArgs[];
+extern u8 gSeqCmds[];
+extern u8 *gSeqCmdNextArg;
 
 #define sCmdFuncs D_80084B40
-#define sNumCmds D_80084B7C
-#define sQueueFull D_80084B80
-#define sArgsEnd D_80084B84
-#define sArgs D_8008B8D0
-#define sCmds D_8008D8D0
-#define sNextArg D_8008DAD0
+#define sNumCmds gSeqNumCmds
+#define sQueueFull gSeqCmdQueueFull
+#define sArgsEnd gSeqCmdArgsEnd
+#define sArgs gSeqCmdArgs
+#define sCmds gSeqCmds
+#define sNextArg gSeqCmdNextArg
 
 /* Run the queued commands, then reset the queue. */
 void SeqRunCommands(void)

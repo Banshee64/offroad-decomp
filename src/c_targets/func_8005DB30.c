@@ -6,13 +6,13 @@ typedef struct {
 } OffroadViContext;
 
 extern OffroadViContext *D_80085E10;
-extern u32 func_80061D00(void);
-extern void func_80061D20(u32 mask);
+extern u32 __osDisableInt(void);
+extern void __osRestoreInt(u32 mask);
 
 /* Return the framebuffer associated with the currently active VI context. */
 void *osViGetCurrentFramebuffer(void) {
-    u32 mask = func_80061D00();
+    u32 mask = __osDisableInt();
     void *framebuffer = D_80085E10->framebuffer;
-    func_80061D20(mask);
+    __osRestoreInt(mask);
     return framebuffer;
 }

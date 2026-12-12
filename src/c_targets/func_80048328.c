@@ -1,2 +1,3 @@
-void func_80048328(void) {
+#include "offroad_names.h"
+void LinkStubSetState(void) {
 }

@@ -9,15 +9,15 @@ typedef struct {
 } OffroadViManager;
 
 extern OffroadViManager *D_80085E14;
-extern u32 func_80061D00(void);
-extern void func_80061D20(u32 mask);
+extern u32 __osDisableInt(void);
+extern void __osRestoreInt(u32 mask);
 
 /* Update the VI retrace notification and preserve the caller's interrupt state. */
 void osViSetEvent(void *queue, void *message, u16 retrace_count) {
-    u32 mask = func_80061D00();
+    u32 mask = __osDisableInt();
     OffroadViManager *manager = D_80085E14;
     manager->retrace_queue = queue;
     manager->retrace_message = message;
     manager->retrace_count = retrace_count;
-    func_80061D20(mask);
+    __osRestoreInt(mask);
 }

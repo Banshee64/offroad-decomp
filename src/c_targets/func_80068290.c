@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned char dummy;
     unsigned char txsize;
@@ -13,15 +14,15 @@ typedef struct {
     unsigned char status;
     unsigned char error;
 } SemanticContStatus;
-extern unsigned char D_8012C2E8[64];
+extern unsigned char __osPfsPifRam[64];
 extern unsigned char D_800970E4;
-void func_80068290(unsigned char *pattern, SemanticContStatus *data) {
+void __osPfsGetInitData(unsigned char *pattern, SemanticContStatus *data) {
     unsigned char *ptr;
     SemanticInitPacket packet;
     int i;
     unsigned char bits;
     bits = 0;
-    ptr = D_8012C2E8;
+    ptr = __osPfsPifRam;
     for (i = 0; i < D_800970E4;
          i++, ptr += sizeof(SemanticInitPacket), data++) {
         packet = *(SemanticInitPacket *)ptr;

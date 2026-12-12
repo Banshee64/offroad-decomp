@@ -7,11 +7,11 @@ typedef struct {
 
 extern u8 D_80102110;
 extern OffroadPifRam D_80094B00;
-extern void func_800665A4(void);
-extern void func_8005E64C(void);
-extern s32 func_80066490(s32 direction, void *buffer);
+extern void __osSiGetAccess(void);
+extern void __osPackReadData(void);
+extern s32 __osSiRawStartDma(s32 direction, void *buffer);
 extern void func_800623F0(void *queue, void *message, s32 flags);
-extern void func_80066610(void);
+extern void __osSiRelAccess(void);
 
 /* Submit a controller read, preparing PIF commands only when they changed. */
 s32 osContStartReadData(void *queue) {
@@ -19,10 +19,10 @@ s32 osContStartReadData(void *queue) {
     s32 index;
     u32 fill;
 
-    func_800665A4();
+    __osSiGetAccess();
     if (D_80102110 != 1) {
-        func_8005E64C();
-        func_80066490(1, &D_80094B00);
+        __osPackReadData();
+        __osSiRawStartDma(1, &D_80094B00);
         func_800623F0(queue, 0, 1);
     }
 
@@ -30,8 +30,8 @@ s32 osContStartReadData(void *queue) {
         ((u32 *)&D_80094B00)[index] = fill;
     }
     D_80094B00.pif_status = 0;
-    result = func_80066490(0, &D_80094B00);
+    result = __osSiRawStartDma(0, &D_80094B00);
     D_80102110 = 1;
-    func_80066610();
+    __osSiRelAccess();
     return result;
 }

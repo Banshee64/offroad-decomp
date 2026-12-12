@@ -3,15 +3,15 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_synth.h"
 
-extern RomFile *D_80084A70;
-extern SeqBank D_8008B610;
-extern SynthBankInfo D_8008B638;
-extern SeqPlayer D_8008B658;
+extern RomFile *gSeqBankFile;
+extern SeqBank gSeqBank;
+extern SynthBankInfo gSeqBankInfo;
+extern SeqPlayer gSeqPlayerData;
 
-#define sBankFile D_80084A70
-#define sBank D_8008B610
-#define sBankInfo D_8008B638
-#define sPlayer D_8008B658
+#define sBankFile gSeqBankFile
+#define sBank gSeqBank
+#define sBankInfo gSeqBankInfo
+#define sPlayer gSeqPlayerData
 
 /* Size of SynthBankInfo in the file. */
 #define BANK_INFO_SIZE 0x18

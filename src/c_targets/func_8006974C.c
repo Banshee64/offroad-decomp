@@ -16,11 +16,11 @@ typedef struct {
 
 extern OffroadLeoEventState D_8012C178[];
 extern void *D_80085AD8;
-extern void *func_80068D84(void **queue);
-extern void func_80068D3C(void **queue, void *thread);
+extern void *__osPopThread(void **queue);
+extern void __osEnqueueThread(void **queue, void *thread);
 
 /* __osLeoResume: post the PI event and wake one waiting message receiver. */
-void func_8006974C(void)
+void __osLeoResume(void)
 {
     OffroadLeoEventState *event;
     OffroadLeoMessageQueue *queue;
@@ -34,5 +34,5 @@ void func_8006974C(void)
     queue->messages[slot] = event->message;
     queue->valid_count++;
     if (*(void **)queue->message_thread_queue != 0)
-        func_80068D3C(&D_80085AD8, func_80068D84((void **)&queue->message_thread_queue));
+        __osEnqueueThread(&D_80085AD8, __osPopThread((void **)&queue->message_thread_queue));
 }

@@ -29,20 +29,20 @@ typedef struct {
     unsigned char ext_name[4];
     unsigned char game_name[16];
 } SemanticDeleteDir;
-extern int func_80067550(SemanticDeletePfs *pfs);
-extern int func_800678EC(SemanticDeletePfs *pfs);
+extern int __osCheckId(SemanticDeletePfs *pfs);
+extern int __osPfsSelectBank(SemanticDeletePfs *pfs);
 extern int osPfsFindFile(SemanticDeletePfs *pfs, unsigned short company_code,
                         unsigned int game_code, unsigned char *game_name,
                         unsigned char *ext_name, int *file_number);
-extern int func_800666F0(void *queue, int channel, unsigned short address,
+extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-extern int func_80067614(SemanticDeletePfs *pfs, SemanticDeleteInode *inode,
+extern int __osPfsRWInode(SemanticDeletePfs *pfs, SemanticDeleteInode *inode,
                         unsigned char flag, unsigned char bank);
-extern int func_8005F2CC(SemanticDeletePfs *pfs, SemanticDeleteInode *inode,
+extern int __osPfsReleasePages(SemanticDeletePfs *pfs, SemanticDeleteInode *inode,
                         unsigned char start_page, unsigned short *sum,
                         unsigned char bank, SemanticDeletePage *last_page,
                         int flag);
-extern int func_80066AD0(void *queue, int channel, unsigned short address,
+extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
 int osPfsDeleteFile(SemanticDeletePfs *pfs, unsigned short company_code,
                   unsigned int game_code, unsigned char *game_name,
@@ -59,28 +59,28 @@ int osPfsDeleteFile(SemanticDeletePfs *pfs, unsigned short company_code,
     sum = 0;
     if (company_code == 0 || game_code == 0) return 5;
     if ((pfs->status & 1) == 0) return 5;
-    result = func_80067550(pfs);
+    result = __osCheckId(pfs);
     if (result == 2) return result;
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
-        result = func_800678EC(pfs);
+        result = __osPfsSelectBank(pfs);
         if (result != 0) return result;
     }
     result = osPfsFindFile(pfs, company_code, game_code, game_name,
                            ext_name, &file_number);
     if (result != 0) return result;
     if (file_number == -1) return 5;
-    result = func_800666F0(pfs->queue, pfs->channel,
+    result = __osContRamRead(pfs->queue, pfs->channel,
         pfs->dir_table + file_number, (unsigned char *)&directory);
     if (result != 0) return result;
     start_page = directory.start_page.fields.page;
     for (bank = directory.start_page.fields.bank; bank < pfs->banks;) {
-        result = func_80067614(pfs, &inode, 0, bank);
+        result = __osPfsRWInode(pfs, &inode, 0, bank);
         if (result != 0) return result;
-        result = func_8005F2CC(pfs, &inode, start_page, &sum, bank,
+        result = __osPfsReleasePages(pfs, &inode, start_page, &sum, bank,
                                &last_page, 1);
         if (result != 0) return result;
-        result = func_80067614(pfs, &inode, 1, bank);
+        result = __osPfsRWInode(pfs, &inode, 1, bank);
         if (result != 0) return result;
         if (last_page.value == 1) break;
         bank = last_page.fields.bank;
@@ -94,7 +94,7 @@ int osPfsDeleteFile(SemanticDeletePfs *pfs, unsigned short company_code,
     for (i = 0; i < 16; i++) directory.game_name[i] = 0;
     for (i = 0; i < 4; i++) directory.ext_name[i] = 0;
     directory.status = 0;
-    result = func_80066AD0(pfs->queue, pfs->channel,
+    result = __osContRamWrite(pfs->queue, pfs->channel,
         pfs->dir_table + file_number, (unsigned char *)&directory, 0);
     return result;
 }

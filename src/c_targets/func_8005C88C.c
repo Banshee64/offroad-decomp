@@ -12,7 +12,7 @@ typedef struct {
 extern AudioSynthParams *alGlobals;
 
 /* __allocParam: pop one available synthesizer parameter record. */
-AudioParam *func_8005C88C()
+AudioParam *__allocParam()
 {
     AudioParam *update = 0;
     AudioSynthParams *synth = alGlobals;

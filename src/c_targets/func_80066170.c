@@ -3,7 +3,7 @@
 extern u8 sprawdma_rodata_0000;
 extern u8 sprawdma_rodata_0004;
 extern void func_80062DC0(void *file, void *line, s32 code);
-extern s32 func_80066100(void);
+extern s32 __osSpDeviceBusy(void);
 extern u32 func_80062D10(u32 address);
 
 #define OFFROAD_SP_MEM_ADDRESS (*(volatile u32 *)0xA4040000)
@@ -12,7 +12,7 @@ extern u32 func_80062D10(u32 address);
 #define OFFROAD_SP_WRITE_LENGTH (*(volatile u32 *)0xA404000C)
 
 /* __osSpRawStartDma: validate and program a single SP DMA transfer. */
-s32 func_80066170(s32 direction, u32 device_address, void *dram_address, u32 size)
+s32 __osSpRawStartDma(s32 direction, u32 device_address, void *dram_address, u32 size)
 {
     if (device_address & 7)
         func_80062DC0(&sprawdma_rodata_0000, &sprawdma_rodata_0004, 0x3a);
@@ -20,7 +20,7 @@ s32 func_80066170(s32 direction, u32 device_address, void *dram_address, u32 siz
         func_80062DC0(&sprawdma_rodata_0000, &sprawdma_rodata_0004, 0x3b);
     if (size & 7)
         func_80062DC0(&sprawdma_rodata_0000, &sprawdma_rodata_0004, 0x3c);
-    if (func_80066100())
+    if (__osSpDeviceBusy())
         return -1;
     OFFROAD_SP_MEM_ADDRESS = device_address;
     OFFROAD_SP_DRAM_ADDRESS = func_80062D10((u32)dram_address);

@@ -1,11 +1,11 @@
 /* ido: 5.3 */
 #include "offroad_sequencer.h"
 
-extern s32 (*D_80084A90)(s32, s32);
-extern s32 D_80084A94;
+extern s32 (*gSeqErrorCallback)(s32, s32);
+extern s32 gSeqErrorCallbackArg;
 
-#define sErrorCallback D_80084A90
-#define sErrorCallbackArg D_80084A94
+#define sErrorCallback gSeqErrorCallback
+#define sErrorCallbackArg gSeqErrorCallbackArg
 
 void SeqSetErrorCallback(s32 (*callback)(s32, s32), s32 arg)
 {

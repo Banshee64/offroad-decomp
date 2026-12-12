@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct SemanticEnvCommand {
     unsigned int w0;
     unsigned int w1;
@@ -75,18 +76,18 @@ typedef struct {
     SemanticEnvFilter **sources;
     int motion;
 } SemanticEnvPullMixer;
-extern short D_80085C90[];
+extern short eqpower[];
 extern char D_80087D60;
 extern char D_80087D64;
 extern void *D_80084D00;
 extern void func_80062DC0(void *, void *, int);
-extern SemanticEnvCommand *func_80064840(
+extern SemanticEnvCommand *_pullSubFrame(
     void *, short *, short *, int, int, SemanticEnvCommand *
 );
-extern float func_80064EC4(float, int, short, unsigned short);
-extern void func_8005C8B8(SemanticEnvPullControl *);
-extern void func_8005C924(void *, SemanticEnvPhysicalVoice *);
-SemanticEnvCommand *func_80064220(
+extern float _getVol(float, int, short, unsigned short);
+extern void __freeParam(SemanticEnvPullControl *);
+extern void _freePVoice(void *, SemanticEnvPhysicalVoice *);
+SemanticEnvCommand *alEnvmixerPull(
     void *filter, short *output, int output_count, int sample_offset,
     SemanticEnvCommand *commands
 ) {
@@ -134,17 +135,17 @@ SemanticEnvCommand *func_80064220(
             temporary = ((int)parameter->volume * (int)parameter->volume) >> 15;
             mixer->volume = (short)temporary;
             mixer->pan = parameter->pan;
-            mixer->dry_amount = D_80085C90[parameter->effect_mix];
-            mixer->wet_amount = D_80085C90[127 - parameter->effect_mix];
+            mixer->dry_amount = eqpower[parameter->effect_mix];
+            mixer->wet_amount = eqpower[127 - parameter->effect_mix];
 
             if (parameter->samples) {
                 mixer->current_volume_left = 1;
                 mixer->current_volume_right = 1;
             } else {
                 mixer->current_volume_left =
-                    (mixer->volume * D_80085C90[mixer->pan]) >> 15;
+                    (mixer->volume * eqpower[mixer->pan]) >> 15;
                 mixer->current_volume_right =
-                    (mixer->volume * D_80085C90[127 - mixer->pan]) >> 15;
+                    (mixer->volume * eqpower[127 - mixer->pan]) >> 15;
             }
             if (audio_filter->source) {
                 union {
@@ -161,23 +162,23 @@ SemanticEnvCommand *func_80064220(
         case 16:
         case 12:
         case 11:
-            ptr = func_80064840(
+            ptr = _pullSubFrame(
                 mixer, &input, &local_output, samples, sample_offset, ptr
             );
             if (mixer->delta >= mixer->segment_end) {
                 mixer->left_target =
-                    (mixer->volume * D_80085C90[mixer->pan]) >> 15;
+                    (mixer->volume * eqpower[mixer->pan]) >> 15;
                 mixer->right_target =
-                    (mixer->volume * D_80085C90[127 - mixer->pan]) >> 15;
+                    (mixer->volume * eqpower[127 - mixer->pan]) >> 15;
                 mixer->delta = mixer->segment_end;
                 mixer->current_volume_left = mixer->left_target;
                 mixer->current_volume_right = mixer->right_target;
             } else {
-                mixer->current_volume_left = func_80064EC4(
+                mixer->current_volume_left = _getVol(
                     (float)mixer->current_volume_left, mixer->delta,
                     mixer->left_rate, mixer->left_rate_low
                 );
-                mixer->current_volume_right = func_80064EC4(
+                mixer->current_volume_right = _getVol(
                     (float)mixer->current_volume_right, mixer->delta,
                     mixer->right_rate, mixer->right_rate_low
                 );
@@ -199,9 +200,9 @@ SemanticEnvCommand *func_80064220(
                 mixer->segment_end = mixer->control_list->more_data;
             }
             if (mixer->control_list->type == 16) {
-                mixer->dry_amount = D_80085C90[mixer->control_list->data];
+                mixer->dry_amount = eqpower[mixer->control_list->data];
                 mixer->wet_amount =
-                    D_80085C90[127 - mixer->control_list->data];
+                    eqpower[127 - mixer->control_list->data];
             }
             mixer->first = 1;
             break;
@@ -217,7 +218,7 @@ SemanticEnvCommand *func_80064220(
         }
             break;
         case 15:
-            ptr = func_80064840(
+            ptr = _pullSubFrame(
                 mixer, &input, &local_output, samples, sample_offset, ptr
             );
             mixer->filter.set_param(&mixer->filter, 4, 0);
@@ -228,11 +229,11 @@ SemanticEnvCommand *func_80064220(
             SemanticEnvFree *parameter =
                 (SemanticEnvFree *)mixer->control_list;
             parameter->physical_voice->offset = 0;
-            func_8005C924(driver, parameter->physical_voice);
+            _freePVoice(driver, parameter->physical_voice);
         }
             break;
         default:
-            ptr = func_80064840(
+            ptr = _pullSubFrame(
                 mixer, &input, &local_output, samples, sample_offset, ptr
             );
             mixer->filter.set_param(
@@ -248,10 +249,10 @@ SemanticEnvCommand *func_80064220(
         if (mixer->control_list == 0) {
             mixer->control_tail = 0;
         }
-        func_8005C8B8(this_control);
+        __freeParam(this_control);
     }
 
-    ptr = func_80064840(
+    ptr = _pullSubFrame(
         mixer, &input, &local_output, output_count, sample_offset, ptr
     );
     if (mixer->delta > mixer->segment_end) {

@@ -2,16 +2,16 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 extern char D_80087F30;
 extern char D_80087F34;
-extern int func_80069150(void);
+extern int __osSiDeviceBusy(void);
 extern void func_80062DC0(void *file, void *line, int error);
 extern void osWritebackDCache(void *address, int size);
 extern void func_80061BD0(void *address, int size);
 extern unsigned int func_80062D10(void *address);
-int func_80066490(int direction, void *dram_address) {
+int __osSiRawStartDma(int direction, void *dram_address) {
     if ((unsigned int)dram_address & 3) {
         func_80062DC0(&D_80087F30, &D_80087F34, 0x37);
     }
-    if (func_80069150()) return -1;
+    if (__osSiDeviceBusy()) return -1;
     if (direction == 1) osWritebackDCache(dram_address, 64);
     *(volatile unsigned int *)0xA4800000 = func_80062D10(dram_address);
     if (direction == 0) {

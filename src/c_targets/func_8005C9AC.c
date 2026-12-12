@@ -9,7 +9,7 @@ extern double synthesizer_rodata_0010;
 extern double synthesizer_rodata_0018;
 
 /* _timeToSamples: convert microseconds to 16-sample-aligned sample frames. */
-s32 func_8005C9AC(config, usec)
+s32 _timeToSamples(config, usec)
 AudioTimingConfig *config;
 s32 usec;
 {

@@ -10,7 +10,7 @@ extern volatile u32 test_sp_status, test_sp_pc;
 #endif
 
 /* __osSpSetPc: only change the RSP program counter when halted. */
-s32 func_80066140(u32 pc)
+s32 __osSpSetPc(u32 pc)
 {
     s32 result;
     if (SP_STATUS & 1) {

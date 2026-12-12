@@ -2,11 +2,11 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern s32 D_8008DF3C;
-extern RomFile *D_8008DF48;
+extern s32 gSeqFileRefs;
+extern RomFile *gSeqFile;
 
-#define sFileRefs D_8008DF3C
-#define sFile D_8008DF48
+#define sFileRefs gSeqFileRefs
+#define sFile gSeqFile
 
 /* Drop a reference to the SSEQ file. */
 void SeqFileClose(void)

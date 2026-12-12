@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct SemanticAcmd {
     unsigned int w0;
     unsigned int w1;
@@ -36,7 +37,7 @@ extern void __assert(char *, char *, int);
     _a->w1 = (unsigned int)(address); \
 }
 
-SemanticAcmd *func_80065F70(
+SemanticAcmd *alSavePull(
     void *filter, short *outp, int outCount, int sampleOffset, SemanticAcmd *p
 ) {
     SemanticAcmd *ptr = p;

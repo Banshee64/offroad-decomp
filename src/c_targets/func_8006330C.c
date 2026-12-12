@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned char *base;
     unsigned char *cur;
@@ -31,12 +32,12 @@ typedef struct {
     void *sources;
     int motion;
 } SemanticEnvMixer;
-extern void func_80064F50(void *, void *, void *, int);
-extern void func_80064220(void);
-extern void func_8006476C(void);
+extern void alFilterNew(void *, void *, void *, int);
+extern void alEnvmixerPull(void);
+extern void alEnvmixerParam(void);
 extern void *func_8005C3C0(void *, int, SemanticAudioHeap *, int, int);
-void func_8006330C(SemanticEnvMixer *mixer, SemanticAudioHeap *heap) {
-    func_80064F50(mixer, func_80064220, func_8006476C, 4);
+void alEnvmixerNew(SemanticEnvMixer *mixer, SemanticAudioHeap *heap) {
+    alFilterNew(mixer, alEnvmixerPull, alEnvmixerParam, 4);
     mixer->state = func_8005C3C0(0, 0, heap, 1, 0x50);
     mixer->first = 1;
     mixer->motion = 0;

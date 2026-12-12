@@ -2,9 +2,9 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern s32 D_8008DF50;
+extern s32 gSeqTableLoaded;
 
-#define sTableLoaded D_8008DF50
+#define sTableLoaded gSeqTableLoaded
 
 /* Memory needed to load `count` sequences starting with `firstId`. */
 s32 SeqGetRangeLoadSize(s32 firstId, s32 count)

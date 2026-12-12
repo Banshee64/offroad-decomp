@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -13,22 +14,22 @@ typedef struct {
     unsigned char banks;
     unsigned char activebank;
 } SemanticCheckIdPfs;
-extern int func_800678EC(SemanticCheckIdPfs *pfs);
-extern int func_800666F0(void *queue, int channel, unsigned short address,
+extern int __osPfsSelectBank(SemanticCheckIdPfs *pfs);
+extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-int func_80067550(SemanticCheckIdPfs *pfs) {
+int __osCheckId(SemanticCheckIdPfs *pfs) {
     int i;
     unsigned char temp[32];
     int result;
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
-        result = func_800678EC(pfs);
+        result = __osPfsSelectBank(pfs);
         if (result != 0) return result;
     }
-    result = func_800666F0(pfs->queue, pfs->channel, 1, temp);
+    result = __osContRamRead(pfs->queue, pfs->channel, 1, temp);
     if (result != 0) {
         if (result != 2) return result;
-        result = func_800666F0(pfs->queue, pfs->channel, 1, temp);
+        result = __osContRamRead(pfs->queue, pfs->channel, 1, temp);
         if (result != 0) return result;
     }
     for (i = 0; i < 32; i++) {

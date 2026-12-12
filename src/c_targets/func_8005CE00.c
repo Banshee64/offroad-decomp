@@ -38,8 +38,8 @@ typedef struct AudioStartParameter {
     void *wave;
 } AudioStartParameter;
 
-extern AudioStartParameter *func_8005C88C(void);
-extern s32 func_8005C9AC(AudioSynthTiming *, s32);
+extern AudioStartParameter *__allocParam(void);
+extern s32 _timeToSamples(AudioSynthTiming *, s32);
 
 /* alSynStartVoiceParams: queue the complete physical-voice start payload. */
 void func_8005CE00(AudioSynthTiming *synth, AudioVoice *voice, void *wave,
@@ -49,7 +49,7 @@ void func_8005CE00(AudioSynthTiming *synth, AudioVoice *voice, void *wave,
     AudioFilter *filter;
 
     if (voice->physical_voice) {
-        update = func_8005C88C();
+        update = __allocParam();
         if (update) {
             update->delta = synth->parameter_samples + voice->physical_voice->offset;
             update->next = 0;
@@ -59,7 +59,7 @@ void func_8005CE00(AudioSynthTiming *synth, AudioVoice *voice, void *wave,
             update->volume = volume;
             update->effects_mix = effects_mix;
             update->pitch = pitch;
-            update->samples = func_8005C9AC(synth, usec);
+            update->samples = _timeToSamples(synth, usec);
             update->wave = wave;
             filter = voice->physical_voice->channel_knob;
             filter->set_parameter(filter, 3, update);

@@ -2,7 +2,7 @@
 #include "offroad_sound.h"
 extern s32 gPausePlayer, gGameMode;
 extern s32 gPauseSelection;
-extern volatile u32 D_800903B8[]; /* gPadInputPressed - 1 (one word before it): gPausePlayer is 1-based */
+extern volatile u32 gRearAxleBaseLoad[]; /* gPadInputPressed - 1 (one word before it): gPausePlayer is 1-based */
 extern void (*gFrameFuncDefault)(void);
 extern void (*gFrameFunc)(void);
 extern void GfxFullScreenQuad(void);
@@ -16,7 +16,7 @@ s32 PauseMenuUpdate(void)
     s32 selection;
     s32 result = gPausePlayer;
     if (result >= 0) {
-        if ((D_800903B8[gPausePlayer] & 4) || (D_800903B8[gPausePlayer] & 0x20)) {
+        if ((gRearAxleBaseLoad[gPausePlayer] & 4) || (gRearAxleBaseLoad[gPausePlayer] & 0x20)) {
             selection = gPauseSelection;
             if (selection == 1) {
                 gPauseSelection = 2;
@@ -44,19 +44,19 @@ s32 PauseMenuUpdate(void)
                 gPausePlayer = 0;
             }
         }
-        if ((D_800903B8[gPausePlayer] & 0x02000000) && gPauseSelection == 0) {
+        if ((gRearAxleBaseLoad[gPausePlayer] & 0x02000000) && gPauseSelection == 0) {
             SoundPlay(0x42F);
             gPauseSelection = 1;
         }
-        if ((D_800903B8[gPausePlayer] & 0x04000000) && gPauseSelection == 1) {
+        if ((gRearAxleBaseLoad[gPausePlayer] & 0x04000000) && gPauseSelection == 1) {
             SoundPlay(0x42F);
             gPauseSelection = 0;
         }
-        if ((D_800903B8[gPausePlayer] & 0x02000000) && gPauseSelection == 2) {
+        if ((gRearAxleBaseLoad[gPausePlayer] & 0x02000000) && gPauseSelection == 2) {
             SoundPlay(0x42F);
             gPauseSelection = 3;
         }
-        if ((D_800903B8[gPausePlayer] & 0x04000000) && gPauseSelection == 3) {
+        if ((gRearAxleBaseLoad[gPausePlayer] & 0x04000000) && gPauseSelection == 3) {
             SoundPlay(0x42F);
             gPauseSelection = 2;
         }

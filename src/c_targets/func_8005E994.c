@@ -20,7 +20,7 @@ extern u8 D_800970E4;
 extern OffroadPifRam D_80094B00;
 
 /* Build the PIF status-request command list for every active controller. */
-void func_8005E994(u8 command) {
+void __osPackRequestData(u8 command) {
     u8 *output;
     OffroadContRequestFormat request;
     s32 index;

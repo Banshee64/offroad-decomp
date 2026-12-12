@@ -29,7 +29,7 @@ extern s32 gNewRecordRank;
 extern s32 gCameraModeChoice[];
 extern s32 gPlayerRacers;
 extern Racer *gRaceWinner;
-extern s32 D_801001D0;
+extern s32 gFreeRaceWon;
 extern RaceTime gWinnerTime;
 extern s32 gGameMode;
 extern Racer gRacers[];
@@ -151,7 +151,7 @@ void RacerFinish(Racer *r)
                 ArcadeStubSet(0x83, (s32)(scale * FloatRecipSafe(ArcadeValueGet(0x89))));
                 n = ArcadeValueGet(0x29);
                 if (gFreePlay == 0 && n != 0 && gLinkSession >= n) {
-                    D_801001D0 = 1;
+                    gFreeRaceWon = 1;
                     t = TaskCreate((void *)HudFreeRaceBanner, 0xC01);
                     if (t) {
                         t->unk14 = delay;

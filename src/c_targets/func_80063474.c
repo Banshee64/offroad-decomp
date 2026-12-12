@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned char *base;
     unsigned char *cur;
@@ -19,12 +20,12 @@ typedef struct {
     void *control_tail;
     int motion;
 } SemanticResampler;
-extern void func_80064F50(void *, void *, void *, int);
-extern void func_800650E0(void);
-extern void func_800652CC(void);
+extern void alFilterNew(void *, void *, void *, int);
+extern void alResamplePull(void);
+extern void alResampleParam(void);
 extern void *func_8005C3C0(void *, int, SemanticAudioHeap *, int, int);
-void func_80063474(SemanticResampler *resampler, SemanticAudioHeap *heap) {
-    func_80064F50(resampler, func_800650E0, func_800652CC, 1);
+void alResampleNew(SemanticResampler *resampler, SemanticAudioHeap *heap) {
+    alFilterNew(resampler, alResamplePull, alResampleParam, 1);
     resampler->state = func_8005C3C0(0, 0, heap, 1, 0x20);
     resampler->delta = 0.0f;
     resampler->first = 1;

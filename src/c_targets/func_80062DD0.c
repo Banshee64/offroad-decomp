@@ -1,8 +1,9 @@
+#include "offroad_names.h"
 #include "offroad_audio_semantic.h"
 
 extern double D_80087D20;
 
-void func_80062DD0(SemanticLowPass *lp) {
+void _init_lpfilter(SemanticLowPass *lp) {
     int i, temp;
     short fc;
     double ffc, fcoef;

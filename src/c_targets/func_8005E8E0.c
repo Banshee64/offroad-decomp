@@ -21,7 +21,7 @@ extern u8 D_800970E4;
 extern u8 D_80094B00[];
 
 /* Decode PIF status replies and return a bit for every present controller. */
-void func_8005E8E0(u8 *pattern, OffroadContStatus *data) {
+void __osContGetInitData(u8 *pattern, OffroadContStatus *data) {
     u8 *input;
     OffroadContRequestFormat request;
     s32 index;

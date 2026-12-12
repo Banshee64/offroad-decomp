@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -14,10 +15,10 @@ typedef struct {
     unsigned char activebank;
 } SemanticInodePfs;
 typedef struct { unsigned short page[128]; } SemanticInode;
-extern int func_800678EC(SemanticInodePfs *pfs);
-extern int func_800666F0(void *queue, int channel, unsigned short address,
+extern int __osPfsSelectBank(SemanticInodePfs *pfs);
+extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-extern int func_80066AD0(void *queue, int channel, unsigned short address,
+extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
 static __inline unsigned short semantic_inode_sum(unsigned char *data,
                                                    int count) {
@@ -32,7 +33,7 @@ static __inline unsigned short semantic_inode_sum(unsigned char *data,
     }
     return sum;
 }
-int func_80067614(SemanticInodePfs *pfs, SemanticInode *inode,
+int __osPfsRWInode(SemanticInodePfs *pfs, SemanticInode *inode,
                   unsigned char flag, unsigned char bank) {
     unsigned char sum;
     int i;
@@ -41,7 +42,7 @@ int func_80067614(SemanticInodePfs *pfs, SemanticInode *inode,
     unsigned char *address;
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
-        result = func_800678EC(pfs);
+        result = __osPfsSelectBank(pfs);
         if (result != 0) return result;
     }
     if (bank > 0) offset = 1;
@@ -53,12 +54,12 @@ int func_80067614(SemanticInodePfs *pfs, SemanticInode *inode,
     for (i = 0; i < 8; i++) {
         address = (unsigned char *)inode->page + i * 32;
         if (flag == 1) {
-            result = func_80066AD0(pfs->queue, pfs->channel,
+            result = __osContRamWrite(pfs->queue, pfs->channel,
                 pfs->inode_table + bank * 8 + i, address, 0);
-            result = func_80066AD0(pfs->queue, pfs->channel,
+            result = __osContRamWrite(pfs->queue, pfs->channel,
                 pfs->minode_table + bank * 8 + i, address, 0);
         } else {
-            result = func_800666F0(pfs->queue, pfs->channel,
+            result = __osContRamRead(pfs->queue, pfs->channel,
                 pfs->inode_table + bank * 8 + i, address);
         }
         if (result != 0) return result;
@@ -69,19 +70,19 @@ int func_80067614(SemanticInodePfs *pfs, SemanticInode *inode,
         if (sum != ((unsigned char *)inode)[1]) {
             for (i = 0; i < 8; i++) {
                 address = (unsigned char *)inode->page + i * 32;
-                result = func_800666F0(pfs->queue, pfs->channel,
+                result = __osContRamRead(pfs->queue, pfs->channel,
                     pfs->minode_table + bank * 8 + i, address);
             }
             if (sum != ((unsigned char *)inode)[1]) return 3;
             for (i = 0; i < 8; i++) {
                 address = (unsigned char *)inode->page + i * 32;
-                result = func_80066AD0(pfs->queue, pfs->channel,
+                result = __osContRamWrite(pfs->queue, pfs->channel,
                     pfs->inode_table + bank * 8 + i, address, 0);
             }
         } else {
             for (i = 0; i < 8; i++) {
                 address = (unsigned char *)inode->page + i * 32;
-                result = func_80066AD0(pfs->queue, pfs->channel,
+                result = __osContRamWrite(pfs->queue, pfs->channel,
                     pfs->minode_table + bank * 8 + i, address, 0);
             }
         }

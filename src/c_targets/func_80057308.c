@@ -2,13 +2,13 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern s32 D_80084B28;
-extern u32 D_80084B34;
+extern s32 gSeqTickCount;
+extern u32 gSeqClockFrac;
 extern void SeqRunCommands(void);
 extern void SeqUpdateTracks(void);
 
-#define sTickCount D_80084B28
-#define sClockFrac D_80084B34
+#define sTickCount gSeqTickCount
+#define sClockFrac gSeqClockFrac
 
 /* Called 120 times a second: advance the millisecond clock by 8 1/3 (16.16
  * fixed point), then run the queued commands and the tracks. gSeqClock is

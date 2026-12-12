@@ -2,12 +2,12 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_audio.h"
 
-extern ALPlayer D_8008B5F0;
+extern ALPlayer gAudioSeqPlayerNode;
 extern void *D_8008B604;
 extern s32 SeqTick(void);
 extern void alSynAddPlayer(void *, ALPlayer *);
 
-#define sSeqPlayerNode D_8008B5F0
+#define sSeqPlayerNode gAudioSeqPlayerNode
 
 s32 AudioSeqPlayerHandler(void *node);
 

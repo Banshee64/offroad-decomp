@@ -115,7 +115,7 @@ struct OffroadSchedulerItem {
     /* 0x01C */ u32 unk1C;
     /* 0x020 */ u8 unk20[0x48];
     /* 0x068 */ OffroadSchedulerContext context;
-    /* 0x0C8 */ u8 unkC8[0x3E8];
+    /* 0x0C8 */ u8 stack[0x3E8];
 };
 
 #include "offroad_names.h"

@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct SemanticEnvParamFilter SemanticEnvParamFilter;
 typedef int (*SemanticEnvSetParam)(SemanticEnvParamFilter *, int, void *);
 struct SemanticEnvParamFilter {
@@ -41,7 +42,7 @@ typedef struct {
     SemanticEnvParamFilter **sources;
     int motion;
 } SemanticEnvParamMixer;
-int func_8006476C(void *filter, int parameter_id, void *parameter) {
+int alEnvmixerParam(void *filter, int parameter_id, void *parameter) {
     SemanticEnvParamFilter *audio_filter = (SemanticEnvParamFilter *)filter;
     SemanticEnvParamMixer *mixer = (SemanticEnvParamMixer *)filter;
 

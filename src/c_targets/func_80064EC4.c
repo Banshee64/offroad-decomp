@@ -1,4 +1,5 @@
-float func_80064EC4(
+#include "offroad_names.h"
+float _getVol(
     float initial_volume, int samples, short rate_high,
     unsigned short rate_low
 ) {

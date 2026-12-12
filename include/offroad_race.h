@@ -56,7 +56,7 @@ typedef struct RaceButtonMap {
     /* 0x05 */ u8 shiftDown; /* input 0x10000000: manual gear - 1 */
     /* 0x06 */ u8 nitro; /* input 0x40000000: PlayerNitroButton */
     /* 0x07 */ u8 view; /* cycles gPadViewFlag 0x100000/0x200000/0x400000 */
-    /* 0x08 */ u8 unk8; /* input 0x20000 */
+    /* 0x08 */ u8 radio; /* input 0x20000: opens RadioOpenTask (default C-left) */
     /* 0x09 */ u8 unk9; /* input 0x20000000 */
 } RaceButtonMap; /* 10 bytes */
 

@@ -28,7 +28,7 @@ extern void func_8005C32C(AudioLink *link, AudioLink *list);
 extern void func_8005C34C(AudioLink *link);
 
 /* _allocatePVoice: take a lame/free voice, or choose a steal candidate. */
-s32 func_8005CCC8(synth, physical_voice, priority)
+s32 _allocatePVoice(synth, physical_voice, priority)
 AudioSynthVoiceLists *synth;
 AudioPhysicalVoice **physical_voice;
 s16 priority;

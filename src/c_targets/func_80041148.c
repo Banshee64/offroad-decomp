@@ -5,7 +5,7 @@ extern volatile u32 gFrameCount, gFrameParity;
 extern void GfxBeginFrame(s32), PadUpdateControls(void), PadRaceViewRadioButtons(void);
 extern void TaskRunAll(void), PadStartRead(void), TextFlushBatch(void);
 extern s32 GfxWaitIdle(s32);
-extern void GfxEndList(void), func_80048358(void);
+extern void GfxEndList(void), FrameEndStub(void);
 
 void FrameNoScene(void)
 {
@@ -33,7 +33,7 @@ void FrameNoScene(void)
     }
     GfxEndList();
     D_8009639C = 1;
-    func_80048358();
+    FrameEndStub();
     {
         u32 frames = gFrameCount;
         u32 display = gFrameParity;

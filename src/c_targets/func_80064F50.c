@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     void *source;
     void *handler;
@@ -6,7 +7,7 @@ typedef struct {
     short outp;
     int type;
 } SemanticFilter;
-void func_80064F50(SemanticFilter *filter, void *handler, void *setParam, int type) {
+void alFilterNew(SemanticFilter *filter, void *handler, void *setParam, int type) {
     filter->source = 0;
     filter->handler = handler;
     filter->setParam = setParam;

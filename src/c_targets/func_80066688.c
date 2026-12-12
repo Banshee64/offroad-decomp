@@ -1,5 +1,6 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-unsigned char func_80066688(unsigned char *data) {
+unsigned char __osContDataCrc(unsigned char *data) {
     unsigned char value;
     unsigned char mask;
     int i;

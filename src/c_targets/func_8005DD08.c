@@ -17,19 +17,19 @@ typedef struct {
     u16 type;
 } OffroadIoMessage;
 
-extern u16 D_8008DFA0;
-extern u32 D_8009613C;
+extern u16 gViMgrRetrace;
+extern u32 __osViIntrCount;
 extern u32 D_80090438;
 extern unsigned long long D_80097160;
-extern OffroadViContext *func_80066380(void);
+extern OffroadViContext *__osViGetCurrentContext(void);
 extern void func_800623F0(void *queue, void **message, s32 block);
-extern void func_8005E110(void);
+extern void __osViSwapContext(void);
 extern void osSendMesg(void *queue, void *message, s32 block);
-extern u32 func_80061B60(void);
-extern void func_80062A64(void);
+extern u32 osGetCount(void);
+extern void __osTimerInterrupt(void);
 
 /* viMgrMain: process retrace/counter events and maintain the SDK clock. */
-void func_8005DD08(void *argument)
+void viMgrMain(void *argument)
 {
     OffroadViContext *context;
     OffroadViDeviceManager *manager;
@@ -40,37 +40,37 @@ void func_8005DD08(void *argument)
 
     message = 0;
     first = 0;
-    context = func_80066380();
+    context = __osViGetCurrentContext();
     retrace = context->retrace_count;
-    D_8008DFA0 = retrace;
+    gViMgrRetrace = retrace;
     if (retrace == 0)
-        D_8008DFA0 = 1;
+        gViMgrRetrace = 1;
     manager = argument;
     while (1) {
         func_800623F0(manager->event_queue, (void **)&message, 1);
         switch (message->type) {
         case 13:
-            func_8005E110();
-            D_8008DFA0--;
-            if (D_8008DFA0 == 0) {
-                context = func_80066380();
+            __osViSwapContext();
+            gViMgrRetrace--;
+            if (gViMgrRetrace == 0) {
+                context = __osViGetCurrentContext();
                 if (context->message_queue != 0)
                     osSendMesg(context->message_queue, context->message, 0);
-                D_8008DFA0 = context->retrace_count;
+                gViMgrRetrace = context->retrace_count;
             }
-            D_8009613C++;
+            __osViIntrCount++;
             if (first) {
-                count = func_80061B60();
+                count = osGetCount();
                 D_80097160 = count;
                 first = 0;
             }
             count = D_80090438;
-            D_80090438 = func_80061B60();
+            D_80090438 = osGetCount();
             count = D_80090438 - count;
             D_80097160 += count;
             break;
         case 14:
-            func_80062A64();
+            __osTimerInterrupt();
             break;
         }
     }

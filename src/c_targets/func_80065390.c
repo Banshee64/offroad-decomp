@@ -1,16 +1,17 @@
+#include "offroad_names.h"
 #include "offroad_audio_semantic.h"
 
 extern void __assert(char *, char *, int);
-extern SemanticAcmd *func_80065944(
+extern SemanticAcmd *_loadOutputBuffer(
     SemanticFx *, SemanticDelay *, int, int, SemanticAcmd *
 );
-extern SemanticAcmd *func_80065B5C(
+extern SemanticAcmd *_loadBuffer(
     SemanticFx *, short *, int, int, SemanticAcmd *
 );
-extern SemanticAcmd *func_80065CCC(
+extern SemanticAcmd *_saveBuffer(
     SemanticFx *, short *, int, int, SemanticAcmd *
 );
-extern SemanticAcmd *func_80065E3C(
+extern SemanticAcmd *_filterBuffer(
     SemanticLowPass *, int, int, SemanticAcmd *
 );
 
@@ -20,7 +21,7 @@ extern SemanticAcmd *func_80065E3C(
     input = temporary; \
 }
 
-SemanticAcmd *func_80065390(
+SemanticAcmd *alFxPull(
     void *filter, short *outp, int outCount, int sampleOffset, SemanticAcmd *p
 ) {
     SemanticAcmd *ptr = p;
@@ -49,7 +50,7 @@ SemanticAcmd *func_80065390(
     SEMANTIC_SET_BUFFER(ptr++, 0, 0, 0, outCount << 1);
     SEMANTIC_MIX(ptr++, 0, 0xDA83, 1728, input);
     SEMANTIC_MIX(ptr++, 0, 0x5A82, 2048, input);
-    ptr = func_80065CCC(r, r->input, input, outCount, ptr);
+    ptr = _saveBuffer(r, r->input, input, outCount, ptr);
     SEMANTIC_CLEAR_BUFFER(ptr++, output, outCount << 1);
 
     for (i = 0; i < r->sectionCount; i++) {
@@ -60,23 +61,23 @@ SemanticAcmd *func_80065390(
         if (inPtr == prevOutPtr) {
             SEMANTIC_SWAP(buff1, buff2);
         } else {
-            ptr = func_80065B5C(r, inPtr, buff1, outCount, ptr);
+            ptr = _loadBuffer(r, inPtr, buff1, outCount, ptr);
         }
-        ptr = func_80065944(r, d, buff2, outCount, ptr);
+        ptr = _loadOutputBuffer(r, d, buff2, outCount, ptr);
 
         if (d->ffcoef) {
             SEMANTIC_MIX(ptr++, 0, (unsigned short)d->ffcoef, buff1, buff2);
             if (!d->rs && !d->lp)
-                ptr = func_80065CCC(r, outPtr, buff2, outCount, ptr);
+                ptr = _saveBuffer(r, outPtr, buff2, outCount, ptr);
         }
         if (d->fbcoef) {
             SEMANTIC_MIX(ptr++, 0, (unsigned short)d->fbcoef, buff2, buff1);
-            ptr = func_80065CCC(r, inPtr, buff1, outCount, ptr);
+            ptr = _saveBuffer(r, inPtr, buff1, outCount, ptr);
         }
         if (d->lp)
-            ptr = func_80065E3C(d->lp, buff2, outCount, ptr);
+            ptr = _filterBuffer(d->lp, buff2, outCount, ptr);
         if (!d->rs)
-            ptr = func_80065CCC(r, outPtr, buff2, outCount, ptr);
+            ptr = _saveBuffer(r, outPtr, buff2, outCount, ptr);
         if (d->gain)
             SEMANTIC_MIX(ptr++, 0, (unsigned short)d->gain, buff2, output);
 

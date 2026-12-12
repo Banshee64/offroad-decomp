@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int unk0;
     int unk4;
@@ -15,7 +16,7 @@ typedef struct {
 
 extern Target *D_80084D00;
 
-void func_8005C8B8(Target *target) {
+void __freeParam(Target *target) {
     target->unk0 = D_80084D00->unk2C;
     D_80084D00->unk2C = (int)target;
 }

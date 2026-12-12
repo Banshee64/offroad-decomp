@@ -1,6 +1,6 @@
 #include "offroad_types.h"
 
-extern s32 D_80085AB8;
+extern s32 osViClock;
 
 #ifdef OFFROAD_HOST_TEST
 extern volatile u32 test_ai_dacrate, test_ai_bitrate, test_ai_control;
@@ -20,7 +20,7 @@ s32 func_8005D6B0(u32 frequency)
     register unsigned char bitRate;
     register float f;
 
-    f = D_80085AB8 / (float)frequency + .5f;
+    f = osViClock / (float)frequency + .5f;
     dacRate = f;
     if (dacRate < 132) return -1;
     bitRate = dacRate / 66;
@@ -28,5 +28,5 @@ s32 func_8005D6B0(u32 frequency)
     AI_DACRATE_REG = dacRate - 1;
     AI_BITRATE_REG = bitRate - 1;
     AI_CONTROL_REG = 1;
-    return D_80085AB8 / (s32)dacRate;
+    return osViClock / (s32)dacRate;
 }

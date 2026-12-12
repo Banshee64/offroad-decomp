@@ -34,7 +34,7 @@ typedef struct AudioParameter {
     s16 pad0A;
 } AudioParameter;
 
-extern AudioParameter *func_8005C88C(void);
+extern AudioParameter *__allocParam(void);
 
 /* alSynStopVoice: enqueue a physical-voice stop parameter when allocated. */
 void func_8005CD80(synth, voice)
@@ -45,7 +45,7 @@ AudioVoice *voice;
     AudioFilter *filter;
 
     if (voice->physical_voice) {
-        update = func_8005C88C();
+        update = __allocParam();
         if (update) {
             update->delta = synth->parameter_samples + voice->physical_voice->offset;
             update->type = 15;

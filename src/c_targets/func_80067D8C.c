@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -23,9 +24,9 @@ typedef struct {
     unsigned char bank;
     unsigned char map[256];
 } SemanticInodeCache;
-extern int func_80067614(SemanticCachePfs *pfs, SemanticCacheInode *inode,
+extern int __osPfsRWInode(SemanticCachePfs *pfs, SemanticCacheInode *inode,
                         unsigned char flag, unsigned char bank);
-int func_80067D8C(SemanticCachePfs *pfs, SemanticInodeCache *cache) {
+int corrupted_init(SemanticCachePfs *pfs, SemanticInodeCache *cache) {
     int i;
     int map_index;
     unsigned char bank;
@@ -42,7 +43,7 @@ int func_80067D8C(SemanticCachePfs *pfs, SemanticInodeCache *cache) {
         current_bank = bank;
         if (current_bank > 0) offset = 1;
         else offset = pfs->inode_start_page;
-        result = func_80067614(pfs, &inode, 0, current_bank);
+        result = __osPfsRWInode(pfs, &inode, 0, current_bank);
         if (result != 0 && result != 3) return result;
         i = offset;
         if (i < 128) {

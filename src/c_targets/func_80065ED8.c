@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     unsigned int input;
@@ -14,7 +15,7 @@ typedef struct {
     void *rs;
 } SemanticDelay;
 
-float func_80065ED8(SemanticDelay *d, int count) {
+float _doModFunc(SemanticDelay *d, int count) {
     float val;
 
     d->rsval += d->rsinc * count;

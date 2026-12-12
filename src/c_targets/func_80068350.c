@@ -1,7 +1,8 @@
+#include "offroad_names.h"
 extern char D_80087F40;
 extern char D_80087F44;
 extern void func_80062DC0(void *file, void *line, int error);
-int func_80068350(unsigned int device_address, unsigned int *data) {
+int osPiRawReadIo(unsigned int device_address, unsigned int *data) {
     unsigned int status;
     unsigned int address;
     if (data == 0) func_80062DC0(&D_80087F40, &D_80087F44, 0x3d);

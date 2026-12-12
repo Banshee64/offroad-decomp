@@ -30,17 +30,17 @@ extern u8 D_800970E4;
 extern u8 D_80094B00[];
 extern u8 D_80102110;
 extern OffroadMessageQueue D_8012C470;
-extern void *D_801021C0;
+extern void *__osEepromTimerMsg;
 extern unsigned long long osGetTime(void);
 extern void func_80061EF0(OffroadMessageQueue *queue, void *buffer, s32 count);
 extern s32 osSetTimer(OffroadTimer *timer, unsigned long long value,
                           unsigned long long interval, OffroadMessageQueue *queue,
                           void *message);
 extern void func_800623F0(void *queue, void *message, s32 flags);
-extern void func_8005E994(u8 command);
-extern s32 func_80066490(s32 direction, void *buffer);
-extern void func_8005E8E0(u8 *pattern, OffroadContStatus *data);
-extern void func_80066550(void);
+extern void __osPackRequestData(u8 command);
+extern s32 __osSiRawStartDma(s32 direction, void *buffer);
+extern void __osContGetInitData(u8 *pattern, OffroadContStatus *data);
+extern void __osSiCreateAccessQueue(void);
 
 /* osContInit: wait until 0.5 s after boot, probe the controllers once and
    set up the SI access and EEPROM timer queues. */
@@ -60,14 +60,14 @@ s32 osContInit(void *queue, u8 *pattern, OffroadContStatus *data) {
         func_800623F0(&timer_queue, &dummy, 1);
     }
     D_800970E4 = 4;
-    func_8005E994(0);
-    result = func_80066490(1, D_80094B00);
+    __osPackRequestData(0);
+    result = __osSiRawStartDma(1, D_80094B00);
     func_800623F0(queue, &dummy, 1);
-    result = func_80066490(0, D_80094B00);
+    result = __osSiRawStartDma(0, D_80094B00);
     func_800623F0(queue, &dummy, 1);
-    func_8005E8E0(pattern, data);
+    __osContGetInitData(pattern, data);
     D_80102110 = 0;
-    func_80066550();
-    func_80061EF0(&D_8012C470, &D_801021C0, 1);
+    __osSiCreateAccessQueue();
+    func_80061EF0(&D_8012C470, &__osEepromTimerMsg, 1);
     return result;
 }

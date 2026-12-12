@@ -25,18 +25,18 @@ typedef struct {
     unsigned short checksum;
     unsigned short inverted_checksum;
 } SemanticInitPackId;
-extern void func_800665A4(void);
-extern void func_80066610(void);
-extern int func_800601B0(void *queue, int channel);
-extern int func_800678EC(SemanticInitPfs *pfs);
-extern int func_80066EE8(unsigned short *data, unsigned short *checksum,
+extern void __osSiGetAccess(void);
+extern void __osSiRelAccess(void);
+extern int __osPfsGetStatus(void *queue, int channel);
+extern int __osPfsSelectBank(SemanticInitPfs *pfs);
+extern int __osIdCheckSum(unsigned short *data, unsigned short *checksum,
                         unsigned short *inverted_checksum);
-extern int func_8006720C(SemanticInitPfs *pfs, SemanticInitPackId *id);
-extern int func_80066F2C(SemanticInitPfs *pfs, SemanticInitPackId *bad_id,
+extern int __osCheckPackId(SemanticInitPfs *pfs, SemanticInitPackId *id);
+extern int __osRepairPackId(SemanticInitPfs *pfs, SemanticInitPackId *bad_id,
                         SemanticInitPackId *new_id);
-extern int func_800666F0(void *queue, int channel, unsigned short address,
+extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-extern int func_80067940(SemanticInitPfs *pfs);
+extern int osPfsChecker(SemanticInitPfs *pfs);
 int osPfsInit(void *queue, SemanticInitPfs *pfs, int channel) {
     int i;
     int result;
@@ -46,24 +46,24 @@ int osPfsInit(void *queue, SemanticInitPfs *pfs, int channel) {
     SemanticInitPackId *id;
     SemanticInitPackId new_id;
     result = 0;
-    func_800665A4();
-    result = func_800601B0(queue, channel);
-    func_80066610();
+    __osSiGetAccess();
+    result = __osPfsGetStatus(queue, channel);
+    __osSiRelAccess();
     if (result != 0) return result;
     pfs->queue = queue;
     pfs->channel = channel;
     pfs->status = 0;
     pfs->activebank = 0;
-    result = func_800678EC(pfs);
+    result = __osPfsSelectBank(pfs);
     if (result != 0) return result;
-    func_80066EE8((unsigned short *)temp, &sum, &inverted_sum);
+    __osIdCheckSum((unsigned short *)temp, &sum, &inverted_sum);
     id = (SemanticInitPackId *)temp;
     if (id->checksum != sum || id->inverted_checksum != inverted_sum) {
-        result = func_8006720C(pfs, id);
+        result = __osCheckPackId(pfs, id);
         if (result != 0) return result;
     }
     if ((id->deviceid & 1) == 0) {
-        result = func_80066F2C(pfs, id, &new_id);
+        result = __osRepairPackId(pfs, id, &new_id);
         if (result != 0) return result;
         id = &new_id;
         if ((id->deviceid & 1) == 0) return 11;
@@ -76,9 +76,9 @@ int osPfsInit(void *queue, SemanticInitPfs *pfs, int channel) {
     pfs->inode_table = 8;
     pfs->minode_table = (pfs->banks + 1) * 8;
     pfs->dir_table = pfs->minode_table + pfs->banks * 8;
-    result = func_800666F0(pfs->queue, pfs->channel, 7, pfs->label);
+    result = __osContRamRead(pfs->queue, pfs->channel, 7, pfs->label);
     if (result != 0) return result;
-    result = func_80067940(pfs);
+    result = osPfsChecker(pfs);
     pfs->status |= 1;
     return result;
 }

@@ -9,7 +9,7 @@ extern double D_80087C20;
 extern double D_80087C28;
 
 /* _timeToSamplesNoRound: convert a duration in microseconds to sample frames. */
-s32 func_8005C964(config, usec)
+s32 _timeToSamplesNoRound(config, usec)
 AudioTimingConfig *config;
 s32 usec;
 {

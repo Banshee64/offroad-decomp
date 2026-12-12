@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned char dummy;
     unsigned char txsize;
@@ -7,16 +8,16 @@ typedef struct {
     unsigned char data[32];
     unsigned char datacrc;
 } SemanticRamReadPacket;
-extern unsigned char D_8012C2E8[64];
+extern unsigned char __osPfsPifRam[64];
 extern unsigned char D_80102110;
-extern void func_800665A4(void);
-extern void func_80066610(void);
-extern void func_80066924(int channel, unsigned short address);
-extern int func_80066490(int direction, void *address);
+extern void __osSiGetAccess(void);
+extern void __osSiRelAccess(void);
+extern void __osPackRamReadData(int channel, unsigned short address);
+extern int __osSiRawStartDma(int direction, void *address);
 extern int func_800623F0(void *queue, void *message, int flags);
-extern unsigned char func_80066688(unsigned char *data);
-extern int func_800601B0(void *queue, int channel);
-int func_800666F0(void *queue, int channel, unsigned short address,
+extern unsigned char __osContDataCrc(unsigned char *data);
+extern int __osPfsGetStatus(void *queue, int channel);
+int __osContRamRead(void *queue, int channel, unsigned short address,
                   unsigned char *buffer) {
     int result;
     int i;
@@ -24,28 +25,28 @@ int func_800666F0(void *queue, int channel, unsigned short address,
     SemanticRamReadPacket packet;
     int retry;
     result = 0;
-    ptr = D_8012C2E8;
+    ptr = __osPfsPifRam;
     retry = 2;
-    func_800665A4();
+    __osSiGetAccess();
     D_80102110 = 2;
-    func_80066924(channel, address);
-    result = func_80066490(1, D_8012C2E8);
+    __osPackRamReadData(channel, address);
+    result = __osSiRawStartDma(1, __osPfsPifRam);
     func_800623F0(queue, 0, 1);
     do {
-        result = func_80066490(0, D_8012C2E8);
+        result = __osSiRawStartDma(0, __osPfsPifRam);
         func_800623F0(queue, 0, 1);
-        ptr = D_8012C2E8;
+        ptr = __osPfsPifRam;
         if (channel != 0) {
             for (i = 0; i < channel; i++) ptr++;
         }
         packet = *(SemanticRamReadPacket *)ptr;
         result = (packet.rxsize & 0xc0) >> 4;
         if (result == 0) {
-            unsigned char crc = func_80066688(packet.data);
+            unsigned char crc = __osContDataCrc(packet.data);
             if (crc != packet.datacrc) {
-                result = func_800601B0(queue, channel);
+                result = __osPfsGetStatus(queue, channel);
                 if (result != 0) {
-                    func_80066610();
+                    __osSiRelAccess();
                     return result;
                 }
                 result = 4;
@@ -57,6 +58,6 @@ int func_800666F0(void *queue, int channel, unsigned short address,
         }
         if (result != 4) break;
     } while (retry-- >= 0);
-    func_80066610();
+    __osSiRelAccess();
     return result;
 }

@@ -5,13 +5,13 @@ typedef struct {
     u32 flags;
 } OffroadSpTask;
 
-extern u32 func_80066120(void);
+extern u32 __osSpGetStatus(void);
 
 /* osSpTaskYielded: report whether an SP task yielded (SP status 0x100) and,
    if a yield was requested (0x80), record it in the task flags and clear
    OS_TASK_DP_WAIT. */
 s32 osSpTaskYielded(OffroadSpTask *task) {
-    u32 status = func_80066120();
+    u32 status = __osSpGetStatus();
     s32 result = (status & 0x100) != 0;
 
     if (status & 0x80) {

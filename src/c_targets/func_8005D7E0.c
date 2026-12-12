@@ -1,7 +1,7 @@
 #include "offroad_types.h"
 
-extern u8 D_80084D10;
-extern s32 func_800660E0(void);
+extern u8 hdwrBugFlag;
+extern s32 __osAiDeviceBusy(void);
 extern u32 func_80062D10(u32 address);
 
 #ifdef OFFROAD_HOST_TEST
@@ -19,13 +19,13 @@ s32 func_8005D7E0(void *buffer, u32 length)
 {
     void *dma_buffer = buffer;
 
-    if (D_80084D10 != 0)
+    if (hdwrBugFlag != 0)
         dma_buffer = (void *)((u8 *)dma_buffer - 0x2000);
     if ((((u32)buffer + length) & 0x3fff) == 0x2000)
-        D_80084D10 = 1;
+        hdwrBugFlag = 1;
     else
-        D_80084D10 = 0;
-    if (func_800660E0() != 0)
+        hdwrBugFlag = 0;
+    if (__osAiDeviceBusy() != 0)
         return -1;
     AI_DRAM_ADDR_REG = func_80062D10((u32)dma_buffer);
     AI_LEN_REG = length;

@@ -15,8 +15,8 @@ typedef struct {
     unsigned char activebank;
 } SemanticFreePfs;
 typedef struct { unsigned short page[128]; } SemanticFreeInode;
-extern int func_80067550(SemanticFreePfs *pfs);
-extern int func_80067614(SemanticFreePfs *pfs, SemanticFreeInode *inode,
+extern int __osCheckId(SemanticFreePfs *pfs);
+extern int __osPfsRWInode(SemanticFreePfs *pfs, SemanticFreeInode *inode,
                         unsigned char flag, unsigned char bank);
 int osPfsFreeBlocks(SemanticFreePfs *pfs, int *bytes_unused) {
     int i;
@@ -27,10 +27,10 @@ int osPfsFreeBlocks(SemanticFreePfs *pfs, int *bytes_unused) {
     int offset;
     pages = 0;
     if ((pfs->status & 1) == 0) return 5;
-    result = func_80067550(pfs);
+    result = __osCheckId(pfs);
     if (result == 2) return result;
     for (bank = 0; bank < pfs->banks; bank++) {
-        result = func_80067614(pfs, &inode, 0, bank);
+        result = __osPfsRWInode(pfs, &inode, 0, bank);
         if (result != 0) return result;
         if (bank > 0) offset = 1;
         else offset = pfs->inode_start_page;

@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 #include "offroad_audio_semantic.h"
 
 typedef struct {
@@ -10,7 +11,7 @@ typedef struct {
 extern SemanticGlobals *alGlobals;
 extern void init_lpfilter(SemanticLowPass *);
 
-int func_80065754(void *filter, int paramID, void *param) {
+int alFxParamHdl(void *filter, int paramID, void *param) {
     SemanticFx *f = (SemanticFx *)filter;
     int p = (paramID - 2) % 8;
     int s = (paramID - 2) / 8;

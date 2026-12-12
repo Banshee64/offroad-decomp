@@ -17,8 +17,8 @@ typedef struct AudioParameter {
     s32 more_data;
 } AudioParameter;
 
-extern AudioParameter *func_8005C88C(void);
-extern s32 func_8005C9AC(AudioSynthTiming *synth, s32 usec);
+extern AudioParameter *__allocParam(void);
+extern s32 _timeToSamples(AudioSynthTiming *synth, s32 usec);
 
 /* alSynSetVol: enqueue a volume ramp update for an allocated physical voice. */
 void func_8005CF90(AudioSynthTiming *synth, AudioVoice *voice, s16 volume, s32 usec);
@@ -33,12 +33,12 @@ s32 usec;
     AudioFilter *filter;
 
     if (voice->physical_voice) {
-        update = func_8005C88C();
+        update = __allocParam();
         if (update) {
             update->delta = synth->parameter_samples + voice->physical_voice->offset;
             update->type = 11;
             update->data = volume;
-            update->more_data = func_8005C9AC(synth, usec);
+            update->more_data = _timeToSamples(synth, usec);
             update->next = 0;
             filter = voice->physical_voice->channel_knob;
             filter->set_parameter(filter, 3, update);

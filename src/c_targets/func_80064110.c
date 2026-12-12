@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct SemanticAuxCommand {
     unsigned int w0;
     unsigned int w1;
@@ -21,7 +22,7 @@ typedef struct {
     SemanticAuxFilter **sources;
 } SemanticAuxBus;
 #define SEMANTIC_AUX_CLEAR_BUFFER(packet, destination, count) {     SemanticAuxCommand *_a = (SemanticAuxCommand *)(packet);     _a->w0 = 0x02000000 | ((destination) & 0x00FFFFFF);     _a->w1 = (unsigned int)(count); }
-SemanticAuxCommand *func_80064110(
+SemanticAuxCommand *alAuxBusPull(
     void *filter, short *output, int output_count, int sample_offset,
     SemanticAuxCommand *commands
 ) {

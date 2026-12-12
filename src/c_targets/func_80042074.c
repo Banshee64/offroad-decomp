@@ -5,7 +5,7 @@
    over the nine (j, k) pairs (n = j * 3 + k). No references found.
    `bi = b; bi += i;` keeps loop.c from strength-reducing the column
    pointer: retail recomputes b + i * 4 at the top of every column. */
-void func_80042074(float *a, float *b, float *out)
+void MtxMulAcc33(float *a, float *b, float *out)
 {
     s32 i;
     s32 j;

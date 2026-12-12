@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticYieldThread {
     void *next;
@@ -8,12 +9,12 @@ typedef struct SemanticYieldThread {
 } SemanticYieldThread;
 extern SemanticYieldThread *D_80085AE0;
 extern SemanticYieldThread *D_80085AD8;
-extern unsigned int func_80061D00(void);
-extern void func_80061D20(unsigned int mask);
-extern void func_80068C34(SemanticYieldThread **queue);
-void func_80062D70(void) {
-    unsigned int saved = func_80061D00();
+extern unsigned int __osDisableInt(void);
+extern void __osRestoreInt(unsigned int mask);
+extern void __osEnqueueAndYield(SemanticYieldThread **queue);
+void osYieldThread(void) {
+    unsigned int saved = __osDisableInt();
     D_80085AE0->state = 2;
-    func_80068C34(&D_80085AD8);
-    func_80061D20(saved);
+    __osEnqueueAndYield(&D_80085AD8);
+    __osRestoreInt(saved);
 }

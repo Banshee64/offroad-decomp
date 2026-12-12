@@ -17,21 +17,21 @@ struct SemanticMesgThread {
     unsigned short state;
 };
 extern SemanticMesgThread *D_80085AE0;
-extern unsigned int func_80061D00(void);
-extern void func_80061D20(unsigned int mask);
-extern void func_80068C34(SemanticMesgThread **queue);
-extern SemanticMesgThread *func_80068D84(SemanticMesgThread **queue);
+extern unsigned int __osDisableInt(void);
+extern void __osRestoreInt(unsigned int mask);
+extern void __osEnqueueAndYield(SemanticMesgThread **queue);
+extern SemanticMesgThread *__osPopThread(SemanticMesgThread **queue);
 extern void osStartThread(SemanticMesgThread *thread);
 int func_800623F0(SemanticMesgQueue *queue, void **message, int flags) {
     register unsigned int saved;
-    saved = func_80061D00();
+    saved = __osDisableInt();
     while (queue->validCount == 0) {
         if (flags == 0) {
-            func_80061D20(saved);
+            __osRestoreInt(saved);
             return -1;
         }
         D_80085AE0->state = 8;
-        func_80068C34(&queue->mtqueue);
+        __osEnqueueAndYield(&queue->mtqueue);
     }
     if (message != 0) {
         *message = queue->msg[queue->first];
@@ -39,8 +39,8 @@ int func_800623F0(SemanticMesgQueue *queue, void **message, int flags) {
     queue->first = (queue->first + 1) % queue->msgCount;
     queue->validCount--;
     if (queue->fullqueue->next != 0) {
-        osStartThread(func_80068D84(&queue->fullqueue));
+        osStartThread(__osPopThread(&queue->fullqueue));
     }
-    func_80061D20(saved);
+    __osRestoreInt(saved);
     return 0;
 }

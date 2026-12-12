@@ -16,7 +16,7 @@ extern void func_8005C32C(AudioLink *link, AudioLink *list);
 extern void func_8005C34C(AudioLink *link);
 
 /* _freePVoice: move an allocated physical voice to the lame list. */
-void func_8005C924(synth, voice)
+void _freePVoice(synth, voice)
 AudioSynthVoiceLists *synth;
 AudioLink *voice;
 {

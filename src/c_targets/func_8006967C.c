@@ -11,14 +11,14 @@ typedef struct {
 } OffroadLeoHandle;
 
 extern OffroadLeoHandle *D_800963C4;
-extern u32 D_80085AC0;
-extern void func_8006974C(void);
+extern u32 __OSGlobalIntMask;
+extern void __osLeoResume(void);
 
 #define OFFROAD_PI_STATUS (*(volatile u32 *)0xA4600010)
 #define OFFROAD_LEO_BM_CONTROL (*(volatile u32 *)0xA5000510)
 
 /* __osLeoAbnormalResume: reset the buffer manager, then re-enable PI events. */
-void func_8006967C(void)
+void __osLeoAbnormalResume(void)
 {
     OffroadLeoTransferInfo *info;
     u32 pi_status;
@@ -32,7 +32,7 @@ void func_8006967C(void)
     while (pi_status & 3)
         pi_status = OFFROAD_PI_STATUS;
     OFFROAD_LEO_BM_CONTROL = info->buffer_manager_control;
-    func_8006974C();
+    __osLeoResume();
     OFFROAD_PI_STATUS = 2;
-    D_80085AC0 |= 0x00100401;
+    __OSGlobalIntMask |= 0x00100401;
 }

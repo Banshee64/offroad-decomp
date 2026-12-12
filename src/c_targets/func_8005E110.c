@@ -82,7 +82,7 @@ extern volatile u32 test_vi_y_scale, test_vi_control;
 #endif
 
 /* __osViSwapContext: apply the pending VI context, then exchange the buffers. */
-void func_8005E110(void)
+void __osViSwapContext(void)
 {
     register OffroadViMode *mode;
     register OffroadViContext *context;

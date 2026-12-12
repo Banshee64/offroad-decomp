@@ -1,8 +1,9 @@
+#include "offroad_names.h"
 #include "offroad_audio_semantic.h"
 
 extern unsigned int osVirtualToPhysical(void *);
 
-SemanticAcmd *func_80065B5C(
+SemanticAcmd *_loadBuffer(
     SemanticFx *r, short *currPtr, int buff, int count, SemanticAcmd *p
 ) {
     SemanticAcmd *ptr = p;

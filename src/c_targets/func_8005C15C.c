@@ -2,10 +2,10 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern s32 D_8008DF50;
+extern s32 gSeqTableLoaded;
 extern void SeqUnload(s32);
 
-#define sTableLoaded D_8008DF50
+#define sTableLoaded gSeqTableLoaded
 
 /* Returns the bytes used. */
 s32 SeqLoadRange(s32 firstId, s32 count, u8 *dst)

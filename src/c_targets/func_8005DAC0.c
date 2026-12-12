@@ -1,6 +1,6 @@
 #include "offroad_names.h"
-extern void func_80066130(int value);
+extern void __osSpSetStatus(int value);
 
 void osSpTaskYield(void) {
-    func_80066130(0x400);
+    __osSpSetStatus(0x400);
 }

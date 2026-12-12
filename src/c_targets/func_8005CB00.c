@@ -35,8 +35,8 @@ typedef struct {
     AudioPhysicalVoice *physical_voice;
 } AudioFreeParameter;
 
-extern AudioFreeParameter *func_8005C88C(void);
-extern void func_8005C924(AudioSynthTiming *synth, AudioPhysicalVoice *voice);
+extern AudioFreeParameter *__allocParam(void);
+extern void _freePVoice(AudioSynthTiming *synth, AudioPhysicalVoice *voice);
 
 /* alSynFreeVoice: queue or immediately release a physical voice. */
 void func_8005CB00(synth, voice)
@@ -48,7 +48,7 @@ AudioVoice *voice;
 
     if (voice->physical_voice) {
         if (voice->physical_voice->offset) {
-            update = func_8005C88C();
+            update = __allocParam();
             if (update) {
                 update->delta = synth->parameter_samples + voice->physical_voice->offset;
                 update->type = 0;
@@ -58,7 +58,7 @@ AudioVoice *voice;
                 voice->physical_voice = 0;
             }
         } else {
-            func_8005C924(synth, voice->physical_voice);
+            _freePVoice(synth, voice->physical_voice);
             voice->physical_voice = 0;
         }
     }

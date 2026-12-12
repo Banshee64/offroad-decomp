@@ -2,13 +2,13 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_audio.h"
 
-extern char D_80087BCC[];
+extern char gAudioDmaNotDoneMsg[];
 extern s32 osRecvMesg(void *, void **, s32);
 extern void AudioReportError(char *, s32, s32);
 extern void alLink(ALLink *, ALLink *);
 extern void alUnlink(ALLink *);
 
-#define sDmaNotDone D_80087BCC /* "DMANOTDONE" */
+#define sDmaNotDone gAudioDmaNotDoneMsg /* "DMANOTDONE" */
 
 /* __clearAudioDMA: retire DMA buffers unused for more than the frame lag. */
 void AudioClearDma(void)

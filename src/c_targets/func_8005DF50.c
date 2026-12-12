@@ -13,12 +13,12 @@ typedef struct {
 } OffroadViContext;
 
 extern OffroadViContext *D_80085E14;
-extern u32 func_80061D00(void);
-extern void func_80061D20(u32 mask);
+extern u32 __osDisableInt(void);
+extern void __osRestoreInt(u32 mask);
 
 /* Apply requested VI control-register features and mark the context changed. */
 void osViSetSpecialFeatures(u32 features) {
-    u32 mask = func_80061D00();
+    u32 mask = __osDisableInt();
 
     if (features & 0x01) D_80085E14->control |= 0x08;
     if (features & 0x02) D_80085E14->control &= ~0x08;
@@ -35,5 +35,5 @@ void osViSetSpecialFeatures(u32 features) {
         D_80085E14->control |= D_80085E14->mode->control & 0x300;
     }
     D_80085E14->state |= 0x08;
-    func_80061D20(mask);
+    __osRestoreInt(mask);
 }

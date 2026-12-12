@@ -2,11 +2,11 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern SeqPlayer *D_8008DF30;
-extern s32 D_8008DF50;
+extern SeqPlayer *gSeqLoadPlayer;
+extern s32 gSeqTableLoaded;
 
-#define sPlayer D_8008DF30
-#define sTableLoaded D_8008DF50
+#define sPlayer gSeqLoadPlayer
+#define sTableLoaded gSeqTableLoaded
 
 /* Memory needed to load a sequence, or 0 if it is already loaded. */
 s32 SeqGetLoadSize(s32 seqId)

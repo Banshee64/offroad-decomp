@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -33,22 +34,22 @@ typedef struct {
     unsigned char bank;
     unsigned char map[256];
 } SemanticCheckerCache;
-extern int func_80067550(SemanticCheckerPfs *pfs);
-extern int func_80067370(SemanticCheckerPfs *pfs);
-extern int func_80067D8C(SemanticCheckerPfs *pfs,
+extern int __osCheckId(SemanticCheckerPfs *pfs);
+extern int __osGetId(SemanticCheckerPfs *pfs);
+extern int corrupted_init(SemanticCheckerPfs *pfs,
                         SemanticCheckerCache *cache);
 extern int func_80067EE4(SemanticCheckerPfs *pfs,
                         SemanticCheckerPage file_page,
                         SemanticCheckerCache *cache);
-extern int func_800666F0(void *queue, int channel, unsigned short address,
+extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-extern int func_80066AD0(void *queue, int channel, unsigned short address,
+extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
-extern int func_80067614(SemanticCheckerPfs *pfs,
+extern int __osPfsRWInode(SemanticCheckerPfs *pfs,
                         SemanticCheckerInode *inode,
                         unsigned char flag, unsigned char bank);
-extern int func_800678EC(SemanticCheckerPfs *pfs);
-int func_80067940(SemanticCheckerPfs *pfs) {
+extern int __osPfsSelectBank(SemanticCheckerPfs *pfs);
+int osPfsChecker(SemanticCheckerPfs *pfs) {
     int i;
     int result;
     SemanticCheckerPage next_page;
@@ -63,13 +64,13 @@ int func_80067940(SemanticCheckerPfs *pfs) {
     int previous_corruption;
     int offset;
     fixed = 0;
-    result = func_80067550(pfs);
-    if (result == 2) result = func_80067370(pfs);
+    result = __osCheckId(pfs);
+    if (result == 2) result = __osGetId(pfs);
     if (result != 0) return result;
-    result = func_80067D8C(pfs, &cache);
+    result = corrupted_init(pfs, &cache);
     if (result != 0) return result;
     for (i = 0; i < pfs->dir_size; i++) {
-        result = func_800666F0(pfs->queue, pfs->channel,
+        result = __osContRamRead(pfs->queue, pfs->channel,
             pfs->dir_table + i, (unsigned char *)&directory);
         if (result != 0) return result;
         if (directory.company_code != 0 && directory.game_code != 0) {
@@ -83,7 +84,7 @@ int func_80067940(SemanticCheckerPfs *pfs) {
                    next_page.fields.page < 128) {
                 if (bank != next_page.fields.bank) {
                     bank = next_page.fields.bank;
-                    result = func_80067614(pfs, &temporary_inode, 0, bank);
+                    result = __osPfsRWInode(pfs, &temporary_inode, 0, bank);
                     if (result != 0 && result != 3) return result;
                 }
                 current_corruption =
@@ -101,10 +102,10 @@ int func_80067940(SemanticCheckerPfs *pfs) {
             directory.data_sum = 0;
             if (pfs->activebank != 0) {
                 pfs->activebank = 0;
-                result = func_800678EC(pfs);
+                result = __osPfsSelectBank(pfs);
                 if (result != 0) return result;
             }
-            result = func_80066AD0(pfs->queue, pfs->channel,
+            result = __osContRamWrite(pfs->queue, pfs->channel,
                 pfs->dir_table + i, (unsigned char *)&directory, 0);
             if (result != 0) return result;
             fixed++;
@@ -118,17 +119,17 @@ int func_80067940(SemanticCheckerPfs *pfs) {
             directory.data_sum = 0;
             if (pfs->activebank != 0) {
                 pfs->activebank = 0;
-                result = func_800678EC(pfs);
+                result = __osPfsSelectBank(pfs);
                 if (result != 0) return result;
             }
-            result = func_80066AD0(pfs->queue, pfs->channel,
+            result = __osContRamWrite(pfs->queue, pfs->channel,
                 pfs->dir_table + i, (unsigned char *)&directory, 0);
             if (result != 0) return result;
             fixed++;
         }
     }
     for (i = 0; i < pfs->dir_size; i++) {
-        result = func_800666F0(pfs->queue, pfs->channel,
+        result = __osContRamRead(pfs->queue, pfs->channel,
             pfs->dir_table + i, (unsigned char *)&directory);
         if (result != 0) return result;
         if (directory.company_code != 0 && directory.game_code != 0 &&
@@ -140,7 +141,7 @@ int func_80067940(SemanticCheckerPfs *pfs) {
         }
     }
     for (bank = 0; bank < pfs->banks; bank++) {
-        result = func_80067614(pfs, &temporary_inode, 0, bank);
+        result = __osPfsRWInode(pfs, &temporary_inode, 0, bank);
         if (result != 0 && result != 3) return result;
         if (bank > 0) offset = 1;
         else offset = pfs->inode_start_page;
@@ -156,7 +157,7 @@ int func_80067940(SemanticCheckerPfs *pfs) {
                     temporary_inode.page[page];
             }
         }
-        result = func_80067614(pfs, &checked_inode, 1, bank);
+        result = __osPfsRWInode(pfs, &checked_inode, 1, bank);
         if (result != 0) return result;
     }
     if (fixed) pfs->status |= 2;

@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct SemanticFilter SemanticFilter;
 struct SemanticFilter {
     SemanticFilter *source;
@@ -14,7 +15,7 @@ typedef struct {
     SemanticFilter **sources;
 } SemanticMainBus;
 
-int func_800650B0(void *filter, int paramID, void *param) {
+int alMainBusParam(void *filter, int paramID, void *param) {
     SemanticMainBus *m = (SemanticMainBus *)filter;
     SemanticFilter **sources = m->sources;
 

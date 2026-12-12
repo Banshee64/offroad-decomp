@@ -1,4 +1,5 @@
-int func_80066EE8(unsigned short *data, unsigned short *checksum,
+#include "offroad_names.h"
+int __osIdCheckSum(unsigned short *data, unsigned short *checksum,
                   unsigned short *inverted_checksum) {
     unsigned short value;
     unsigned int offset;

@@ -2,13 +2,13 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern volatile s32 D_80084B7C;
-extern s32 D_80084B80;
-extern u8 D_8008D8D0[];
+extern volatile s32 gSeqNumCmds;
+extern s32 gSeqCmdQueueFull;
+extern u8 gSeqCmds[];
 
-#define sNumCmds D_80084B7C
-#define sQueueFull D_80084B80
-#define sCmds D_8008D8D0
+#define sNumCmds gSeqNumCmds
+#define sQueueFull gSeqCmdQueueFull
+#define sCmds gSeqCmds
 
 /* Queue a command id; flag an overflow when the queue is full. */
 void SeqQueueCommand(s32 cmd)

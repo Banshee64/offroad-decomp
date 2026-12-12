@@ -18,24 +18,24 @@ typedef struct {
 } OffroadIoMessage;
 
 extern OffroadViDeviceManager D_80084D20;
-extern u8 D_8008DFA8;
-extern u8 D_8008F160;
+extern u8 viThread;
+extern u8 viEventQueue;
 extern u8 vimgr_bss_11C0;
-extern u8 D_8008F178;
-extern OffroadIoMessage D_8008F190;
-extern OffroadIoMessage D_8008F1A8;
-extern void func_80062A10(void);
+extern u8 viEventBuf;
+extern OffroadIoMessage viRetraceMsg;
+extern OffroadIoMessage viCounterMsg;
+extern void __osTimerServicesInit(void);
 extern void func_80061EF0(void *queue, void *messages, s32 count);
 extern void osSetEventMesg(s32 event, void *queue, void *message);
-extern s32 func_80061FF0(void *thread);
-extern void func_80062740(void *thread, s32 priority);
-extern u32 func_80061D00(void);
+extern s32 osGetThreadPri(void *thread);
+extern void osSetThreadPri(void *thread, s32 priority);
+extern u32 __osDisableInt(void);
 extern void osCreateThread(void *thread, s32 id, void (*entry)(void *), void *argument,
                           void *stack, s32 priority);
-extern void func_80066270(void);
+extern void __osViInit(void);
 extern void osStartThread(void *thread);
-extern void func_80061D20(u32 mask);
-extern void func_8005DD08(void *argument);
+extern void __osRestoreInt(u32 mask);
+extern void viMgrMain(void *argument);
 
 /* osCreateViManager: initialize the VI event manager once and start its thread. */
 void osCreateViManager(s32 priority)
@@ -45,36 +45,36 @@ void osCreateViManager(s32 priority)
     s32 current_priority;
 
     if (D_80084D20.active == 0) {
-        func_80062A10();
-        func_80061EF0(&D_8008F160, &D_8008F178, 5);
-        D_8008F190.type = 13;
-        D_8008F190.priority = 0;
-        D_8008F190.return_queue = 0;
-        D_8008F1A8.type = 14;
-        D_8008F1A8.priority = 0;
-        D_8008F1A8.return_queue = 0;
-        osSetEventMesg(7, &D_8008F160, &D_8008F190);
-        osSetEventMesg(3, &D_8008F160, &D_8008F1A8);
+        __osTimerServicesInit();
+        func_80061EF0(&viEventQueue, &viEventBuf, 5);
+        viRetraceMsg.type = 13;
+        viRetraceMsg.priority = 0;
+        viRetraceMsg.return_queue = 0;
+        viCounterMsg.type = 14;
+        viCounterMsg.priority = 0;
+        viCounterMsg.return_queue = 0;
+        osSetEventMesg(7, &viEventQueue, &viRetraceMsg);
+        osSetEventMesg(3, &viEventQueue, &viCounterMsg);
         old_priority = -1;
-        current_priority = func_80061FF0(0);
+        current_priority = osGetThreadPri(0);
         if (current_priority < priority) {
             old_priority = current_priority;
-            func_80062740(0, priority);
+            osSetThreadPri(0, priority);
         }
-        saved_mask = func_80061D00();
+        saved_mask = __osDisableInt();
         D_80084D20.active = 1;
-        D_80084D20.thread = &D_8008DFA8;
-        D_80084D20.command_queue = &D_8008F160;
-        D_80084D20.event_queue = &D_8008F160;
+        D_80084D20.thread = &viThread;
+        D_80084D20.command_queue = &viEventQueue;
+        D_80084D20.event_queue = &viEventQueue;
         D_80084D20.access_queue = 0;
         D_80084D20.dma = 0;
         D_80084D20.edma = 0;
-        osCreateThread(&D_8008DFA8, 0, func_8005DD08, &D_80084D20,
+        osCreateThread(&viThread, 0, viMgrMain, &D_80084D20,
                        &vimgr_bss_11C0, priority);
-        func_80066270();
-        osStartThread(&D_8008DFA8);
-        func_80061D20(saved_mask);
+        __osViInit();
+        osStartThread(&viThread);
+        __osRestoreInt(saved_mask);
         if (old_priority != -1)
-            func_80062740(0, old_priority);
+            osSetThreadPri(0, old_priority);
     }
 }

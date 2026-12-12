@@ -27,14 +27,14 @@ extern s32 gObjSheetData[2];
 extern s32 gIdleRpmWobbleIndex;
 extern Camera gCameras[];
 extern s32 gTrackStartCamPos[];
-extern s32 gObjDrawExtraPart, gPadEnableMask, gRaceTimeExpired, gNewRecordRank, D_801001D0;
+extern s32 gObjDrawExtraPart, gPadEnableMask, gRaceTimeExpired, gNewRecordRank, gFreeRaceWon;
 extern s32 gRaceWinner, gPlayerFinished, gFinishedBeforePlayer;
 extern s16 gNumFinished;
 extern RaceTime gFinishTime;
 extern RaceTime gWinnerTime;
 extern RaceTaskList gTrackRawTaskLists[], gTrackTaskLists[];
 extern volatile u32 gRaceInputActive; /* volatile: retail keeps the -1 argument ahead of the store */
-extern void func_80048340(void), RaceResetState(void), func_80048380(void);
+extern void LinkStubModeBegin(void), RaceResetState(void), func_80048380(void);
 extern void ArcadeStubCount(s32);
 extern void AssetLoad(s32, s32);
 extern void RaceChooseAiTrucks(void);
@@ -48,7 +48,7 @@ extern void RaceRewardsReset(void), TrackObjectsInit(void), RacerInitAll(void);
 extern void RacerInitRaceControls(void), RacerUpdateWheels(void), CameraStartRace(void);
 extern void RacerPlaceOnGrid(s32 *);
 extern void SurfaceSoundStart(void);
-extern void func_80048348(void), func_80048328(s32);
+extern void LinkStubModeReady(void), LinkStubSetState(s32);
 extern u32 *TaskCreate(Task, u32);
 extern u32 *TaskCreateRaw(Task, u32);
 extern void TaskSetNext(u32 callback, s32 delay);
@@ -70,7 +70,7 @@ void RaceStartTask(void)
     s32 i;
 
     if (gLinkDisabled == 0) {
-        func_80048340();
+        LinkStubModeBegin();
     }
     RaceResetState();
     f = gTrackDifficulty[gTrack];
@@ -183,7 +183,7 @@ void RaceStartTask(void)
     gPadEnableMask = 832;
     gRaceTimeExpired = 0;
     gNewRecordRank = -1;
-    D_801001D0 = 0;
+    gFreeRaceWon = 0;
     gRaceWinner = 0;
     gPlayerFinished = 0;
     gNumFinished = 0;
@@ -220,10 +220,10 @@ void RaceStartTask(void)
     TaskCreate(RaceInputTask, 0xC01);
     TaskCreate(RacerControlTask, 0xC00);
     if (gLinkDisabled == 0) {
-        func_80048348();
+        LinkStubModeReady();
     }
     if (gLinkSession != 0) {
-        func_80048328(3);
+        LinkStubSetState(3);
     }
     gRaceInputActive |= 1;
     TaskSetNext(gCurrentTask[1], -1);

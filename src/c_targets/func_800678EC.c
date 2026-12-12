@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     int status;
@@ -14,14 +15,14 @@ typedef struct {
     unsigned char banks;
     unsigned char activebank;
 } SemanticSelectPfs;
-extern int func_80066AD0(void *queue, int channel, unsigned short address,
+extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
-int func_800678EC(SemanticSelectPfs *pfs) {
+int __osPfsSelectBank(SemanticSelectPfs *pfs) {
     unsigned char temp[32];
     int i;
     int result;
     result = 0;
     for (i = 0; i < 32; i++) temp[i] = pfs->activebank;
-    result = func_80066AD0(pfs->queue, pfs->channel, 1024, temp, 0);
+    result = __osContRamWrite(pfs->queue, pfs->channel, 1024, temp, 0);
     return result;
 }

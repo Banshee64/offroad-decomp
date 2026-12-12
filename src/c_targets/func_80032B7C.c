@@ -43,7 +43,7 @@ extern s32 gCameraTargets[];
 extern s32 gRacerObjs[];
 extern s32 D_8009577C;
 extern s32 gStartTime;
-extern void func_80048340(void);
+extern void LinkStubModeBegin(void);
 extern void RaceResetState(void);
 extern void func_80048380(void);
 extern void AssetLoad(s32, s32);
@@ -69,8 +69,8 @@ extern void DemoRaceMusicTask(void), CreditsPromptTask(void), CreditsStartWatchT
 extern void ParticleUpdateTask(void), AnimTask(void), TrackStreamTask(void), RacerPhysicsTask(void);
 extern void LinkWaitTask(void), RacerControlTask(void);
 extern void CameraStartDemo(void);
-extern void func_80048348(void);
-extern void func_80048328(s32);
+extern void LinkStubModeReady(void);
+extern void LinkStubSetState(s32);
 extern void ClockResetTime(s32);
 extern void TaskSetNext(u32 callback, s32 delay);
 
@@ -92,7 +92,7 @@ void DemoRaceStartTask(void)
     gPlayerRacers[0] = gDemoRacer;
     gTrack = gAttractTrack;
     if (gLinkDisabled == 0) {
-        func_80048340();
+        LinkStubModeBegin();
     }
     RaceResetState();
     gCarriedDifficulty = 0;
@@ -171,9 +171,9 @@ void DemoRaceStartTask(void)
     }
     TaskCreate(RacerControlTask, 0x8C00);
     if (gLinkDisabled == 0) {
-        func_80048348();
+        LinkStubModeReady();
         if (gLinkDisabled == 0) {
-            func_80048328(7);
+            LinkStubSetState(7);
         }
     }
     ClockResetTime(gStartTime);

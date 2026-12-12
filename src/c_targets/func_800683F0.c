@@ -1,5 +1,6 @@
+#include "offroad_names.h"
 extern unsigned int func_80062D10(void *address);
-int func_800683F0(int direction, unsigned int device_address,
+int osPiRawStartDma(int direction, unsigned int device_address,
                   void *dram_address, unsigned int size) {
     unsigned int status;
     while ((status = *(volatile unsigned int *)0xA4600010) & 3) {}

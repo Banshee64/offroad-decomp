@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* osPfsIsPlug (libultra pfsisplug.c). */
 typedef struct {
     unsigned short type;
@@ -9,16 +10,16 @@ typedef struct {
     unsigned long ramarray[15];
     unsigned long pifstatus;
 } SemanticPifRam;
-extern SemanticPifRam D_8012C2E8;
+extern SemanticPifRam __osPfsPifRam;
 extern unsigned char D_800970E4;
-extern void func_800665A4(void);
-extern void func_80066610(void);
-extern void func_800681CC(unsigned char command);
-extern void func_80068290(unsigned char *pattern, SemanticPlugStatus *data);
-extern long func_80066490(long direction, void *address);
+extern void __osSiGetAccess(void);
+extern void __osSiRelAccess(void);
+extern void __osPfsRequestData(unsigned char command);
+extern void __osPfsGetInitData(unsigned char *pattern, SemanticPlugStatus *data);
+extern long __osSiRawStartDma(long direction, void *address);
 extern long func_800623F0(SemanticMesgQueue *queue, void **message, long flags);
 
-long func_80068050(SemanticMesgQueue *queue, unsigned char *pattern)
+long osPfsIsPlug(SemanticMesgQueue *queue, unsigned char *pattern)
 {
     long ret = 0;
     void *dummy;
@@ -28,14 +29,14 @@ long func_80068050(SemanticMesgQueue *queue, unsigned char *pattern)
     unsigned char bits = 0;
     int crc_error_cnt = 3;
 
-    func_800665A4();
+    __osSiGetAccess();
     while (1) {
-        func_800681CC(0);
-        ret = func_80066490(1, &D_8012C2E8);
+        __osPfsRequestData(0);
+        ret = __osSiRawStartDma(1, &__osPfsPifRam);
         func_800623F0(queue, &dummy, 1);
-        ret = func_80066490(0, &D_8012C2E8);
+        ret = __osSiRawStartDma(0, &__osPfsPifRam);
         func_800623F0(queue, &dummy, 1);
-        func_80068290(&bitpattern, data);
+        __osPfsGetInitData(&bitpattern, data);
         for (channel = 0; channel < D_800970E4; channel++) {
             if ((data[channel].status & 4) == 0) {
                 crc_error_cnt--;
@@ -50,7 +51,7 @@ long func_80068050(SemanticMesgQueue *queue, unsigned char *pattern)
             bits |= 1 << channel;
         }
     }
-    func_80066610();
+    __osSiRelAccess();
     *pattern = bits;
     return ret;
 }

@@ -26,9 +26,9 @@ typedef struct SemanticCreateThread {
     SemanticCreateContext context;
 } SemanticCreateThread;
 extern SemanticCreateThread *D_80085ADC;
-extern unsigned int func_80061D00(void);
-extern void func_80061D20(unsigned int mask);
-extern void func_80068F10(void);
+extern unsigned int __osDisableInt(void);
+extern void __osRestoreInt(unsigned int mask);
+extern void __osCleanupThread(void);
 void osCreateThread(
     SemanticCreateThread *thread, int id, void (*entry)(void *), void *arg,
     void *stack, int priority
@@ -42,7 +42,7 @@ void osCreateThread(
     thread->context.pc = (unsigned int)entry;
     thread->context.a0 = (unsigned long long)arg;
     thread->context.sp = (unsigned long long)stack - 16;
-    thread->context.ra = (unsigned long long)func_80068F10;
+    thread->context.ra = (unsigned long long)__osCleanupThread;
     mask = 0x003FFF01;
     thread->context.sr = 0xFF03;
     thread->context.rcp = (mask & 0x003F0000) >> 16;
@@ -50,8 +50,8 @@ void osCreateThread(
     thread->fp = 0;
     thread->state = 1;
     thread->flags = 0;
-    saved = func_80061D00();
+    saved = __osDisableInt();
     thread->tlnext = D_80085ADC;
     D_80085ADC = thread;
-    func_80061D20(saved);
+    __osRestoreInt(saved);
 }

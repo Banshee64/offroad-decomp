@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     void *source;
@@ -10,7 +11,7 @@ typedef struct {
     int first;
 } SemanticSave;
 
-int func_80066070(void *filter, int paramID, void *param) {
+int alSaveParam(void *filter, int paramID, void *param) {
     SemanticSave *a = (SemanticSave *)filter;
     int pp = (int)param;
 

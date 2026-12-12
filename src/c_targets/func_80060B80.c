@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct SemanticPiHandle {
     struct SemanticPiHandle *next;
     unsigned char type;
@@ -11,9 +12,9 @@ typedef struct SemanticPiHandle {
     unsigned int speed;
     unsigned char transfer_info[0x60];
 } SemanticPiHandle;
-extern SemanticPiHandle *D_80085A90[2];
+extern SemanticPiHandle *__osCurrentHandle[2];
 extern unsigned int func_80062D10(void *address);
-int func_80060B80(
+int osEPiRawStartDma(
     SemanticPiHandle *handle, int direction, unsigned int device_address,
     void *dram_address, unsigned int size
 ) {
@@ -24,8 +25,8 @@ int func_80060B80(
     while (status & 3)
         status = *(volatile unsigned int *)0xA4600010;
     domain = handle->domain;
-    if (D_80085A90[domain] != handle) {
-        current_handle = D_80085A90[domain];
+    if (__osCurrentHandle[domain] != handle) {
+        current_handle = __osCurrentHandle[domain];
         if (domain == 0) {
             if (current_handle->latency != handle->latency)
                 *(volatile unsigned int *)0xA4600014 = handle->latency;
@@ -45,7 +46,7 @@ int func_80060B80(
             if (current_handle->pulse != handle->pulse)
                 *(volatile unsigned int *)0xA4600028 = handle->pulse;
         }
-        D_80085A90[domain] = handle;
+        __osCurrentHandle[domain] = handle;
     }
     *(volatile unsigned int *)0xA4600000 = func_80062D10(dram_address);
     *(volatile unsigned int *)0xA4600004 =

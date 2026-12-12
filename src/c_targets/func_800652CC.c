@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticFilter SemanticFilter;
 typedef int (*SemanticSetParam)(void *, int, void *);
@@ -21,7 +22,7 @@ typedef struct {
     int motion;
 } SemanticResampler;
 
-int func_800652CC(void *filter, int paramID, void *param) {
+int alResampleParam(void *filter, int paramID, void *param) {
     SemanticFilter *f = (SemanticFilter *)filter;
     SemanticResampler *r = (SemanticResampler *)filter;
     union {

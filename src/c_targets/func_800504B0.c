@@ -2,7 +2,7 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_audio.h"
 
-extern void *D_8008B594; /* one byte per voice; only cleared */
+extern void *gAudioVoiceFlags; /* one byte per voice; only cleared */
 extern void AudioFillBytes(void *, u8, s32);
 extern void alInit(void *, ALSynConfig *);
 extern void alLink(ALLink *, ALLink *);
@@ -28,8 +28,8 @@ void AudioCreateManager(ALSynConfig *c, AudioConfig *cfg)
 
     gAudioVoices = alHeapDBAlloc(0, 0, c->heap, 1, gSynthMaxVoices * sizeof(ALVoice));
     AudioFillBytes(gAudioVoices, 0, gSynthMaxVoices * sizeof(ALVoice));
-    D_8008B594 = alHeapDBAlloc(0, 0, c->heap, 1, gSynthMaxVoices);
-    AudioFillBytes(D_8008B594, 0, gSynthMaxVoices);
+    gAudioVoiceFlags = alHeapDBAlloc(0, 0, c->heap, 1, gSynthMaxVoices);
+    AudioFillBytes(gAudioVoiceFlags, 0, gSynthMaxVoices);
 
     gAudioDmaBuffers = alHeapDBAlloc(0, 0, c->heap, 1, gAudioNumDmaBuffers * sizeof(AudioDmaBuffer));
     AudioFillBytes(gAudioDmaBuffers, 0, gAudioNumDmaBuffers * sizeof(AudioDmaBuffer));

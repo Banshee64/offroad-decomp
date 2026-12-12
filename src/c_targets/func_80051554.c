@@ -2,12 +2,12 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern s32 D_80084A80;
-extern s32 D_80084A84;
+extern s32 gSeqOwnsMemory;
+extern s32 gSeqMemory;
 extern void SeqFree(s32);
 
-#define sOwnsMemory D_80084A80
-#define sMemory D_80084A84
+#define sOwnsMemory gSeqOwnsMemory
+#define sMemory gSeqMemory
 
 void SeqFreeMemory(void)
 {

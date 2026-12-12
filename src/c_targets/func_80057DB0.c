@@ -11,15 +11,15 @@
  * function-local statics, so SeqUpdateTracks keeps them in registers across calls.
  */
 
-extern u8 D_80084C74;
-extern SeqTrack *D_80084C78;
-extern SeqInstance *D_80084C7C;
-extern SeqPlayer *D_80084C80;
+extern u8 gSeqOpNumTracks;
+extern SeqTrack *gSeqOpTracks;
+extern SeqInstance *gSeqOpInstances;
+extern SeqPlayer *gSeqOpPlayer;
 
-#define sNumTracks D_80084C74
-#define sTracks D_80084C78
-#define sInstances D_80084C7C
-#define sPlayer D_80084C80
+#define sNumTracks gSeqOpNumTracks
+#define sTracks gSeqOpTracks
+#define sInstances gSeqOpInstances
+#define sPlayer gSeqOpPlayer
 
 /* Sequence command bytes. */
 typedef struct {
@@ -137,11 +137,11 @@ void SeqNullUpdate(s32 arg0)
 {
 }
 
-void func_80057FBC(s32 arg0)
+void SeqNullDriver3(s32 arg0)
 {
 }
 
-void func_80057FC4(s32 arg0)
+void SeqNullDriver4(s32 arg0)
 {
 }
 

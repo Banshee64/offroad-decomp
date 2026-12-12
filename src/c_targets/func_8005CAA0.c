@@ -1,1 +1,2 @@
-void func_8005CAA0(int *state) { *state = 0; }
+#include "offroad_names.h"
+void alSynDelete(int *state) { *state = 0; }

@@ -1,2 +1,3 @@
-extern void func_80069C40(void);
-void func_80061884(void) { func_80069C40(); }
+#include "offroad_names.h"
+extern void __udivdi3(void);
+void __ull_div(void) { __udivdi3(); }

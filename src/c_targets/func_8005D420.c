@@ -18,7 +18,7 @@ void guMtxF2L(float mf[4][4], u32 *matrix)
 }
 
 /* guMtxL2F follows guMtxF2L in the existing indexed range (offset 0x98). */
-void func_8005D4B8(float mf[4][4], u32 *matrix)
+void guMtxL2F(float mf[4][4], u32 *matrix)
 {
     int i, j;
     u32 e1, e2;

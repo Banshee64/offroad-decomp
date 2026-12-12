@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned int start;
     unsigned int end;
@@ -55,10 +56,10 @@ typedef struct {
     int first;
     int memory_input;
 } SemanticLoadParamFilter;
-extern void func_80063600(void);
-extern void func_80063A44(void);
-extern void func_800660A0(void *, void *, int);
-void func_80063DE0(void *filter, int parameter_id, void *parameter) {
+extern void alAdpcmPull(void);
+extern void alRaw16Pull(void);
+extern void alCopy(void *, void *, int);
+void alLoadParam(void *filter, int parameter_id, void *parameter) {
     SemanticLoadParamFilter *decoder = (SemanticLoadParamFilter *)filter;
     switch (parameter_id) {
     case 5:
@@ -67,7 +68,7 @@ void func_80063DE0(void *filter, int parameter_id, void *parameter) {
         decoder->sample = 0;
         switch (decoder->table->type) {
         case 0:
-            decoder->handler = func_80063600;
+            decoder->handler = alAdpcmPull;
             decoder->table->length = 9 * (decoder->table->length / 9);
             decoder->book_size = 2 * decoder->table->info.adpcm.book->order *
                 decoder->table->info.adpcm.book->predictors * 8;
@@ -75,7 +76,7 @@ void func_80063DE0(void *filter, int parameter_id, void *parameter) {
                 decoder->loop.start = decoder->table->info.adpcm.loop->start;
                 decoder->loop.end = decoder->table->info.adpcm.loop->end;
                 decoder->loop.count = decoder->table->info.adpcm.loop->count;
-                func_800660A0(decoder->table->info.adpcm.loop->state,
+                alCopy(decoder->table->info.adpcm.loop->state,
                     decoder->loop_state, 32);
             } else {
                 decoder->loop.start = decoder->loop.end =
@@ -83,7 +84,7 @@ void func_80063DE0(void *filter, int parameter_id, void *parameter) {
             }
             break;
         case 1:
-            decoder->handler = func_80063A44;
+            decoder->handler = alRaw16Pull;
             if (decoder->table->info.raw.loop != 0) {
                 decoder->loop.start = decoder->table->info.raw.loop->start;
                 decoder->loop.end = decoder->table->info.raw.loop->end;

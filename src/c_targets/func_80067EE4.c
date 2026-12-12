@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     int status;
@@ -24,7 +25,7 @@ typedef struct {
     unsigned char bank;
     unsigned char map[256];
 } SemanticCorruptCache;
-extern int func_80067614(SemanticCorruptPfs *pfs,
+extern int __osPfsRWInode(SemanticCorruptPfs *pfs,
                         SemanticCorruptInode *inode,
                         unsigned char flag, unsigned char bank);
 int func_80067EE4(SemanticCorruptPfs *pfs, SemanticInodeUnit file_page,
@@ -47,7 +48,7 @@ int func_80067EE4(SemanticCorruptPfs *pfs, SemanticInodeUnit file_page,
         if (current_bank == file_page.fields.bank ||
             (cache->map[map_index] & (1 << (current_bank % 8)))) {
             if (current_bank != cache->bank) {
-                result = func_80067614(pfs, &cache->inode, 0, current_bank);
+                result = __osPfsRWInode(pfs, &cache->inode, 0, current_bank);
                 if (result != 0 && result != 3) return result;
                 cache->bank = bank;
             }

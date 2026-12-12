@@ -24,8 +24,8 @@ typedef struct {
     unsigned char ext_name[4];
     unsigned char game_name[16];
 } SemanticFindDir;
-extern int func_80067550(SemanticFindPfs *pfs);
-extern int func_800666F0(void *queue, int channel, unsigned short address,
+extern int __osCheckId(SemanticFindPfs *pfs);
+extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 int osPfsFindFile(SemanticFindPfs *pfs, unsigned short company_code,
                   unsigned int game_code, unsigned char *game_name,
@@ -35,11 +35,11 @@ int osPfsFindFile(SemanticFindPfs *pfs, unsigned short company_code,
     SemanticFindDir directory;
     int result;
     int failed;
-    result = func_80067550(pfs);
+    result = __osCheckId(pfs);
     if (result == 2) return result;
     for (directory_index = 0; directory_index < pfs->dir_size;
          directory_index++) {
-        result = func_800666F0(pfs->queue, pfs->channel,
+        result = __osContRamRead(pfs->queue, pfs->channel,
             pfs->dir_table + directory_index, (unsigned char *)&directory);
         if (result != 0) return result;
         if (directory.company_code == company_code &&

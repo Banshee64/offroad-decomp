@@ -35,7 +35,7 @@ typedef struct AudioParameter {
     float data;
 } AudioParameter;
 
-extern AudioParameter *func_8005C88C(void);
+extern AudioParameter *__allocParam(void);
 
 /* alSynSetPitch: enqueue a pitch update for an allocated physical voice. */
 void func_8005CF00(AudioSynthTiming *synth, AudioVoice *voice, float pitch);
@@ -49,7 +49,7 @@ float pitch;
     AudioFilter *filter;
 
     if (voice->physical_voice) {
-        update = func_8005C88C();
+        update = __allocParam();
         if (update) {
             update->delta = synth->parameter_samples + voice->physical_voice->offset;
             update->type = 7;

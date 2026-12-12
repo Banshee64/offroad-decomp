@@ -1,4 +1,5 @@
-unsigned short func_80066EB0(unsigned char *data, int count) {
+#include "offroad_names.h"
+unsigned short __osSumcalc(unsigned char *data, int count) {
     int i;
     unsigned int sum = 0;
     unsigned char *current = data;

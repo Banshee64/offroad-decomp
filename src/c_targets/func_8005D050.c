@@ -31,7 +31,7 @@ typedef struct {
     u32 param_samples;
 } OffroadSynth;
 
-extern OffroadAudioParam *func_8005C88C(void);
+extern OffroadAudioParam *__allocParam(void);
 
 /* Queue a stereo-pan update for a voice with an attached physical channel. */
 void func_8005D050(OffroadSynth *synth, OffroadVoice *voice, s32 pan) {
@@ -44,7 +44,7 @@ void func_8005D050(OffroadSynth *synth, OffroadVoice *voice, s32 pan) {
     u32 pan_value;
 
     if (voice->physical_voice != 0) {
-        update = func_8005C88C();
+        update = __allocParam();
         if (update != 0) {
             param_samples = saved_synth->param_samples;
             voice_offset = voice->physical_voice->offset;

@@ -1,6 +1,6 @@
 #include "offroad_types.h"
 
-extern void func_8005D560(float matrix[4][4]);
+extern void guMtxIdentF(float matrix[4][4]);
 extern void guMtxF2L(float matrix[4][4], u32 *packed);
 
 /* Perspective frustum in the SDK's row-vector matrix convention.
@@ -9,7 +9,7 @@ __inline__ void func_8005D1A0(float matrix[4][4], float left, float right,
                   float bottom, float top, float near, float far, float scale)
 {
     int i, j;
-    func_8005D560(matrix);
+    guMtxIdentF(matrix);
     matrix[0][0] = 2 * near / (right - left);
     matrix[1][1] = 2 * near / (top - bottom);
     matrix[2][0] = (right + left) / (right - left);
@@ -24,7 +24,7 @@ __inline__ void func_8005D1A0(float matrix[4][4], float left, float right,
 }
 
 /* guFrustum begins at 8005D2D0 within this indexed range. */
-void func_8005D2D0(u32 *packed, float left, float right,
+void guFrustum(u32 *packed, float left, float right,
                   float bottom, float top, float near, float far, float scale)
 {
     float matrix[4][4];

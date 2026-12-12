@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 #include "offroad_audio_semantic.h"
 
 typedef struct {
@@ -8,12 +9,12 @@ typedef struct {
     int *params;
 } SemanticFxConfig;
 
-extern int D_80085B00[], D_80085B68[], D_80085BF0[];
-extern int D_80085C18[], D_80085C40[], D_80085C68[];
-extern void func_80064F50(void *, void *, void *, int);
-extern int func_80065740(void *, int, void *);
-extern int func_80065754(void *, int, void *);
-extern SemanticAcmd *func_80065390(void *, short *, int, int, SemanticAcmd *);
+extern int SMALLROOM_PARAMS[], BIGROOM_PARAMS[], ECHO_PARAMS[];
+extern int CHORUS_PARAMS[], FLANGE_PARAMS[], NULL_PARAMS[];
+extern void alFilterNew(void *, void *, void *, int);
+extern int alFxParam(void *, int, void *);
+extern int alFxParamHdl(void *, int, void *);
+extern SemanticAcmd *alFxPull(void *, short *, int, int, SemanticAcmd *);
 extern void *func_8005C3C0(void *, int, void *, int, int);
 
 /* KMC inlines the coefficient initializer into this constructor. */
@@ -36,23 +37,23 @@ static __inline__ void init_low_pass(SemanticLowPass *lp)
     }
 }
 
-void func_80062E74(SemanticFx *r, SemanticFxConfig *c, void *heap)
+void alFxNew(SemanticFx *r, SemanticFxConfig *c, void *heap)
 {
     unsigned short i, j, k;
     int *param = 0;
     SemanticFilter *f = (SemanticFilter *)r;
     SemanticDelay *d;
-    func_80064F50(f, 0, func_80065740, 5);
-    f->handler = func_80065390;
-    r->paramHdl = func_80065754;
+    alFilterNew(f, 0, alFxParam, 5);
+    f->handler = alFxPull;
+    r->paramHdl = alFxParamHdl;
     switch (c->fxType) {
-    case 1: param = D_80085B00; break;
-    case 2: param = D_80085B68; break;
-    case 5: param = D_80085BF0; break;
-    case 3: param = D_80085C18; break;
-    case 4: param = D_80085C40; break;
+    case 1: param = SMALLROOM_PARAMS; break;
+    case 2: param = BIGROOM_PARAMS; break;
+    case 5: param = ECHO_PARAMS; break;
+    case 3: param = CHORUS_PARAMS; break;
+    case 4: param = FLANGE_PARAMS; break;
     case 6: param = c->params; break;
-    default: param = D_80085C68; break;
+    default: param = NULL_PARAMS; break;
     }
     j = 0;
     r->sectionCount = param[j++];

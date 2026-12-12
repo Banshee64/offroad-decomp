@@ -1,14 +1,15 @@
-extern unsigned int D_80103374;
-extern unsigned int func_80061B60(void);
-extern unsigned int func_80061D00(void);
-extern void func_80061D20(unsigned int mask);
-extern void func_80068FF0(unsigned int count);
-void func_80062BA0(unsigned long long time) {
+#include "offroad_names.h"
+extern unsigned int __osTimerCounter;
+extern unsigned int osGetCount(void);
+extern unsigned int __osDisableInt(void);
+extern void __osRestoreInt(unsigned int mask);
+extern void __osSetCompare(unsigned int count);
+void __osSetTimerIntr(unsigned long long time) {
     unsigned long long newTime;
     unsigned int saved;
-    saved = func_80061D00();
-    D_80103374 = func_80061B60();
-    newTime = D_80103374 + time;
-    func_80068FF0(newTime);
-    func_80061D20(saved);
+    saved = __osDisableInt();
+    __osTimerCounter = osGetCount();
+    newTime = __osTimerCounter + time;
+    __osSetCompare(newTime);
+    __osRestoreInt(saved);
 }

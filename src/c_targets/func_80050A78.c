@@ -11,8 +11,8 @@ extern u64 rspbootTextStart[];
 extern u64 rspbootTextEnd[];
 extern u64 aspMainTextStart[];
 extern u64 aspMainDataStart[];
-extern char D_80087BB4[];
-extern char D_80087BC0[];
+extern char gAudioMaxRspCmdsMsg[];
+extern char gAudioDmaPtrNullMsg[];
 extern void AudioClearDma(void);
 extern void AudioReportError(char *, s32, s32);
 extern void alLink(ALLink *, ALLink *);
@@ -23,8 +23,8 @@ extern void osAiSetNextBuffer(void *, u32);
 extern s32 osPiStartDma(void *, s32, s32, u32, void *, u32, void *);
 extern s32 osVirtualToPhysical(void *);
 
-#define sMaxRspCmds D_80087BB4 /* "MAXRSPCMDS" */
-#define sDmaPtrNull D_80087BC0 /* "DMAPTRNULL" */
+#define sMaxRspCmds gAudioMaxRspCmdsMsg /* "MAXRSPCMDS" */
+#define sDmaPtrNull gAudioDmaPtrNullMsg /* "DMAPTRNULL" */
 
 /* Queue the last output buffer for playback and build the RSP task that fills
  * `output` (the SDK example's __amHandleFrameMsg). */

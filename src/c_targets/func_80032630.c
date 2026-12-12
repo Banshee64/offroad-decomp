@@ -31,7 +31,7 @@ extern s32 D_8012C218;
 extern s32 gFirstBoot;
 extern s32 gRecordTrack, gAttractTrack;
 extern void GfxPlaceListBuffers(s32);
-extern void func_80048340(void);
+extern void LinkStubModeBegin(void);
 extern void AssetLoad(s32, s32);
 extern void RaceResetState(void);
 extern void func_80048380(void);
@@ -39,14 +39,14 @@ extern void RacerSpawnTruckObjs(s32 *, s32);
 extern void CreditsLayoutInit(void);
 extern void FrontEndAssetsInit(void);
 extern void ObjPoolInit(void);
-extern void func_80048348(void);
+extern void LinkStubModeReady(void);
 extern u32 *TaskCreate(Task, u32);
 extern u32 *TaskCreateRaw(Task, u32);
 extern void RacerObjsResetDefault(void);
 extern void FrameCountersReset(void);
-extern void func_80048310(void);
+extern void LinkStubDropped(void);
 extern void CameraTask(void), FrontEndStateTask(void), FrontEndResultsTask(void), FrontEndMenuTask(void);
-extern void func_8031EF68(void), func_8031FB20(void), func_80048320(void), CreditsPromptTask(void);
+extern void gFrontEndMainMenu(void), func_8031FB20(void), func_80048320(void), CreditsPromptTask(void);
 extern void CreditsStartWatchTask(void), FrontEndSplashTask(void), PlayerSlotCycleTask(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
@@ -62,7 +62,7 @@ void GameModeStartTask(void)
     gPrimColorG = 255;
     gPrimColorB = 255;
     if (gLinkDisabled == 0) {
-        func_80048340();
+        LinkStubModeBegin();
     }
     AssetLoad(5, 0);
     RaceResetState();
@@ -83,7 +83,7 @@ void GameModeStartTask(void)
     gMusicEnabled = gFrontEndSound;
     gEffectsEnabled = gFrontEndSound;
     if (gLinkDisabled == 0) {
-        func_80048348();
+        LinkStubModeReady();
     }
     switch (gGameMode) {
     case 4:
@@ -118,7 +118,7 @@ void GameModeStartTask(void)
     case 2:
         FrameCountersReset();
         if (gLinkDisabled & 2) {
-            func_80048310();
+            LinkStubDropped();
         }
         D_800CF620 = 0;
         gLinkHeaderFlags = 0;
@@ -133,14 +133,14 @@ void GameModeStartTask(void)
         TaskCreate(CameraTask, 0xC000)[5] = 0;
         D_8012C218 = 0;
         t = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-        t[5] = (u32)func_8031EF68;
+        t[5] = (u32)gFrontEndMainMenu;
         t[6] = 1;
         while (gSoundStopPending != 0) {
         }
         break;
     case 0:
         if (gLinkDisabled & 2) {
-            func_80048310();
+            LinkStubDropped();
             if (gLinkDisabled == 0) {
                 TaskCreateRaw(func_80048320, 17);
                 break;

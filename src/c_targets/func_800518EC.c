@@ -5,27 +5,27 @@
 
 typedef void (*SeqPlayerFunc)(SeqPlayer *);
 
-extern RomFile *D_80084A70;
-extern s32 D_80084A80;
-extern s32 D_80084A84;
-extern s32 D_80084A88;
-extern s32 D_80084A8C;
-extern SeqBank D_8008B610;
-extern SynthBankInfo D_8008B638;
-extern SeqPlayer D_8008B658;
+extern RomFile *gSeqBankFile;
+extern s32 gSeqOwnsMemory;
+extern s32 gSeqMemory;
+extern s32 gSeqMemoryEnd;
+extern s32 gSeqMemorySize;
+extern SeqBank gSeqBank;
+extern SynthBankInfo gSeqBankInfo;
+extern SeqPlayer gSeqPlayerData;
 extern void SeqClearMemory(s32, s32);
 extern void SeqFreeMemory(void);
 extern void SeqClose(void);
 extern s32 SeqAlloc(s32);
 
-#define sBankFile D_80084A70
-#define sOwnsMemory D_80084A80
-#define sMemory D_80084A84
-#define sMemoryEnd D_80084A88
-#define sMemorySize D_80084A8C
-#define sBank D_8008B610
-#define sBankInfo D_8008B638
-#define sPlayer D_8008B658
+#define sBankFile gSeqBankFile
+#define sOwnsMemory gSeqOwnsMemory
+#define sMemory gSeqMemory
+#define sMemoryEnd gSeqMemoryEnd
+#define sMemorySize gSeqMemorySize
+#define sBank gSeqBank
+#define sBankInfo gSeqBankInfo
+#define sPlayer gSeqPlayerData
 
 /* Size of SynthBankInfo in the file. */
 #define BANK_INFO_SIZE 0x18

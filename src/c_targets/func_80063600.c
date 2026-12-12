@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned int w0;
     unsigned int w1;
@@ -52,11 +53,11 @@ typedef struct {
 #define SEMANTIC_LOAD_ADPCM(packet, count, address) {     SemanticAdpcmCommand *_a = (SemanticAdpcmCommand *)(packet);     _a->w0 = 0x0B000000 | ((count) & 0x00FFFFFF);     _a->w1 = (unsigned int)(address); }
 #define SEMANTIC_DMEM_MOVE(packet, input, output, count) {     SemanticAdpcmCommand *_a = (SemanticAdpcmCommand *)(packet);     _a->w0 = 0x0A000000 | ((input) & 0x00FFFFFF);     _a->w1 = ((output) << 16) | ((count) & 0xFFFF); }
 #define SEMANTIC_CLEAR_BUFFER(packet, destination, count) {     SemanticAdpcmCommand *_a = (SemanticAdpcmCommand *)(packet);     _a->w0 = 0x02000000 | ((destination) & 0x00FFFFFF);     _a->w1 = (unsigned int)(count); }
-extern SemanticAdpcmCommand *func_80063F8C(
+extern SemanticAdpcmCommand *_decodeChunk(
     SemanticAdpcmCommand *, SemanticAdpcmFilter *, int, int,
     short, short, unsigned int
 );
-SemanticAdpcmCommand *func_80063600(
+SemanticAdpcmCommand *alAdpcmPull(
     void *filter, short *output, int output_count, int sample_offset,
     SemanticAdpcmCommand *commands
 ) {
@@ -92,7 +93,7 @@ SemanticAdpcmCommand *func_80063600(
     byte_count = frame_count * 9;
 
     if (looped) {
-        ptr = func_80063F8C(ptr, decoder, samples, byte_count,
+        ptr = _decodeChunk(ptr, decoder, samples, byte_count,
             *output, input, decoder->first);
         if (decoder->last_sample) *output += decoder->last_sample << 1;
         else *output += 32;
@@ -114,7 +115,7 @@ SemanticAdpcmCommand *func_80063600(
             if (samples < 0) samples = 0;
             frame_count = (samples + 15) >> 4;
             byte_count = frame_count * 9;
-            ptr = func_80063F8C(ptr, decoder, samples, byte_count,
+            ptr = _decodeChunk(ptr, decoder, samples, byte_count,
                 operation, input, decoder->first | 2);
             SEMANTIC_DMEM_MOVE(ptr++,
                 operation + (decoder->last_sample << 1), buffer_end,
@@ -136,7 +137,7 @@ SemanticAdpcmCommand *func_80063600(
     byte_count -= overflow;
     if (overflow_samples - (overflow_samples & 0xF) < output_count) {
         decoded = 1;
-        ptr = func_80063F8C(ptr, decoder, sample_count - overflow_samples,
+        ptr = _decodeChunk(ptr, decoder, sample_count - overflow_samples,
             byte_count, *output, input, decoder->first);
         if (decoder->last_sample) *output += decoder->last_sample << 1;
         else *output += 32;

@@ -1,9 +1,9 @@
 /* ido: 5.3 */
 #include "offroad_sequencer.h"
 
-extern s32 D_8008DF38;
+extern s32 gSeqNumSequences;
 
-#define sNumSequences D_8008DF38
+#define sNumSequences gSeqNumSequences
 
 s32 SeqGetNumSequences(void)
 {

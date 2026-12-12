@@ -19,7 +19,7 @@ extern u8 D_800970E4;
 extern OffroadPifRam D_80094B00;
 
 /* __osPackReadData: build one controller-read PIF command for each channel. */
-void func_8005E64C(void)
+void __osPackReadData(void)
 {
     OffroadContReadFormat read_format;
     u8 *output;

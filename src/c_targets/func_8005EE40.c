@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -18,9 +19,9 @@ typedef union {
     struct { unsigned char bank; unsigned char page; } fields;
 } SemanticDeclarePage;
 typedef struct { SemanticDeclarePage page[128]; } SemanticDeclareInode;
-extern int func_8005F00C(SemanticDeclarePfs *pfs, int page_number,
+extern int __osClearPage(SemanticDeclarePfs *pfs, int page_number,
                         unsigned char *data, unsigned char bank);
-int func_8005EE40(SemanticDeclarePfs *pfs, SemanticDeclareInode *inode,
+int __osPfsDeclearPage(SemanticDeclarePfs *pfs, SemanticDeclareInode *inode,
                   int file_size_in_pages, int *first_page,
                   unsigned char bank, int *decleared, int *last_page) {
     int j;
@@ -48,7 +49,7 @@ int func_8005EE40(SemanticDeclarePfs *pfs, SemanticDeclareInode *inode,
         if (inode->page[j].value == 3) {
             inode->page[old_page].fields.bank = bank;
             inode->page[old_page].fields.page = j;
-            result = func_8005F00C(pfs, old_page, data, bank);
+            result = __osClearPage(pfs, old_page, data, bank);
             if (result != 0) return result;
             old_page = j;
             (*decleared)++;
@@ -63,7 +64,7 @@ int func_8005EE40(SemanticDeclarePfs *pfs, SemanticDeclareInode *inode,
         }
     }
     inode->page[old_page].value = 1;
-    result = func_8005F00C(pfs, old_page, data, bank);
+    result = __osClearPage(pfs, old_page, data, bank);
     *last_page = 0;
     return result;
 }

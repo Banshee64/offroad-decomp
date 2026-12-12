@@ -3,10 +3,10 @@
 #include "offroad_synth.h"
 
 extern s32 D_8008B6B8;
-extern char D_8008B6D0[128];
-extern char D_8008B750[128];
-extern char D_8008B7D0[128];
-extern char D_8008B850[128];
+extern char gSeqDebugInstanceStr[128];
+extern char gSeqDebugTrackStr[128];
+extern char gSeqDebugVoiceStr[128];
+extern char gSeqDebugReleasingStr[128];
 
 void RomFileClose(RomFile *file)
 {
@@ -39,11 +39,11 @@ char *SeqDebugInstances(void)
 
     if (player != 0) {
         for (i = 0; i < n; i++) {
-            D_8008B6D0[i] = player->instances[i].active ? '1' : '0';
+            gSeqDebugInstanceStr[i] = player->instances[i].active ? '1' : '0';
         }
-        D_8008B6D0[n] = 0;
+        gSeqDebugInstanceStr[n] = 0;
     }
-    return D_8008B6D0;
+    return gSeqDebugInstanceStr;
 }
 
 char *SeqDebugTracks(void)
@@ -54,11 +54,11 @@ char *SeqDebugTracks(void)
 
     if (player != 0) {
         for (i = 0; i < n; i++) {
-            D_8008B750[i] = player->tracks[i].active ? '1' : '0';
+            gSeqDebugTrackStr[i] = player->tracks[i].active ? '1' : '0';
         }
-        D_8008B750[n] = 0;
+        gSeqDebugTrackStr[n] = 0;
     }
-    return D_8008B750;
+    return gSeqDebugTrackStr;
 }
 
 s32 SeqDebugTrackVolume(s32 index)
@@ -79,11 +79,11 @@ char *SeqDebugVoices(void)
 
     if (player != 0) {
         for (i = 0; i < n; i++) {
-            D_8008B7D0[i] = player->voices[i].active ? '1' : '0';
+            gSeqDebugVoiceStr[i] = player->voices[i].active ? '1' : '0';
         }
-        D_8008B7D0[n] = 0;
+        gSeqDebugVoiceStr[n] = 0;
     }
-    return D_8008B7D0;
+    return gSeqDebugVoiceStr;
 }
 
 char *SeqDebugReleasing(void)
@@ -94,9 +94,9 @@ char *SeqDebugReleasing(void)
 
     if (player != 0) {
         for (i = 0; i < n; i++) {
-            D_8008B850[i] = player->voices[i].releasing ? '1' : '0';
+            gSeqDebugReleasingStr[i] = player->voices[i].releasing ? '1' : '0';
         }
-        D_8008B850[n] = 0;
+        gSeqDebugReleasingStr[n] = 0;
     }
-    return D_8008B850;
+    return gSeqDebugReleasingStr;
 }

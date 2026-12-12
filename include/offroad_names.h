@@ -424,6 +424,7 @@
 #define PauseMenuDraw func_80041D4C /* Draws PAUSED/CONTINUE/QUIT or QUIT?/NO/YES (D_80087970..) with the selection highlighted */
 #define MtxSetRotYTrans func_80041F50 /* 3x4 matrix: rotation about Y (AngleSinCosLerp) plus translation column */
 #define MtxSetRotY func_80041FEC /* 3x3 part of a 3x4 matrix: rotation about Y from one angle; translation untouched */
+#define MtxMulAcc33 func_80042074 /* (medium) unreferenced (no jal, pointer or lui/addiu in ROM); out[j*3+k] += a[j*3+k] * b[k*4+i] over i - a 3x3-by-3x4 (MtxF34 rows, stride 4) multiply-accumulate, but out/a restart per column so it is not a real product; sits next to MtxCopy34 (800420EC) */
 #define MtxCopy34 func_800420EC /* Struct copy of a 3x4 float matrix */
 #define AngleCos func_8004212C /* AngleSin(angle + 0x40000000) */
 #define AngleSin func_80042150 /* Nearest-entry quarter-wave sine table lookup, angle 2^32 per turn */
@@ -523,6 +524,11 @@
 #define RumbleRacerCollide func_80046BCC /* (medium) Rumble level scale*6+5 on racer's pad; called for both racers of a racer-racer collision */
 #define GfxFullScreenQuad func_80046C68 /* (medium) Draws a 512x400 quad via 80015160 twice (around 80048330), sets D_8015E5B0=1 and D_8015E5B4=1 */
 #define FrameCountersReset func_80046D4C /* (medium) Zeroes retrace count, gFrameTicks, max frame ticks D_8012C1F0, D_80105EDC, D_8015E5B4 */
+#define LinkStubDropped func_80048310 /* (medium) empty stub, called only when gLinkDisabled & 2 (linked players dropped): GameModeStartTask (80032630) modes 0 and 2, and the overlay-5 race start at 803110B4 */
+#define LinkStubSetState func_80048328 /* (medium) empty stub taking s32: RaceStartTask (80034A08) calls it with 3 when gLinkSession != 0, DemoRaceStartTask (80032B7C) with 7 when gLinkDisabled == 0; 3/7 are the RaceLinkPacket header slot states (3 racing, 7 waiting for the start) */
+#define LinkStubModeBegin func_80048340 /* (medium) empty stub, called only under gLinkDisabled == 0 as the first step of GameModeStartTask (80032630), DemoRaceStartTask (80032B7C) and RaceStartTask (80034A08) */
+#define LinkStubModeReady func_80048348 /* (medium) empty stub, called only under gLinkDisabled == 0 after the mode's tasks are set up: RaceStartTask/DemoRaceStartTask after RacerControlTask is created (then LinkStubSetState), GameModeStartTask before its gGameMode switch */
+#define FrameEndStub func_80048358 /* (medium) empty stub called right after GfxEndList in all four frame functions FrameNoScene/FrameOnePlayer/FrameTwoPlayerStart/FrameTwoPlayer (80041148/80041248/80041444/800416F8) */
 #define ArcadeValueGet func_80048388 /* (medium) Returns D_8008273C/40/44/48 for ids 30/40/31/32, else 0; those start at 0 and only a button-combo routine (80011A3C) raises them */
 #define ArcadeStubSet func_80048408 /* (medium) Empty; called as (id, value) e.g. (0x82, master volume), (0xF5, coins): leftover arcade bookkeeping hook */
 #define ArcadeStubCount func_80048410 /* (medium) Empty; called with one event id (117, 0x9C+truck, 134/135...) at race events: leftover arcade counter hook */
@@ -560,6 +566,10 @@
 #define ObjDropTask func_8004B50C /* (medium) Task (8002A404): object falls at 1/3 gravity on the ground grid; freed once off the drawn list */
 #define ObjHopTask func_8004B7D8 /* (medium) Behaviour task (D_8006D2B4): throws object with random speed/spin, lands, returns to its placement, repeats */
 #define ObjSlideTask func_8004BD6C /* (medium) Behaviour task: slides along its yaw at 26/frame on the ground, spawning trail objects; freed after 11 misses */
+#define ObjBehaviorExitTask38 func_8004C098 /* (medium) only calls TaskExit; only reference gObjBehaviorTasks[38] (D_8006D34C, ROM 0x6DF4C) */
+#define ObjBehaviorExitTask23 func_8004C0B8 /* (medium) only calls TaskExit; its only reference is gObjBehaviorTasks[23] (D_8006D2B4+0x5C, ROM 0x6DF10): an object behaviour with no task */
+#define ObjBehaviorExitTask49 func_8004C0D8 /* (medium) only calls TaskExit; only reference gObjBehaviorTasks[49] (D_8006D378, ROM 0x6DF78) */
+#define ObjBehaviorExitTask48 func_8004C0F8 /* (medium) only calls TaskExit; only reference gObjBehaviorTasks[48] (D_8006D374, ROM 0x6DF74) */
 #define Vec3StepToZero func_8004C118 /* Moves each of three floats 0.1 toward zero unless already within 0.1 */
 #define BoxLowestCorner func_8004C190 /* Transforms the 8 corners of bounds by a 3x4 matrix into D_8007F880 and returns the lowest-Y one */
 #define VecArrayMaxAbsX func_8004C33C /* Largest |x| in an array of float triples */
@@ -660,13 +670,32 @@
 #define AudioErrorStub func_8004FF9C /* Empty function given to AudioSetErrorCallback by AudioStartup */
 #define AudioStartup func_8004FFA4 /* alHeapInit, AudioInit (50/60 fps by TV type), loads the sequence bank and table, stops all */
 #define SeqLoadAll func_80050128 /* AudioStartup (8004FFA4) tail: alHeapDBAlloc(SeqGetRangeLoadSize(0, SeqGetNumSequences())) then SeqLoadRange(0, all, mem); sets gSoundReady */
+#define SeqFreeTrackBuffers func_80056BD0 /* (medium) only use of the buffer D_80084AB4 besides the unreferenced builder at 80056C64 (same asm blob): if the owned flag D_80084AB0 is set, SeqFree(D_80084AB4) (800571E8) and clears both; 80056C64 sets the flag when it SeqAlloc()s the buffer itself (heap arg 0) and carves it into per-track writable data (label slots + 0x00,0x22 SEQ_OP_TRACK_END); no callers in ROM (library leftover) */
+#define SeqNullDriver3 func_80057FBC /* ROM table gSeqDrivers[0] (D_80084AC0 -> 0x80084BE0) slot 3, between SeqNullUpdate (80057FB4, slot 2) and slot 4 80057FC4; the synth table D_80084C90 has SynthDriver3 (8005A05C) in the same slot; empty body */
+#define SeqNullDriver4 func_80057FC4 /* ROM table gSeqDrivers[0] slot 4, before SeqNullStop (80057FCC, slot 5 = SEQ_OP_STOP); synth table slot 4 is SynthDriver4 (8005A064); empty body */
+#define alSynNew func_8005C410 /* only caller alInit (8005C2D0); builds the synth: allocs from the heap with alHeapDBAlloc (8005C3C0) the save/aux/main filters, links max_physical voices onto free_list with alLink (8005C32C), calls alSynAllocFX (8005D0F0) when config->fxType != 0, sets maxOutSamples 160 (libaudio synthesizer.c) */
+#define __allocParam func_8005C88C /* pops alGlobals->drvr.paramList (+0x2C) and clears ->next; called from alSynFreeVoice/AllocVoice/StopVoice/StartVoiceParams/SetVol (8005CB00, 8005CBA0, 8005CD80, 8005CE00, 8005CF90), as every alSyn* update allocates a param */
+#define __freeParam func_8005C8B8 /* pushes the record back onto alGlobals(D_80084D00)->paramList (+0x2C): param->next = list; list = param; caller 80064220 (envmixer pull, frees processed params) */
+#define _collectPVoices func_8005C8D0 /* moves every voice from the lame list (+0x14) back to the free list (+0x04) with alUnlink/alLink (8005C34C/8005C32C); called once per frame by alAudioFrame (8005C6DC) */
+#define _freePVoice func_8005C924 /* alUnlink(voice) then alLink(voice, &drvr->lameList); callers alSynFreeVoice (8005CB00) and the envmixer pull 80064220 */
+#define _timeToSamplesNoRound func_8005C964 /* (usec * drvr->outputRate(+0x44) / 1000000.0) + 0.5 truncated, no 16-sample mask; caller alAudioFrame (8005C6DC) adds it to client->samplesLeft */
+#define _timeToSamples func_8005C9AC /* same formula as 8005C964 then `& -16` (round to 16-sample frames); callers alSynStartVoiceParams (8005CE00) and alSynSetVol (8005CF90), which take delta times in usec */
+#define __nextSampleTime func_8005C9F8 /* walks drvr->head player list, picks the client with the smallest samplesLeft - curSamples, asserts head != 0 (__assert 80062DC0 line 0x133), returns client->samplesLeft; caller alAudioFrame (8005C6DC) */
+#define alSynDelete func_8005CAA0 /* `drvr->head = 0` only; sole caller alClose (8005C2FC), which deletes alGlobals->drvr (libaudio syndelete.c) */
+#define _allocatePVoice func_8005CCC8 /* takes a voice from lameList, else freeList (moving it to allocatedList), else steals the lowest-priority allocated voice with offset 0 and returns 1 (stolen); caller alSynAllocVoice (8005CBA0) */
+#define alSynAllocFX func_8005D0F0 /* alFxNew(&drvr->auxBus[bus].fx, config, heap) (80062E74), alFxParam(fx, AL_FILTER_SET_SOURCE=1, &auxBus[bus]) (80065740), alMainBusParam(mainBus, AL_FILTER_ADD_SOURCE=2, fx) (800650B0); returns the fx; caller alSynNew (8005C410) */
+#define guFrustum func_8005D2D0 /* inside 8005D1A0's indexed range: float frustum (guFrustumF body) into a stack matrix then guMtxF2L (8005D420) into the Mtx; no ROM callers */
 #define guMtxF2L func_8005D420 /* converts float mf[4][4] to the split integer/fraction Mtx (x65536, ai = m, af = m+8); its twin 8005D4B8 in the same file is guMtxL2F; GfxBeginFrame (80016A28) calls guMtxF2L(gProjMtxF, &gProjMtx) */
+#define guMtxL2F func_8005D4B8 /* inside guMtxF2L's range (8005D420.c): unpacks the integer/fraction halves (m, m+8) and divides by 65536.0 into float mf[4][4]; the exact inverse of guMtxF2L (header comment on guMtxF2L already calls it guMtxL2F) */
+#define guMtxIdentF func_8005D560 /* writes 1.0 on the diagonal, 0.0 elsewhere of float m[4][4]; callers guFrustumF (8005D1E4) and guFrustum (8005D320) */
 #define osSpTaskLoad func_8005D880 /* copies OSTask to static 8008DF60, OS_K0_TO_PHYSICAL (80062D10) on ucode/data/stack/output/data/yield ptrs, OS_TASK_YIELDED handling, writeback, __osSpSetStatus(0x2B00), __osSpSetPc(0x04001000), DMA task to 0x04000FC0 and boot ucode to 0x04001000; RspStartTask 8004FE8C */
 #define osSpTaskStartGo func_8005DA8C /* while(__osSpDeviceBusy()); __osSpSetStatus(0x125 = CLR_HALT|CLR_BROKE|CLR_SSTEP|SET_INTR_BREAK); called by RspStartTask (8004FE8C) after osSpTaskLoad */
 #define osSpTaskYield func_8005DAC0 /* __osSpSetStatus(0x400 = SP_SET_YIELD); caller 8004FBD0 */
 #define osSpTaskYielded func_8005DAE0 /* __osSpGetStatus(); result = SP_STATUS_YIELDED (0x100); if SP_STATUS_YIELD (0x80) sets task->flags |= result and clears OS_TASK_DP_WAIT (2) */
 #define osViGetCurrentFramebuffer func_8005DB30 /* under __osDisableInt returns __osViCurr (D_80085E10)->framep (+4) */
 #define osCreateViManager func_8005DB70 /* once-only manager D_80084D20: osCreateMesgQueue(5), msgs type 13/14 (OS_MESG_TYPE_VRETRACE/COUNTER), osSetEventMesg(OS_EVENT_VI 7 and OS_EVENT_COUNTER 3), priority bump, osCreateThread/osStartThread of the VI thread 8005DD08; IdleThread 8004EFCC */
+#define viMgrMain func_8005DD08 /* thread body created by osCreateViManager (8005DB70): osRecvMesg on the manager's event queue; message 13 (OS_MESG_TYPE_VRETRACE) runs __osViSwapContext (8005E110), counts down retraceCount and osSendMesg's the client message, bumps the retrace counter and accumulates osGetCount deltas into the 64-bit __osCurrentTime (D_80097160); message 14 (COUNTER) calls 80062A64 (the timer-interrupt handler, unnamed). configs label "vimgr_text_0198" is the raw n64sym label */
+#define __osViSwapContext func_8005E110 /* writes the VI registers 0xA44000xx from __osViNext and swaps __osViCurr/__osViNext; viMgrMain on each retrace */
 #define osViSetEvent func_8005DEA0 /* under disabled ints writes __osViNext (D_80085E14) msgq (+0x10), msg (+0x14), retraceCount (+2); caller 8004F148 */
 #define osViSetMode func_8005DF00 /* __osViNext->modep = mode, state = VI_STATE_MODE_UPDATED (1), control = modep->comRegs.ctrl; IdleThread 8004EFCC */
 #define osViSetSpecialFeatures func_8005DF50 /* OS_VI_GAMMA_ON/OFF (1/2 -> ctrl 0x08), DITHER_FILTER (4/8 -> 0x04), GAMMA_DITHER (0x10/0x20 -> 0x10), DIVOT (0x40/0x80 -> 0x10000 and AA mode 0x300); sets state 0x08; callers 8004EFCC, VideoOnDpDone 8004F8E0 */
@@ -676,38 +705,179 @@
 #define osContGetQuery func_8005E4E0 /* calls __osContGetInitData(&localPattern, data) and discards the pattern (8005E8E0, same callee osContInit uses with the caller's pattern) */
 #define osContStartReadData func_8005E500 /* same SI access pattern as 8005E460 with lastCmd 1 (CONT_CMD_READ_BUTTON), packs read data (8005E64C) when the cached command differs */
 #define osContGetReadData func_8005E5B0 /* walks __osContPifRam 8-byte records for __osMaxControllers (D_800970E4): errno = (rxsize & 0xC0) >> 4, copies button/stick_x/stick_y when no error (also matches the existing ghidra correction in naming notes) */
+#define __osPackReadData func_8005E64C /* clears the 16-word PIF RAM buffer (D_80094B00), pif status 1, then one 8-byte {0xFF, tx 1, rx 4, cmd 1 (CONT_READ), 0xFFFF, -1, -1} block per __osMaxControllers (D_800970E4), terminator 0xFE; caller osContStartReadData (8005E500) */
 #define osContInit func_8005E710 /* once-only (D_80085A60), waits until osClockRate/2 after boot via osSetTimer, __osMaxControllers = 4, request-status DMA write/read, __osContGetInitData(pattern, status), __osSiCreateAccessQueue, 1-entry queue D_8012C470 (the EEPROM timer queue in libultra); PadSiInit 8004D5F0 */
+#define __osContGetInitData func_8005E8E0 /* walks the PIF reply blocks for __osMaxControllers channels: errno = (rx & 0xC0) >> 4, on success type = type_l<<8|type_h, status, sets bit 1<<ch in *pattern; callers osContInit (8005E710) and osContGetQuery (8005E4E0); the header comments on both already call it __osContGetInitData */
+#define __osPackRequestData func_8005E994 /* clears the PIF RAM buffer, pif status 1, per-channel {0xFF, tx 1, rx 3, cmd = arg, 0xFF x4} blocks, terminator 0xFE; callers osContInit (8005E710) and osContStartQuery (8005E460), both with CONT_REQUEST_STATUS */
 #define osContSetCh func_8005EA50 /* __osMaxControllers = min(ch, 4), __osContLastCmd = 0xFE (invalidate), under SI access; PadSiInit 8004D5F0 calls it with 2 */
 #define osPfsAllocateFile func_8005EAB0 /* (pfs, company, game, name, ext, size, &file_no): returns 9 (PFS_ERR_EXIST) if found, 7 if not enough free blocks, walks inode banks allocating pages, writes the dir entry; caller 8004D65C */
+#define __osPfsDeclearPage func_8005EE40 /* scans the inode page table for free pages (value 3), chains them (bank, page) until file_size_in_pages, clears each page with 8005F00C, marks the last one 1 (end), returns first/last page; caller osPfsAllocateFile (8005EAB0) (libultra pfsallocatefile.c) */
+#define __osClearPage func_8005F00C /* selects pfs->activebank = bank (__osPfsSelectBank 800678EC), writes the zeroed 32-byte block to the 8 blocks of page_no*8 with __contRamWrite (80066AD0), then reselects bank 0; caller __osPfsDeclearPage (8005EE40) */
 #define osPfsDeleteFile func_8005F0A0 /* finds the file (osPfsFindFile), releases its inode page chain per bank (8005F2CC flag 1), clears and writes back the dir entry; caller 8004D700 */
+#define __osPfsReleasePages func_8005F2CC /* follows the inode chain from start_page, sets each page to 3 (free), sums each page's blocks with 8005F464, stops at bank change, returns 3 (PFS_ERR_INCONSISTENT) on a page below inode_start_page; caller osPfsDeleteFile (8005F0A0) (libultra pfsdeletefile.c) */
+#define __osBlockSum func_8005F464 /* selects the bank, reads the 8 blocks of the page with __contRamRead (800666F0) and adds __osSumcalc (80066EB0) of each to *sum, reselects bank 0; caller __osPfsReleasePages (8005F2CC) */
 #define osPfsReadWriteFile func_8005F540 /* (pfs, file_no, flag, offset, size, buf): follows the inode chain in 8-block pages, __osContRamRead/__osContRamWrite per 32-byte block, sets dir status bit 2 on first write; callers 8004D8DC, 8004DB48 */
 #define osPfsFileState func_8005F960 /* reads dir entry file_no and counts inode pages across banks to fill the OSPfsState record; callers 8004D75C, 8004D7CC, 8004E0F0 */
 #define osPfsFindFile func_8005FBA0 /* scans dir_table entries for company/game code (and 16-byte name, 4-byte ext when non-null), sets *file_no or -1; also used by osPfsAllocateFile/DeleteFile */
 #define osPfsFreeBlocks func_8005FD30 /* counts inode pages == 3 (PFS_PAGE_NOT_USED) over all banks (bank 0 from inode_start_page) and returns pages*256 bytes */
 #define osPfsInit func_8005FE40 /* (queue, pfs, channel) = os.h osPfsInit(OSMesgQueue*, OSPfs*, int): SI access, __osPfsGetStatus, select bank 0, read and checksum the pack id, __osCheckPackId / __osRepairPackId, deviceid bit 0 check (11 = PFS_ERR_DEVICE); caller 8004D85C */
 #define osPfsRepairId func_8005FFF0 /* (pfs): bank 0, reads id, checksum mismatch -> __osCheckPackId, on 10 (PFS_ERR_ID_FATAL) __osRepairPackId, then deviceid bit 0 check returning 11; caller 8004D8BC */
+#define __osPfsGetStatus func_800601B0 /* __osPfsRequestData(0 = CONT_CMD_REQUEST_STATUS) (800681CC), __osSiRawStartDma write+read of D_8012C2E8 each followed by osRecvMesg, __osPfsGetInitData; returns 2 (PFS_ERR_NEW_PACK) on CARD_ON&CARD_PULL, 1 (NOPACK) on error/no card, 4 (CONTRFAIL) on status bit 4; osPfsInit 8005FE40 comment already names it */
 #define osMotorStop func_800602B0 /* SI DMA of the per-channel zero-filled motor frame D_8012C020[channel] (built by osMotorInit from D_80090498 = 0s); RumbleTask 8004DDC4 calls it after the on period and at the end, RumbleStop 8004DB7C */
 #define osMotorStart func_80060440 /* same as 800602B0 with D_80096188[channel] (built from D_800962D8 = 1s); RumbleTask 8004DDC4 calls it before setting gRumbleOn = 1 */
 #define osMotorInit func_800605D0 /* (queue, pfs, channel): writes 32 x 0x80 to pak address 0x400, reads it back and returns 11 (PFS_ERR_DEVICE) unless byte 31 == 0x80, then builds the start (1s) and stop (0s) motor frames for address 0x600; RumbleInit 8004D88C (header comment already says osMotorInit) */
 #define osCreatePiManager func_800609F0 /* once-only manager D_80085A70: command queue from args, event queue + osSetEventMesg(OS_EVENT_PI 8, 0x22222222), access queue, dma = osPiRawStartDma (800683F0), edma = osEPiRawStartDma (80060B80), thread D_8008F1C0 on 0x1000 stack running 80060F10; IdleThread */
+#define osEPiRawStartDma func_80060B80 /* waits PI_STATUS (0xA4600010) & 3, reprograms PI_BSD_DOM1 (0xA4600014-20) or DOM2 (0xA4600024-30) LAT/PWD/PGS/RLS when handle differs from __osCurrentHandle[domain] (D_80085A90), PI_DRAM_ADDR = osVirtualToPhysical(dram), PI_CART_ADDR = (base|devaddr)&0x1FFFFFFF, RD/WR_LEN by direction; installed as edma by osCreatePiManager 800609F0 */
+#define osCartRomInit func_80060D50 /* returns CartRomHandle if base already 0xB0000000; else type 0, base 0xB0000000, reads PI timing word via osPiRawReadIo(0) (80068350) into latency/pulse/page_size/release, bzero(transfer_info, 0x60), links onto __osPiTable under __osDisableInt */
+#define osLeoDiskInit func_80060E20 /* LeoDiskHandle type 2 (DEVICE_TYPE_64DD), base 0xA5000000, domain 1, lat 3/pwd 6/pgs 6/rls 2 written to PI_BSD_DOM2 regs 0xA4600024-30, linked onto __osPiTable and stored in __osDiskHandle */
+#define __osDevMgrMain func_80060F10 /* PI manager thread entry passed by osCreatePiManager 800609F0: loops osRecvMesg(cmdQueue), 64DD path (type 2, LEO BM_CTL 0x05000510 writes, __osResetGlobalIntMask(0x00100401)/__osSetGlobalIntMask(0x00100C01)), else msg types 11/12 (OS_MESG_TYPE_DMAREAD/WRITE) -> dma, 15/16 (EDMAREAD/WRITE) -> edma, then osSendMesg(retQueue) and releases the access queue */
+#define __osPiCreateAccessQueue func_800612D0 /* sets __osPiAccessQueueEnabled (D_80085AA0) = 1, osCreateMesgQueue(&__osPiAccessQueue, buf, 1), osSendMesg(queue, 0, 0); file comment already identifies piacs.c */
+#define __osPiGetAccess func_80061324 /* (source in func_800612D0.c) creates the queue if __osPiAccessQueueEnabled is 0, then osRecvMesg(&__osPiAccessQueue, &msg, OS_MESG_BLOCK) */
+#define __osPiRelAccess func_80061390 /* osSendMesg(&__osPiAccessQueue (D_800D53F8), 0, OS_MESG_NOBLOCK); next to __osPiGetAccess (piacs.c) */
+#define bcopy func_80061470 /* hand-written asm (handwritten_asm.tsv: bcopy.s): (src, dst, len), returns on len 0 or src == dst, overlap test picks backwards copy, word/16-byte fast paths; osSpTaskLoad 8005D880 calls (task, &static, 0x40) */
+#define bzero func_80061790 /* hand-written asm (bzero.s): (addr, size) aligns with byte stores, then 32-byte/word sw $0 loops; osCartRomInit/osLeoDiskInit use it to clear the 0x60-byte transfer_info */
+#define __ull_rshift func_80061830 /* libultra ll.c: unsigned 64-bit value >> count (file comment already says __ull_rshift); first of the ll.c run 80061830-80061AC8 */
+#define __ull_rem func_80061868 /* ll.c order (between __ull_rshift and __ull_div): tail-calls __umoddi3 (80069C60) */
+#define __ull_div func_80061884 /* ll.c: tail-calls __udivdi3 (80069C40, handwritten_asm "__udivdi3 dispatcher") */
+#define __ll_lshift func_800618A0 /* ll.c: 64-bit value << count (file comment already says __ll_lshift) */
+#define __ll_rem func_800618D8 /* ll.c: libultra's __ll_rem(unsigned long long, long long) is an unsigned remainder -> tail-calls __umoddi3 (80069C60); sits between __ll_lshift and __ll_div */
+#define __ll_div func_800618F4 /* ll.c: tail-calls the signed 64-bit divide 80069AD0 (handwritten_asm "__divdi3-style") */
+#define __ll_mul func_80061910 /* ll.c slot between __ll_div and __ull_divremi: 64-bit multiply a0:a1 x a2:a3 from multu lo*lo + two cross mult terms into the high word (asm in func_80061910.c) */
+#define __ull_divremi func_80061950 /* (quot*, rem*, u64 dividend, u16 divisor) -> dividend / divisor and % divisor (file comment already says __ull_divremi) */
+#define __ll_mod func_800619E8 /* signed remainder adjusted to the divisor's sign (file comment already says __ll_mod) */
+#define __ll_rshift func_80061A90 /* arithmetic 64-bit >> (file comment already says __ll_rshift); last of ll.c */
+#define osGetCount func_80061B60 /* mfc0 $9 (CP0 Count); handwritten_asm getcount.s; osGetTime 80062010 comment already calls it osGetCount */
 #define osGetIntMask func_80061B70 /* mfc0 Status & 0xFF01 merged with ~__OSGlobalIntMask (0x80085AC0) & 0xFF00, plus MI_INTR_MASK (0xA430000C) merged with ~(mask>>16)&0x3F in bits 16+; returns the combined mask (7 callers, e.g. 8004E8E0) */
 #define osInvalICache func_80061C80 /* cache 0x10 (Hit_Invalidate_I) per 32-byte line for size < 0x4000 (16 KB I-cache), else cache 0 (Index_Invalidate_I) over 0x80000000..+0x4000; callers osInitialize 800620A0, 8004EE74 */
+#define __osDisableInt func_80061D00 /* mfc0 Status, clears IE (& ~1), mtc0, returns old IE bit (interrupt.s); 25 refs bracket critical sections (osCartRomInit, osJamMesg, timers) */
+#define __osRestoreInt func_80061D20 /* mfc0 Status | a0, mtc0 (interrupt.s); pairs with __osDisableInt in every caller */
 #define osSetIntMask func_80061DA0 /* same read as osGetIntMask (returned old mask), then writes __osRcpImTable[(im & 0x3F0000 & global) >> 15] (0x80087CA0) to MI_INTR_MASK 0xA430000C and the 0xFF01 bits into CP0 Status (mtc0 $12) */
 #define osWritebackDCache func_80061E40 /* cache 0x19 (Hit_Writeback_D) per 16-byte line for size < 0x2000 (8 KB D-cache), else cache 1 (Index_Writeback_Invalidate_D); used by osSpTaskLoad, osInitialize, 8004EE74 */
 #define osWritebackDCacheAll func_80061EC0 /* cache 1 (Index_Writeback_Invalidate_D) over 0x80000000..+0x2000; RspStartTask 8004FE8C (comment already says osWritebackDCacheAll), 8004EE74 */
 #define osCreateThread func_80061F20 /* fills OSThread: id, priority, next/queue 0, context pc=entry, a0=arg, sp=stack-16, ra=__osCleanupThread (80068F10), sr 0xFF03, rcp, fpcsr 0x01000800, state OS_STATE_STOPPED (1); links into __osActiveQueue (D_80085ADC) under disabled ints */
+#define osGetThreadPri func_80061FF0 /* returns thread->priority (+4), thread 0 = __osRunningThread */
 #define osGetTime func_80062010 /* __osDisableInt; elapsed = osGetCount() (80061B60) - __osBaseCounter (D_80090438); __osRestoreInt; returns __osCurrentTime (D_80097160) + elapsed as u64; TimeGetLow32 800119FC (its comment already says osGetTime) */
 #define osInitialize func_800620A0 /* sets FR bit in Status, fpcsr, PIF 0x1FC007FC |= 8, copies the exception vector stub to 0x80000000/80/100/180, writeback+invalidate, reads osClockRate, osViClock by osTvType (0x80000300: 49656530/48628316/48681812); BootMain 8004EF70 (comment already says osInitialize) */
+#define osJamMesg func_800622B0 /* same OSMesgQueue blocking as osSendMesg 80062570 but inserts at the front: first = (first + msgCount - 1) % msgCount, msg[first] = m, validCount++, wakes mtqueue with osStartThread(__osPopThread) */
+#define __osResetGlobalIntMask func_80062520 /* __OSGlobalIntMask (D_80085AC0) &= ~mask | 0x401 (keeps OS_IM_RCP) under disabled ints; __osDevMgrMain calls it with 0x00100401 (OS_IM_PI) */
 #define osSendMesg func_80062570 /* OSMesgQueue layout: blocks while validCount >= msgCount when flag OS_MESG_BLOCK (running thread state 8, __osEnqueueAndYield on fullqueue), stores at (first+validCount)%msgCount, validCount++, wakes mtqueue head with osStartThread; existing extern comments in 800665A4/80066550 already say osSendMesg */
 #define osSetEventMesg func_800626A0 /* __osEventStateTab (D_8012C178)[event] = {queue, msg} under disabled ints; osCreateViManager passes OS_EVENT_VI/COUNTER, osCreatePiManager OS_EVENT_PI, PadSiInit 8004D5F0 the SI event */
+#define __osSetGlobalIntMask func_80062700 /* __OSGlobalIntMask (D_80085AC0) |= mask under disabled ints; __osDevMgrMain calls it with 0x00100C01 (OS_IM_PI|SR_IBIT4) */
+#define osSetThreadPri func_80062740 /* (thread or running, pri): sets priority, if not running and state != STOPPED re-sorts it (__osDequeueThread + __osEnqueueThread 80068D3C), yields (state 2, __osEnqueueAndYield(&__osRunQueue)) if the run-queue head now outranks the running thread */
 #define osSetTimer func_80062810 /* OSTimer next/prev 0, value (= interval when 0), interval, mq, msg; __osInsertTimer (80062C00); if it became the head of __osTimerList (D_80085AF0) __osSetTimerIntr (80062BA0); used by osContInit and 8004F148 */
 #define osStartThread func_800628B0 /* switch thread->state: OS_STATE_WAITING (8) -> runnable, enqueue on __osRunQueue (D_80085AD8); OS_STATE_STOPPED (1) -> run queue or its wait queue; then __osDispatchThread if no running thread or __osEnqueueAndYield if higher priority than __osRunningThread (D_80085AE0) */
+#define __osDequeueThread func_800629D0 /* walks the thread list via ->next from *queue and unlinks the given thread; used by osSetThreadPri */
+#define __osTimerServicesInit func_80062A10 /* zeroes __osCurrentTime (D_80097160), __osBaseCounter (D_80090438), __osViIntrCount (D_8009613C), and makes __osTimerList (D_80085AF0) an empty circular list (next = prev = self, value/interval/mq/msg 0) */
+#define __osTimerInterrupt func_80062A64 /* pops expired timers from __osTimerList using osGetCount deltas against __osTimerCounter (D_80103374), sends their message, re-inserts periodic ones (__osInsertTimer), reprograms __osSetTimerIntr or __osSetCompare(0) when empty */
+#define __osSetTimerIntr func_80062BA0 /* __osTimerCounter = osGetCount(); __osSetCompare(counter + time) under disabled ints; osSetTimer comment already calls 80062BA0 __osSetTimerIntr */
+#define __osInsertTimer func_80062C00 /* inserts into the delta-sorted circular __osTimerList, subtracting earlier values and adjusting the successor; osSetTimer comment already calls 80062C00 __osInsertTimer */
+#define osYieldThread func_80062D70 /* running thread state = OS_STATE_RUNNABLE (2), __osEnqueueAndYield(&__osRunQueue) under disabled ints; __osDevMgrMain calls it after a 64DD block 1 */
+#define _init_lpfilter func_80062DD0 /* low-pass coefficient init: fgain = 16384 - fc, first = 1, fccoef[0..7] = 0, [8] = fc, then powers of fc/16384; the same body is inlined into alFxNew 80062E74 (reverb.c) */
+#define alFxNew func_80062E74 /* alFilterNew(f, 0, alFxParam, AL_FX 5), handler = alFxPull, paramHdl = alFxParamHdl; picks param table by fxType 1-6 (SMALLROOM..CUSTOM), allocates delays/base via alHeapDBAlloc, resamplers and low-pass filters (reverb.c) */
+#define alEnvmixerNew func_8006330C /* alFilterNew(e, alEnvmixerPull, alEnvmixerParam, AL_ENVMIX 4), allocates 0x50-byte state, volume/targets/cvol 1, pan/dry/wet 0 (env.c) */
+#define alLoadNew func_800633C4 /* alFilterNew(f, alAdpcmPull, alLoadParam, AL_ADPCM 0), 0x20-byte state and loop state from alHeapDBAlloc, dma = dmaNew(&dmaState) (load.c) */
+#define alResampleNew func_80063474 /* alFilterNew(r, alResamplePull, alResampleParam, AL_RESAMPLE 1), ratio 1.0, delta 0, first 1 (resample.c) */
+#define alAuxBusNew func_80063500 /* alFilterNew(m, alAuxBusPull, alAuxBusParam, AL_AUXBUS 6), sourceCount 0, maxSources, sources (auxbus.c) */
+#define alMainBusNew func_8006355C /* alFilterNew(m, alMainBusPull, alMainBusParam, AL_MAINBUS 7), sourceCount 0, maxSources, sources (mainbus.c) */
+#define alSaveNew func_800635B8 /* alFilterNew(f, alSavePull, alSaveParam (80066070), AL_SAVE 3), dramout 0, first 1 (save.c) */
+#define alAdpcmPull func_80063600 /* ADPCM load filter pull: A_LOADADPCM (0x0B) of the codebook, loop handling, 9-byte frames, _decodeChunk per segment; installed as handler for wave type 0 by alLoadParam */
+#define alRaw16Pull func_80063A44 /* raw 16-bit wave pull: A_SETBUFF + A_LOADBUFF of 2-byte samples with loop wrap; installed as handler for wave type 1 (AL_RAW16_WAVE) by alLoadParam */
+#define alLoadParam func_80063DE0 /* setParam of alLoadNew: AL_FILTER_SET_WAVETABLE (5) picks alAdpcmPull (type 0, book size, loop state copy) or alRaw16Pull (type 1); also reset/start cases (load.c) */
+#define _decodeChunk func_80063F8C /* (ptr, f, tsam, nbytes, outp, inp, flags): dma the bytes, A_SETBUFF/A_LOADBUFF, A_SETLOOP (0x0F) when flags & A_LOOP, A_ADPCM (0x01) with state, first = 0 (load.c static) */
+#define alAuxBusPull func_80064110 /* A_CLEARBUFF of AL_AUX_L_OUT 1728 / AL_AUX_R_OUT 2048 then calls each source handler (auxbus.c) */
+#define alAuxBusParam func_800641EC /* AL_FILTER_ADD_SOURCE (2): sources[sourceCount++] = param (auxbus.c) */
+#define alEnvmixerPull func_80064220 /* walks the envmixer control list by sample delta, applies volume/pan/fx-mix params, _pullSubFrame per segment; asserts with "env.c" lines 105/106 */
+#define alEnvmixerParam func_8006476C /* AL_FILTER_ADD_UPDATE (3) appends to ctrlList/ctrlTail, AL_FILTER_RESET (4) resets first/motion/volume and forwards to source (env.c) */
+#define _pullSubFrame func_80064840 /* env.c static: source handler then A_SETBUFF/A_ENVMIXER into main 1088/1408 and aux 1728/2048 buffers; asserts "env.c" line 368 */
+#define _frexpf func_80064B40 /* env.c static frexp: mantissa in [0.5,1) with *exponent by halving/doubling; used by _getRate */
+#define _ldexpf func_80064C20 /* env.c static ldexp: input * (1 << exponent); used by _getRate */
+#define _getRate func_80064C44 /* env.c: (vol, tgt, count, *ratel) returns the high 16 bits of the per-8-sample volume ramp rate (0x7FFF/0xFFFF when count 0 and tgt >= vol) */
+#define _getVol func_80064EC4 /* env.c: vol * rate^(samples >> 3) by square-and-multiply on (rate_high << 16 + rate_low) / 65536 */
+#define alFilterNew func_80064F50 /* (f, handler, setParam, type): source/inp/outp 0, handler, setParam, type; called by every al*New constructor 80062E74..800635B8 (filter.c) */
+#define alMainBusPull func_80064F70 /* A_CLEARBUFF of AL_MAIN_L_OUT 1088 / R 1408, per source handler then A_MIXER of aux 1728/2048 into main (mainbus.c) */
+#define alMainBusParam func_800650B0 /* AL_FILTER_ADD_SOURCE (2): sources[sourceCount++] = param (mainbus.c) */
+#define alResamplePull func_800650E0 /* ratio clamp 1.99996, 1/32768 quantisation, source pull of inCount samples, A_RESAMPLE; inp 320 (resample.c) */
+#define alResampleParam func_800652CC /* AL_FILTER_SET_SOURCE (1), RESET (4) forwards to source, START (9) motion 1, SET_PITCH, SET_UNITY_PITCH (resample.c) */
+#define alFxPull func_80065390 /* reverb pull: source handler, delays loop with _loadBuffer/_saveBuffer/_filterBuffer/_loadOutputBuffer, calls __assert("EX", "reverb.c", 76); installed as handler by alFxNew */
+#define alFxParam func_80065740 /* if paramID == AL_FILTER_SET_SOURCE (1) filter->source = param; passed as setParam to alFilterNew by alFxNew */
+#define alFxParamHdl func_80065754 /* (paramID - 2) % 8 / 8 selects delay section and field (input/output & ~7, fbcoef, ffcoef, gain, chorus rate/depth, lpf); installed as r->paramHdl by alFxNew */
+#define _loadOutputBuffer func_80065944 /* reverb.c static: chorus resample of a delay output (_doModFunc, ratio 1 - delta, A_RESAMPLE) or plain _loadBuffer */
+#define _loadBuffer func_80065B5C /* reverb.c static: A_SETBUFF + A_LOADBUFF of the circular delay line, split in two at base + length */
+#define _saveBuffer func_80065CCC /* reverb.c static: A_SETBUFF + A_SAVEBUFF mirror of _loadBuffer */
+#define _filterBuffer func_80065E3C /* reverb.c static: A_SETBUFF, A_LOADADPCM 32 bytes of lp->fcvec, A_POLEF with fgain and fstate, first = 0 */
+#define _doModFunc func_80065ED8 /* reverb.c static: rsval += rsinc*count, wraps at 2.0 (triangle), returns rsgain * (|val| - 1) */
+#define alSavePull func_80065F70 /* source handler, A_SETBUFF, A_INTERLEAVE 1088/1408, A_SAVEBUFF to dramout; asserts "save.c" line 35 */
+#define alSaveParam func_80066070 /* ALSave filter setParam: case 1 (AL_FILTER_SET_SOURCE) stores source at +0, case 6 (AL_FILTER_SET_DRAM) stores dramout at +0x14, returns 0; alSaveNew (800635B8) installs it as setParam via alFilterNew(save, 80065F70, 80066070, 3); alSynNew (8005C410) calls it (save, 1, main_bus) */
+#define alCopy func_800660A0 /* (src, dest, len) byte-by-byte copy loop; only caller the ADPCM loader 80063DE0 copying the loop->state predictor block (libultra audio copy.c) */
+#define __osAiDeviceBusy func_800660E0 /* returns AI_STATUS (0xA450000C) bit 31 (AI_STATUS_FIFO_FULL) as 1/0; caller 8005D7E0 */
+#define __osSpDeviceBusy func_80066100 /* returns (SP_STATUS 0xA4040010 & 0x1C = DMA_BUSY|DMA_FULL|IO_FULL) != 0; callers osSpTaskStartGo (8005DA8C, comment already says while(__osSpDeviceBusy())), osSpTaskLoad 8005D880, __osSpRawStartDma 80066170 */
+#define __osSpGetStatus func_80066120 /* returns SP_STATUS (0xA4040010); caller osSpTaskYielded 8005DAE0 (its comment already says __osSpGetStatus) */
+#define __osSpSetStatus func_80066130 /* writes SP_STATUS (0xA4040010); callers osSpTaskLoad (0x2B00), osSpTaskStartGo (0x125), osSpTaskYield (0x400) whose comments already say __osSpSetStatus */
+#define __osSpSetPc func_80066140 /* if SP_STATUS & 1 (halted) writes SP_PC 0xA4080000 and returns 0, else -1; osSpTaskLoad 8005D880 sets 0x04001000 (comment says __osSpSetPc) */
+#define __osSpRawStartDma func_80066170 /* (direction, devAddr, dramAddr, size): 8-byte alignment asserts, -1 if __osSpDeviceBusy, writes SP_MEM_ADDR 0xA4040000, SP_DRAM_ADDR = K0_TO_PHYSICAL(dram), RD_LEN/WR_LEN = size-1 by direction; caller osSpTaskLoad 8005D880 */
+#define __osViInit func_80066270 /* bzero (80061790) of the two VI contexts D_80085DB0, __osViCurr/__osViNext (D_80085E10/14) = [0]/[1], retraceCount 1, framep 0x80000000, modep by osTvType (PAL/MPAL/NTSC tables), state 0x20, waits VI_CURRENT (0xA4400010) <= 10, VI_CONTROL 0xA4400000 = 0, then __osViSwapContext 8005E110; caller osCreateViManager 8005DB70 */
+#define __osViGetCurrentContext func_80066380 /* returns __osViCurr (D_80085E10); caller the VI manager thread 8005DD08 */
+#define __osSiRawReadIo func_80066390 /* (devAddr, *data): align asserts, -1 if __osSiDeviceBusy (80069150), *data = *(0xA0000000|devAddr) (no osRomBase, unlike osPiRawReadIo); caller osInitialize 800620A0 (PIF 0x1FC007FC read-modify-write) */
+#define __osSiRawWriteIo func_80066420 /* (devAddr, data): align assert, -1 if __osSiDeviceBusy, *(0xA0000000|devAddr) = data; caller osInitialize 800620A0 (PIF 0x1FC007FC |= 8) */
+#define __osSiRawStartDma func_80066490 /* (direction, dramAddr): -1 if __osSiDeviceBusy; writeback 64 bytes on write, SI_DRAM_ADDR 0xA4800000, PIF_ADDR_RD64B 0xA4800004 / WR64B 0xA4800010 = 0x1FC007C0, osInvalDCache 64 bytes after read; used by every controller/pak packet routine */
+#define __osSiCreateAccessQueue func_80066550 /* sets enabled flag D_80085E20 = 1, osCreateMesgQueue(D_8015E5E8, D_800903A0, 1), osSendMesg(queue, 0, 0); file comment and osContInit comment already call it this */
+#define __osSiGetAccess func_800665A4 /* creates the access queue if D_80085E20 == 0, then osRecvMesg(D_8015E5E8, &dummy, OS_MESG_BLOCK); called at the start of every SI command (osContStartQuery etc.) */
+#define __osSiRelAccess func_80066610 /* osSendMesg(D_8015E5E8, 0, 0) releasing the SI access queue; called at the end of every SI command */
+#define __osContAddressCrc func_80066640 /* 5-bit CRC (poly 0x15) over the 11 address bits (mask 0x400, 16 steps) returning value & 0x1F; callers __osPackRamReadData/WriteData (packet.address = addr<<5 | crc) and osMotorInit 800605D0 */
+#define __osContDataCrc func_80066688 /* 8-bit CRC poly 0x85 over 32 data bytes plus a zero byte (i <= 32); callers __osContRamRead/Write compare it with packet.datacrc */
+#define __osContRamRead func_800666F0 /* (mq, channel, address, buffer): __osSiGetAccess, __osContLastCmd (D_80102110) = 2 (CONT_CMD_READ_MEMPACK), pack (80066924), SI DMA write/read, errno from rxsize & 0xC0, data CRC check with __osPfsGetStatus retry, copies 32 bytes, __osSiRelAccess (osPfsReadWriteFile comment already names it) */
+#define __osPackRamReadData func_80066924 /* clears __osPfsPifRam D_8012C2E8, pifstatus 1, packet {0xFF, txsize 3, rxsize 0x21, cmd 2, address<<5|__osContAddressCrc, 32 x 0xFF, crc 0xFF} after channel skip bytes, then 0xFE terminator; caller __osContRamRead */
+#define __osContRamWrite func_80066AD0 /* (mq, channel, address, buffer, force): skips addresses 1..6 unless force, lastCmd = 3 (CONT_CMD_WRITE_MEMPACK), pack (80066CF0), SI DMA write/read, checks returned datacrc against __osContDataCrc(buffer), retry via __osPfsGetStatus */
+#define __osPackRamWriteData func_80066CF0 /* same layout as __osPackRamReadData with txsize 0x23, rxsize 1, cmd 3 and the 32 caller bytes as data; caller __osContRamWrite */
+#define __osSumcalc func_80066EB0 /* sum of count bytes masked to 16 bits; caller 8005F464 (pfs inode checksum; same inline body in __osPfsRWInode) */
+#define __osIdCheckSum func_80066EE8 /* sums the 14 u16 words of a pack id into *checksum and ~words into *inverted, returns 0; callers osPfsInit 8005FE40, osPfsRepairId 8005FFF0 */
+#define __osRepairPackId func_80066F2C /* (pfs, badid, newid): repaired = -1, random = osGetCount, copies serials, probes banks 0..61 writing j|0x80 at address 0 and reading back, sets deviceid bit 0 and banks, checksums, writes id to blocks 1/3/4/6 and verifies (10 = PFS_ERR_ID_FATAL); callers __osGetId, osPfsRepairId comment */
+#define __osCheckPackId func_8006720C /* reads id copies at blocks 3/4/6 until one checksums, returns 10 if none, then rewrites the good copy to the other blocks of {1,3,4,6}; caller __osGetId 80067370 */
+#define __osGetId func_80067370 /* reads block 1 pack id, on checksum mismatch __osCheckPackId then __osRepairPackId on 10, deviceid bit 0 check (11 = PFS_ERR_DEVICE), fills pfs id/version/banks, inode_start_page = banks*2+3, dir_size 16, inode_table 8, minode/dir tables, reads label at block 7; caller osPfsChecker */
+#define __osCheckId func_80067550 /* reads block 1 (retry once on 2) and compares 32 bytes with pfs->id, returns 2 (PFS_ERR_NEW_PACK) on mismatch; caller osPfsChecker 80067940 */
+#define __osPfsRWInode func_80067614 /* (pfs, inode, flag, bank): flag 1 computes the sum byte and writes 8 blocks to inode_table and minode_table; flag 0 reads, checks sum against the backup minode table (3 = PFS_ERR_INCONSISTENT) and repairs; called by the pfs file functions and osPfsChecker */
+#define __osPfsSelectBank func_800678EC /* fills 32 bytes with pfs->activebank and __osContRamWrite to pak address 0x400 (1024, bank select); called whenever activebank is reset to 0 */
+#define osPfsChecker func_80067940 /* __osCheckId/__osGetId, then walks every dir entry's inode chain (corrupted_init/80067EE4 checks), clears broken entries, rebuilds each bank's inode table with unused pages 3, sets/clears pfs->status bit 2; caller osPfsInit 8005FE40 */
+#define corrupted_init func_80067D8C /* (medium) static helper of osPfsChecker (pfschecker.c): clears cache->map[256], bank 0xFF, reads each bank's inode and sets map bits for pages pointing into another bank; only caller osPfsChecker. Its partner 80067EE4 is libultra 'corrupted' but that word is used in scripts/ *.py, so not proposed */
+#define osPfsIsPlug func_80068050 /* (mq, *pattern): SI access, __osPfsRequestData(0), SI DMA write/read, __osPfsGetInitData, retries up to 3 on status bit 2 (CONT_ADDR_CRC_ER) over __osMaxControllers (D_800970E4), pattern bit per channel with no error and status & 1 (CONT_CARD_ON); file comment already says osPfsIsPlug */
+#define __osPfsRequestData func_800681CC /* __osContLastCmd = command, clears D_8012C2E8 PIF RAM, pifstatus 1, one {0xFF,1,3,cmd,0xFF x4} request packet per __osMaxControllers, 0xFE end; callers osPfsIsPlug, __osPfsGetStatus 800601B0 */
+#define __osPfsGetInitData func_80068290 /* reads __osMaxControllers 8-byte status packets from D_8012C2E8: error = (rxsize & 0xC0) >> 4, type = typel<<8|typeh, status, sets the bit pattern; callers osPfsIsPlug, __osPfsGetStatus (pfs copy of __osContGetInitData 8005E8E0) */
+#define osPiRawReadIo func_80068350 /* waits PI_STATUS (0xA4600010) & 3, *data = *(0xA0000000 | osRomBase (0x80000308) | devAddr); callers osInitialize 800620A0, 80060D50 */
+#define osPiRawStartDma func_800683F0 /* waits PI busy, PI_DRAM_ADDR 0xA4600000 = K0_TO_PHYSICAL(dram), PI_CART_ADDR = (osRomBase|devAddr) & 0x1FFFFFFF, PI_WR_LEN (dir 0) / PI_RD_LEN (dir 1) = size-1, else -1; osCreatePiManager comment already names it */
+#define osPiGetCmdQueue func_800684C0 /* returns __osPiDevMgr (D_80085A70).cmdQueue (+8) when active, else NULL; caller 800613C0 */
+#define osEPiRawReadIo func_800684E0 /* (pihandle, devAddr, *data): waits PI busy, *data = *(0xA0000000 | handle->baseAddress (+0xC) | devAddr); caller PI manager thread 80060F10 */
+#define osEPiRawWriteIo func_80068580 /* (pihandle, devAddr, data): waits PI busy, *(0xA0000000 | handle->baseAddress | devAddr) = data; caller PI manager thread 80060F10 */
+#define __osExceptionPreamble func_800685D0 /* first 4 instructions lui/addiu k0 = 0x800685E0, jr k0 (the stub osInitialize copies to the exception vectors); the body that follows is __osException (saves context to __osThreadSave 0x80091C00, reads Cause, dispatches) */
+#define send_mesg func_80068B44 /* (medium) exceptasm.s static routine: a0 = event*8 into __osEventStateTab (0x8012C178), if queue not full stores msg at (first+validCount)%msgCount, validCount++, and if mtqueue non-empty __osEnqueueThread(&__osRunQueue, __osPopThread(mq)); return via s2 */
+#define __osEnqueueAndYield func_80068C34 /* saves callee-saved regs/fp/SR/ra into __osRunningThread (D_80085AE0) context, merges __OSGlobalIntMask and MI_INTR_MASK, if a0 != 0 __osEnqueueThread, then j __osDispatchThread; osSendMesg/osStartThread comments already name it */
+#define __osEnqueueThread func_80068D3C /* (queue, thread): walks the list while next->priority >= thread->priority, inserts, stores thread->queue (+8) = queue; called by send_mesg, __osEnqueueAndYield, __osLeoResume */
+#define __osPopThread func_80068D84 /* *queue = (*queue)->next, returns the head; used with __osRunQueue D_80085AD8 by __osDispatchThread, send_mesg, __osLeoResume */
+#define __osDispatchThread func_80068D94 /* __osRunningThread = __osPopThread(&__osRunQueue), state 4 (OS_STATE_RUNNING), restores SR (masked by __OSGlobalIntMask), all GPRs, lo/hi, EPC, FP regs if fp used, MI_INTR_MASK from __osRcpImTable (0x80087CA0), eret; osStartThread/osDestroyThread call it */
+#define __osCleanupThread func_80068F10 /* asm-only (inside the 80068D94 block): osDestroyThread(NULL) (jal 80069080 with a0 = 0); osCreateThread 80061F20 stores it as the thread's ra (its comment already says __osCleanupThread) */
+#define __osGetSR func_80068F20 /* mfc0 $12 (CP0 Status) return; file comment says __osGetSR; caller osInitialize 800620A0 */
+#define __osProbeTLB func_80068F30 /* saves EntryHi, sets VPN from vaddr, tlbp, if found tlbr and picks EntryLo0/1 by page-size bit, returns physical address (PFN<<6 | offset) or -1 if invalid/miss; caller OS_K0_TO_PHYSICAL helper 80062D10 for mapped addresses */
+#define __osSetCompare func_80068FF0 /* mtc0 $11 (CP0 Compare); callers __osSetTimerIntr 80062BA0 and 80062A64 (timer interrupt) */
+#define __osSetFpcCsr func_80069000 /* cfc1/ctc1 $31: sets the FPU control/status register returning the old value; caller osInitialize 800620A0 (fpcsr setup) */
+#define __osSetSR func_80069010 /* mtc0 $12 (CP0 Status) write; caller osInitialize 800620A0 (sets FR bit) */
+#define osMapTLBRdb func_80069020 /* index 31 (NTLBENTRIES), PageMask 0, EntryHi 0xC0000000, EntryLo0 = (0x80000000>>6)|0x17 (uncached|D|V|G), EntryLo1 = 1 (G), tlbwi, restores EntryHi; caller osInitialize 800620A0 */
+#define osDestroyThread func_80069080 /* under __osDisableInt: NULL = running thread, dequeues non-stopped thread from its queue, unlinks from __osActiveQueue (D_80085ADC) via tlnext, __osDispatchThread if it was running; called by __osCleanupThread */
+#define __osSiDeviceBusy func_80069150 /* returns (SI_STATUS 0xA4800018 & 3 = DMA_BUSY|IO_BUSY) != 0; callers __osSiRawReadIo/WriteIo/StartDma */
+#define __osLeoInterrupt func_80069170 /* 64DD PI interrupt service: __osDiskHandle (D_800963C4) transfer info, PI_STATUS error bit, ASIC_STATUS 0xA5000508 and BM_CTL 0xA5000510, sector counting (85/88 sectors, C1 error sectors), __osEPiRawStartDma of 0x05000400/0x05000000 buffers; file comment already identifies leointerrupt.c */
+#define __osLeoAbnormalResume func_8006967C /* waits PI busy, writes BM_CTL (0xA5000510) = bmCtlShadow | 0x10000000 (BM reset) then shadow, __osLeoResume, PI_STATUS = 2 (clear intr), __OSGlobalIntMask |= 0x100401; caller __osLeoInterrupt */
+#define __osLeoResume func_8006974C /* posts __osEventStateTab[8] (OS_EVENT_PI) message into its queue if not full and wakes the queue's first waiting thread onto __osRunQueue (__osEnqueueThread(__osPopThread)); callers __osLeoInterrupt, __osLeoAbnormalResume */
+#define __divdi3 func_80069AD0 /* KMC libgcc signed 64-bit divide (a0:a1 / a2:a3): negates negative operands, result sign = sign(a) xor sign(b) (tail 80069B5C negates v0:v1), small-divisor path 80069A04 when hi(b) == 0 else 80069908; only caller __ll_div 800618F4 */
+#define __moddi3 func_80069B80 /* KMC libgcc signed 64-bit remainder: negates operands, sign from the dividend only, returns remainder (t1 / a0:a1) with tail 80069C18 negating; caller __ll_mod in 80061910 (jal then sign-adjust loop) */
+#define __udivdi3 func_80069C40 /* unsigned 64-bit quotient: hi(divisor) == 0 -> 80069A04 else 80069908; caller __ull_divremi 80061950 (its comment already says __udivdi3) and 80061884 */
+#define __umoddi3 func_80069C60 /* asm-only entry (disasm 80069C60): same split as __udivdi3 but returns the remainder (v1 = t1 from mfhi, or a0:a1 after the long loop); callers 80061870, 800618E0, 800619B4 and __ull_divremi (comment already says __umoddi3) */
 #define FrontEndResultsTask func_8030D078 /* (medium) overlay task for mode 4 without a record: with gContinuing writes a packed gFinishTime/place record (gQualifyStage, gPrizeLastPlace, gRaceEndedByTimeout), loops SkyDraw/ObjSortAll/ObjDrawAll, then SoundStopAll, TaskCreate(RaceStartTask), sets gGameMode/gFrameFunc, TaskKillClass, TaskExit */
 #define FrontEndStateTask func_8030D4F8 /* (medium) overlay task started by GameModeStartTask for mode 4 with gNewRecordRank set and for mode 7: each frame SpriteDrawFullScreen, calls enter/step pointers from the {fn,fn} table 8031E6B4 indexed by state 80322C70 (0..15), draws via 8030FA1C, TaskExit when state leaves 0..15 */
 #define FrontEndAssetsInit func_8030EF04 /* (medium) overlay 5 (asset 5 at 0x8030CA40, loaded by GameModeStartTask 80032630 just before this call): zeroes gSpriteQuadOffsetS/gSpriteSrcY, loads banks 0F/0E, switch on gGameMode unpacks sheet descriptors (AssetDescUnpack x9, digit sheet gHudGlyphSheetDesc -> gDigitTexels/Palette), SkyLoad */
 #define FrontEndSplashTask func_803159E4 /* (medium) overlay task for modes 0/6: MasterVolumeSet, gSpriteQuad=gFullScreenSprite, holds SpriteDrawFullScreen for a 120-tick countdown (8031EBC0 -= gFrameTicks), then creates tasks 80316038 and 80315990 and exits */
 #define FrontEndMenuTask func_8031C454 /* (medium) overlay task; GameModeStartTask passes a data table in t[5] (8031EF68 mode 2, 8031FB20 when D_8006D9B0==1) and a flag in t[6]; loads bank 0E + truck assets, TextSetFont/gTextPalette text, reads gPadInputPressed and plays SoundPlay on moves, starts CreditsPromptTask/CreditsStartWatchTask on exit */
+#define gFrontEndMainMenu func_8031EF68 /* data, not code: overlay-5 menu table passed by GameModeStartTask (80032630, mode 2) to FrontEndMenuTask in t[5]; ROM 0x39C898 holds item records {x,y,z?,string,handler} with strings ONE_PLAYER (80320F58), TWO_PLAYER (80320F4C), OPTIONS (80320F44); sibling 8031FB20 is the CONNECT AGAIN / REPAIR (Controller Pak) menu */
 #define osTvType D_80000300 /* libultra fixed-address global 0x80000300; compared 0 (PAL) / 1 (NTSC) / 2 (MPAL) in IdleThread 8004EFCC (picks the VI mode table), VideoOnPreNmi 8004FD3C, osInitialize 800620A0 (sets osViClock 49656530 PAL / 48628316 MPAL), PakLoadSave 8004E248 ("NOFP" when 0) */
+#define osResetType D_8000030C /* libultra fixed-address global 0x8000030C (boot segment, next to osTvType 0x80000300): osInitialize 800620A0 clears osAppNMIBuffer only when it is 0 (cold reset), exactly libultra's `if (osResetType == 0) bzero(osAppNMIBuffer, OS_APP_NMI_BUFSIZE)` */
+#define osAppNMIBuffer D_8000031C /* libultra fixed-address 64-byte buffer at 0x8000031C: osInitialize 800620A0 passes it with size 0x40 (OS_APP_NMI_BUFSIZE) to func_80061790 (bzero) when osResetType == 0 */
 #define gPathBranchCounter D_8006BFC0 /* incremented and taken modulo the branch count to choose path branches */
 #define gAiDifficulty D_8006BFC4 /* (medium) s16 2 in ROM, never written: index into gAiDifficultyPace {count,bias}; >=3 changes leader start */
 #define gAiPacing D_8006BFC6 /* (medium) s16 1 in ROM, never written: nonzero selects AiPaceMode/grid pace, zero uses catch-up rules */
@@ -855,7 +1025,7 @@
 #define gXformCursor D_8007F7D0 /* (medium) {dst, src} cursor pair passed to func_80017370; D_8007F7D4 is its src word */
 #define gObjLod D_8007F7F4 /* LOD 0-2 chosen by track distance in ObjDrawAll; selects model+0x14*lod */
 #define gObjDrawExtraPart D_8007F804 /* (medium) set 1 at race/demo start; ObjDrawAll copies it (0 if flag 0x20000000) to D_8007F808 */
-#define gObjDrawExtraPartCur D_8007F808 /* (medium) per-object copy of gObjDrawExtraPart; nonzero draws part unkD0 of 0x2000 objects via ObjDrawPlaneCulledPart */
+#define gObjDrawExtraPartCur D_8007F808 /* (medium) per-object copy of gObjDrawExtraPart; nonzero draws RacerBody.partModel (0xD0) of 0x2000 objects via ObjDrawPlaneCulledPart */
 #define gFrontWheelDrawFlag D_8007F814 /* (medium) ObjDrawAll 80011BD0 sets (obj->flags >> 20) & 2 for persistent objects; ModelDrawBsp 8001364C passes it as ObjDrawWheel's 2nd arg for front wheels (that arg is unused by ObjDrawWheel 80013908) */
 #define gRearWheelDrawFlag D_8007F818 /* (medium) ObjDrawAll 80011BD0 sets (obj->flags >> 19) & 2; ModelDrawBsp 8001364C passes it to ObjDrawWheel for rear wheels (arg unused) */
 #define gObjSortEnabled D_8007F830 /* (medium) ObjSortAll sets 1 and stops its pass once cleared; ObjPoolInit writes it */
@@ -960,10 +1130,45 @@
 #define gAudioTaskActive D_800849FC /* Audio task started or waiting for the gfx yield */
 #define gViFirstFrame D_80084A00 /* (medium) Cleared by VideoOnDpDone after applying VI tweaks and unblanking once */
 #define gGfxTask D_80084A08 /* Graphics OSTask filled by GfxPrepareTask */
+#define gSeqBankFile D_80084A70 /* file-local sBankFile in SeqOpen 800518EC and SeqGetMemorySize 80051620: RomFileOpen(rom) result for the SN64 instrument file, read with RomFileRead, closed with RomFileClose */
+#define gSeqOwnsMemory D_80084A80 /* file-local sOwnsMemory: SeqOpen 800518EC sets 1 when it SeqAlloc'd the memory, 0 when the caller passed it; SeqFreeMemory 80051554 frees only when set */
+#define gSeqMemory D_80084A84 /* file-local sMemory: SeqOpen 800518EC's buffer (caller's or SeqAlloc'd); SeqGetMemory 80051534 returns it, SeqFreeMemory 80051554 frees it */
+#define gSeqMemoryEnd D_80084A88 /* file-local sMemoryEnd: SeqOpen 800518EC stores the end of the laid-out player memory; SeqGetMemoryEnd 80051544 returns it */
+#define gSeqMemorySize D_80084A8C /* file-local sMemorySize: SeqOpen 800518EC stores len and clears that many bytes (SeqClearMemory) */
+#define gSeqErrorCallback D_80084A90 /* file-local sErrorCallback: SeqSetErrorCallback 80051310 sets it, SeqReportError 800512B0 calls it */
+#define gSeqErrorCallbackArg D_80084A94 /* file-local sErrorCallbackArg: second word set by SeqSetErrorCallback 80051310 and passed by SeqReportError 800512B0 */
+#define gSeqTickCount D_80084B28 /* file-local sTickCount: SeqTick 80057308 increments it every call (120 Hz) */
+#define gSeqClockFrac D_80084B34 /* file-local sClockFrac: SeqTick 80057308 adds 0x85555 (8 1/3 ms in 16.16), moves the integer part into gSeqClock and keeps & 0xFFFF */
+#define gSeqLockDepth D_80084B38 /* file-local sLockDepth: nesting count of SeqLock 8005720C / SeqUnlock 8005724C */
+#define gSeqNumCmds D_80084B7C /* file-local sNumCmds (volatile): SeqQueueCommand 80057BA0 / SeqQueueArgs 80057BF8 append, SeqRunCommands 80057CE8 runs that many and resets it to 0 */
+#define gSeqCmdQueueFull D_80084B80 /* file-local sQueueFull: set by SeqQueueCommand/SeqQueueArgs when the queue overflows, cleared by SeqRunCommands 80057CE8 */
+#define gSeqCmdArgsEnd D_80084B84 /* file-local sArgsEnd: append pointer into the argument buffer (SeqQueueArgs 80057BF8); SeqRunCommands 80057CE8 resets it to the buffer start */
+#define gSeqOpNumTracks D_80084C74 /* (medium) file-local sNumTracks of the track-op object 80057DB0: SeqNullInit sets it to gSeqMaxTracks */
+#define gSeqOpTracks D_80084C78 /* (medium) file-local sTracks: SeqNullInit (80057DB0 object) caches player->tracks; the track-op handlers index it by track id */
+#define gSeqOpInstances D_80084C7C /* (medium) file-local sInstances: SeqNullInit caches player->instances; gate/counter ops index it by track->instance */
+#define gSeqOpPlayer D_80084C80 /* (medium) file-local sPlayer of the 80057DB0 object: player pointer cached by SeqNullInit, read by the track-op handlers (instances, callbacks, numActive) */
+#define hdwrBugFlag D_80084D10 /* libultra ai.c static in osAiSetNextBuffer 8005D7E0: when set the buffer pointer is moved back 0x2000; set when (buffer+length) & 0x3FFF == 0x2000 (the AI DMA hardware bug workaround) */
 #define osViModeNtscLpn1 D_80084D40 /* 80 bytes identical to libultra vimodentsclpn1.o .data (type 0, ctrl 0x320E, burst 0x03E52239); IdleThread 8004EFCC passes it when osTvType == 1 */
 #define osViModePalLpn1 D_800851A0 /* 80 bytes identical to libultra vimodepallpn1.o .data (type 14, burst 0x04541E3A); IdleThread 8004EFCC uses it when osTvType == 0 */
 #define osViModeMpalLpn1 D_80085600 /* currently osViModeMpalLpn1; 80 bytes identical to libultra vimodempallpn1.o .data (type 28, burst 0x04651E39); IdleThread 8004EFCC uses it when osTvType == 2 */
+#define __osCurrentHandle D_80085A90 /* OSPiHandle *[2] indexed by handle->domain in 80060B80 (osEPiRawStartDma per osCreatePiManager's edma): when it differs from the handle, reprograms PI_BSD_DOMx latency/pulse/pageSize/relDuration (0xA4600014..0x30) and stores the handle */
+#define __osPiAccessQueueEnabled D_80085AA0 /* osCreatePiManager 800609F0 calls 800612D0 when it is 0; 800612D0 (__osPiCreateAccessQueue) sets it 1 and creates __osPiAccessQueue with one message; 80061324 (__osPiGetAccess) tests it */
 #define osClockRate D_80085AB0 /* u64; osInitialize 800620A0 stores the PIF clock then *3/4; osContInit 8005E710 waits until count >= osClockRate/2 (0.5 s); VideoInit 8004F148 timer period osClockRate*16666/1000000 */
+#define osViClock D_80085AB8 /* osInitialize 800620A0 sets 49656530 (PAL) / 48628316 (MPAL) / 48681812 (NTSC) by osTvType = VI_PAL/MPAL/NTSC_CLOCK; osAiSetFrequency 8005D6B0 divides it by the frequency (dacRate). The name already appears in the osInitialize comment but is not defined */
+#define __OSGlobalIntMask D_80085AC0 /* ROM value 0x003FFF01 (OS_IM_ALL); 80062700 ORs a mask in and 80062520 clears bits (keeping 0x401) under disabled interrupts (__osSetGlobalIntMask/__osResetGlobalIntMask); osGetIntMask comment and 80069170 already call it __OSGlobalIntMask */
+#define __osThreadTail D_80085AD0 /* osCreateMesgQueue 80061EF0 sets mtqueue and fullqueue to &it; ROM {0, -1 priority, &self, &self} is the libultra thread-queue tail sentinel {next=NULL, priority=-1, queue, tlnext} */
+#define SMALLROOM_PARAMS D_80085B00 /* libultra reverb.c table: the fxType 1 (AL_FX_SMALLROOM) case of alFxNew 80062E74; 26 words (3 sections) to 80085B68 */
+#define BIGROOM_PARAMS D_80085B68 /* fxType 2 (AL_FX_BIGROOM) case of alFxNew 80062E74; 34 words (4 sections) */
+#define ECHO_PARAMS D_80085BF0 /* fxType 5 (AL_FX_ECHO) case of alFxNew 80062E74; 10 words */
+#define CHORUS_PARAMS D_80085C18 /* fxType 3 (AL_FX_CHORUS) case of alFxNew 80062E74; 10 words */
+#define FLANGE_PARAMS D_80085C40 /* fxType 4 (AL_FX_FLANGE) case of alFxNew 80062E74; 10 words */
+#define NULL_PARAMS D_80085C68 /* default (AL_FX_NONE) case of alFxNew 80062E74 (6 = AL_FX_CUSTOM uses c->params); 10 words */
+#define eqpower D_80085C90 /* libultra s16 equal-power pan table (32767, 32764, 32757, ...): env mixer 80064220/80064840 read [pan] and [127 - pan] for left/right volume and [effect_mix]/[127 - mix] for dry/wet */
+#define __osViContexts D_80085DB0 /* (medium) libultra vi.c `static __OSViContext vi[2]`: __osViInit 80066270 clears it and points __osViCurr/__osViNext (D_80085E10/E14) at [0]/[1]. Real name `vi` is unusable as a macro */
+#define __osSiAccessQueueEnabled D_80085E20 /* 80066550 (__osSiCreateAccessQueue) sets it 1 and creates __osSiAccessQueue (8015E5E8) with one message; 800665A4 (__osSiGetAccess) tests it; the files' comments already name it */
+#define osViModeNtscLan1 D_80085E30 /* __osViInit 80066270 default (NTSC) mode; data type byte 2 = OS_VI_NTSC_LAN1, burst 0x03E52239 like osViModeNtscLpn1 */
+#define osViModePalLan1 D_80085E80 /* __osViInit 80066270 mode when osTvType == 0; type byte 16 = OS_VI_PAL_LAN1, burst 0x04541E3A */
+#define osViModeMpalLan1 D_80085ED0 /* __osViInit 80066270 mode when osTvType == 2; type byte 30 = OS_VI_MPAL_LAN1, burst 0x04651E39 */
 #define gRacerHitSounds D_80086A00 /* (medium) 2 sound ids (111,165) indexed by RacerHitInline (in-line vs side hit) in RacerCollideRacers */
 #define gRacerImpactSounds D_80086A08 /* 10 sound ids indexed by relative impact speed*9 (clamped 0..9) in RacerCollideRacers */
 #define gPropHitSounds D_80086A30 /* 13 sound ids indexed by knocked prop kind (<13) in RacerCollideProps/RacerCollideLooseProps */
@@ -1037,6 +1242,9 @@
 #define gTextQuitQuery D_8008798C /* "QUIT?" quit-confirm line 1 (PauseMenuDraw) */
 #define gTextNo D_80087994 /* "NO" quit-confirm line 2 */
 #define gTextYes D_80087998 /* "YES" quit-confirm line 3 */
+#define gAudioMaxRspCmdsMsg D_80087BB4 /* (medium) string "MAXRSPCMDS" passed to AudioReportError by AudioBuildTask 80050A78 (file-local sMaxRspCmds) */
+#define gAudioDmaPtrNullMsg D_80087BC0 /* (medium) string "DMAPTRNULL" passed to AudioReportError by AudioBuildTask 80050A78 (file-local sDmaPtrNull) */
+#define gAudioDmaNotDoneMsg D_80087BCC /* (medium) string "DMANOTDONE" passed to AudioReportError by AudioClearDma 80050E30 (file-local sDmaNotDone) */
 #define gPathPrevPoint D_80087FC0 /* (medium) path point index behind the racer (edge pair) in PathUpdateProgress */
 #define gPathCurPoint D_80087FC4 /* (medium) path point index ahead of the racer in PathUpdateProgress */
 #define gPathSegProgress D_80087FC8 /* (medium) racer distance along current path segment, clamped to its length, added to r->base as r->progress */
@@ -1055,8 +1263,8 @@
 #define gAiEdgeB D_8008800C /* (medium) Vec3f* into gPathEdgeB used by AiSteer */
 #define gAiSteerTarget D_80088010 /* (medium) Vec3f averaged look-ahead target offset (x,z) whose atan2 drives steering (AiSteer) */
 #define gAiLaneOccupied D_80088020 /* s32 per lane: set to 1 for lanes taken by nearby racers, AiPickLane picks nearest 0 entry */
-#define gPrevCheckpointA D_8008805C /* (medium) racer unk174 saved before PathSelectCurrent; change triggers RacerCheckCheckpoint (RacerPhysicsTask) */
-#define gPrevCheckpointB D_80088060 /* (medium) racer unk1DC saved before PathSelectCurrent; change triggers RacerCheckCheckpoint (RacerPhysicsTask) */
+#define gPrevCheckpointA D_8008805C /* (medium) racer wheel[0].cell saved before PathSelectCurrent; change triggers RacerCheckCheckpoint (RacerPhysicsTask) */
+#define gPrevCheckpointB D_80088060 /* (medium) racer wheel[1].cell saved before PathSelectCurrent; change triggers RacerCheckCheckpoint (RacerPhysicsTask) */
 #define gCatchUpWork D_80088064 /* (medium) catch-up boost step/value: lead gap scaled by difficulty, then temporarily added to tuning fields (RacerPhysicsTask) */
 #define gCameraGroundNormal D_80088070 /* (medium) normal output buffer (4th arg -> gCollNormalOut) of CollGroundHeight in CameraProbeGround */
 #define gCollRacerDelta D_80088080 /* (medium) Vec3f other-minus-self racer position in RacerCollideRacers */
@@ -1112,7 +1320,7 @@
 #define gRearBrakeTorque D_800881CC /* (medium) brake^3 x 5500 plus engine braking (gRpmBrakeCurve), applied to rear wheels (RacerPhysicsDrive) */
 #define gTurnRadius D_800881D0 /* (medium) RacerPhysicsDrive 8001D390: FloatRecipSafe(D_800881D4) when front and rear wheels are down and steering, else gFltMaxDrive; write-only in ROM */
 #define gTurnCurvature D_800881D4 /* (medium) RacerPhysicsDrive 8001D390: -invWheelbase * steer radians (bicycle-model 1/R); feeds D_800881D0, D_800881D8 and the yaw step */
-#define gLateralAccel D_800881D8 /* (medium) RacerPhysicsDrive 8001D390: speed^2 (clamped 273.78) * curvature; smoothed into r->unkDC, scales D_800881B0 and gRacerForce */
+#define gLateralAccel D_800881D8 /* (medium) RacerPhysicsDrive 8001D390: speed^2 (clamped 273.78) * curvature; smoothed into r->latAccel, scales D_800881B0 and gRacerForce */
 #define gSideDragForce D_800881DC /* (medium) sideSpeed^2 x 0.00175 with sign, subtracted from D_800903FC (RacerPhysicsDrive) */
 #define gFwdDragForce D_800881E0 /* (medium) forwardSpeed^2 x 0.00175 x params dragScale with sign (halved when airborne) (RacerPhysicsDrive) */
 #define gFwdDragSum D_800881E4 /* (medium) sum of positive gFwdDragForce minus axle force z (RacerPhysicsDrive) */
@@ -1142,6 +1350,44 @@
 #define gVideoThreadStack D_8008A1D0 /* 0x1000-byte stack of VideoEventThread */
 #define gPalTimerThread D_8008B1D0 /* OSThread id 8 running PalTimerThread (VideoInit); stack ends at D_8008B500 */
 #define gPalTimerStackTop D_8008B500 /* VideoInit 8004F148 passes it as the stack pointer to osCreateThread(gPalTimerThread, 8, PalTimerThread, 0, sp, 85); gPalTimerThread comment already says the stack ends here */
+#define gAudioVoiceFlags D_8008B594 /* (medium) AudioCreateManager 800504B0 heap-allocates gSynthMaxVoices bytes (one per voice) right after gAudioVoices and clears them; no other reader in C */
+#define gAudioSeqPlayerNode D_8008B5F0 /* file-local sSeqPlayerNode (ALPlayer): AudioAddSeqPlayer 80050FB0 fills next/handler = AudioSeqPlayerHandler/clientData/callTime and passes it to alSynAddPlayer */
+#define gSeqBank D_8008B610 /* file-local sBank (SeqBank): SeqOpen 800518EC / SeqGetMemorySize 80051620 set gSeqPlayer->bank = &it and read the SN64 header into it */
+#define gSeqBankInfo D_8008B638 /* file-local sBankInfo (SynthBankInfo): gSeqPlayer->info = &it; SeqOpen reads the 0x18-byte bank info into it */
+#define gSeqPlayerData D_8008B658 /* file-local sPlayer: the SeqPlayer record itself; SeqOpen 800518EC / SeqGetMemorySize 80051620 set gSeqPlayer = &it */
+#define gRomFile D_8008B6B0 /* the single RomFile record: RomFileOpen 800573BC sets base/pos to the ROM address and returns &it ("only one file can be open") */
+#define gAudioErrorCallback D_8008B6C0 /* AudioSetErrorCallback 80057140 stores it; AudioReportError 8005714C calls it when nonzero */
+#define gSeqDecompressor D_8008B6C4 /* SeqSetDecompressor 80057178 stores it; SeqDecompress 80057184 calls it (returns -1 when unset; the game sets none) */
+#define gSeqSavedInterrupts D_8008B6C8 /* file-local sSavedInterrupts: SeqLock 8005720C saves SeqDisableInterrupts' mask on the outer lock, SeqUnlock 8005724C restores it */
+#define gSeqDebugInstanceStr D_8008B6D0 /* 128-char buffer SeqDebugInstances (8005746C object) fills with '1'/'0' per active instance and returns */
+#define gSeqDebugTrackStr D_8008B750 /* 128-char buffer SeqDebugTracks fills with '1'/'0' per active track and returns */
+#define gSeqDebugVoiceStr D_8008B7D0 /* 128-char buffer SeqDebugVoices fills with '1'/'0' per active voice and returns */
+#define gSeqDebugReleasingStr D_8008B850 /* 128-char buffer SeqDebugReleasing fills with '1'/'0' per releasing voice and returns */
+#define gSeqCmdArgs D_8008B8D0 /* file-local sArgs: argument byte buffer (0x2000 bytes up to 8008D8D0) filled by SeqQueueArgs 80057BF8, read from its start by SeqRunCommands 80057CE8 */
+#define gSeqCmds D_8008D8D0 /* file-local sCmds: queued command bytes; SeqQueueCommand 80057BA0 stores, SeqRunCommands 80057CE8 calls sCmdFuncs[sCmds[i]] */
+#define gSeqCmdNextArg D_8008DAD0 /* file-local sNextArg: read cursor into gSeqCmdArgs; SeqRunCommands 80057CE8 rewinds it, SeqReadArgs 80057CA4 copies and advances */
+#define gSeqFileHeader D_8008DF10 /* file-local sFileHeader: SeqGetTableSize 8005BAD0 reads the SSEQ SeqFileHeader into it and returns .size; read again in 8005BB94 */
+#define gSeqLoadPlayer D_8008DF30 /* file-local sPlayer of the SSEQ loader: set by SeqGetTableSize 8005BAD0, used by SeqReadSequence 8005B6BC (sPlayer->bank->sequences) and 8005BB94/BD78/BE34/BEC0 */
+#define gSeqFileRom D_8008DF34 /* file-local sFileRom: ROM address of the SSEQ file set by SeqGetTableSize 8005BAD0; SeqFileOpen 8005B5F8 RomFileOpens it, SeqReadSequence passes it to SeqDecompress */
+#define gSeqNumSequences D_8008DF38 /* file-local sNumSequences: SeqGetNumSequences 8005B5BC returns it, SeqIsValidId 8005B5CC bounds-checks against it */
+#define gSeqFileRefs D_8008DF3C /* file-local sFileRefs: SeqFileOpen 8005B5F8 opens on 0 and increments; SeqFileClose 8005B668 closes at 1 and decrements */
+#define gSeqLoadErrorCallback D_8008DF40 /* file-local sErrorCallback of the loader: SeqLoadSetErrorCallback 8005B5A8 sets, SeqLoadReportError 8005B570 calls */
+#define gSeqLoadErrorCallbackArg D_8008DF44 /* file-local sErrorCallbackArg: set with it by SeqLoadSetErrorCallback 8005B5A8, passed by SeqLoadReportError 8005B570 */
+#define gSeqFile D_8008DF48 /* file-local sFile: RomFile from SeqFileOpen 8005B5F8; seeked/read by SeqReadSequence 8005B6BC and SeqGetTableSize 8005BAD0, closed by SeqFileClose */
+#define gSeqDataOffset D_8008DF4C /* file-local sDataOffset: SeqReadSequence 8005B6BC adds it to entry->offset (start of sequence data in the SSEQ file); set in 8005BB94 */
+#define gSeqTableLoaded D_8008DF50 /* file-local sTableLoaded: SeqReadSequence 8005B6BC and five other loader functions (8005BB94, BD78, BE34, BEC0, C0E0, C15C) test/set it */
+#define tmp_task D_8008DF60 /* (medium) libultra sptask.c static OSTask copy: osSpTaskLoad 8005D880 copies the caller's 0x40-byte OSTask into it and converts its pointers to physical before loading the SP (libultra name; consider an s/g prefixed alias if a bare lowercase macro is unwanted) */
+#define gViMgrRetrace D_8008DFA0 /* (medium) libultra vimgr.c `static u16 retrace` in the VI manager thread 8005DD08: loaded from the context's retrace count (min 1), decremented on each type-13 retrace message, message sent at 0 and reloaded. Real name `retrace` is unusable as a macro (8005DD08 has a local of that name) */
+#define viThread D_8008DFA8 /* libultra vimgr.c static OSThread: osCreateViManager 8005DB70 stores &it in __osViDevMgr.thread and osCreateThread/osStartThread it with entry 8005DD08 */
+#define viEventQueue D_8008F160 /* libultra vimgr.c static OSMesgQueue: osCreateViManager 8005DB70 creates it with 5 messages, osSetEventMesg(OS_EVENT_VI 7 / OS_EVENT_COUNTER 3) on it, stores it as command and event queue */
+#define viEventBuf D_8008F178 /* libultra vimgr.c static OSMesg[5]: the buffer osCreateViManager 8005DB70 gives osCreateMesgQueue for viEventQueue */
+#define viRetraceMsg D_8008F190 /* libultra vimgr.c static OSIoMesg: osCreateViManager 8005DB70 sets type 13 (OS_MESG_TYPE_VRETRACE) and registers it for OS_EVENT_VI */
+#define viCounterMsg D_8008F1A8 /* libultra vimgr.c static OSIoMesg: osCreateViManager 8005DB70 sets type 14 (OS_MESG_TYPE_COUNTER) and registers it for OS_EVENT_COUNTER */
+#define piThreadStack D_8008F370 /* libultra pimgr.c static stack: osCreatePiManager 800609F0 passes &D_8008F370[0x1000] (OS_PIM_STACKSIZE 4096) as the PI thread's stack top */
+#define piEventQueue D_80090370 /* libultra pimgr.c static: osCreatePiManager 800609F0 does osCreateMesgQueue(&D_80090370, &D_80090388, 1) then osSetEventMesg(8 = OS_EVENT_PI, &D_80090370, 0x22222222) and stores it as the manager's event queue (D_80085A70.event_queue) */
+#define piEventBuf D_80090388 /* one-message buffer of piEventQueue: osCreatePiManager 800609F0 osCreateMesgQueue(&D_80090370, &D_80090388, 1) */
+#define piAccessBuf D_80090390 /* libultra piacs.c: __osPiCreateAccessQueue (inlined in 800612D0) sets __osPiAccessQueueEnabled D_80085AA0 = 1, osCreateMesgQueue(&__osPiAccessQueue, &D_80090390, 1), osSendMesg(&__osPiAccessQueue, 0, 0); note configs/symbol_addrs labels 0x80090390 "siacs_bss_0000", which is wrong (code is the PI queue) */
+#define siAccessBuf D_800903A0 /* libultra siacs.c: __osSiCreateAccessQueue 80066550 (and inlined in __osSiGetAccess 800665A4) sets D_80085E20 = 1, osCreateMesgQueue(D_8015E5E8, D_800903A0, 1), osSendMesg(D_8015E5E8, 0, 0) */
 #define gRearAxleBaseLoad D_800903B8 /* float in RacerPhysicsPreRace 8001ADA4 / RacerPhysicsDrive 8001D390 (twin of gFrontAxleBaseLoad, already named in its header comment); PauseMenuUpdate 80041AC4's D_800903B8[gPausePlayer] is really gPadInputPressed[gPausePlayer - 1] (gPausePlayer is 1-based) */
 #define gPadInputPressed D_800903BC /* newly set input flags: gPadInput & ~previous */
 #define gPadButtons D_800903D0 /* remapped button bits per player [2], from func_8004D910 */
@@ -1161,7 +1407,7 @@
 #define gSavedPhysicsFuncs D_80090440 /* (medium) u32[8] racer physicsFunc (0x14) saved and cleared by func_80031364, restored by func_800313CC */
 #define gPathLeaderEndPos D_80090468 /* Vec3 of the leader's last path node, objects move here in PathEnd tasks */
 #define gSinCosTmp D_80090474 /* (medium) Cosine out-slot used by MtxSetRotY/MtxSetRotYTrans */
-#define gFrontWheelsDown D_8009047C /* (medium) count of front wheels (0,1) on ground: gBitCount2[unkC8 & 3]; == 2 picks damping */
+#define gFrontWheelsDown D_8009047C /* (medium) count of front wheels (0-2) on ground: gBitCount2[groundedWheels & 3]; == 2 picks damping */
 #define gPromptMsgRecord D_80090480 /* (medium) record with three string pointers (+0x34/38/3C) drawn by HudDrawMessageLines; writer not in C */
 #define gRumbleOffTime D_80090484 /* Per port: ticks per off pulse */
 #define gSpriteQuadDepth D_80090488 /* (medium) added to z before perspective divide in SpriteQuadDraw3D; set by SpriteQuadSetView */
@@ -1220,6 +1466,7 @@
 #define gDigitPalette D_80095F90 /* secondary of AssetDescUnpack(D_801ACC30); palette paired with gDigitTexels */
 #define gCollRadius D_80095F9C /* gCollBounds->radius; added to object radius for the distance prefilter */
 #define gStickSatMargin D_80096134 /* (medium) u8[2]: |stick x| above 75 - margin is treated as 75; 4 at PadInit */
+#define __osViIntrCount D_8009613C /* viMgrMain 8005DD08 increments it on every retrace event (case 13) next to the __osCurrentTime/__osBaseCounter update; __osTimerServicesInit 80062A10 clears it with D_80097160/D_80090438; configs/symbol_addrs agrees */
 #define gObjPersistentList D_80096140 /* (medium) doubly linked list sentinel (head at +4, D_80096144) that ObjLink 800448E8 / ObjAddDormant 80044A50 push persistent objects with gObjDoubleListMask bits on (ObjListPushDouble), like gObjList100/200 */
 #define gWheel1WorldPos D_8009614C /* RacerSyncBody copies wheel[1] world x/y/z */
 #define gCreditsAvail D_8009615C /* (medium) gCredits + D_80101F58; compared with gCreditsNeeded by CreditsSpend/prompts (coins in CreditsSpendCoins) */
@@ -1382,6 +1629,7 @@
 #define gQualifyMode D_801001C4 /* (medium) read-only mode flag (no C writer): AiPaceMode 80003EC4 uses gAiStagePace[gQualifyStage] when set; ==1 limits prizes by gPrizeLastPlace in RaceFinishTask 80035358 and skips the difficulty step in RaceResultsStep 80035890 */
 #define gTrackSpriteImageBase D_801001C8 /* (medium) secondary of the same unpack; image base in HudDrawSpriteScaled (256-byte CI8 rows) */
 #define gRetraceCount D_801001CC /* Incremented by RetraceCallback, consumed each frame into gFrameTicks */
+#define gFreeRaceWon D_801001D0 /* (medium) RacerFinish 800371F4 sets 1 and starts HudFreeRaceBanner ("FREE RACE!") when gFreePlay == 0 and gLinkSession >= ArcadeValueGet(0x29); RaceStartTask 80034A08 clears it; the front-end results overlay (ROM 0x38E730) tests it, calls ArcadeStubSet(107, ...) when set and clears it */
 #define gSpritePingPongFrame D_801001D4 /* (medium) frame 0..3..0 stepped every 6 ticks by SpritePingPongStep */
 #define gTrackObjPalette D_801001D8 /* (medium) secondary of each track asset unpack (TrackLoad); TrackObjCreate stores it at object +0x50 */
 #define gCameraGroundCell D_801001DC /* (medium) per-view cell/shape out (5th arg) of CameraProbeGround; read as Surface flags */
@@ -1426,6 +1674,7 @@
 #define gRearAxleForce D_801021B4 /* (medium) sum of wheel 2+3 forces (D_80096328 + D_80101F80); weights grip on wheel[2] */
 #define gCreditsTextY D_801021B8 /* CreditsLayoutInit 800332DC sets 352 next to gCreditsTextX=256; y of every TextDraw(gCreditsTextX, ...) in ContinueStep 80033794 and CreditsPromptShow 80033EDC */
 #define gRumbleOnRepeat D_801021BC /* Per port: pulses between on-time steps */
+#define __osEepromTimerMsg D_801021C0 /* osContInit 8005E710 ends with __osSiCreateAccessQueue (80066550) then osCreateMesgQueue(&D_8012C470, &D_801021C0, 1) = libultra contInit's osCreateMesgQueue(&__osEepromTimerQ, &__osEepromTimerMsg, 1) (D_8012C470 is __osEepromTimerQ, outside this list) */
 #define gTrackLapRef D_801021C4 /* (medium) TrackLoad desc[15]; AI final-stretch tests use racer lap (0x68) >= this - 2 */
 #define gRearWheelMtx D_801021C8 /* (medium) rotation from obj+0x74 angle for wheel parts 2-3 */
 #define gPadInput D_801021FC /* per-player input flags built each frame (0x20 accel, 0x10000 brake, 4 start, view, gear bits...) */
@@ -1454,6 +1703,7 @@
 #define gBodyScratchVec D_80103360 /* (medium) scratch Vec3 for atan2 inputs in RacerSyncBody and RacerAutoSteer */
 #define gWheelLoad2 D_8010336C /* (medium) wheel 2 load: smoothed with racer +0xC0; force D_80096328 = -load*0.91 */
 #define gHudBlitMode D_80103370 /* (medium) When nonzero sprite blits use flags | 0x2200 instead of | 0x200 */
+#define __osTimerCounter D_80103374 /* __osSetTimerIntr 80062BA0: D_80103374 = osGetCount() (80061B60), __osSetCompare(D_80103374 + time); __osTimerInterrupt 80062A64: cleared when the list is empty, else elapsed = count - D_80103374; D_80103374 = count; configs/symbol_addrs agrees */
 #define gQualifyStage D_80103378 /* (medium) index into place-limit table D_8006D9C8 {4,3,2,1,1} and AI pace table D_8006C0D8; no C writer */
 #define gCollProbeX D_8010337C /* World X of the current height probe */
 #define gTextPalette D_801033E0 /* (medium) added to font texture base for each quad (0x20/0x40/0x60 used as colour choices) */
@@ -1558,6 +1808,7 @@
 #define gTrackLengthNeg D_8012C250 /* TrackLoad: -track length (desc[8]); wrap adjustment for track distances in ObjDrawAll */
 #define gEngineSoundUnused D_8012C254 /* (medium) word zeroed by HudRaceInit 80037EA0 next to gEngineSoundVolume; its low byte D_8012C257 is SoundUpdateEngine's unused 3rd argument in HudDrawRace1P/2P */
 #define gPrevContacts D_8012C258 /* (medium) previous substep grounded-wheel total (D_80105D94 + D_80096A9C or old D_80094B48) */
+#define __osFinalrom D_8012C260 /* first store of osInitialize 800620A0 is D_8012C260 = 1, followed by __osSetSR(__osGetSR() | 0x20000000 SR_CU1), exactly libultra initialize.c's __osFinalrom = TRUE; configs/symbol_addrs agrees */
 #define gCollBounds D_8012C264 /* gCollObj->model: radius and box extents used for the car footprint */
 #define gCredits D_8012C268 /* (medium) whole credits; spent by CreditsSpend, CMOS value 0xF5 */
 #define gObjActiveList D_8012C270 /* head of the object list walked by ObjDrawAll (next at +0, reset from +0xC after drawing) */
@@ -1565,6 +1816,7 @@
 #define gRearContacts D_8012C2D8 /* count of grounded rear wheels (i>=2) / gBitCount2 of racer +0xC8 bits 2-3 */
 #define gWheelSink1 D_8012C2DC /* (medium) wheel 1 ground penetration depth (contact bit 2) in RacerPhysicsDrive */
 #define gCoins D_8012C2E0 /* (medium) coins towards the next credit (D_80082730[5] per credit), CMOS 0xF6 */
+#define __osPfsPifRam D_8012C2E8 /* 64-byte PIF RAM image used only by Controller Pak / Rumble paths: __osPfsRequestData 800681CC clears 16 words and sets status = 1, 800601B0/80068050 (request-status then __osSiRawStartDma 80066490 write/read), __osPfsGetInitData 80068290, __osPackRamReadData 80066924, __osPackRamWriteData 80066CF0, contramread/write 800666F0/80066AD0, osMotorStart/Stop 80060440/800602B0 read the reply from it; never touched by osContStartReadData; configs/symbol_addrs agrees */
 #define gWheelPos2 D_8012C328 /* RacerSyncBody: world position of wheel 2 (wx,wy,wz) for pitch/roll and centroid */
 #define gObjLastAlloc D_8012C334 /* (medium) Set by every allocator; also read as a hit flag by 8003FA8C/8003FE94/8003E9DC */
 #define gAnimFreeList D_8012C338 /* free anim state list (AnimStart pops, AnimStop pushes) */
@@ -1598,6 +1850,7 @@
 #define gCollFaceCacheCount D_8015E5D4 /* (medium) Count passed to 80040554 by 80040404/80040438 */
 #define gCollRadiusSq D_8015E5D8 /* gCollRadius squared, pickup distance prefilter */
 #define gObjGroundNormal D_8015E5DC /* normal-out vector passed to CollGroundHeight(Skip) by object bounce/drop tasks; copied to settle velocity */
+#define __osSiAccessQueue D_8015E5E8 /* SI access queue: created/primed in 80066550, received from (osRecvMesg 800623F0, block) in __osSiGetAccess 800665A4, sent to in __osSiRelAccess 80066610; both files already comment it as __osSiAccessQueue */
 #define gSavedCameraModes D_8015E600 /* per-player camera mode kept from D_800D52D8 at race end; CameraStartRace restores it on continue */
 #define gWheelSink2 D_8015E628 /* (medium) wheel 2 ground penetration depth (contact bit 4) in RacerPhysicsDrive */
 #define gSpriteFrameTimer D_8015E62C /* (medium) SpritePingPongStep 6-tick frame timer */

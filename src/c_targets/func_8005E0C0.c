@@ -7,15 +7,15 @@ typedef struct {
 } OffroadViManager;
 
 extern OffroadViManager *D_80085E14;
-extern u32 func_80061D00(void);
-extern void func_80061D20(u32 mask);
+extern u32 __osDisableInt(void);
+extern void __osRestoreInt(u32 mask);
 
 /* Queue a framebuffer to become active at the next VI retrace. */
 void osViSwapBuffer(void *framebuffer) {
-    u32 mask = func_80061D00();
+    u32 mask = __osDisableInt();
     OffroadViManager *manager = D_80085E14;
     u16 state = manager->state;
     manager->framebuffer = framebuffer;
     manager->state = state | 0x10;
-    func_80061D20(mask);
+    __osRestoreInt(mask);
 }

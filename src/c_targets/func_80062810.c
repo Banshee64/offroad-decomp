@@ -10,8 +10,8 @@ struct SemanticSetTimer {
     void *message;
 };
 extern SemanticSetTimer *D_80085AF0;
-extern unsigned long long func_80062C00(SemanticSetTimer *timer);
-extern void func_80062BA0(unsigned long long time);
+extern unsigned long long __osInsertTimer(SemanticSetTimer *timer);
+extern void __osSetTimerIntr(unsigned long long time);
 int osSetTimer(
     SemanticSetTimer *timer, unsigned long long value,
     unsigned long long interval, void *queue, void *message
@@ -24,7 +24,7 @@ int osSetTimer(
     if (value == 0) timer->value = interval;
     timer->queue = queue;
     timer->message = message;
-    time = func_80062C00(timer);
-    if (D_80085AF0->next == timer) func_80062BA0(time);
+    time = __osInsertTimer(timer);
+    if (D_80085AF0->next == timer) __osSetTimerIntr(time);
     return 0;
 }

@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticAcmd {
     unsigned int w0;
@@ -24,7 +25,7 @@ typedef struct {
 #define SEMANTIC_CLEAR_BUFFER(pkt, destination, count) {     SemanticAcmd *_a = (SemanticAcmd *)(pkt);     _a->w0 = 0x02000000 | ((destination) & 0x00FFFFFF);     _a->w1 = (unsigned int)(count); }
 #define SEMANTIC_SET_BUFFER(pkt, count) {     SemanticAcmd *_a = (SemanticAcmd *)(pkt);     _a->w0 = 0x08000000;     _a->w1 = (unsigned int)(count) & 0xFFFF; }
 #define SEMANTIC_MIX(pkt, input, output) {     SemanticAcmd *_a = (SemanticAcmd *)(pkt);     _a->w0 = 0x0C007FFF;     _a->w1 = ((input) << 16) | (output); }
-SemanticAcmd *func_80064F70(
+SemanticAcmd *alMainBusPull(
     void *filter, short *outp, int outCount, int sampleOffset, SemanticAcmd *commands
 ) {
     SemanticAcmd *ptr = commands;

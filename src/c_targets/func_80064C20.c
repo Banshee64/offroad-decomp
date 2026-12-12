@@ -1,4 +1,5 @@
-double func_80064C20(double input, int exponent) {
+#include "offroad_names.h"
+double _ldexpf(double input, int exponent) {
     int scale;
 
     if (exponent) {

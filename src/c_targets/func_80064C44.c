@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 static __inline__ double semantic_frexpf(double value, int *exponent) {
     double absolute_value;
 
@@ -16,7 +17,7 @@ static __inline__ double semantic_ldexpf(double input, int exponent) {
     }
     return input;
 }
-short func_80064C44(
+short _getRate(
     double volume, double target, int count, unsigned short *rate_low
 ) {
     short result;

@@ -2,11 +2,11 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern s32 (*D_80084A90)(s32, s32);
-extern s32 D_80084A94;
+extern s32 (*gSeqErrorCallback)(s32, s32);
+extern s32 gSeqErrorCallbackArg;
 
-#define sErrorCallback D_80084A90
-#define sErrorCallbackArg D_80084A94
+#define sErrorCallback gSeqErrorCallback
+#define sErrorCallbackArg gSeqErrorCallbackArg
 
 void SeqReportError(s32 error)
 {

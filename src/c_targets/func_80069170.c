@@ -26,10 +26,10 @@ typedef struct {
 } OffroadLeoHandle; /* OSPiHandle */
 
 extern OffroadLeoHandle *D_800963C4; /* __osDiskHandle */
-extern u32 D_80085AC0;               /* __OSGlobalIntMask */
-extern s32 func_80060B80(OffroadLeoHandle *, s32, u32, void *, u32); /* __osEPiRawStartDma */
-extern void func_8006967C(void);     /* __osLeoAbnormalResume */
-extern void func_8006974C(void);     /* __osLeoResume */
+extern u32 __OSGlobalIntMask;               /* __OSGlobalIntMask */
+extern s32 osEPiRawStartDma(OffroadLeoHandle *, s32, u32, void *, u32); /* __osEPiRawStartDma */
+extern void __osLeoAbnormalResume(void);     /* __osLeoAbnormalResume */
+extern void __osLeoResume(void);     /* __osLeoResume */
 
 #define OFFROAD_PI_STATUS (*(volatile u32 *)0xA4600010)
 #define OFFROAD_LEO_STATUS (*(volatile u32 *)0xA5000508)
@@ -43,7 +43,7 @@ extern void func_8006974C(void);     /* __osLeoResume */
 
 /* __osLeoInterrupt: 64DD PI interrupt service for the disk transfer state
    machine (libultra 2.0I leointerrupt.c). */
-s32 func_80069170(void)
+s32 __osLeoInterrupt(void)
 {
     u32 stat;
     volatile u32 pi_stat;
@@ -55,9 +55,9 @@ s32 func_80069170(void)
     blockInfo = &info->block[info->blockNum];
     pi_stat = OFFROAD_PI_STATUS;
     if (pi_stat & 1) {
-        D_80085AC0 = D_80085AC0 & ~0x800;
+        __OSGlobalIntMask = __OSGlobalIntMask & ~0x800;
         blockInfo->errStatus = 29;
-        func_8006974C();
+        __osLeoResume();
         return 1;
     }
     WAIT_ON_IOBUSY(pi_stat);
@@ -75,39 +75,39 @@ s32 func_80069170(void)
         WAIT_ON_IOBUSY(pi_stat);
         stat = OFFROAD_LEO_STATUS;
         blockInfo->errStatus = 22;
-        func_8006974C();
+        __osLeoResume();
         OFFROAD_PI_STATUS = 2;
-        D_80085AC0 |= 0x100401;
+        __OSGlobalIntMask |= 0x100401;
         return 1;
     }
     if (info->cmdType == 1) {
         if ((stat & 0x40000000) == 0) {
             if (info->sectorNum + 1 != info->transferMode * 85) {
                 blockInfo->errStatus = 24;
-                func_8006967C();
+                __osLeoAbnormalResume();
                 return 1;
             }
             OFFROAD_PI_STATUS = 2;
-            D_80085AC0 |= 0x100401;
+            __OSGlobalIntMask |= 0x100401;
             blockInfo->errStatus = 0;
-            func_8006974C();
+            __osLeoResume();
             return 1;
         }
         blockInfo->dramAddr = (void *)((u32)blockInfo->dramAddr + blockInfo->sectorSize);
         info->sectorNum++;
-        func_80060B80(D_800963C4, 1, 0x05000400, blockInfo->dramAddr, blockInfo->sectorSize);
+        osEPiRawStartDma(D_800963C4, 1, 0x05000400, blockInfo->dramAddr, blockInfo->sectorSize);
         return 1;
     }
     if (info->cmdType == 0) {
         if (info->transferMode == 3) {
             if ((s32)blockInfo->C1ErrNum + 17 < info->sectorNum) {
                 blockInfo->errStatus = 0;
-                func_8006967C();
+                __osLeoAbnormalResume();
                 return 1;
             }
             if ((stat & 0x40000000) == 0) {
                 blockInfo->errStatus = 23;
-                func_8006967C();
+                __osLeoAbnormalResume();
                 return 1;
             }
         } else {
@@ -118,7 +118,7 @@ s32 func_80069170(void)
             if (blockInfo->C1ErrNum > 3) {
                 if (info->transferMode != 3 || info->sectorNum > 82) {
                     blockInfo->errStatus = 23;
-                    func_8006967C();
+                    __osLeoAbnormalResume();
                     return 1;
                 }
             } else {
@@ -131,7 +131,7 @@ s32 func_80069170(void)
         if (stat & 0x10000000) {
             if (info->sectorNum + 1 != 88) {
                 blockInfo->errStatus = 24;
-                func_8006967C();
+                __osLeoAbnormalResume();
             }
             if (info->transferMode == 2 && info->blockNum == 0) {
                 info->blockNum = 1;
@@ -140,11 +140,11 @@ s32 func_80069170(void)
                 blockInfo->errStatus = 22;
             } else {
                 OFFROAD_PI_STATUS = 2;
-                D_80085AC0 |= 0x100401;
+                __OSGlobalIntMask |= 0x100401;
                 info->cmdType = 2;
                 blockInfo->errStatus = 0;
             }
-            func_80060B80(D_800963C4, 0, 0x05000000, blockInfo->C2Addr, blockInfo->sectorSize * 4);
+            osEPiRawStartDma(D_800963C4, 0, 0x05000000, blockInfo->C2Addr, blockInfo->sectorSize * 4);
             return 1;
         }
         if (info->sectorNum == -1 && info->transferMode == 2 && info->blockNum == 1) {
@@ -154,32 +154,32 @@ s32 func_80069170(void)
                 if (((u32 *)bptr->C2Addr)[0] | ((u32 *)bptr->C2Addr)[1] | ((u32 *)bptr->C2Addr)[2] |
                     ((u32 *)bptr->C2Addr)[3]) {
                     bptr->errStatus = 24;
-                    func_8006967C();
+                    __osLeoAbnormalResume();
                     return 1;
                 }
             }
             bptr->errStatus = 0;
-            func_8006974C();
+            __osLeoResume();
         }
         info->sectorNum++;
         if (stat & 0x40000000) {
             if (info->sectorNum > 84) {
                 blockInfo->errStatus = 24;
-                func_8006967C();
+                __osLeoAbnormalResume();
                 return 1;
             }
-            func_80060B80(D_800963C4, 0, 0x05000400, blockInfo->dramAddr, blockInfo->sectorSize);
+            osEPiRawStartDma(D_800963C4, 0, 0x05000400, blockInfo->dramAddr, blockInfo->sectorSize);
             blockInfo->errStatus = 0;
             return 1;
         }
         if (info->sectorNum <= 84) {
             blockInfo->errStatus = 24;
-            func_8006967C();
+            __osLeoAbnormalResume();
             return 1;
         }
         return 1;
     }
     blockInfo->errStatus = 4;
-    func_8006967C();
+    __osLeoAbnormalResume();
     return 1;
 }

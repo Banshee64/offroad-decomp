@@ -3,7 +3,7 @@
 extern void TaskExit(void);
 
 /* Callback (address built in code) that only calls TaskExit. */
-void func_8004C098(void)
+void ObjBehaviorExitTask38(void)
 {
     TaskExit();
 }

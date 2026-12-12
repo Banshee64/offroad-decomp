@@ -1,4 +1,5 @@
-void func_8005D560(float m[4][4]) {
+#include "offroad_names.h"
+void guMtxIdentF(float m[4][4]) {
     int row;
 
     for (row = 0; row < 4; row++) {

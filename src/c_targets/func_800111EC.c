@@ -81,7 +81,7 @@ void PadUpdateControls(void)
         if (gPadButtons[i] & (1 << map[i].nitro)) {
             gPadInput[i] |= 0x40000000;
         }
-        if (gPadButtons[i] & (1 << map[i].unk8)) {
+        if (gPadButtons[i] & (1 << map[i].radio)) {
             gPadInput[i] |= 0x20000;
         }
         if (gPadButtons[i] & (1 << map[i].unk9)) {

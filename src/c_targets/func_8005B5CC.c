@@ -2,9 +2,9 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern s32 D_8008DF38;
+extern s32 gSeqNumSequences;
 
-#define sNumSequences D_8008DF38
+#define sNumSequences gSeqNumSequences
 
 s32 SeqIsValidId(s32 seqId)
 {

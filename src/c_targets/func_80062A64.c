@@ -9,13 +9,13 @@ struct SemanticInterruptTimer {
     void *message;
 };
 extern SemanticInterruptTimer *D_80085AF0;
-extern unsigned int D_80103374;
-extern unsigned int func_80061B60(void);
+extern unsigned int __osTimerCounter;
+extern unsigned int osGetCount(void);
 extern int osSendMesg(void *queue, void *message, int flags);
-extern void func_80062BA0(unsigned long long time);
-extern unsigned long long func_80062C00(SemanticInterruptTimer *timer);
-extern void func_80068FF0(unsigned int count);
-void func_80062A64(void) {
+extern void __osSetTimerIntr(unsigned long long time);
+extern unsigned long long __osInsertTimer(SemanticInterruptTimer *timer);
+extern void __osSetCompare(unsigned int count);
+void __osTimerInterrupt(void) {
     SemanticInterruptTimer *timer;
     unsigned int count;
     unsigned int elapsed;
@@ -23,16 +23,16 @@ void func_80062A64(void) {
     while (1) {
         timer = D_80085AF0->next;
         if (timer == D_80085AF0) {
-            func_80068FF0(0);
-            D_80103374 = 0;
+            __osSetCompare(0);
+            __osTimerCounter = 0;
             break;
         }
-        count = func_80061B60();
-        elapsed = count - D_80103374;
-        D_80103374 = count;
+        count = osGetCount();
+        elapsed = count - __osTimerCounter;
+        __osTimerCounter = count;
         if (elapsed < timer->value) {
             timer->value -= elapsed;
-            func_80062BA0(timer->value);
+            __osSetTimerIntr(timer->value);
             return;
         } else {
             timer->prev->next = timer->next;
@@ -44,7 +44,7 @@ void func_80062A64(void) {
             }
             if (timer->interval != 0) {
                 timer->value = timer->interval;
-                func_80062C00(timer);
+                __osInsertTimer(timer);
             }
         }
     }

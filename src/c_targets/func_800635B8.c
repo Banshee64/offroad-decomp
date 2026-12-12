@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     void *source;
     void *handler;
@@ -8,11 +9,11 @@ typedef struct {
     int dram_output;
     int first;
 } SemanticSave;
-extern void func_80064F50(void *, void *, void *, int);
-extern void func_80065F70(void);
-extern void func_80066070(void);
-void func_800635B8(SemanticSave *save) {
-    func_80064F50(save, func_80065F70, func_80066070, 3);
+extern void alFilterNew(void *, void *, void *, int);
+extern void alSavePull(void);
+extern void alSaveParam(void);
+void alSaveNew(SemanticSave *save) {
+    alFilterNew(save, alSavePull, alSaveParam, 3);
     save->dram_output = 0;
     save->first = 1;
 }

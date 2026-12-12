@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned char dummy;
     unsigned char txsize;
@@ -7,17 +8,17 @@ typedef struct {
     unsigned char data[32];
     unsigned char datacrc;
 } SemanticRamWritePacket;
-extern unsigned char D_8012C2E8[64];
+extern unsigned char __osPfsPifRam[64];
 extern unsigned char D_80102110;
-extern void func_800665A4(void);
-extern void func_80066610(void);
-extern void func_80066CF0(int channel, unsigned short address,
+extern void __osSiGetAccess(void);
+extern void __osSiRelAccess(void);
+extern void __osPackRamWriteData(int channel, unsigned short address,
                          unsigned char *buffer);
-extern int func_80066490(int direction, void *address);
+extern int __osSiRawStartDma(int direction, void *address);
 extern int func_800623F0(void *queue, void *message, int flags);
-extern unsigned char func_80066688(unsigned char *data);
-extern int func_800601B0(void *queue, int channel);
-int func_80066AD0(void *queue, int channel, unsigned short address,
+extern unsigned char __osContDataCrc(unsigned char *data);
+extern int __osPfsGetStatus(void *queue, int channel);
+int __osContRamWrite(void *queue, int channel, unsigned short address,
                   unsigned char *buffer, int force) {
     int result;
     int i;
@@ -25,28 +26,28 @@ int func_80066AD0(void *queue, int channel, unsigned short address,
     SemanticRamWritePacket packet;
     int retry;
     result = 0;
-    ptr = D_8012C2E8;
+    ptr = __osPfsPifRam;
     retry = 2;
     if (force != 1 && address < 7 && address != 0) return 0;
-    func_800665A4();
+    __osSiGetAccess();
     D_80102110 = 3;
-    func_80066CF0(channel, address, buffer);
-    result = func_80066490(1, D_8012C2E8);
+    __osPackRamWriteData(channel, address, buffer);
+    result = __osSiRawStartDma(1, __osPfsPifRam);
     func_800623F0(queue, 0, 1);
     do {
-        result = func_80066490(0, D_8012C2E8);
+        result = __osSiRawStartDma(0, __osPfsPifRam);
         func_800623F0(queue, 0, 1);
-        ptr = D_8012C2E8;
+        ptr = __osPfsPifRam;
         if (channel != 0) {
             for (i = 0; i < channel; i++) ptr++;
         }
         packet = *(SemanticRamWritePacket *)ptr;
         result = (packet.rxsize & 0xc0) >> 4;
         if (result == 0) {
-            if (func_80066688(buffer) != packet.datacrc) {
-                result = func_800601B0(queue, channel);
+            if (__osContDataCrc(buffer) != packet.datacrc) {
+                result = __osPfsGetStatus(queue, channel);
                 if (result != 0) {
-                    func_80066610();
+                    __osSiRelAccess();
                     return result;
                 }
                 result = 4;
@@ -56,6 +57,6 @@ int func_80066AD0(void *queue, int channel, unsigned short address,
         }
         if (result != 4) break;
     } while (retry-- >= 0);
-    func_80066610();
+    __osSiRelAccess();
     return result;
 }

@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -24,11 +25,11 @@ typedef struct {
     unsigned short checksum;
     unsigned short inverted_checksum;
 } SemanticGetPackId;
-extern int func_800678EC(SemanticGetIdPfs *pfs);
-extern int func_800666F0(void *queue, int channel, unsigned short address,
+extern int __osPfsSelectBank(SemanticGetIdPfs *pfs);
+extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-extern int func_8006720C(SemanticGetIdPfs *pfs, SemanticGetPackId *id);
-extern int func_80066F2C(SemanticGetIdPfs *pfs, SemanticGetPackId *bad_id,
+extern int __osCheckPackId(SemanticGetIdPfs *pfs, SemanticGetPackId *id);
+extern int __osRepairPackId(SemanticGetIdPfs *pfs, SemanticGetPackId *bad_id,
                         SemanticGetPackId *new_id);
 static __inline int semantic_get_id_checksum(
     unsigned short *data, unsigned short *checksum,
@@ -46,7 +47,7 @@ static __inline int semantic_get_id_checksum(
     }
     return 0;
 }
-int func_80067370(SemanticGetIdPfs *pfs) {
+int __osGetId(SemanticGetIdPfs *pfs) {
     int i;
     unsigned short sum;
     unsigned short inverted_sum;
@@ -56,17 +57,17 @@ int func_80067370(SemanticGetIdPfs *pfs) {
     SemanticGetPackId *id;
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
-        result = func_800678EC(pfs);
+        result = __osPfsSelectBank(pfs);
         if (result != 0) return result;
     }
-    result = func_800666F0(pfs->queue, pfs->channel, 1, temp);
+    result = __osContRamRead(pfs->queue, pfs->channel, 1, temp);
     if (result != 0) return result;
     semantic_get_id_checksum((unsigned short *)temp, &sum, &inverted_sum);
     id = (SemanticGetPackId *)temp;
     if (id->checksum != sum || id->inverted_checksum != inverted_sum) {
-        result = func_8006720C(pfs, id);
+        result = __osCheckPackId(pfs, id);
         if (result == 10) {
-            result = func_80066F2C(pfs, id, &new_id);
+            result = __osRepairPackId(pfs, id, &new_id);
             if (result != 0) return result;
             id = &new_id;
         } else if (result != 0) {
@@ -74,7 +75,7 @@ int func_80067370(SemanticGetIdPfs *pfs) {
         }
     }
     if ((id->deviceid & 1) == 0) {
-        result = func_80066F2C(pfs, id, &new_id);
+        result = __osRepairPackId(pfs, id, &new_id);
         if (result != 0) return result;
         id = &new_id;
         if ((id->deviceid & 1) == 0) return 11;
@@ -87,7 +88,7 @@ int func_80067370(SemanticGetIdPfs *pfs) {
     pfs->inode_table = 8;
     pfs->minode_table = (pfs->banks + 1) * 8;
     pfs->dir_table = pfs->minode_table + pfs->banks * 8;
-    result = func_800666F0(pfs->queue, pfs->channel, 7, pfs->label);
+    result = __osContRamRead(pfs->queue, pfs->channel, 7, pfs->label);
     if (result != 0) return result;
     return 0;
 }

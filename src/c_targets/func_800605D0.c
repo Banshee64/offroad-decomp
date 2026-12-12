@@ -31,10 +31,10 @@ extern unsigned char D_800962D8[32];
 extern unsigned char D_80090498[32];
 extern SemanticMotorPifRam D_80096188[4];
 extern SemanticMotorPifRam D_8012C020[4];
-extern unsigned char func_80066640(unsigned short address);
-extern int func_80066AD0(void *queue, int channel, unsigned short address,
+extern unsigned char __osContAddressCrc(unsigned short address);
+extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
-extern int func_800666F0(void *queue, int channel, unsigned short address,
+extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 static __inline void semantic_make_motor_data(
         int channel, unsigned short address, unsigned char *buffer,
@@ -49,7 +49,7 @@ static __inline void semantic_make_motor_data(
     command.txsize = 0x23;
     command.rxsize = 1;
     command.command = 3;
-    command.address = (address << 5) | func_80066640(address);
+    command.address = (address << 5) | __osContAddressCrc(address);
     command.data_crc = -1;
     for (i = 0; i < 32; i++) command.data[i] = *buffer++;
     if (channel != 0) {
@@ -68,11 +68,11 @@ int osMotorInit(void *queue, SemanticMotorInitPfs *pfs, int channel) {
     pfs->status = 0;
     pfs->activebank = 128;
     for (i = 0; i < 32; i++) temporary[i] = 128;
-    result = func_80066AD0(queue, channel, 1024, temporary, 0);
+    result = __osContRamWrite(queue, channel, 1024, temporary, 0);
     if (result == 2)
-        result = func_80066AD0(queue, channel, 1024, temporary, 0);
+        result = __osContRamWrite(queue, channel, 1024, temporary, 0);
     if (result != 0) return result;
-    result = func_800666F0(queue, channel, 1024, temporary);
+    result = __osContRamRead(queue, channel, 1024, temporary);
     if (result == 2) result = 4;
     if (result != 0) return result;
     if (temporary[31] != 128) return 11;

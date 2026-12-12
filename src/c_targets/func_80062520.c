@@ -1,9 +1,10 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-extern unsigned int D_80085AC0;
-extern unsigned int func_80061D00(void);
-extern void func_80061D20(unsigned int mask);
-void func_80062520(unsigned int mask) {
-    unsigned int saved = func_80061D00();
-    D_80085AC0 &= ~mask | 0x401;
-    func_80061D20(saved);
+extern unsigned int __OSGlobalIntMask;
+extern unsigned int __osDisableInt(void);
+extern void __osRestoreInt(unsigned int mask);
+void __osResetGlobalIntMask(unsigned int mask) {
+    unsigned int saved = __osDisableInt();
+    __OSGlobalIntMask &= ~mask | 0x401;
+    __osRestoreInt(saved);
 }

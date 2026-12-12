@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticAuxParamFilter SemanticAuxParamFilter;
 struct SemanticAuxParamFilter {
@@ -14,7 +15,7 @@ typedef struct {
     int max_sources;
     SemanticAuxParamFilter **sources;
 } SemanticAuxParamBus;
-int func_800641EC(void *filter, int parameter_id, void *parameter) {
+int alAuxBusParam(void *filter, int parameter_id, void *parameter) {
     SemanticAuxParamBus *bus = (SemanticAuxParamBus *)filter;
     SemanticAuxParamFilter **sources = bus->sources;
 

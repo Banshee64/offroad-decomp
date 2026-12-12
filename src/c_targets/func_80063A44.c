@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned int w0;
     unsigned int w1;
@@ -38,7 +39,7 @@ typedef struct {
 #define SEMANTIC_RAW_LOAD_BUFFER(packet, source) {     SemanticRawCommand *_a = (SemanticRawCommand *)(packet);     _a->w0 = 0x04000000;     _a->w1 = (unsigned int)(source); }
 #define SEMANTIC_RAW_DMEM_MOVE(packet, input, output, count) {     SemanticRawCommand *_a = (SemanticRawCommand *)(packet);     _a->w0 = 0x0A000000 | ((input) & 0x00FFFFFF);     _a->w1 = ((output) << 16) | ((count) & 0xFFFF); }
 #define SEMANTIC_RAW_CLEAR_BUFFER(packet, destination, count) {     SemanticRawCommand *_a = (SemanticRawCommand *)(packet);     _a->w0 = 0x02000000 | ((destination) & 0x00FFFFFF);     _a->w1 = (unsigned int)(count); }
-SemanticRawCommand *func_80063A44(
+SemanticRawCommand *alRaw16Pull(
     void *filter, short *output, int output_count, int sample_offset,
     SemanticRawCommand *commands
 ) {

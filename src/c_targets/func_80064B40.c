@@ -1,4 +1,5 @@
-double func_80064B40(double value, int *exponent) {
+#include "offroad_names.h"
+double _frexpf(double value, int *exponent) {
     double absolute_value;
 
     *exponent = 0;

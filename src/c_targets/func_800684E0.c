@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned char pad[12];
     unsigned int base_address;
@@ -5,7 +6,7 @@ typedef struct {
 extern char D_80087F50;
 extern char D_80087F54;
 extern void func_80062DC0(void *file, void *line, int error);
-int func_800684E0(SemanticPiHandleRead *handle, unsigned int device_address,
+int osEPiRawReadIo(SemanticPiHandleRead *handle, unsigned int device_address,
                   unsigned int *data) {
     unsigned int status;
     unsigned int address;

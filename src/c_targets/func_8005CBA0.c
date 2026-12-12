@@ -49,8 +49,8 @@ typedef struct {
     u8 unity_pitch;
 } AudioVoiceConfig;
 
-extern AudioParameter *func_8005C88C(void);
-extern s32 func_8005CCC8(AudioSynthTiming *synth, AudioPhysicalVoice **voice,
+extern AudioParameter *__allocParam(void);
+extern s32 _allocatePVoice(AudioSynthTiming *synth, AudioPhysicalVoice **voice,
                           s16 priority);
 
 /* alSynAllocVoice: allocate or steal a physical voice for a logical voice. */
@@ -71,21 +71,21 @@ AudioVoiceConfig *config;
     voice->state = 0;
     voice->physical_voice = 0;
 
-    stolen = func_8005CCC8(synth, &physical_voice, config->priority);
+    stolen = _allocatePVoice(synth, &physical_voice, config->priority);
     if (physical_voice) {
         filter = physical_voice->channel_knob;
         if (stolen) {
             physical_voice->offset = 512;
             physical_voice->virtual_voice->physical_voice = 0;
 
-            update = func_8005C88C();
+            update = __allocParam();
             update->delta = synth->parameter_samples;
             update->type = 11;
             update->data = 0;
             update->more_data = physical_voice->offset - 64;
             filter->set_parameter(filter, 3, update);
 
-            update = func_8005C88C();
+            update = __allocParam();
             if (update) {
                 update->delta = synth->parameter_samples + physical_voice->offset;
                 update->type = 15;

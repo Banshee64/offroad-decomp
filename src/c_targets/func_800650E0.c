@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct SemanticAcmd {
     unsigned int w0;
     unsigned int w1;
@@ -45,7 +46,7 @@ extern unsigned int osVirtualToPhysical(void *);
     _a->w1 = (state); \
 }
 
-SemanticAcmd *func_800650E0(
+SemanticAcmd *alResamplePull(
     void *filter, short *outp, int outCnt, int sampleOffset, SemanticAcmd *p
 ) {
     SemanticResampler *f = (SemanticResampler *)filter;

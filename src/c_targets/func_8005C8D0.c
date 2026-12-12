@@ -16,7 +16,7 @@ extern void func_8005C32C(AudioLink *link, AudioLink *list);
 extern void func_8005C34C(AudioLink *link);
 
 /* _collectPVoices: move every lame physical voice back to the free list. */
-void func_8005C8D0(synth)
+void _collectPVoices(synth)
 AudioSynthVoiceLists *synth;
 {
     AudioLink *link;

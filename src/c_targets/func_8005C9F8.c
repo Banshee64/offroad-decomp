@@ -17,7 +17,7 @@ extern u8 synthesizer_rodata_0024;
 extern void func_80062DC0(void *file, void *expression, int line);
 
 /* __nextSampleTime: find the player with the nearest pending callback. */
-s32 func_8005C9F8(synth, client)
+s32 __nextSampleTime(synth, client)
 AudioSynth *synth;
 AudioPlayer **client;
 {

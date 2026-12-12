@@ -1,8 +1,9 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned char pad[12];
     unsigned int base_address;
 } SemanticPiHandleWrite;
-int func_80068580(SemanticPiHandleWrite *handle, unsigned int device_address,
+int osEPiRawWriteIo(SemanticPiHandleWrite *handle, unsigned int device_address,
                   unsigned int data) {
     unsigned int status;
     unsigned int address;

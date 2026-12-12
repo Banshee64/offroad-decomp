@@ -1,8 +1,9 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct SemanticThreadLink {
     struct SemanticThreadLink *next;
 } SemanticThreadLink;
-void func_800629D0(SemanticThreadLink **queue, SemanticThreadLink *thread) {
+void __osDequeueThread(SemanticThreadLink **queue, SemanticThreadLink *thread) {
     SemanticThreadLink *current = *queue;
     while (current != 0) {
         if (current == thread) {

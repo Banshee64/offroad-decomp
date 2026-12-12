@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     unsigned char *base;
     unsigned char *cur;
@@ -23,13 +24,13 @@ typedef struct {
     int first;
     int memory_input;
 } SemanticLoadFilter;
-extern void func_80064F50(void *, void *, void *, int);
-extern void func_80063600(void);
-extern void func_80063DE0(void);
+extern void alFilterNew(void *, void *, void *, int);
+extern void alAdpcmPull(void);
+extern void alLoadParam(void);
 extern void *func_8005C3C0(void *, int, SemanticAudioHeap *, int, int);
-void func_800633C4(SemanticLoadFilter *filter, SemanticDmaFactory dma_new,
+void alLoadNew(SemanticLoadFilter *filter, SemanticDmaFactory dma_new,
                    SemanticAudioHeap *heap) {
-    func_80064F50(filter, func_80063600, func_80063DE0, 0);
+    alFilterNew(filter, alAdpcmPull, alLoadParam, 0);
     filter->state = func_8005C3C0(0, 0, heap, 1, 0x20);
     filter->loop_state = func_8005C3C0(0, 0, heap, 1, 0x20);
     filter->dma = dma_new(&filter->dma_state);

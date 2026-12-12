@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct SemanticSubframeCommand {
     unsigned int w0;
     unsigned int w1;
@@ -41,13 +42,13 @@ typedef struct {
 #define SEMANTIC_SUBFRAME_SET_BUFFER(packet, flags, input, output, count) {     SemanticSubframeCommand *_a = (SemanticSubframeCommand *)(packet);     _a->w0 = 0x08000000 | (((flags) & 0xFF) << 16) |         ((input) & 0xFFFF);     _a->w1 = (((output) & 0xFFFF) << 16) | ((count) & 0xFFFF); }
 #define SEMANTIC_SUBFRAME_SET_VOLUME(packet, flags, volume, target, rate) {     SemanticSubframeCommand *_a = (SemanticSubframeCommand *)(packet);     _a->w0 = 0x09000000 | (((flags) & 0xFFFF) << 16) |         ((volume) & 0xFFFF);     _a->w1 = (((target) & 0xFFFF) << 16) | ((rate) & 0xFFFF); }
 #define SEMANTIC_SUBFRAME_ENV_MIXER(packet, flags, state) {     SemanticSubframeCommand *_a = (SemanticSubframeCommand *)(packet);     _a->w0 = 0x03000000 | (((flags) & 0xFF) << 16);     _a->w1 = (unsigned int)(state); }
-extern short D_80085C90[];
+extern short eqpower[];
 extern char D_80087D60;
 extern char D_80087D64;
 extern void func_80062DC0(void *, void *, int);
 extern unsigned int func_80062D10(void *);
-extern short func_80064C44(double, double, int, unsigned short *);
-SemanticSubframeCommand *func_80064840(
+extern short _getRate(double, double, int, unsigned short *);
+SemanticSubframeCommand *_pullSubFrame(
     void *filter, short *input, short *output, int output_count,
     int sample_offset, SemanticSubframeCommand *commands
 ) {
@@ -72,16 +73,16 @@ SemanticSubframeCommand *func_80064840(
     if (mixer->first) {
         mixer->first = 0;
         mixer->left_target =
-            (mixer->volume * D_80085C90[mixer->pan]) >> 15;
-        mixer->left_rate = func_80064C44(
+            (mixer->volume * eqpower[mixer->pan]) >> 15;
+        mixer->left_rate = _getRate(
             (double)mixer->current_volume_left,
             (double)mixer->left_target,
             mixer->segment_end,
             &mixer->left_rate_low
         );
         mixer->right_target =
-            (mixer->volume * D_80085C90[127 - mixer->pan]) >> 15;
-        mixer->right_rate = func_80064C44(
+            (mixer->volume * eqpower[127 - mixer->pan]) >> 15;
+        mixer->right_rate = _getRate(
             (double)mixer->current_volume_right,
             (double)mixer->right_target,
             mixer->segment_end,

@@ -1,9 +1,10 @@
+#include "offroad_names.h"
 #include "offroad_synth_driver.h"
 
 extern SynthDriver *D_80084D00;
-extern int func_8005C9F8(SynthDriver *, SynthPlayer **);
-extern int func_8005C964(SynthDriver *, int);
-extern void func_8005C8D0(SynthDriver *);
+extern int __nextSampleTime(SynthDriver *, SynthPlayer **);
+extern int _timeToSamplesNoRound(SynthDriver *, int);
+extern void _collectPVoices(SynthDriver *);
 
 /* alAudioFrame: run due clients, then emit stereo audio in bounded chunks.
  * The former 8005C858 label is this routine's shared epilogue. */
@@ -23,11 +24,11 @@ SemanticAcmd *func_8005C6DC(SemanticAcmd *commands, int *count,
         *count = 0;
         return commands;
     }
-    for (driver->param_samples = func_8005C9F8(driver, &client);
+    for (driver->param_samples = __nextSampleTime(driver, &client);
          driver->param_samples - driver->current_samples < samples;
-         driver->param_samples = func_8005C9F8(driver, &client)) {
+         driver->param_samples = __nextSampleTime(driver, &client)) {
         driver->param_samples &= ~15;
-        client->samples_left += func_8005C964(driver, client->handler(client));
+        client->samples_left += _timeToSamplesNoRound(driver, client->handler(client));
     }
     driver->param_samples &= ~15;
     while (samples > 0) {
@@ -44,6 +45,6 @@ SemanticAcmd *func_8005C6DC(SemanticAcmd *commands, int *count,
         driver->current_samples += chunk;
     }
     *count = end - commands;
-    func_8005C8D0(driver);
+    _collectPVoices(driver);
     return end;
 }

@@ -1,5 +1,6 @@
+#include "offroad_names.h"
 extern void *__osViCurr;
 
-void *func_80066380(void) {
+void *__osViGetCurrentContext(void) {
     return __osViCurr;
 }

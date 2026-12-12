@@ -2,17 +2,17 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern SeqPlayer *D_8008DF30;
-extern s32 D_8008DF34;
-extern RomFile *D_8008DF48;
-extern s32 D_8008DF4C;
-extern s32 D_8008DF50;
+extern SeqPlayer *gSeqLoadPlayer;
+extern s32 gSeqFileRom;
+extern RomFile *gSeqFile;
+extern s32 gSeqDataOffset;
+extern s32 gSeqTableLoaded;
 
-#define sPlayer D_8008DF30
-#define sFileRom D_8008DF34
-#define sFile D_8008DF48
-#define sDataOffset D_8008DF4C
-#define sTableLoaded D_8008DF50
+#define sPlayer gSeqLoadPlayer
+#define sFileRom gSeqFileRom
+#define sFile gSeqFile
+#define sDataOffset gSeqDataOffset
+#define sTableLoaded gSeqTableLoaded
 
 /* Read a sequence into `dst` and set up its SeqTrackData table. Returns the
  * number of bytes used. */

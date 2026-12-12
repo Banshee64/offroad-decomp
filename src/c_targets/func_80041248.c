@@ -14,7 +14,7 @@ extern void SpriteDrawFullScreen(void), SkyDraw(s32), ObjSortAll(s32);
 extern void ObjDrawAll(void), ObjDeactivateOutside(s32), ObjChildrenUnresolve(void);
 extern void HudDrawRace1P(u32), TextFlushBatch(void), PauseMenuDraw(s32);
 extern s32 GfxWaitIdle(s32);
-extern void GfxEndList(void), func_80048358(void);
+extern void GfxEndList(void), FrameEndStub(void);
 
 void FrameOnePlayer(void)
 {
@@ -59,7 +59,7 @@ void FrameOnePlayer(void)
         }
         GfxEndList();
         D_8009639C = 1;
-        func_80048358();
+        FrameEndStub();
         {
             u32 frames = gFrameCount;
             u32 display = gFrameParity;

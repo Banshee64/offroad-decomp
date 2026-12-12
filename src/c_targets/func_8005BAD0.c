@@ -2,15 +2,15 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern SeqFileHeader D_8008DF10;
-extern SeqPlayer *D_8008DF30;
-extern s32 D_8008DF34;
-extern RomFile *D_8008DF48;
+extern SeqFileHeader gSeqFileHeader;
+extern SeqPlayer *gSeqLoadPlayer;
+extern s32 gSeqFileRom;
+extern RomFile *gSeqFile;
 
-#define sFileHeader D_8008DF10
-#define sPlayer D_8008DF30
-#define sFileRom D_8008DF34
-#define sFile D_8008DF48
+#define sFileHeader gSeqFileHeader
+#define sPlayer gSeqLoadPlayer
+#define sFileRom gSeqFileRom
+#define sFile gSeqFile
 
 /* Select an SSEQ file and return the size of its sequence table. */
 s32 SeqGetTableSize(SeqPlayer *player, s32 rom)

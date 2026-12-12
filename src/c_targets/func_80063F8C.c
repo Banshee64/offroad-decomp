@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 typedef struct {
     unsigned int w0;
@@ -27,7 +28,7 @@ typedef struct {
 #define SEMANTIC_DECODE_LOAD_BUFFER(packet, source) {     SemanticDecodeCommand *_a = (SemanticDecodeCommand *)(packet);     _a->w0 = 0x04000000;     _a->w1 = (unsigned int)(source); }
 #define SEMANTIC_DECODE_SET_LOOP(packet, address) {     SemanticDecodeCommand *_a = (SemanticDecodeCommand *)(packet);     _a->w0 = 0x0F000000;     _a->w1 = (unsigned int)(address); }
 #define SEMANTIC_DECODE_ADPCM(packet, flags, address) {     SemanticDecodeCommand *_a = (SemanticDecodeCommand *)(packet);     _a->w0 = 0x01000000 | (((flags) & 0xFF) << 16);     _a->w1 = (unsigned int)(address); }
-SemanticDecodeCommand *func_80063F8C(
+SemanticDecodeCommand *_decodeChunk(
     SemanticDecodeCommand *ptr, SemanticDecodeFilter *decoder,
     int samples, int byte_count, short output, short input,
     unsigned int flags

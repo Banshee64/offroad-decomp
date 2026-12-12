@@ -57,7 +57,7 @@ def main():
         source = Path(directory) / "test.c"
         binary = Path(directory) / "test"
         source.write_text(HARNESS)
-        subprocess.run(["cc", "-std=c99", "-Wall", "-Wextra", "-I", str(ROOT),
+        subprocess.run(["cc", "-std=c99", "-Wall", "-Wextra", "-I", str(ROOT), "-I", str(ROOT / "include"),
                         str(source), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
     print("audio lifecycle: guards, callback ordering, and reinitialization passed")

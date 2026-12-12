@@ -1,3 +1,4 @@
+#include "offroad_names.h"
 typedef struct {
     int status;
     void *queue;
@@ -24,10 +25,10 @@ typedef struct {
     unsigned short checksum;
     unsigned short inverted_checksum;
 } SemanticCheckPackId;
-extern int func_800678EC(SemanticCheckPfs *pfs);
-extern int func_800666F0(void *queue, int channel, unsigned short address,
+extern int __osPfsSelectBank(SemanticCheckPfs *pfs);
+extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-extern int func_80066AD0(void *queue, int channel, unsigned short address,
+extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
 static __inline int semantic_check_id_checksum(unsigned short *data,
                                       unsigned short *checksum,
@@ -44,7 +45,7 @@ static __inline int semantic_check_id_checksum(unsigned short *data,
     }
     return 0;
 }
-int func_8006720C(SemanticCheckPfs *pfs, SemanticCheckPackId *pack_id) {
+int __osCheckPackId(SemanticCheckPfs *pfs, SemanticCheckPackId *pack_id) {
     unsigned short index[4];
     int result;
     unsigned short sum;
@@ -54,7 +55,7 @@ int func_8006720C(SemanticCheckPfs *pfs, SemanticCheckPackId *pack_id) {
     result = 0;
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
-        result = func_800678EC(pfs);
+        result = __osPfsSelectBank(pfs);
         if (result != 0) return result;
     }
     index[0] = 1;
@@ -62,7 +63,7 @@ int func_8006720C(SemanticCheckPfs *pfs, SemanticCheckPackId *pack_id) {
     index[2] = 4;
     index[3] = 6;
     for (i = 1; i < 4; i++) {
-        result = func_800666F0(pfs->queue, pfs->channel, index[i],
+        result = __osContRamRead(pfs->queue, pfs->channel, index[i],
                                (unsigned char *)pack_id);
         if (result != 0) return result;
         semantic_check_id_checksum((unsigned short *)pack_id, &sum,
@@ -73,7 +74,7 @@ int func_8006720C(SemanticCheckPfs *pfs, SemanticCheckPackId *pack_id) {
     if (i == 4) return 10;
     for (j = 0; j < 4; j++) {
         if (j != i) {
-            result = func_80066AD0(pfs->queue, pfs->channel, index[j],
+            result = __osContRamWrite(pfs->queue, pfs->channel, index[j],
                                    (unsigned char *)pack_id, 1);
             if (result != 0) return result;
         }

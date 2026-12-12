@@ -61,17 +61,17 @@ typedef struct SemanticDeviceManager {
     SemanticDevEdma edma;
 } SemanticDeviceManager;
 extern int func_800623F0(void *queue, void *message, int flags);
-extern void func_80062520(unsigned int mask);
-extern int func_80068580(
+extern void __osResetGlobalIntMask(unsigned int mask);
+extern int osEPiRawWriteIo(
     SemanticDevPiHandle *handle, unsigned int address, unsigned int value
 );
-extern int func_800684E0(
+extern int osEPiRawReadIo(
     SemanticDevPiHandle *handle, unsigned int address, unsigned int *value
 );
-extern void func_80062700(unsigned int mask);
+extern void __osSetGlobalIntMask(unsigned int mask);
 extern int osSendMesg(void *queue, void *message, int flags);
-extern void func_80062D70(void);
-void func_80060F10(void *arguments) {
+extern void osYieldThread(void);
+void __osDevMgrMain(void *arguments) {
     SemanticDevIoMessage *message;
     void *event_message;
     void *dummy_message;
@@ -105,8 +105,8 @@ void func_80060F10(void *arguments) {
             else
                 send_another_message = 0;
             func_800623F0(manager->access_queue, &dummy_message, 1);
-            func_80062520(0x00100401);
-            func_80068580(
+            __osResetGlobalIntMask(0x00100401);
+            osEPiRawWriteIo(
                 message->pi_handle, 0x05000510,
                 transfer_info->bm_control_shadow | 0x80000000
             );
@@ -119,26 +119,26 @@ void func_80060F10(void *arguments) {
                     &transfer_info->block[transfer_info->block_number];
                 if (block_info->error_status == 29) {
                     unsigned int status;
-                    func_80068580(
+                    osEPiRawWriteIo(
                         message->pi_handle, 0x05000510,
                         transfer_info->bm_control_shadow | 0x10000000
                     );
-                    func_80068580(
+                    osEPiRawWriteIo(
                         message->pi_handle, 0x05000510,
                         transfer_info->bm_control_shadow
                     );
-                    func_800684E0(
+                    osEPiRawReadIo(
                         message->pi_handle, 0x05000508, &status
                     );
                     if (status & 0x02000000) {
-                        func_80068580(
+                        osEPiRawWriteIo(
                             message->pi_handle, 0x05000510,
                             transfer_info->bm_control_shadow | 0x01000000
                         );
                     }
                     block_info->error_status = 4;
                     *(volatile unsigned long *)((unsigned long)(0x04600010) | 0xA0000000) = (unsigned long)2;
-                    func_80062700(0x00100C01);
+                    __osSetGlobalIntMask(0x00100C01);
                 }
                 osSendMesg(
                     message->header.return_queue, message, 0
@@ -150,7 +150,7 @@ void func_80060F10(void *arguments) {
                 }
             osSendMesg(manager->access_queue, 0, 0);
             if (message->pi_handle->transfer_info.block_number == 1)
-                func_80062D70();
+                osYieldThread();
         } else {
             switch (message->header.type) {
             case 11:
