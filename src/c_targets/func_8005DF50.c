@@ -1,18 +1,7 @@
 #include "offroad_scheduler_matching.h"
+#include "offroad_os.h"
 
-typedef struct {
-    u32 reserved;
-    u32 control;
-} OffroadViModeCommon;
-
-typedef struct {
-    u16 state;
-    u8 reserved_before_mode[6];
-    OffroadViModeCommon *mode;
-    u32 control;
-} OffroadViContext;
-
-extern OffroadViContext *D_80085E14;
+extern __OSViContext *D_80085E14; /* __osViNext */
 extern u32 __osDisableInt(void);
 extern void __osRestoreInt(u32 mask);
 
@@ -32,7 +21,7 @@ void osViSetSpecialFeatures(u32 features) {
     }
     if (features & 0x80) {
         D_80085E14->control &= ~0x10000;
-        D_80085E14->control |= D_80085E14->mode->control & 0x300;
+        D_80085E14->control |= D_80085E14->modep->comRegs.ctrl & 0x300;
     }
     D_80085E14->state |= 0x08;
     __osRestoreInt(mask);

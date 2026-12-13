@@ -1,36 +1,11 @@
 #include "offroad_names.h"
-typedef struct {
-    char pad00[0x18];
-    unsigned long long a0;
-    char pad20[0xB0];
-    unsigned long long sp;
-    char padD8[0x08];
-    unsigned long long ra;
-    char padE8[0x10];
-    unsigned int sr;
-    unsigned int pc;
-    char pad100[0x08];
-    unsigned int rcp;
-    unsigned int fpcsr;
-} SemanticCreateContext;
-typedef struct SemanticCreateThread {
-    struct SemanticCreateThread *next;
-    int priority;
-    struct SemanticCreateThread **queue;
-    struct SemanticCreateThread *tlnext;
-    unsigned short state;
-    unsigned short flags;
-    int id;
-    int fp;
-    int pad1C;
-    SemanticCreateContext context;
-} SemanticCreateThread;
-extern SemanticCreateThread *D_80085ADC;
+#include "offroad_os.h"
+extern OSThread *D_80085ADC; /* __osActiveQueue */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 extern void __osCleanupThread(void);
 void osCreateThread(
-    SemanticCreateThread *thread, int id, void (*entry)(void *), void *arg,
+    OSThread *thread, int id, void (*entry)(void *), void *arg,
     void *stack, int priority
 ) {
     register unsigned int saved;

@@ -12,8 +12,8 @@ HARNESS = r"""
 #define OFFROAD_HOST_TEST
 #include "FUNC_SOURCE"
 
-static OffroadViManager manager;
-OffroadViManager *D_80085E14 = &manager;
+static __OSViContext manager;
+__OSViContext *D_80085E14 = &manager;
 static int disable_calls;
 static int restore_calls;
 static u32 restored_mask;
@@ -29,19 +29,19 @@ void func_80061D20(u32 mask) {
 }
 
 int main(void) {
-    OffroadViModeCommon mode;
+    OSViMode mode;
 
-    mode.reserved = 0;
-    mode.control = 0x00c0ffeeU;
+    mode.type = 0;
+    mode.comRegs.ctrl = 0x00c0ffeeU;
     manager.state = 0;
-    manager.mode = 0;
+    manager.modep = 0;
     manager.control = 0;
     func_8005DF00(&mode);
     if (disable_calls != 1 || restore_calls != 1) return 1;
     if (restored_mask != 0x1234abcdU) return 2;
-    if (manager.mode != &mode) return 3;
+    if (manager.modep != &mode) return 3;
     if (manager.state != 1) return 4;
-    if (manager.control != mode.control) return 5;
+    if (manager.control != mode.comRegs.ctrl) return 5;
     return 0;
 }
 """

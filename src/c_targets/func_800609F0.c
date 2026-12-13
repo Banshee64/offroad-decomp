@@ -1,31 +1,15 @@
 #include "offroad_names.h"
-typedef struct {
-    void *head;
-    void *tail;
-    int valid_count;
-    int first;
-    int message_count;
-    void *buffer;
-} SemanticManagerQueue;
-typedef struct {
-    int active;
-    void *thread;
-    SemanticManagerQueue *command_queue;
-    SemanticManagerQueue *event_queue;
-    SemanticManagerQueue *access_queue;
-    void *dma;
-    void *edma;
-} SemanticDeviceManager;
-extern SemanticDeviceManager D_80085A70;
+#include "offroad_os.h"
+extern OSDevMgr D_80085A70; /* __osPiDevMgr */
 extern int __osPiAccessQueueEnabled;
-extern SemanticManagerQueue D_800D53F8;
-extern char D_8008F1C0;
+extern OSMesgQueue D_800D53F8; /* __osPiAccessQueue */
+extern OSThread D_8008F1C0; /* piThread */
 extern char piThreadStack[0x1000];
-extern SemanticManagerQueue piEventQueue;
-extern void *piEventBuf;
-extern void func_80061EF0(SemanticManagerQueue *queue, void *buffer, int count);
+extern OSMesgQueue piEventQueue;
+extern OSMesg piEventBuf;
+extern void func_80061EF0(OSMesgQueue *queue, void *buffer, int count);
 extern void __osPiCreateAccessQueue(void);
-extern void osSetEventMesg(int event, SemanticManagerQueue *queue, void *message);
+extern void osSetEventMesg(int event, OSMesgQueue *queue, void *message);
 extern int osGetThreadPri(void *thread);
 extern void osSetThreadPri(void *thread, int priority);
 extern unsigned int __osDisableInt(void);
@@ -38,11 +22,11 @@ extern void osStartThread(void *thread);
 extern void __osDevMgrMain(void *manager);
 extern int osPiRawStartDma(int direction, unsigned int device_address,
                         void *dram_address, unsigned int size);
-extern int osEPiRawStartDma(void *handle, int direction,
+extern int osEPiRawStartDma(OSPiHandle *handle, int direction,
                         unsigned int device_address, void *dram_address,
                         unsigned int size);
 void osCreatePiManager(
-    int priority, SemanticManagerQueue *command_queue,
+    int priority, OSMesgQueue *command_queue,
     void *command_buffer, int command_count
 ) {
     unsigned int saved_mask;
@@ -62,9 +46,9 @@ void osCreatePiManager(
         saved_mask = __osDisableInt();
         D_80085A70.active = 1;
         D_80085A70.thread = &D_8008F1C0;
-        D_80085A70.command_queue = command_queue;
-        D_80085A70.event_queue = &piEventQueue;
-        D_80085A70.access_queue = &D_800D53F8;
+        D_80085A70.cmdQueue = command_queue;
+        D_80085A70.evtQueue = &piEventQueue;
+        D_80085A70.acsQueue = &D_800D53F8;
         D_80085A70.dma = osPiRawStartDma;
         D_80085A70.edma = osEPiRawStartDma;
         osCreateThread(&D_8008F1C0, 0, __osDevMgrMain, &D_80085A70,

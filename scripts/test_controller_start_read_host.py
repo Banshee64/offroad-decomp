@@ -13,7 +13,7 @@ HARNESS = r"""
 #include "FUNC_SOURCE"
 
 u8 D_80102110;
-OffroadPifRam D_80094B00;
+OSPifRam D_80094B00;
 static int access_calls;
 static int pack_calls;
 static int release_calls;
@@ -28,7 +28,7 @@ s32 func_80066490(s32 direction, void *buffer) {
     if (buffer != &D_80094B00) return -1;
     directions[dma_calls++] = direction;
     if (direction == 0) {
-        if (D_80094B00.pif_status != 0) return -2;
+        if (D_80094B00.pifstatus != 0) return -2;
         for (index = 0; index < 15; index++) {
             if (D_80094B00.ramarray[index] != 0xff) return -3;
         }

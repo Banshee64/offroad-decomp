@@ -1,33 +1,9 @@
 #include "offroad_types.h"
+#include "offroad_os.h"
 
-typedef struct {
-    u32 errStatus;
-    void *dramAddr;
-    void *C2Addr;
-    u32 sectorSize;
-    u32 C1ErrNum;
-    u32 C1ErrSector[4];
-} OffroadLeoBlockInfo; /* __OSBlockInfo */
-
-typedef struct {
-    u32 cmdType;
-    u16 transferMode;
-    u16 blockNum;
-    s32 sectorNum;
-    u32 devAddr;
-    u32 bmCtlShadow;
-    u32 seqCtlShadow;
-    OffroadLeoBlockInfo block[2];
-} OffroadLeoTranxInfo; /* __OSTranxInfo */
-
-typedef struct {
-    u8 pad00[20];
-    OffroadLeoTranxInfo transferInfo;
-} OffroadLeoHandle; /* OSPiHandle */
-
-extern OffroadLeoHandle *D_800963C4; /* __osDiskHandle */
+extern OSPiHandle *D_800963C4; /* __osDiskHandle */
 extern u32 __OSGlobalIntMask;               /* __OSGlobalIntMask */
-extern s32 osEPiRawStartDma(OffroadLeoHandle *, s32, u32, void *, u32); /* __osEPiRawStartDma */
+extern s32 osEPiRawStartDma(OSPiHandle *, s32, u32, void *, u32); /* __osEPiRawStartDma */
 extern void __osLeoAbnormalResume(void);     /* __osLeoAbnormalResume */
 extern void __osLeoResume(void);     /* __osLeoResume */
 
@@ -48,8 +24,8 @@ s32 __osLeoInterrupt(void)
     u32 stat;
     volatile u32 pi_stat;
     u32 bm_stat;
-    OffroadLeoTranxInfo *info;
-    OffroadLeoBlockInfo *blockInfo;
+    __OSTranxInfo *info;
+    __OSBlockInfo *blockInfo;
 
     info = &D_800963C4->transferInfo;
     blockInfo = &info->block[info->blockNum];
@@ -148,7 +124,7 @@ s32 __osLeoInterrupt(void)
             return 1;
         }
         if (info->sectorNum == -1 && info->transferMode == 2 && info->blockNum == 1) {
-            OffroadLeoBlockInfo *bptr = &info->block[0];
+            __OSBlockInfo *bptr = &info->block[0];
 
             if (bptr->C1ErrNum == 0) {
                 if (((u32 *)bptr->C2Addr)[0] | ((u32 *)bptr->C2Addr)[1] | ((u32 *)bptr->C2Addr)[2] |

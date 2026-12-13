@@ -1,47 +1,30 @@
-#include "offroad_types.h"
+#include "offroad_libaudio.h"
 
-typedef struct AudioFilter AudioFilter;
-typedef struct AudioPhysicalVoice AudioPhysicalVoice;
-typedef s32 (*AudioSetParam)(AudioFilter *filter, s32 parameter, void *value);
-
-struct AudioFilter { u8 pad[8]; AudioSetParam set_parameter; };
-struct AudioPhysicalVoice { u8 pad[0x0C]; AudioFilter *channel_knob; u8 pad10[0xC8]; s32 offset; };
-typedef struct { u8 pad[8]; AudioPhysicalVoice *physical_voice; } AudioVoice;
-typedef struct { u8 pad[0x1C]; s32 parameter_samples; } AudioSynthTiming;
-typedef struct AudioParameter {
-    struct AudioParameter *next;
-    s32 delta;
-    s16 type;
-    s16 pad0A;
-    s32 data;
-    s32 more_data;
-} AudioParameter;
-
-extern AudioParameter *__allocParam(void);
-extern s32 _timeToSamples(AudioSynthTiming *synth, s32 usec);
+extern ALParam *__allocParam(void);
+extern s32 _timeToSamples(ALSynth *drvr, s32 micros);
 
 /* alSynSetVol: enqueue a volume ramp update for an allocated physical voice. */
-void func_8005CF90(AudioSynthTiming *synth, AudioVoice *voice, s16 volume, s32 usec);
+void func_8005CF90(ALSynth *drvr, ALVoice *voice, s16 vol, s32 t);
 
-void func_8005CF90(synth, voice, volume, usec)
-AudioSynthTiming *synth;
-AudioVoice *voice;
-s16 volume;
-s32 usec;
+void func_8005CF90(drvr, voice, vol, t)
+ALSynth *drvr;
+ALVoice *voice;
+s16 vol;
+s32 t;
 {
-    AudioParameter *update;
-    AudioFilter *filter;
+    ALParam *update;
+    ALFilter *f;
 
-    if (voice->physical_voice) {
+    if (voice->pvoice) {
         update = __allocParam();
         if (update) {
-            update->delta = synth->parameter_samples + voice->physical_voice->offset;
-            update->type = 11;
-            update->data = volume;
-            update->more_data = _timeToSamples(synth, usec);
+            update->delta = drvr->paramSamples + voice->pvoice->offset;
+            update->type = AL_FILTER_SET_VOLUME;
+            update->data.i = vol;
+            update->moredata.i = _timeToSamples(drvr, t);
             update->next = 0;
-            filter = voice->physical_voice->channel_knob;
-            filter->set_parameter(filter, 3, update);
+            f = voice->pvoice->channelKnob;
+            f->setParam(f, AL_FILTER_ADD_UPDATE, update);
         }
     }
 }

@@ -1,27 +1,12 @@
 #include "offroad_names.h"
-typedef struct SemanticMesgThread SemanticMesgThread;
-typedef struct {
-    SemanticMesgThread *mtqueue;
-    SemanticMesgThread *fullqueue;
-    int validCount;
-    int first;
-    int msgCount;
-    void **msg;
-} SemanticMesgQueue;
-struct SemanticMesgThread {
-    SemanticMesgThread *next;
-    int priority;
-    SemanticMesgThread **queue;
-    SemanticMesgThread *tlnext;
-    unsigned short state;
-};
-extern SemanticMesgThread *D_80085AE0;
+#include "offroad_os.h"
+extern OSThread *D_80085AE0; /* __osRunningThread */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
-extern void __osEnqueueAndYield(SemanticMesgThread **queue);
-extern SemanticMesgThread *__osPopThread(SemanticMesgThread **queue);
-extern void osStartThread(SemanticMesgThread *thread);
-int osSendMesg(SemanticMesgQueue *queue, void *message, int flags) {
+extern void __osEnqueueAndYield(OSThread **queue);
+extern OSThread *__osPopThread(OSThread **queue);
+extern void osStartThread(OSThread *thread);
+int osSendMesg(OSMesgQueue *queue, void *message, int flags) {
     register unsigned int saved;
     register int last;
     saved = __osDisableInt();

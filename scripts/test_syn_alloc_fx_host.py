@@ -9,28 +9,33 @@ HARNESS = r'''
 #include <assert.h>
 #include "src/c_targets/func_8005D0F0.c"
 
-static AudioAuxBus buses[3];
-static int config, heap, main_bus, stage, selected;
-void func_80062E74(SemanticFx *fx, void *c, void *h) {
+static ALAuxBus buses[3];
+static ALSynConfig config;
+static ALHeap heap;
+static ALMainBus main_bus;
+static int stage, selected;
+void func_80062E74(ALFx *fx, ALSynConfig *c, ALHeap *h) {
     assert(stage++ == 0);
-    assert(fx == &buses[selected].effect && c == &config && h == &heap);
+    assert(fx == &buses[selected].fx[0] && c == &config && h == &heap);
 }
 int func_80065740(void *fx, int command, void *source) {
     assert(stage++ == 1);
-    assert(fx == &buses[selected].effect && command == 1);
+    assert(fx == &buses[selected].fx[0] && command == 1);
     assert(source == &buses[selected]);
     return 0;
 }
 int func_800650B0(void *bus, int command, void *fx) {
     assert(stage++ == 2);
-    assert(bus == &main_bus && command == 2 && fx == &buses[selected].effect);
+    assert(bus == &main_bus && command == 2 && fx == &buses[selected].fx[0]);
     return 0;
 }
 int main(void) {
-    AudioSynthBuses synth = {{0}, &main_bus, buses};
+    ALSynth synth = {0};
+    synth.mainBus = &main_bus;
+    synth.auxBus = buses;
     for (selected = 0; selected < 3; ++selected) {
         stage = 0;
-        assert(func_8005D0F0(&synth, selected, &config, &heap) == &buses[selected].effect);
+        assert(func_8005D0F0(&synth, selected, &config, &heap) == &buses[selected].fx[0]);
         assert(stage == 3);
     }
     return 0;

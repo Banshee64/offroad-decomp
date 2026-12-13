@@ -29,7 +29,9 @@ Racer D_80103BF0[8], record_expected[8];
 RacerFunc D_80090440[8], D_80101F30[8];
 u32 D_8007F970;
 static u32 objects[8][24], expected[8][24];
-static u32 detached, model[189], model_expected[189], replacement;
+static Racer model, model_expected;
+static struct SceneObject *detached, *replacement_obj;
+static u32 replacement;
 static int calls, phase;
 void func_8004471C(u32 *object) {
     assert(calls < 8 && object == objects[calls]);
@@ -37,10 +39,10 @@ void func_8004471C(u32 *object) {
     D_800876B4[calls] ^= 0xABCDEF;
     calls++;
 }
-void func_8004C4AC(u32 id) {
-    assert(id == detached && !(model[0] & 0x02000000));
-    model[19] = replacement;
-    model[0x16C/4 + 26] = detached;
+void func_8004C4AC(struct SceneObject *id) {
+    assert(id == detached && !(model.flags & 0x02000000));
+    model.wheelObj = replacement_obj;
+    model.wheel[1].groundObj = detached;
     calls++;
 }
 u32 func_800041AC(u32 *object, u32 value) {
@@ -86,17 +88,17 @@ int main(void) {
             record_expected[i].physicsFunc=a[i]; record_expected[i].controlFunc=b[i];
         }
         func_800313CC(); assert(!memcmp(record_expected,D_80103BF0,sizeof record_expected));
-        for(int i=0;i<189;i++) model[i]=random32();
-        detached=model[19]; replacement=random32();
-        for(int i=0;i<4;i++) if(trial & (1<<i)) model[0x16C/4+26*i]=detached;
-        memcpy(model_expected,model,sizeof model);
-        model_expected[0]&=0xFDFFFFFF; model_expected[19]=0;
-        model_expected[0x16C/4+26]=detached;
-        for(int i=0;i<4;i++) if(model_expected[0x16C/4+26*i]==detached) {
-            model_expected[0x16C/4+26*i]=0; model_expected[0x178/4+26*i]=UINT_MAX;
+        for(size_t i=0;i<sizeof model;i++) ((u8 *)&model)[i]=random32();
+        detached=model.wheelObj; replacement_obj=(struct SceneObject *)(uintptr_t)random32();
+        for(int i=0;i<4;i++) if(trial & (1<<i)) model.wheel[i].groundObj=detached;
+        memcpy(&model_expected,&model,sizeof model);
+        model_expected.flags&=0xFDFFFFFF; model_expected.wheelObj=0;
+        model_expected.wheel[1].groundObj=detached;
+        for(int i=0;i<4;i++) if(model_expected.wheel[i].groundObj==detached) {
+            model_expected.wheel[i].groundObj=0; model_expected.wheel[i].groundKey=-1;
         }
-        calls=0; func_80040A78((RacerWheelGroundView *)model); assert(calls==1);
-        assert(!memcmp(model,model_expected,sizeof model));
+        calls=0; func_80040A78(&model); assert(calls==1);
+        assert(!memcmp(&model,&model_expected,sizeof model));
         memcpy(expected[0],objects[0],sizeof objects[0]);
         D_8007F970=(trial&1)?UINT_MAX:0; replacement=random32(); phase=0;
         func_80044894(objects[0]); assert(phase==2);
@@ -315,7 +317,7 @@ def main():
             subprocess.run([str(binary)], cwd=tmp, check=True)
 
         mutations = (
-            ("slot_stride", STATE, "80040A78", "u8 pad1C[0x68 - 0x1C];", "u8 pad1C[0x64 - 0x1C];"),
+            ("ground_key", STATE, "80040A78", "object->wheel[i].groundKey = -1;", "object->wheel[i].groundKey = 0;"),
             ("pool_link", POOL, "80038040", "+ 0xF78;", "+ 0xF50;"),
             ("queue_reread", DRAW, "80030C50", "while (--gTextQuadCount != (u32)-1) {",
              "u32 cached = D_800D52E0;\n    while ((D_800D52E0 = --cached) != (u32)-1) {"),

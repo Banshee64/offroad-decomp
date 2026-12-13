@@ -1,61 +1,32 @@
 #include "offroad_names.h"
-typedef struct {
-    unsigned char *base;
-    unsigned char *cur;
-    int len;
-} SemanticAudioHeap;
-typedef struct {
-    void *source;
-    void *handler;
-    void *set_param;
-    short inp;
-    short outp;
-    int type;
-    void *state;
-    short pan;
-    short volume;
-    short cvol_l;
-    short cvol_r;
-    short dry_amount;
-    short wet_amount;
-    unsigned short left_rate_low;
-    short left_rate;
-    short left_target;
-    unsigned short right_rate_low;
-    short right_rate;
-    short right_target;
-    int delta;
-    int segment_end;
-    int first;
-    void *control_list;
-    void *control_tail;
-    void *sources;
-    int motion;
-} SemanticEnvMixer;
+#include "offroad_libaudio.h"
+
 extern void alFilterNew(void *, void *, void *, int);
 extern void alEnvmixerPull(void);
 extern void alEnvmixerParam(void);
-extern void *func_8005C3C0(void *, int, SemanticAudioHeap *, int, int);
-void alEnvmixerNew(SemanticEnvMixer *mixer, SemanticAudioHeap *heap) {
-    alFilterNew(mixer, alEnvmixerPull, alEnvmixerParam, 4);
-    mixer->state = func_8005C3C0(0, 0, heap, 1, 0x50);
-    mixer->first = 1;
-    mixer->motion = 0;
-    mixer->volume = 1;
-    mixer->left_target = 1;
-    mixer->right_target = 1;
-    mixer->cvol_l = 1;
-    mixer->cvol_r = 1;
-    mixer->dry_amount = 0;
-    mixer->wet_amount = 0;
-    mixer->left_rate = 1;
-    mixer->left_rate_low = 0;
-    mixer->left_rate = 1;
-    mixer->left_rate_low = 0;
-    mixer->delta = 0;
-    mixer->segment_end = 0;
-    mixer->pan = 0;
-    mixer->control_list = 0;
-    mixer->control_tail = 0;
-    mixer->sources = 0;
+extern void *func_8005C3C0(void *, int, ALHeap *, int, int);
+
+/* The SDK's double lratm/lratl stores (rratm/rratl never set) are retail. */
+void alEnvmixerNew(ALEnvMixer *e, ALHeap *hp) {
+    alFilterNew(e, alEnvmixerPull, alEnvmixerParam, AL_ENVMIX);
+    e->state = func_8005C3C0(0, 0, hp, 1, sizeof(ENVMIX_STATE));
+    e->first = 1;
+    e->motion = 0;
+    e->volume = 1;
+    e->ltgt = 1;
+    e->rtgt = 1;
+    e->cvolL = 1;
+    e->cvolR = 1;
+    e->dryamt = 0;
+    e->wetamt = 0;
+    e->lratm = 1;
+    e->lratl = 0;
+    e->lratm = 1;
+    e->lratl = 0;
+    e->delta = 0;
+    e->segEnd = 0;
+    e->pan = 0;
+    e->ctrlList = 0;
+    e->ctrlTail = 0;
+    e->sources = 0;
 }

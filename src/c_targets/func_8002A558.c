@@ -1,15 +1,6 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_scene.h"
-
-struct SceneTask {
-    u8 unk0[0x14];
-    SceneObject *obj;
-    s32 unk18;
-    s32 unk1C;
-    s32 unk20;
-};
-typedef struct SceneTask Task;
+#include "offroad_object.h"
 
 extern s32 gFxSheetData;
 extern s32 gFxPaletteBase;
@@ -18,14 +9,14 @@ extern u32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
 extern SceneObject *ObjAlloc(u8 *);
 extern void ObjAdd(SceneObject *);
-extern Task *TaskCreate(void (*callback)(void), u32 mask);
+extern SceneTask *TaskCreate(void (*callback)(void), u32 mask);
 extern void ObjDropTask(void);
 
 /* Like ObjCloneCurrent, but copying from an explicit source object. */
 SceneObject *ObjCloneFrom(u8 *model, s32 slot, SceneObject *source)
 {
     SceneObject *object = ObjAlloc(model);
-    Task *task;
+    SceneTask *task;
 
     if (object != 0) {
         object->tag = source->tag;
@@ -48,9 +39,9 @@ SceneObject *ObjCloneFrom(u8 *model, s32 slot, SceneObject *source)
             object->task = task;
             object->flags |= gObjFlagHasTask;
             task->obj = object;
-            task->unk18 = 0;
-            task->unk1C = 0;
-            task->unk20 = 0;
+            task->vel[0] = 0;
+            task->vel[1] = 0;
+            task->vel[2] = 0;
         }
     }
     return object;

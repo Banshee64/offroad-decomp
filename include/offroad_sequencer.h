@@ -234,6 +234,15 @@ typedef struct {
     /* 0x38 */ s32 stackDepth;
 } SeqConfig; /* 0x3C */
 
+/* Command bytes at SeqTrack.cmd: the opcode, then its operands. */
+typedef struct {
+    /* 0x00 */ u8 op;
+    /* 0x01 */ u8 arg1;
+    /* 0x02 */ u8 arg2;
+    /* 0x03 */ u8 arg3;
+    /* 0x04 */ u8 arg4;
+} SeqCmd;
+
 /* A playing track. */
 typedef struct SeqTrack {
     /* 0x00 */ u32 active : 1;

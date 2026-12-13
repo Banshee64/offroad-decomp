@@ -1,11 +1,11 @@
 #include "offroad_names.h"
+#include "offroad_os.h"
 extern char __osThreadTail;
-typedef struct { void *head; void *tail; int validCount; int first; int msgCount; void *buffer; } SemanticQueue;
-void func_80061EF0(SemanticQueue *queue, void *buffer, int count) {
-    queue->head = &__osThreadTail;
-    queue->tail = &__osThreadTail;
+void func_80061EF0(OSMesgQueue *queue, void *buffer, int count) {
+    queue->mtqueue = (OSThread *)&__osThreadTail;
+    queue->fullqueue = (OSThread *)&__osThreadTail;
     queue->validCount = 0;
     queue->first = 0;
     queue->msgCount = count;
-    queue->buffer = buffer;
+    queue->msg = buffer;
 }

@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_os.h"
 /* Copy the TV-type-specific display words for NTSC (1), MPAL (2) or PAL, then reset and restart the boot-time subsystems. */
 
 extern s32 osTvType, gViUnblanked, gPausePlayer, gDmaStopped;
 extern u32 gViSavedXScale, gViSavedHStart, gViSavedYScale, gViSavedVStart;
-extern u32 D_80084D60, D_80084D5C, D_80085620, D_8008561C;
-extern u32 D_800851C0, D_800851BC, D_800851CC, D_800851D0;
+extern OSViMode osViModeNtscLpn1, osViModePalLpn1, osViModeMpalLpn1;
 extern u32 gRumblePresent, D_800839D0;
 extern void osViBlack(s32);
 extern void func_80052B18(void);
@@ -14,16 +14,16 @@ extern void RumbleStop(s32);
 void VideoOnPreNmi(void)
 {
     if (osTvType == 1) {
-        D_80084D60 = gViSavedXScale;
-        D_80084D5C = gViSavedHStart;
+        osViModeNtscLpn1.comRegs.xScale = gViSavedXScale;
+        osViModeNtscLpn1.comRegs.hStart = gViSavedHStart;
     } else if (osTvType == 2) {
-        D_80085620 = gViSavedXScale;
-        D_8008561C = gViSavedHStart;
+        osViModeMpalLpn1.comRegs.xScale = gViSavedXScale;
+        osViModeMpalLpn1.comRegs.hStart = gViSavedHStart;
     } else {
-        D_800851C0 = gViSavedXScale;
-        D_800851BC = gViSavedHStart;
-        D_800851CC = gViSavedYScale;
-        D_800851D0 = gViSavedVStart;
+        osViModePalLpn1.comRegs.xScale = gViSavedXScale;
+        osViModePalLpn1.comRegs.hStart = gViSavedHStart;
+        osViModePalLpn1.fldRegs[0].yScale = gViSavedYScale;
+        osViModePalLpn1.fldRegs[0].vStart = gViSavedVStart;
     }
     gViUnblanked = 0;
     osViBlack(1);

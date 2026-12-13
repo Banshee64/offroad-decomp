@@ -1,25 +1,13 @@
-#include "offroad_types.h"
+#include "offroad_libaudio.h"
 
-typedef struct AudioLink {
-    struct AudioLink *next;
-    struct AudioLink *prev;
-} AudioLink;
-
-typedef struct {
-    u8 pad[4];
-    AudioLink free_list;
-    AudioLink allocated_list;
-    AudioLink lame_list;
-} AudioSynthVoiceLists;
-
-extern void func_8005C32C(AudioLink *link, AudioLink *list);
-extern void func_8005C34C(AudioLink *link);
+extern void func_8005C32C(ALLink *link, ALLink *list);
+extern void func_8005C34C(ALLink *link);
 
 /* _freePVoice: move an allocated physical voice to the lame list. */
-void _freePVoice(synth, voice)
-AudioSynthVoiceLists *synth;
-AudioLink *voice;
+void _freePVoice(drvr, pvoice)
+ALSynth *drvr;
+PVoice *pvoice;
 {
-    func_8005C34C(voice);
-    func_8005C32C(voice, &synth->lame_list);
+    func_8005C34C(&pvoice->node);
+    func_8005C32C(&pvoice->node, &drvr->pLameList);
 }

@@ -14,8 +14,8 @@ extern u8 **gRacerInvMtxPtrs;
 extern Racer *gRacersByPlace[];
 extern s16 gAiDifficulty;
 extern s16 gAiPacing;
-extern float D_8006BFF0[][4];
-extern float D_8006C06C[][2];
+extern TrackAiPaceRow gAiPaceTable[];
+extern TrackAiPace gAiDifficultyPace[];
 extern s32 gGameMode;
 extern TrackPath *gCurPath;
 extern s32 gStartLineDist;
@@ -121,8 +121,8 @@ void RacerPlaceOnGrid(s32 *pos)
         gRacersByPlace[r->place] = r;
         PathSelectCurrent(r);
         if (gAiPacing != 0 && !(r->flags & 1)) {
-            r->speedBonus = D_8006BFF0[r->place][0] + D_8006C06C[gAiDifficulty][0];
-            r->torqueScale = D_8006BFF0[r->place][1] + D_8006C06C[gAiDifficulty][0];
+            r->speedBonus = gAiPaceTable[r->place].speedBonus + gAiDifficultyPace[gAiDifficulty].bias;
+            r->torqueScale = gAiPaceTable[r->place].torqueScale + gAiDifficultyPace[gAiDifficulty].bias;
             if (gAiDifficulty >= 3 && r->place == 0) {
                 r->speedBonus += -0.02f;
                 r->torqueScale += -0.02f;
@@ -131,8 +131,8 @@ void RacerPlaceOnGrid(s32 *pos)
                 if (r->place == 7) {
                     r->aiState &= 0xFF00FFFF;
                 }
-                r->speedBonus = D_8006BFF0[0][0] + D_8006C06C[gAiDifficulty][0];
-                r->torqueScale = D_8006BFF0[0][1] + D_8006C06C[gAiDifficulty][0];
+                r->speedBonus = gAiPaceTable[0].speedBonus + gAiDifficultyPace[gAiDifficulty].bias;
+                r->torqueScale = gAiPaceTable[0].torqueScale + gAiDifficultyPace[gAiDifficulty].bias;
             }
         }
         if (gCurPath->dist[near] + gCurPath->baseDist >= gStartLineDist) {

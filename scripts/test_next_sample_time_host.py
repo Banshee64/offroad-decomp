@@ -17,11 +17,17 @@ void func_80062DC0(void *file, void *expression, int line) {
 }
 
 int main(void) {
-    AudioPlayer first = {0, {0}, 500};
-    AudioPlayer second = {0, {0}, 300};
-    AudioPlayer third = {0, {0}, 400};
-    AudioSynth synth = {&first, {0}, 100};
-    AudioPlayer *selected = 0;
+    ALPlayer first = {0};
+    ALPlayer second = {0};
+    ALPlayer third = {0};
+    ALSynth synth = {0};
+    ALPlayer *selected = 0;
+
+    first.samplesLeft = 500;
+    second.samplesLeft = 300;
+    third.samplesLeft = 400;
+    synth.head = &first;
+    synth.curSamples = 100;
 
     first.next = &second;
     second.next = &third;

@@ -1,27 +1,12 @@
 #include "offroad_names.h"
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticFreePfs;
-typedef struct { unsigned short page[128]; } SemanticFreeInode;
-extern int __osCheckId(SemanticFreePfs *pfs);
-extern int __osPfsRWInode(SemanticFreePfs *pfs, SemanticFreeInode *inode,
+#include "offroad_os.h"
+extern int __osCheckId(OSPfs *pfs);
+extern int __osPfsRWInode(OSPfs *pfs, __OSInode *inode,
                         unsigned char flag, unsigned char bank);
-int osPfsFreeBlocks(SemanticFreePfs *pfs, int *bytes_unused) {
+int osPfsFreeBlocks(OSPfs *pfs, int *bytes_unused) {
     int i;
     int pages;
-    SemanticFreeInode inode;
+    __OSInode inode;
     int result;
     unsigned char bank;
     int offset;
@@ -35,7 +20,7 @@ int osPfsFreeBlocks(SemanticFreePfs *pfs, int *bytes_unused) {
         if (bank > 0) offset = 1;
         else offset = pfs->inode_start_page;
         for (i = offset; i < 128; i++) {
-            if (inode.page[i] == 3) pages++;
+            if (inode.inode_page[i].ipage == 3) pages++;
         }
     }
     *bytes_unused = pages * 256;

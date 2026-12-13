@@ -54,6 +54,22 @@ typedef struct DrawSprite {
     /* 0x14 */ s32 row; /* image offset in 256-texel rows */
 } DrawSprite; /* 0x18 bytes */
 
+/* A sprite placed in 3D (SpriteQuadDraw3D): four corners relative to an
+ * origin on the 512x400 screen, rotated by the sprite view angles and
+ * projected into gSpriteQuad's corners; SpriteQuadSetTexture fills the
+ * quad's st words, palette (base + 2 * palette) and texture
+ * (base + row * 256) from the tail. */
+typedef struct DrawSprite3D {
+    /* 0x00 */ s32 originX;
+    /* 0x04 */ s32 originY;
+    /* 0x08 */ s32 corner[4][3]; /* x, y, z per corner */
+    /* 0x38 */ s32 s; /* left texel column */
+    /* 0x3C */ s32 width;
+    /* 0x40 */ s32 height;
+    /* 0x44 */ s32 palette; /* palette offset in colours */
+    /* 0x48 */ s32 row; /* image offset in 256-texel rows */
+} DrawSprite3D; /* 0x4C bytes */
+
 /* An 8-bit RGB triple (gSkyPrimColors: SkyLoad copies it to
  * gPrimColorR/G/B). */
 typedef struct DrawRgb8 {

@@ -31,15 +31,7 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_collision.h"
-
-/* The hit effect's motion task (SceneObject.task): velocity at 0x18. */
-struct SceneTask {
-    u8 unk0[0x18];
-    float vx;
-    float vy;
-    float vz;
-};
-typedef struct SceneTask Debris;
+#include "offroad_object.h"
 
 
 extern s32 *gCollSectionProps;
@@ -116,7 +108,7 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
     SceneModel *model;
     SceneObject *pobj;
     s32 result;
-    Debris *debris;
+    SceneTask *debris; /* the hit effect's motion task */
     RacerVec3 *c;
     s32 ready;
     SceneObject *spark;
@@ -289,9 +281,9 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                             spark->tag = (gCollSection << 16) | 0x8000;
                             debris = spark->task;
                             if (debris != 0) {
-                                debris->vx = r->vel.x * 0.9f;
-                                debris->vy = r->vel.y * 0.9f;
-                                debris->vz = r->vel.z * 0.9f;
+                                debris->vel[0] = r->vel.x * 0.9f;
+                                debris->vel[1] = r->vel.y * 0.9f;
+                                debris->vel[2] = r->vel.z * 0.9f;
                             }
                         }
                     }
@@ -302,12 +294,12 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                         spark->pos.y += 96.0f;
                         debris = spark->task;
                         if (debris != 0) {
-                            debris->vx = r->vel.x * 0.8f;
-                            debris->vy = 7.822222f;
-                            debris->vz = r->vel.z * 0.8f;
-                            spark->pos.x += gFrameTicks * debris->vx;
-                            spark->pos.y += gFrameTicks * debris->vy;
-                            spark->pos.z += gFrameTicks * debris->vz;
+                            debris->vel[0] = r->vel.x * 0.8f;
+                            debris->vel[1] = 7.822222f;
+                            debris->vel[2] = r->vel.z * 0.8f;
+                            spark->pos.x += gFrameTicks * debris->vel[0];
+                            spark->pos.y += gFrameTicks * debris->vel[1];
+                            spark->pos.z += gFrameTicks * debris->vel[2];
                         }
                     }
                 }
@@ -492,9 +484,9 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                         spark->pos.z = gSubXformVertsPtr[n1].z + gCollPosFix.z;
                         debris = spark->task;
                         if (debris != 0) {
-                            debris->vx = r->vel.x * 0.9f;
-                            debris->vy = r->vel.y * 0.9f;
-                            debris->vz = r->vel.z * 0.9f;
+                            debris->vel[0] = r->vel.x * 0.9f;
+                            debris->vel[1] = r->vel.y * 0.9f;
+                            debris->vel[2] = r->vel.z * 0.9f;
                         }
                     }
                 }

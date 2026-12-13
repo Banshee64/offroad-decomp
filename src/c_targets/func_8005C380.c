@@ -1,15 +1,10 @@
 /* Audio heap init: align the base up to 16 bytes, then set the length, a
  * zero allocation count and the cursor. Covers 0x8005C380..0x8005C3C0;
  * 0x8005C3A0 is only the join label reached by the aligned arm's j. */
-typedef struct {
-    unsigned char *base;
-    unsigned char *cur;
-    int len;
-    int count;
-} AudioHeap;
+#include "offroad_libaudio.h"
 
-void func_8005C380(AudioHeap *hp, unsigned char *base, int len) {
-    int extraAlign = 16 - ((int)base & 15);
+void func_8005C380(ALHeap *hp, u8 *base, s32 len) {
+    s32 extraAlign = 16 - ((s32)base & 15);
 
     if (extraAlign != 16) {
         hp->base = base + extraAlign;

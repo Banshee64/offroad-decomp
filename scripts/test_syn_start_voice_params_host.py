@@ -10,46 +10,48 @@ HARNESS = r'''
 #include <string.h>
 #include "src/c_targets/func_8005CE00.c"
 
-static AudioStartParameter record;
-static AudioSynthTiming synth;
-static AudioFilter filter;
+static ALStartParamAlt record;
+static ALSynth synth;
+static ALFilter filter;
 static int allocations, conversions, callbacks, exhausted;
-static int wave;
+static ALWaveTable wave;
 
-AudioStartParameter *func_8005C88C(void) {
+ALStartParamAlt *func_8005C88C(void) {
     ++allocations;
     return exhausted ? 0 : &record;
 }
-s32 func_8005C9AC(AudioSynthTiming *s, s32 usec) {
+s32 func_8005C9AC(ALSynth *s, s32 usec) {
     assert(s == &synth && usec == 12345);
     ++conversions;
     return 592;
 }
-static s32 submit(AudioFilter *f, s32 command, void *payload) {
-    AudioStartParameter *p = payload;
+static s32 submit(void *f, s32 command, void *payload) {
+    ALStartParamAlt *p = payload;
     assert(f == &filter && command == 3 && p == &record);
     assert(p->next == 0 && p->delta == 507 && p->type == 13);
     assert(p->unity == 1 && p->pitch == 1.25f && p->volume == -123);
-    assert(p->pan == 201 && p->effects_mix == 250);
+    assert(p->pan == 201 && p->fxMix == 250);
     assert(p->samples == 592 && p->wave == &wave);
     ++callbacks;
     return 0;
 }
 int main(void) {
-    AudioPhysicalVoice physical = {0};
-    AudioVoice voice = {0};
-    AudioStartParameter before;
-    synth.parameter_samples = 500;
+    PVoice physical;
+    ALVoice voice;
+    ALStartParamAlt before;
+    memset(&physical, 0, sizeof(physical));
+    memset(&voice, 0, sizeof(voice));
+    synth.paramSamples = 500;
     physical.offset = 7;
-    physical.channel_knob = &filter;
-    filter.set_parameter = submit;
-    voice.unity_pitch = 1;
+    physical.channelKnob = &filter;
+    filter.setParam = submit;
+    voice.unityPitch = 1;
     memset(&record, 0xA5, sizeof(record));
     before = record;
     func_8005CE00(&synth, &voice, &wave, 1.25f, -123, 201, 250, 12345);
     assert(allocations == 0 && conversions == 0 && callbacks == 0);
     assert(memcmp(&record, &before, sizeof(record)) == 0);
-    voice.physical_voice = &physical;
+    voice.pvoice = &physical;
     exhausted = 1;
     func_8005CE00(&synth, &voice, &wave, 1.25f, -123, 201, 250, 12345);
     assert(allocations == 1 && conversions == 0 && callbacks == 0);
@@ -57,7 +59,7 @@ int main(void) {
     exhausted = 0;
     func_8005CE00(&synth, &voice, &wave, 1.25f, -123, 201, 250, 12345);
     assert(allocations == 2 && conversions == 1 && callbacks == 1);
-    assert(voice.physical_voice == &physical);
+    assert(voice.pvoice == &physical);
     return 0;
 }
 '''

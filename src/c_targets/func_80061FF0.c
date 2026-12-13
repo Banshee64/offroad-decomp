@@ -1,9 +1,5 @@
 #include "offroad_names.h"
-typedef struct OSThread {
-    int pad0;
-    int priority;
-} OSThread;
-
+#include "offroad_os.h"
 extern OSThread *__osRunningThread;
 
 int osGetThreadPri(OSThread *thread) {

@@ -1,26 +1,15 @@
 #include "offroad_names.h"
-#include "offroad_audio_semantic.h"
+#include "offroad_libaudio.h"
 
-typedef struct {
-    unsigned char pad[0x20];
-    SemanticFx effect;
-} AudioAuxBus;
-
-typedef struct {
-    unsigned char pad[0x30];
-    void *main_bus;
-    AudioAuxBus *aux_bus;
-} AudioSynthBuses;
-
-extern void alFxNew(SemanticFx *, void *, void *);
+extern void alFxNew(ALFx *, ALSynConfig *, ALHeap *);
 extern int alFxParam(void *, int, void *);
 extern int alMainBusParam(void *, int, void *);
 
 /* alSynAllocFX: construct an effect and connect auxiliary and main buses. */
-SemanticFx *alSynAllocFX(AudioSynthBuses *synth, short bus, void *config, void *heap)
+ALFx *alSynAllocFX(ALSynth *s, short bus, ALSynConfig *c, ALHeap *hp)
 {
-    alFxNew(&synth->aux_bus[bus].effect, config, heap);
-    alFxParam(&synth->aux_bus[bus].effect, 1, &synth->aux_bus[bus]);
-    alMainBusParam(synth->main_bus, 2, &synth->aux_bus[bus].effect);
-    return &synth->aux_bus[bus].effect;
+    alFxNew(&s->auxBus[bus].fx[0], c, hp);
+    alFxParam(&s->auxBus[bus].fx[0], AL_FILTER_SET_SOURCE, &s->auxBus[bus]);
+    alMainBusParam(s->mainBus, AL_FILTER_ADD_SOURCE, &s->auxBus[bus].fx[0]);
+    return &s->auxBus[bus].fx[0];
 }

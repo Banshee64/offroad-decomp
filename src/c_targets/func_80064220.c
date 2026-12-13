@@ -1,110 +1,34 @@
 #include "offroad_names.h"
-typedef struct SemanticEnvCommand {
-    unsigned int w0;
-    unsigned int w1;
-} SemanticEnvCommand;
-typedef struct SemanticEnvFilter SemanticEnvFilter;
-typedef int (*SemanticEnvPullSetParam)(SemanticEnvFilter *, int, void *);
-struct SemanticEnvFilter {
-    SemanticEnvFilter *source;
-    void *handler;
-    SemanticEnvPullSetParam set_param;
-    short input;
-    short output;
-    int type;
-};
-typedef struct SemanticEnvPullControl {
-    struct SemanticEnvPullControl *next;
-    int delta;
-    short type;
-    short padding;
-    int data;
-    int more_data;
-    int still_more_data;
-    int yet_still_more_data;
-} SemanticEnvPullControl;
-typedef struct {
-    SemanticEnvPullControl *next;
-    int delta;
-    short type;
-    short unity;
-    float pitch;
-    short volume;
-    unsigned char pan;
-    unsigned char effect_mix;
-    int samples;
-    void *wave;
-} SemanticEnvStartAlt;
-typedef struct {
-    SemanticEnvPullControl *next;
-    int delta;
-    short type;
-    short unity;
-    void *wave;
-} SemanticEnvStart;
-typedef struct {
-    char padding[0xD8];
-    int offset;
-} SemanticEnvPhysicalVoice;
-typedef struct {
-    SemanticEnvPullControl *next;
-    int delta;
-    short type;
-    short padding;
-    SemanticEnvPhysicalVoice *physical_voice;
-} SemanticEnvFree;
-typedef struct {
-    SemanticEnvFilter filter;
-    void *state;
-    short pan;
-    short volume;
-    short current_volume_left;
-    short current_volume_right;
-    short dry_amount;
-    short wet_amount;
-    unsigned short left_rate_low;
-    short left_rate;
-    short left_target;
-    unsigned short right_rate_low;
-    short right_rate;
-    short right_target;
-    int delta;
-    int segment_end;
-    int first;
-    SemanticEnvPullControl *control_list;
-    SemanticEnvPullControl *control_tail;
-    SemanticEnvFilter **sources;
-    int motion;
-} SemanticEnvPullMixer;
+#include "offroad_libaudio.h"
+
 extern short eqpower[];
 extern char D_80087D60;
 extern char D_80087D64;
-extern void *D_80084D00;
 extern void func_80062DC0(void *, void *, int);
-extern SemanticEnvCommand *_pullSubFrame(
-    void *, short *, short *, int, int, SemanticEnvCommand *
+extern Acmd *_pullSubFrame(
+    void *, short *, short *, int, int, Acmd *
 );
 extern float _getVol(float, int, short, unsigned short);
-extern void __freeParam(SemanticEnvPullControl *);
-extern void _freePVoice(void *, SemanticEnvPhysicalVoice *);
-SemanticEnvCommand *alEnvmixerPull(
+extern void __freeParam(ALParam *);
+extern void _freePVoice(ALSynth *, PVoice *);
+Acmd *alEnvmixerPull(
     void *filter, short *output, int output_count, int sample_offset,
-    SemanticEnvCommand *commands
+    Acmd *commands
 ) {
-    SemanticEnvCommand *ptr = commands;
-    SemanticEnvPullMixer *mixer = (SemanticEnvPullMixer *)filter;
+    Acmd *ptr = commands;
+    ALEnvMixer *mixer = (ALEnvMixer *)filter;
     short input;
     int last_offset;
     int this_offset = sample_offset;
     int samples;
     short local_output = 0;
     int squared_volume;
-    SemanticEnvPullControl *this_control;
+    ALParam *this_control;
 
     input = 0;
-    while (mixer->control_list != 0) {
+    while (mixer->ctrlList != 0) {
         last_offset = this_offset;
-        this_offset = mixer->control_list->delta;
+        this_offset = mixer->ctrlList->delta;
         samples = this_offset - last_offset;
         if (samples > output_count) {
             break;
@@ -116,35 +40,35 @@ SemanticEnvCommand *alEnvmixerPull(
             func_80062DC0(&D_80087D60, &D_80087D64, 106);
         }
 
-        switch (mixer->control_list->type) {
-        case 13:
+        switch (mixer->ctrlList->type) {
+        case AL_FILTER_START_VOICE_ALT:
         {
-            SemanticEnvStartAlt *parameter =
-                (SemanticEnvStartAlt *)mixer->control_list;
-            SemanticEnvFilter *audio_filter = (SemanticEnvFilter *)mixer;
+            ALStartParamAlt *parameter =
+                (ALStartParamAlt *)mixer->ctrlList;
+            ALFilter *audio_filter = (ALFilter *)mixer;
             int temporary;
 
             if (parameter->unity) {
-                mixer->filter.set_param(&mixer->filter, 8, 0);
+                mixer->filter.setParam(&mixer->filter, AL_FILTER_SET_UNITY_PITCH, 0);
             }
-            mixer->filter.set_param(&mixer->filter, 5, parameter->wave);
-            mixer->filter.set_param(&mixer->filter, 9, 0);
+            mixer->filter.setParam(&mixer->filter, AL_FILTER_SET_WAVETABLE, parameter->wave);
+            mixer->filter.setParam(&mixer->filter, AL_FILTER_START, 0);
             mixer->first = 1;
             mixer->delta = 0;
-            mixer->segment_end = parameter->samples;
+            mixer->segEnd = parameter->samples;
             temporary = ((int)parameter->volume * (int)parameter->volume) >> 15;
             mixer->volume = (short)temporary;
             mixer->pan = parameter->pan;
-            mixer->dry_amount = eqpower[parameter->effect_mix];
-            mixer->wet_amount = eqpower[127 - parameter->effect_mix];
+            mixer->dryamt = eqpower[parameter->fxMix];
+            mixer->wetamt = eqpower[127 - parameter->fxMix];
 
             if (parameter->samples) {
-                mixer->current_volume_left = 1;
-                mixer->current_volume_right = 1;
+                mixer->cvolL = 1;
+                mixer->cvolR = 1;
             } else {
-                mixer->current_volume_left =
+                mixer->cvolL =
                     (mixer->volume * eqpower[mixer->pan]) >> 15;
-                mixer->current_volume_right =
+                mixer->cvolR =
                     (mixer->volume * eqpower[127 - mixer->pan]) >> 15;
             }
             if (audio_filter->source) {
@@ -153,101 +77,101 @@ SemanticEnvCommand *alEnvmixerPull(
                     int i;
                 } data;
                 data.f = parameter->pitch;
-                audio_filter->source->set_param(
-                    audio_filter->source, 7, (void *)data.i
+                audio_filter->source->setParam(
+                    audio_filter->source, AL_FILTER_SET_PITCH, (void *)data.i
                 );
             }
         }
             break;
-        case 16:
-        case 12:
-        case 11:
+        case AL_FILTER_SET_FXAMT:
+        case AL_FILTER_SET_PAN:
+        case AL_FILTER_SET_VOLUME:
             ptr = _pullSubFrame(
                 mixer, &input, &local_output, samples, sample_offset, ptr
             );
-            if (mixer->delta >= mixer->segment_end) {
-                mixer->left_target =
+            if (mixer->delta >= mixer->segEnd) {
+                mixer->ltgt =
                     (mixer->volume * eqpower[mixer->pan]) >> 15;
-                mixer->right_target =
+                mixer->rtgt =
                     (mixer->volume * eqpower[127 - mixer->pan]) >> 15;
-                mixer->delta = mixer->segment_end;
-                mixer->current_volume_left = mixer->left_target;
-                mixer->current_volume_right = mixer->right_target;
+                mixer->delta = mixer->segEnd;
+                mixer->cvolL = mixer->ltgt;
+                mixer->cvolR = mixer->rtgt;
             } else {
-                mixer->current_volume_left = _getVol(
-                    (float)mixer->current_volume_left, mixer->delta,
-                    mixer->left_rate, mixer->left_rate_low
+                mixer->cvolL = _getVol(
+                    (float)mixer->cvolL, mixer->delta,
+                    mixer->lratm, mixer->lratl
                 );
-                mixer->current_volume_right = _getVol(
-                    (float)mixer->current_volume_right, mixer->delta,
-                    mixer->right_rate, mixer->right_rate_low
+                mixer->cvolR = _getVol(
+                    (float)mixer->cvolR, mixer->delta,
+                    mixer->rratm, mixer->rratl
                 );
             }
-            if (mixer->current_volume_left == 0) {
-                mixer->current_volume_left = 1;
+            if (mixer->cvolL == 0) {
+                mixer->cvolL = 1;
             }
-            if (mixer->current_volume_right == 0) {
-                mixer->current_volume_right = 1;
+            if (mixer->cvolR == 0) {
+                mixer->cvolR = 1;
             }
-            if (mixer->control_list->type == 12) {
-                mixer->pan = (short)mixer->control_list->data;
+            if (mixer->ctrlList->type == AL_FILTER_SET_PAN) {
+                mixer->pan = (short)mixer->ctrlList->data.i;
             }
-            if (mixer->control_list->type == 11) {
+            if (mixer->ctrlList->type == AL_FILTER_SET_VOLUME) {
                 mixer->delta = 0;
-                squared_volume = mixer->control_list->data;
+                squared_volume = mixer->ctrlList->data.i;
                 squared_volume = (squared_volume * squared_volume) >> 15;
                 mixer->volume = (short)squared_volume;
-                mixer->segment_end = mixer->control_list->more_data;
+                mixer->segEnd = mixer->ctrlList->moredata.i;
             }
-            if (mixer->control_list->type == 16) {
-                mixer->dry_amount = eqpower[mixer->control_list->data];
-                mixer->wet_amount =
-                    eqpower[127 - mixer->control_list->data];
+            if (mixer->ctrlList->type == AL_FILTER_SET_FXAMT) {
+                mixer->dryamt = eqpower[mixer->ctrlList->data.i];
+                mixer->wetamt =
+                    eqpower[127 - mixer->ctrlList->data.i];
             }
             mixer->first = 1;
             break;
-        case 14:
+        case AL_FILTER_START_VOICE:
         {
-            SemanticEnvStart *parameter =
-                (SemanticEnvStart *)mixer->control_list;
+            ALStartParam *parameter =
+                (ALStartParam *)mixer->ctrlList;
             if (parameter->unity) {
-                mixer->filter.set_param(&mixer->filter, 8, 0);
+                mixer->filter.setParam(&mixer->filter, AL_FILTER_SET_UNITY_PITCH, 0);
             }
-            mixer->filter.set_param(&mixer->filter, 5, parameter->wave);
-            mixer->filter.set_param(&mixer->filter, 9, 0);
+            mixer->filter.setParam(&mixer->filter, AL_FILTER_SET_WAVETABLE, parameter->wave);
+            mixer->filter.setParam(&mixer->filter, AL_FILTER_START, 0);
         }
             break;
-        case 15:
+        case AL_FILTER_STOP_VOICE:
             ptr = _pullSubFrame(
                 mixer, &input, &local_output, samples, sample_offset, ptr
             );
-            mixer->filter.set_param(&mixer->filter, 4, 0);
+            mixer->filter.setParam(&mixer->filter, AL_FILTER_RESET, 0);
             break;
-        case 0:
+        case AL_FILTER_FREE_VOICE:
         {
-            void *driver = D_80084D00;
-            SemanticEnvFree *parameter =
-                (SemanticEnvFree *)mixer->control_list;
-            parameter->physical_voice->offset = 0;
-            _freePVoice(driver, parameter->physical_voice);
+            ALSynth *driver = &alGlobals->drvr;
+            ALFreeParam *parameter =
+                (ALFreeParam *)mixer->ctrlList;
+            parameter->pvoice->offset = 0;
+            _freePVoice(driver, parameter->pvoice);
         }
             break;
         default:
             ptr = _pullSubFrame(
                 mixer, &input, &local_output, samples, sample_offset, ptr
             );
-            mixer->filter.set_param(
-                &mixer->filter, mixer->control_list->type,
-                (void *)mixer->control_list->data
+            mixer->filter.setParam(
+                &mixer->filter, mixer->ctrlList->type,
+                (void *)mixer->ctrlList->data.i
             );
             break;
         }
         local_output += samples << 1;
         output_count -= samples;
-        this_control = mixer->control_list;
-        mixer->control_list = mixer->control_list->next;
-        if (mixer->control_list == 0) {
-            mixer->control_tail = 0;
+        this_control = mixer->ctrlList;
+        mixer->ctrlList = mixer->ctrlList->next;
+        if (mixer->ctrlList == 0) {
+            mixer->ctrlTail = 0;
         }
         __freeParam(this_control);
     }
@@ -255,8 +179,8 @@ SemanticEnvCommand *alEnvmixerPull(
     ptr = _pullSubFrame(
         mixer, &input, &local_output, output_count, sample_offset, ptr
     );
-    if (mixer->delta > mixer->segment_end) {
-        mixer->delta = mixer->segment_end;
+    if (mixer->delta > mixer->segEnd) {
+        mixer->delta = mixer->segEnd;
     }
     return ptr;
 }

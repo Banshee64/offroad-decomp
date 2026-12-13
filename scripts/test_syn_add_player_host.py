@@ -19,14 +19,18 @@ u32 func_80061DA0(u32 mask) {
 }
 
 int main(void) {
-    AudioPlayer prior = {0, {0}, 900};
-    AudioPlayer player = {0, {0}, 0};
-    AudioSynth synth = {&prior, {0}, 456};
+    ALPlayer prior = {0};
+    ALPlayer player = {0};
+    ALSynth synth = {0};
+
+    prior.samplesLeft = 900;
+    synth.head = &prior;
+    synth.curSamples = 456;
 
     func_8005CAB0(&synth, &player);
     if (call_count != 2 || calls[0] != 1 || calls[1] != 0x1234) return 1;
     if (synth.head != &player || player.next != &prior) return 2;
-    return player.samples_left != 456;
+    return player.samplesLeft != 456;
 }
 '''
 

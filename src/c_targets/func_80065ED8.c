@@ -1,21 +1,8 @@
 #include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef struct {
-    unsigned int input;
-    unsigned int output;
-    short ffcoef;
-    short fbcoef;
-    short gain;
-    short pad;
-    float rsinc;
-    float rsval;
-    int rsdelta;
-    float rsgain;
-    void *lp;
-    void *rs;
-} SemanticDelay;
+#include "offroad_libaudio.h"
 
-float _doModFunc(SemanticDelay *d, int count) {
+float _doModFunc(ALDelay *d, int count) {
     float val;
 
     d->rsval += d->rsinc * count;

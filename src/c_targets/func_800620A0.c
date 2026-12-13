@@ -1,17 +1,12 @@
 #include "offroad_names.h"
-typedef struct {
-    unsigned int instruction1;
-    unsigned int instruction2;
-    unsigned int instruction3;
-    unsigned int instruction4;
-} SemanticExceptionVector;
+#include "offroad_os.h"
 extern int osTvType;
 extern int osResetType;
 extern char osAppNMIBuffer[];
 extern unsigned long long osClockRate;
 extern int osViClock;
 extern unsigned int __osFinalrom;
-extern SemanticExceptionVector D_800685D0;
+extern __osExceptionVector D_800685D0; /* __osExceptionPreamble */
 extern void bzero(void *address, int size);
 extern void osInvalICache(void *address, int size);
 extern void osWritebackDCache(void *address, int size);
@@ -32,10 +27,10 @@ void osInitialize(void) {
     }
     while (__osSiRawWriteIo(0x1FC007FC, pifData | 8)) {
     }
-    *(SemanticExceptionVector *)0x80000000 = D_800685D0;
-    *(SemanticExceptionVector *)0x80000080 = D_800685D0;
-    *(SemanticExceptionVector *)0x80000100 = D_800685D0;
-    *(SemanticExceptionVector *)0x80000180 = D_800685D0;
+    *(__osExceptionVector *)0x80000000 = D_800685D0;
+    *(__osExceptionVector *)0x80000080 = D_800685D0;
+    *(__osExceptionVector *)0x80000100 = D_800685D0;
+    *(__osExceptionVector *)0x80000180 = D_800685D0;
     osWritebackDCache((void *)0x80000000, 0x190);
     osInvalICache((void *)0x80000000, 0x190);
     osMapTLBRdb();

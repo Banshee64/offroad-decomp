@@ -1,36 +1,11 @@
 #include "offroad_names.h"
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticGetIdPfs;
-typedef struct {
-    unsigned int repaired;
-    unsigned int random;
-    unsigned long long serial_mid;
-    unsigned long long serial_low;
-    unsigned short deviceid;
-    unsigned char banks;
-    unsigned char version;
-    unsigned short checksum;
-    unsigned short inverted_checksum;
-} SemanticGetPackId;
-extern int __osPfsSelectBank(SemanticGetIdPfs *pfs);
+#include "offroad_os.h"
+extern int __osPfsSelectBank(OSPfs *pfs);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-extern int __osCheckPackId(SemanticGetIdPfs *pfs, SemanticGetPackId *id);
-extern int __osRepairPackId(SemanticGetIdPfs *pfs, SemanticGetPackId *bad_id,
-                        SemanticGetPackId *new_id);
+extern int __osCheckPackId(OSPfs *pfs, __OSPackId *id);
+extern int __osRepairPackId(OSPfs *pfs, __OSPackId *bad_id,
+                        __OSPackId *new_id);
 static __inline int semantic_get_id_checksum(
     unsigned short *data, unsigned short *checksum,
     unsigned short *inverted_checksum
@@ -47,14 +22,14 @@ static __inline int semantic_get_id_checksum(
     }
     return 0;
 }
-int __osGetId(SemanticGetIdPfs *pfs) {
+int __osGetId(OSPfs *pfs) {
     int i;
     unsigned short sum;
     unsigned short inverted_sum;
     unsigned char temp[32];
-    SemanticGetPackId new_id;
+    __OSPackId new_id;
     int result;
-    SemanticGetPackId *id;
+    __OSPackId *id;
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
         result = __osPfsSelectBank(pfs);
@@ -63,7 +38,7 @@ int __osGetId(SemanticGetIdPfs *pfs) {
     result = __osContRamRead(pfs->queue, pfs->channel, 1, temp);
     if (result != 0) return result;
     semantic_get_id_checksum((unsigned short *)temp, &sum, &inverted_sum);
-    id = (SemanticGetPackId *)temp;
+    id = (__OSPackId *)temp;
     if (id->checksum != sum || id->inverted_checksum != inverted_sum) {
         result = __osCheckPackId(pfs, id);
         if (result == 10) {

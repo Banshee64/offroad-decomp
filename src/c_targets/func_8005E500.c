@@ -1,12 +1,8 @@
 #include "offroad_scheduler_matching.h"
-
-typedef struct {
-    u32 ramarray[15];
-    u32 pif_status;
-} OffroadPifRam;
+#include "offroad_os.h"
 
 extern u8 D_80102110;
-extern OffroadPifRam D_80094B00;
+extern OSPifRam D_80094B00; /* __osContPifRam */
 extern void __osSiGetAccess(void);
 extern void __osPackReadData(void);
 extern s32 __osSiRawStartDma(s32 direction, void *buffer);
@@ -29,7 +25,7 @@ s32 osContStartReadData(void *queue) {
     for (fill = 0xff, index = 15; index >= 0; index--) {
         ((u32 *)&D_80094B00)[index] = fill;
     }
-    D_80094B00.pif_status = 0;
+    D_80094B00.pifstatus = 0;
     result = __osSiRawStartDma(0, &D_80094B00);
     D_80102110 = 1;
     __osSiRelAccess();

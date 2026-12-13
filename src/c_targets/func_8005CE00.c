@@ -1,68 +1,30 @@
-#include "offroad_types.h"
+#include "offroad_libaudio.h"
 
-typedef struct AudioFilter AudioFilter;
-struct AudioFilter {
-    u8 pad[8];
-    s32 (*set_parameter)(AudioFilter *, s32, void *);
-};
-
-typedef struct {
-    u8 pad[0x0C];
-    AudioFilter *channel_knob;
-    u8 pad10[0xC8];
-    s32 offset;
-} AudioPhysicalVoice;
-
-typedef struct {
-    u8 pad[8];
-    AudioPhysicalVoice *physical_voice;
-    u8 pad0C[0x0E];
-    s16 unity_pitch;
-} AudioVoice;
-
-typedef struct {
-    u8 pad[0x1C];
-    s32 parameter_samples;
-} AudioSynthTiming;
-
-typedef struct AudioStartParameter {
-    struct AudioStartParameter *next;
-    s32 delta;
-    s16 type;
-    s16 unity;
-    float pitch;
-    s16 volume;
-    u8 pan;
-    u8 effects_mix;
-    s32 samples;
-    void *wave;
-} AudioStartParameter;
-
-extern AudioStartParameter *__allocParam(void);
-extern s32 _timeToSamples(AudioSynthTiming *, s32);
+extern ALStartParamAlt *__allocParam(void);
+extern s32 _timeToSamples(ALSynth *, s32);
 
 /* alSynStartVoiceParams: queue the complete physical-voice start payload. */
-void func_8005CE00(AudioSynthTiming *synth, AudioVoice *voice, void *wave,
-                  float pitch, s16 volume, u8 pan, u8 effects_mix, s32 usec)
+void func_8005CE00(ALSynth *drvr, ALVoice *voice, ALWaveTable *w,
+                  float pitch, s16 vol, u8 pan, u8 fxmix, s32 t)
 {
-    AudioStartParameter *update;
-    AudioFilter *filter;
+    ALStartParamAlt *update;
+    ALFilter *f;
 
-    if (voice->physical_voice) {
+    if (voice->pvoice) {
         update = __allocParam();
         if (update) {
-            update->delta = synth->parameter_samples + voice->physical_voice->offset;
+            update->delta = drvr->paramSamples + voice->pvoice->offset;
             update->next = 0;
-            update->type = 13;
-            update->unity = voice->unity_pitch;
+            update->type = AL_FILTER_START_VOICE_ALT;
+            update->unity = voice->unityPitch;
             update->pan = pan;
-            update->volume = volume;
-            update->effects_mix = effects_mix;
+            update->volume = vol;
+            update->fxMix = fxmix;
             update->pitch = pitch;
-            update->samples = _timeToSamples(synth, usec);
-            update->wave = wave;
-            filter = voice->physical_voice->channel_knob;
-            filter->set_parameter(filter, 3, update);
+            update->samples = _timeToSamples(drvr, t);
+            update->wave = w;
+            f = voice->pvoice->channelKnob;
+            f->setParam(f, AL_FILTER_ADD_UPDATE, update);
         }
     }
 }

@@ -1,32 +1,8 @@
 #include "offroad_names.h"
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticCachePfs;
-typedef union {
-    struct { unsigned char bank; unsigned char page; } fields;
-    unsigned short value;
-} SemanticCachePage;
-typedef struct { SemanticCachePage page[128]; } SemanticCacheInode;
-typedef struct {
-    SemanticCacheInode inode;
-    unsigned char bank;
-    unsigned char map[256];
-} SemanticInodeCache;
-extern int __osPfsRWInode(SemanticCachePfs *pfs, SemanticCacheInode *inode,
+#include "offroad_os.h"
+extern int __osPfsRWInode(OSPfs *pfs, __OSInode *inode,
                         unsigned char flag, unsigned char bank);
-int corrupted_init(SemanticCachePfs *pfs, SemanticInodeCache *cache) {
+int corrupted_init(OSPfs *pfs, __OSInodeCache *cache) {
     int i;
     int map_index;
     unsigned char bank;
@@ -34,8 +10,8 @@ int corrupted_init(SemanticCachePfs *pfs, SemanticInodeCache *cache) {
     int offset;
     unsigned int bank_shift;
     unsigned int comparison_bank;
-    SemanticCachePage target_page;
-    SemanticCacheInode inode;
+    __OSInodeUnit target_page;
+    __OSInode inode;
     int result;
     for (i = 0; i < 256; i++) cache->map[i] = 0;
     cache->bank = 0xff;
@@ -50,11 +26,11 @@ int corrupted_init(SemanticCachePfs *pfs, SemanticInodeCache *cache) {
             bank_shift = current_bank % 8;
             comparison_bank = current_bank;
             for (; i < 128; i++) {
-                target_page = inode.page[i];
-                if (target_page.value >= pfs->inode_start_page &&
-                    target_page.fields.bank != comparison_bank) {
-                    map_index = (target_page.fields.page / 4) +
-                        ((target_page.fields.bank % 8) * 32);
+                target_page = inode.inode_page[i];
+                if (target_page.ipage >= pfs->inode_start_page &&
+                    target_page.inode_t.bank != comparison_bank) {
+                    map_index = (target_page.inode_t.page / 4) +
+                        ((target_page.inode_t.bank % 8) * 32);
                     cache->map[map_index] |= 1 << bank_shift;
                 }
             }

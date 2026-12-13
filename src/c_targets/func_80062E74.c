@@ -1,24 +1,16 @@
 #include "offroad_names.h"
-#include "offroad_audio_semantic.h"
-
-typedef struct {
-    unsigned char reserved[24];
-    int outputRate;
-    unsigned char fxType;
-    unsigned char pad[3];
-    int *params;
-} SemanticFxConfig;
+#include "offroad_libaudio.h"
 
 extern int SMALLROOM_PARAMS[], BIGROOM_PARAMS[], ECHO_PARAMS[];
 extern int CHORUS_PARAMS[], FLANGE_PARAMS[], NULL_PARAMS[];
 extern void alFilterNew(void *, void *, void *, int);
 extern int alFxParam(void *, int, void *);
 extern int alFxParamHdl(void *, int, void *);
-extern SemanticAcmd *alFxPull(void *, short *, int, int, SemanticAcmd *);
+extern Acmd *alFxPull(void *, short *, int, int, Acmd *);
 extern void *func_8005C3C0(void *, int, void *, int, int);
 
 /* KMC inlines the coefficient initializer into this constructor. */
-static __inline__ void init_low_pass(SemanticLowPass *lp)
+static __inline__ void init_low_pass(ALLowPass *lp)
 {
     int i, temp;
     short fc;
@@ -37,33 +29,33 @@ static __inline__ void init_low_pass(SemanticLowPass *lp)
     }
 }
 
-void alFxNew(SemanticFx *r, SemanticFxConfig *c, void *heap)
+void alFxNew(ALFx *r, ALSynConfig *c, ALHeap *heap)
 {
     unsigned short i, j, k;
     int *param = 0;
-    SemanticFilter *f = (SemanticFilter *)r;
-    SemanticDelay *d;
-    alFilterNew(f, 0, alFxParam, 5);
+    ALFilter *f = (ALFilter *)r;
+    ALDelay *d;
+    alFilterNew(f, 0, alFxParam, AL_FX);
     f->handler = alFxPull;
     r->paramHdl = alFxParamHdl;
     switch (c->fxType) {
-    case 1: param = SMALLROOM_PARAMS; break;
-    case 2: param = BIGROOM_PARAMS; break;
-    case 5: param = ECHO_PARAMS; break;
-    case 3: param = CHORUS_PARAMS; break;
-    case 4: param = FLANGE_PARAMS; break;
-    case 6: param = c->params; break;
+    case AL_FX_SMALLROOM: param = SMALLROOM_PARAMS; break;
+    case AL_FX_BIGROOM: param = BIGROOM_PARAMS; break;
+    case AL_FX_ECHO: param = ECHO_PARAMS; break;
+    case AL_FX_CHORUS: param = CHORUS_PARAMS; break;
+    case AL_FX_FLANGE: param = FLANGE_PARAMS; break;
+    case AL_FX_CUSTOM: param = c->params; break;
     default: param = NULL_PARAMS; break;
     }
     j = 0;
-    r->sectionCount = param[j++];
+    r->section_count = param[j++];
     r->length = param[j++];
-    r->delay = func_8005C3C0(0, 0, heap, r->sectionCount, sizeof(SemanticDelay));
+    r->delay = func_8005C3C0(0, 0, heap, r->section_count, sizeof(ALDelay));
     r->base = func_8005C3C0(0, 0, heap, r->length, sizeof(short));
     r->input = r->base;
     for (k = 0; k < r->length; k++)
         r->base[k] = 0;
-    for (i = 0; i < r->sectionCount; i++) {
+    for (i = 0; i < r->section_count; i++) {
         d = &r->delay[i];
         d->input = param[j++];
         d->output = param[j++];
@@ -75,7 +67,7 @@ void alFxNew(SemanticFx *r, SemanticFxConfig *c, void *heap)
             d->rsgain = (((float)param[j++]) / 173123.404906676) * (d->output - d->input);
             d->rsval = 1.0;
             d->rsdelta = 0.0;
-            d->rs = func_8005C3C0(0, 0, heap, 1, sizeof(SemanticResampler));
+            d->rs = func_8005C3C0(0, 0, heap, 1, sizeof(ALResampler));
             d->rs->state = func_8005C3C0(0, 0, heap, 1, 0x20);
             d->rs->delta = 0.0;
             d->rs->first = 1;
@@ -85,7 +77,7 @@ void alFxNew(SemanticFx *r, SemanticFxConfig *c, void *heap)
             j++;
         }
         if (param[j]) {
-            d->lp = func_8005C3C0(0, 0, heap, 1, sizeof(SemanticLowPass));
+            d->lp = func_8005C3C0(0, 0, heap, 1, sizeof(ALLowPass));
             d->lp->fstate = func_8005C3C0(0, 0, heap, 1, 8);
             d->lp->fc = param[j++];
             init_low_pass(d->lp);

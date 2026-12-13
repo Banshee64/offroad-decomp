@@ -2,22 +2,14 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_audio.h"
 
-typedef struct {
-    s32 hdr[2];
-    s32 dramAddr;
-    s32 devAddr;
-    s32 size;
-    s32 piHandle;
-} IoMesg;
-
 extern void osInvalDCache(s32, s32);
-extern s32 osPiStartDma(IoMesg *, s32, s32, s32, s32, s32, s32 *);
+extern s32 osPiStartDma(AudioIoMesg *, s32, s32, s32, s32, s32, s32 *);
 extern s32 osRecvMesg(s32 *, s32 *, s32);
 
 /* Read from ROM and wait for the DMA to finish. */
 s32 AudioReadRom(s32 romAddr, s32 dst, s32 size)
 {
-    IoMesg io;
+    AudioIoMesg io;
     s32 msg;
 
     if (gAudioReady == 0) {

@@ -8,18 +8,18 @@ ROOT = Path(__file__).resolve().parent.parent
 ABI_CONSTRUCTOR = r'''
 #include <stddef.h>
 #include "src/c_targets/func_8005DB70.c"
-_Static_assert(sizeof(OffroadViDeviceManager) == 0x1c, "VI device manager size");
-_Static_assert(offsetof(OffroadViDeviceManager, event_queue) == 0xc, "event queue offset");
-_Static_assert(sizeof(OffroadIoMessage) == 8, "VI message size");
-_Static_assert(offsetof(OffroadIoMessage, return_queue) == 4, "return queue offset");
+_Static_assert(sizeof(OSDevMgr) == 0x1c, "VI device manager size");
+_Static_assert(offsetof(OSDevMgr, evtQueue) == 0xc, "event queue offset");
+_Static_assert(sizeof(OSIoMesgHdr) == 8, "VI message header size");
+_Static_assert(offsetof(OSIoMesgHdr, retQueue) == 4, "return queue offset");
 '''
 ABI_LOOP = r'''
 #include <stddef.h>
 #include "src/c_targets/func_8005DD08.c"
-_Static_assert(sizeof(OffroadViContext) == 0x18, "VI context size");
-_Static_assert(offsetof(OffroadViContext, retrace_count) == 2, "retrace count offset");
-_Static_assert(offsetof(OffroadViContext, message_queue) == 0x10, "VI message queue offset");
-_Static_assert(offsetof(OffroadViDeviceManager, event_queue) == 0xc, "loop event queue offset");
+_Static_assert(sizeof(__OSViContext) == 0x30, "VI context size");
+_Static_assert(offsetof(__OSViContext, retraceCount) == 2, "retrace count offset");
+_Static_assert(offsetof(__OSViContext, msgq) == 0x10, "VI message queue offset");
+_Static_assert(offsetof(OSDevMgr, evtQueue) == 0xc, "loop event queue offset");
 '''
 HARNESS = r'''
 #include <assert.h>
@@ -27,9 +27,12 @@ HARNESS = r'''
 #include <string.h>
 #include "src/c_targets/func_8005DB70.c"
 
-OffroadViDeviceManager D_80084D20;
-u8 D_8008DFA8, D_8008F160, vimgr_bss_11C0, D_8008F178;
-OffroadIoMessage D_8008F190, D_8008F1A8;
+OSDevMgr D_80084D20;
+OSThread D_8008DFA8;
+OSMesgQueue D_8008F160;
+u8 vimgr_bss_11C0;
+OSMesg D_8008F178[5];
+OSIoMesg D_8008F190, D_8008F1A8;
 static int timer_calls, queue_calls, event_calls, get_pri_calls, set_pri_calls;
 static int disable_calls, create_calls, init_calls, start_calls, restore_calls;
 static s32 current_priority;
@@ -41,7 +44,7 @@ static s32 created_id, created_priority;
 
 void func_80062A10(void) { ++timer_calls; }
 void func_80061EF0(void *queue, void *messages, s32 count) {
-    assert(queue == &D_8008F160 && messages == &D_8008F178 && count == 5);
+    assert(queue == &D_8008F160 && messages == D_8008F178 && count == 5);
     ++queue_calls;
 }
 void func_800626A0(s32 event, void *queue, void *message) {
@@ -85,12 +88,12 @@ static void test_initialize(void) {
     assert(disable_calls == 1 && create_calls == 1 && init_calls == 1 && start_calls == 1);
     assert(restore_calls == 1 && restored_mask == 0x12345678);
     assert(set_pri_calls == 2 && set_priorities[0] == 10 && set_priorities[1] == 5);
-    assert(D_8008F190.type == 13 && D_8008F1A8.type == 14);
-    assert(D_8008F190.priority == 0 && D_8008F1A8.priority == 0);
-    assert(D_8008F190.return_queue == 0 && D_8008F1A8.return_queue == 0);
+    assert(D_8008F190.hdr.type == 13 && D_8008F1A8.hdr.type == 14);
+    assert(D_8008F190.hdr.pri == 0 && D_8008F1A8.hdr.pri == 0);
+    assert(D_8008F190.hdr.retQueue == 0 && D_8008F1A8.hdr.retQueue == 0);
     assert(D_80084D20.active == 1 && D_80084D20.thread == &D_8008DFA8);
-    assert(D_80084D20.command_queue == &D_8008F160 && D_80084D20.event_queue == &D_8008F160);
-    assert(D_80084D20.access_queue == 0 && D_80084D20.dma == 0 && D_80084D20.edma == 0);
+    assert(D_80084D20.cmdQueue == &D_8008F160 && D_80084D20.evtQueue == &D_8008F160);
+    assert(D_80084D20.acsQueue == 0 && D_80084D20.dma == 0 && D_80084D20.edma == 0);
     assert(created_thread == &D_8008DFA8 && created_id == 0 && created_entry == func_8005DD08);
     assert(created_argument == &D_80084D20 && created_stack == &vimgr_bss_11C0 && created_priority == 10);
 }

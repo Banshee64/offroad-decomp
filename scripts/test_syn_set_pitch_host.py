@@ -10,10 +10,10 @@ SOURCE = ROOT / "src/c_targets/func_8005CF00.c"
 
 HARNESS = r'''#include "FUNC_SOURCE"
 
-static AudioParameter update;
+static ALParam update;
 static int set_calls;
-AudioParameter *func_8005C88C(void) { return &update; }
-s32 set_parameter(AudioFilter *filter, s32 parameter, void *value) {
+ALParam *func_8005C88C(void) { return &update; }
+s32 set_parameter(void *filter, s32 parameter, void *value) {
     (void)filter;
     if (parameter != 3 || value != &update) return -1;
     set_calls++;
@@ -21,14 +21,19 @@ s32 set_parameter(AudioFilter *filter, s32 parameter, void *value) {
 }
 
 int main(void) {
-    AudioFilter filter = {{0}, set_parameter};
-    AudioPhysicalVoice physical = {{0}, &filter, {0}, 20};
-    AudioVoice voice = {{0}, &physical};
-    AudioSynthTiming synth = {{0}, 400};
+    ALFilter filter = {0, 0, set_parameter};
+    PVoice physical = {{0}};
+    ALVoice voice = {{0}};
+    ALSynth synth = {0};
+
+    physical.channelKnob = &filter;
+    physical.offset = 20;
+    voice.pvoice = &physical;
+    synth.paramSamples = 400;
 
     func_8005CF00(&synth, &voice, 1.25f);
     if (set_calls != 1 || update.delta != 420 || update.type != 7) return 1;
-    if (update.data != 1.25f) return 2;
+    if (update.data.f != 1.25f) return 2;
     return update.next != 0;
 }
 '''

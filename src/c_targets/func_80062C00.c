@@ -1,19 +1,11 @@
 #include "offroad_names.h"
+#include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef struct SemanticInsertTimer SemanticInsertTimer;
-struct SemanticInsertTimer {
-    SemanticInsertTimer *next;
-    SemanticInsertTimer *prev;
-    unsigned long long interval;
-    unsigned long long value;
-    void *queue;
-    void *message;
-};
-extern SemanticInsertTimer *D_80085AF0;
+extern OSTimer *D_80085AF0; /* __osTimerList */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
-unsigned long long __osInsertTimer(SemanticInsertTimer *timer) {
-    SemanticInsertTimer *position;
+unsigned long long __osInsertTimer(OSTimer *timer) {
+    OSTimer *position;
     unsigned long long time;
     unsigned int saved;
     saved = __osDisableInt();

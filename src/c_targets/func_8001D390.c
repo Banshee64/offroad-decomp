@@ -133,16 +133,12 @@
 /* kmc-flags: -g */
 /* kmc-rodata: 0x80087510 60 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_scene.h"
+#include "offroad_track.h"
 
 typedef signed char s8;
 
 
 
-typedef struct {
-    u8 pad0[0x3C];
-    s32 *height;
-} Track;
 
 extern s32 RacerMoveCollide(Racer *);
 extern s32 RacerMoveCollideGround(Racer *);
@@ -255,7 +251,7 @@ extern float gUphillFactor;
 extern float gWheelLoad2;
 extern RacerVec3 gRacerGroundNormal;
 extern MtxF34 *gCurRacerMtx;
-extern Track *gCurPath;
+extern TrackPath *gCurPath;
 extern float gWheelLoad1;
 extern RacerVec3 gBodyTorque;
 extern s32 gPrevFrontContacts;
@@ -1707,7 +1703,7 @@ void RacerPhysicsDrive(Racer *r)
         if (r->groundedWheels & 0xC) {
             b = gPathEdgeA[r->pathPoint].y + gPathEdgeB[r->pathPoint].y;
             b -= gPathEdgeA[r->prevPathPoint].y + gPathEdgeB[r->prevPathPoint].y;
-            gSlopeEulerAngles[0] = AngleAtan2Lerp(b * 0.5f, gCurPath->height[r->pathPoint] - gCurPath->height[r->prevPathPoint]);
+            gSlopeEulerAngles[0] = AngleAtan2Lerp(b * 0.5f, gCurPath->dist[r->pathPoint] - gCurPath->dist[r->prevPathPoint]);
             gSlopeEulerAngles[1] = gCurRacerBody->angle[1];
             gSlopeEulerAngles[2] = 0;
             MtxEuler(gSlopeEulerAngles, gScratchMtx);

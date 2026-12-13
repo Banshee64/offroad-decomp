@@ -1,16 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern u8 gSiQueue[];
-extern int osContStartReadData(void *);
-extern int osPfsDeleteFile(void *, u16, u32, void *, void *);
-typedef struct IoRecord { u32 unknown00, value; u16 code; u8 name[4], data[16]; } IoRecord;
+#include "offroad_os.h"
+extern OSMesgQueue gSiQueue;
+extern int osContStartReadData(OSMesgQueue *);
+extern int osPfsDeleteFile(OSPfs *, u16, u32, char *game_name, char *ext_name);
 int PadStartRead(void) {
     int result;
-    void *queue = gSiQueue;
+    OSMesgQueue *queue = &gSiQueue;
     result = osContStartReadData(queue);
     return result;
 }
-int PakDeleteNote(void *a, IoRecord *record) {
-    int result = osPfsDeleteFile(a, record->code, record->value, record->data, record->name);
+int PakDeleteNote(OSPfs *pfs, OSPfsState *record) {
+    int result = osPfsDeleteFile(pfs, record->company_code, record->game_code, record->game_name, record->ext_name);
     return result;
 }

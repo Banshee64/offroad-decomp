@@ -6,27 +6,7 @@
    address-taken (sp+0x18), the bounce factor is read through a pointer
    (here the reused p) and d carries the ground sum and the bounce. */
 #include "offroad_collision.h"
-
-typedef struct SceneTask {
-    u8 unk0[0x14];
-    SceneObject *obj;
-    float vx;
-    float vy;
-    float vz;
-    float spinx;
-    float spiny;
-    float spinz;
-    s32 sound;
-    s32 volume;
-    s32 cell;
-    TrackItem *tri;
-    s32 surface;
-    float ground;
-    float *pos;
-    float bounce;
-    float prev;
-    float delta;
-} Self;
+#include "offroad_object.h"
 
 extern void SoundPlayAtObject(s32, SceneObject *, s32);
 extern s32 MathAngleFromFloat(float *);
@@ -40,14 +20,14 @@ extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
 extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
-extern Self *gCurrentTask;
+extern ObjBounceCtx *gCurrentTask;
 
 extern RacerVec3 gObjLowCorner;
 extern RacerVec3 gObjGroundNormal;
 
 void ObjDebrisTask(void)
 {
-    Self *self;
+    ObjBounceCtx *self;
     SceneObject *o;
     float f;
     float dt;
@@ -63,7 +43,7 @@ void ObjDebrisTask(void)
     self = gCurrentTask;
     o = self->obj;
     id = *(u16 *)&o->tag;
-    o->task = self;
+    o->task = (SceneTask *)self;
     o->flags |= 0x20000;
     hi = id;
     id &= 0xFF;
@@ -73,24 +53,24 @@ void ObjDebrisTask(void)
     self->pos = 0;
     self->surface = -1;
     self->ground = 1.1754942e-38f;
-    self->prev = 0;
-    self->delta = 0;
-    f = -self->vy * 0.2f;
-    self->bounce = f;
+    self->prevDepth = 0;
+    self->depthDelta = 0;
+    f = -self->vel[1] * 0.2f;
+    self->bounce.factor = f;
 fall:
     dt = gFrameTicks;
-    f = dt * self->spinx;
+    f = dt * self->spin[0];
     o->angle[0] += MathAngleFromFloat(&f);
-    f = dt * self->spiny;
+    f = dt * self->spin[1];
     o->angle[1] += MathAngleFromFloat(&f);
-    f = dt * self->spinz;
+    f = dt * self->spin[2];
     o->angle[2] += MathAngleFromFloat(&f);
-    o->pos.x += dt * self->vx;
-    f = dt * self->vy;
+    o->pos.x += dt * self->vel[0];
+    f = dt * self->vel[1];
     o->pos.y += f;
     f = dt * -gGravity;
-    self->vy += f;
-    dt *= self->vz;
+    self->vel[1] += f;
+    dt *= self->vel[2];
     o->pos.z += dt;
     self->pos = pos = ObjBoxLowestCorner(o);
     gObjLowCorner.x = pos[0];
@@ -128,7 +108,7 @@ next:
     }
     f = f + o->pos.y;
     o->pos.y = f;
-    if (self->vy >= 0.0f) {
+    if (self->vel[1] >= 0.0f) {
         goto next;
     }
     if (self->sound > 0) {
@@ -138,17 +118,17 @@ next:
     if (self->volume < 32) {
         self->volume = 32;
     }
-    x = self->vx * 0.75f;
+    x = self->vel[0] * 0.75f;
     f = x;
-    z = self->vz * 0.75f;
+    z = self->vel[2] * 0.75f;
     f = z;
-    p = &self->bounce;
+    p = &self->bounce.factor;
     d = *p * 0.75f;
     *p = d;
-    self->vy = d;
+    self->vel[1] = d;
     d += d;
-    self->vx = x;
-    self->vz = z;
+    self->vel[0] = x;
+    self->vel[2] = z;
     if (gGravity < d) {
         goto next;
     }

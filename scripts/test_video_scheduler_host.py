@@ -14,7 +14,13 @@ VIDEO = r'''
 #include "src/c_targets/func_8004FAA8.c"
 #undef func_8004FBD0
 #define func_8004FE8C launch_probe
+/* func_8004FAA8 reads gFramebuffers (D_800971A8) as a pointer and the free
+   flags as D_800971AC[]; func_8004FBD0 sees the {address, free} table. Give
+   the table view its own name, placed so that [i][1] is D_800971AC[2 * i]. */
+#define D_800971A8 D_800971A8_table_view
 #include "src/c_targets/func_8004FBD0.c"
+#undef D_800971A8
+__asm__(".globl D_800971A8_table_view\n.set D_800971A8_table_view, D_800971AC - 4");
 #undef func_8004FE8C
 #undef func_8004FE60
 /* func_8004FAA8 reads osTvType (D_80000300) as volatile, func_8004FD3C as a
@@ -38,8 +44,16 @@ u8 D_801039A0[64];
 void (*volatile D_80088390)(void);
 s32 D_800963D8, D_8006EC20, D_8012C208;
 u32 D_800971A0, D_8009698C, D_80097134, D_800928D0;
-u32 D_80084D60, D_80084D5C, D_80085620, D_8008561C;
-u32 D_800851C0, D_800851BC, D_800851CC, D_800851D0;
+/* VideoOnDpDone/VideoOnPreNmi write words inside the three OSViMode tables. */
+OSViMode D_80084D40, D_800851A0, D_80085600;
+#define D_80084D5C D_80084D40.comRegs.hStart
+#define D_80084D60 D_80084D40.comRegs.xScale
+#define D_8008561C D_80085600.comRegs.hStart
+#define D_80085620 D_80085600.comRegs.xScale
+#define D_800851BC D_800851A0.comRegs.hStart
+#define D_800851C0 D_800851A0.comRegs.xScale
+#define D_800851CC D_800851A0.fldRegs[0].yScale
+#define D_800851D0 D_800851A0.fldRegs[0].vStart
 u32 D_800839CC, D_800839D0;
 static int events[32], count, cases, mutation;
 static int task, frame0, frame1, other;

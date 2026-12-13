@@ -76,6 +76,95 @@ struct SceneTask {
 };
 typedef struct SceneTask SceneTask;
 
+/* The falling-object threads (ObjBounceRun, ObjDebrisTask, ObjDropTask):
+ * SceneTask's layout up to 0x48, then the bounce state. Each landing scales
+ * the bounce speed (bounce.factor starts as vel[1]); ObjBounceRun then puts
+ * the settle tick count in the same word for ObjSettleSpin (SceneTask's
+ * settleTicks). In flag-2 sections ObjBounceRun tracks how far the box sinks
+ * below the ground between frames (prevDepth, depthDelta). */
+typedef struct ObjBounceCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ float vel[3]; /* per tick */
+    /* 0x24 */ float spin[3]; /* angle rate per axis */
+    /* 0x30 */ s32 sound; /* played at each bounce if > 0 */
+    /* 0x34 */ s32 volume; /* drops by 16 per bounce, down to 32 */
+    /* 0x38 */ s32 cell;
+    /* 0x3C */ TrackItem *tri; /* ground item hit by CollGroundHeightSkip */
+    /* 0x40 */ s32 surface;
+    /* 0x44 */ float ground; /* ground height under the object */
+    /* 0x48 */ float *pos; /* lowest box corner (ObjBoxLowestCorner) */
+    /* 0x4C */ union {
+        float factor; /* bounce speed, scaled at each landing */
+        s32 settleTicks; /* ObjBounceRun, once settling */
+    } bounce;
+    /* 0x50 */ float prevDepth;
+    /* 0x54 */ float depthDelta;
+    /* 0x58 */ s32 unk58;
+    /* 0x5C */ s32 hidden; /* ObjDropTask: 1 after a frame off the active
+                            * list; freed after a second one (2 players) */
+} ObjBounceCtx;
+
+/* ObjSlideTask: the falling-object layout with the trail spawner's state
+ * at 0x30/0x34. */
+typedef struct ObjSlideTrailCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ float vel[3]; /* 26 per tick along the yaw; x4 on a boost item */
+    /* 0x24 */ float spin[3];
+    /* 0x30 */ s32 spawn; /* next gSlideSpawnTemplates index (0-3), -1 before the first trail object */
+    /* 0x34 */ s32 misses; /* frames with no ground; the task ends at 11 */
+    /* 0x38 */ s32 cell;
+    /* 0x3C */ TrackItem *tri; /* ground item hit by CollGroundHeightSkip */
+    /* 0x40 */ s32 surface;
+    /* 0x44 */ float ground;
+    /* 0x48 */ float *pos;
+    /* 0x4C */ float bounce;
+} ObjSlideTrailCtx;
+
+/* ObjHopTask: the falling-object layout with the object's home cell at
+ * 0x30 (it returns there after each hop). */
+typedef struct ObjHopCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ float vel[3];
+    /* 0x24 */ float spin[3];
+    /* 0x30 */ s32 home; /* cell of the placement */
+    /* 0x34 */ s32 unk34;
+    /* 0x38 */ s32 cell;
+    /* 0x3C */ TrackItem *tri;
+    /* 0x40 */ s32 surface;
+    /* 0x44 */ float ground;
+    /* 0x48 */ float *pos;
+    /* 0x4C */ float bounce;
+} ObjHopCtx;
+
+/* ObjTumbleTask: the falling-object layout, with the words from 0x48
+ * reused once it lands and rocks itself flat (ObjSettleSpin): the per-step
+ * spin x and z increments and the settle tick count. */
+typedef struct ObjTumbleCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ float vel[3];
+    /* 0x24 */ float spin[3];
+    /* 0x30 */ s32 sound;
+    /* 0x34 */ s32 volume;
+    /* 0x38 */ s32 cell;
+    /* 0x3C */ TrackItem *tri;
+    /* 0x40 */ s32 surface;
+    /* 0x44 */ float ground;
+    /* 0x48 */ union {
+        float *pos; /* lowest box corner while falling */
+        float dspinx; /* spin x step while settling */
+    } u48;
+    /* 0x4C */ float bounce;
+    /* 0x50 */ float dspinz; /* spin z step while settling */
+    /* 0x54 */ union {
+        float tilt;
+        s32 count; /* settle steps left */
+    } u54;
+} ObjTumbleCtx;
+
 /* ObjFlyBankTask's thread. */
 typedef struct ObjFlyBankCtx {
     GAME_TASK_HEAD
@@ -342,5 +431,16 @@ typedef struct ObjTemplateEntry {
     /* 0x00 */ u32 base;
     /* 0x04 */ u32 offset;
 } ObjTemplateEntry;
+
+/* A node of the objects' double lists (gObjPersistentList, gObjList100,
+ * gObjList200; ObjListPushDouble, ObjDListUnlink): the SceneObject itself,
+ * whose listNext (0x04) is the next node and whose 0x08 word
+ * (SceneObject.slot) points back at the previous one. The list heads are
+ * sentinel nodes (first node at +4). */
+typedef struct ObjDListNode {
+    /* 0x00 */ u32 unk0; /* SceneObject.next (the main list) */
+    /* 0x04 */ struct ObjDListNode *next;
+    /* 0x08 */ struct ObjDListNode *prev;
+} ObjDListNode;
 
 #endif

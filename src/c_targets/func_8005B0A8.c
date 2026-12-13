@@ -3,8 +3,6 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_synth.h"
 
-typedef struct { u8 op; u8 arg1; u8 arg2; } SeqCmd;
-
 /* Play a note with a free voice, or take one over. Only voices of the same or
  * lower priority than the region are considered. */
 void SynthPlayRegion(SeqTrack *track, SynthRegion *region, SynthSound *sound, u8 key, u8 velocity)

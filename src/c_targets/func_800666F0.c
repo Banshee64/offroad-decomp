@@ -1,13 +1,5 @@
 #include "offroad_names.h"
-typedef struct {
-    unsigned char dummy;
-    unsigned char txsize;
-    unsigned char rxsize;
-    unsigned char command;
-    unsigned short address;
-    unsigned char data[32];
-    unsigned char datacrc;
-} SemanticRamReadPacket;
+#include "offroad_os.h"
 extern unsigned char __osPfsPifRam[64];
 extern unsigned char D_80102110;
 extern void __osSiGetAccess(void);
@@ -22,7 +14,7 @@ int __osContRamRead(void *queue, int channel, unsigned short address,
     int result;
     int i;
     unsigned char *ptr;
-    SemanticRamReadPacket packet;
+    __OSContRamReadFormat packet;
     int retry;
     result = 0;
     ptr = __osPfsPifRam;
@@ -39,7 +31,7 @@ int __osContRamRead(void *queue, int channel, unsigned short address,
         if (channel != 0) {
             for (i = 0; i < channel; i++) ptr++;
         }
-        packet = *(SemanticRamReadPacket *)ptr;
+        packet = *(__OSContRamReadFormat *)ptr;
         result = (packet.rxsize & 0xc0) >> 4;
         if (result == 0) {
             unsigned char crc = __osContDataCrc(packet.data);

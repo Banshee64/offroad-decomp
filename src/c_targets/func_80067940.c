@@ -1,63 +1,29 @@
 #include "offroad_names.h"
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticCheckerPfs;
-typedef union {
-    unsigned short value;
-    struct { unsigned char bank; unsigned char page; } fields;
-} SemanticCheckerPage;
-typedef struct { SemanticCheckerPage page[128]; } SemanticCheckerInode;
-typedef struct {
-    unsigned int game_code;
-    unsigned short company_code;
-    SemanticCheckerPage start_page;
-    unsigned char status;
-    unsigned char reserved;
-    unsigned short data_sum;
-    unsigned char ext_name[4];
-    unsigned char game_name[16];
-} SemanticCheckerDir;
-typedef struct {
-    SemanticCheckerInode inode;
-    unsigned char bank;
-    unsigned char map[256];
-} SemanticCheckerCache;
-extern int __osCheckId(SemanticCheckerPfs *pfs);
-extern int __osGetId(SemanticCheckerPfs *pfs);
-extern int corrupted_init(SemanticCheckerPfs *pfs,
-                        SemanticCheckerCache *cache);
-extern int func_80067EE4(SemanticCheckerPfs *pfs,
-                        SemanticCheckerPage file_page,
-                        SemanticCheckerCache *cache);
+#include "offroad_os.h"
+extern int __osCheckId(OSPfs *pfs);
+extern int __osGetId(OSPfs *pfs);
+extern int corrupted_init(OSPfs *pfs,
+                        __OSInodeCache *cache);
+extern int func_80067EE4(OSPfs *pfs,
+                        __OSInodeUnit file_page,
+                        __OSInodeCache *cache);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
-extern int __osPfsRWInode(SemanticCheckerPfs *pfs,
-                        SemanticCheckerInode *inode,
+extern int __osPfsRWInode(OSPfs *pfs,
+                        __OSInode *inode,
                         unsigned char flag, unsigned char bank);
-extern int __osPfsSelectBank(SemanticCheckerPfs *pfs);
-int osPfsChecker(SemanticCheckerPfs *pfs) {
+extern int __osPfsSelectBank(OSPfs *pfs);
+int osPfsChecker(OSPfs *pfs) {
     int i;
     int result;
-    SemanticCheckerPage next_page;
-    SemanticCheckerInode checked_inode;
-    SemanticCheckerInode temporary_inode;
-    SemanticCheckerDir directory;
-    SemanticCheckerPage file_next_node[16];
-    SemanticCheckerCache cache;
+    __OSInodeUnit next_page;
+    __OSInode checked_inode;
+    __OSInode temporary_inode;
+    __OSDir directory;
+    __OSInodeUnit file_next_node[16];
+    __OSInodeCache cache;
     int fixed;
     unsigned char bank;
     int current_corruption;
@@ -78,12 +44,12 @@ int osPfsChecker(SemanticCheckerPfs *pfs) {
             current_corruption = 0;
             previous_corruption = 0;
             bank = 0xff;
-            while (next_page.value >= pfs->inode_start_page &&
-                   next_page.fields.bank < pfs->banks &&
-                   next_page.fields.page > 0 &&
-                   next_page.fields.page < 128) {
-                if (bank != next_page.fields.bank) {
-                    bank = next_page.fields.bank;
+            while (next_page.ipage >= pfs->inode_start_page &&
+                   next_page.inode_t.bank < pfs->banks &&
+                   next_page.inode_t.page > 0 &&
+                   next_page.inode_t.page < 128) {
+                if (bank != next_page.inode_t.bank) {
+                    bank = next_page.inode_t.bank;
                     result = __osPfsRWInode(pfs, &temporary_inode, 0, bank);
                     if (result != 0 && result != 3) return result;
                 }
@@ -92,12 +58,12 @@ int osPfsChecker(SemanticCheckerPfs *pfs) {
                     previous_corruption;
                 if (current_corruption != 0) break;
                 previous_corruption = 1;
-                next_page = temporary_inode.page[next_page.fields.page];
+                next_page = temporary_inode.inode_page[next_page.inode_t.page];
             }
-            if (current_corruption == 0 && next_page.value == 1) continue;
+            if (current_corruption == 0 && next_page.ipage == 1) continue;
             directory.company_code = 0;
             directory.game_code = 0;
-            directory.start_page.value = 0;
+            directory.start_page.ipage = 0;
             directory.status = 0;
             directory.data_sum = 0;
             if (pfs->activebank != 0) {
@@ -114,7 +80,7 @@ int osPfsChecker(SemanticCheckerPfs *pfs) {
                 continue;
             directory.company_code = 0;
             directory.game_code = 0;
-            directory.start_page.value = 0;
+            directory.start_page.ipage = 0;
             directory.status = 0;
             directory.data_sum = 0;
             if (pfs->activebank != 0) {
@@ -133,11 +99,11 @@ int osPfsChecker(SemanticCheckerPfs *pfs) {
             pfs->dir_table + i, (unsigned char *)&directory);
         if (result != 0) return result;
         if (directory.company_code != 0 && directory.game_code != 0 &&
-            directory.start_page.value >=
+            directory.start_page.ipage >=
                 *(unsigned short *)((unsigned char *)&pfs->inode_start_page + 2)) {
-            file_next_node[i].value = directory.start_page.value;
+            file_next_node[i].ipage = directory.start_page.ipage;
         } else {
-            file_next_node[i].value = 0;
+            file_next_node[i].ipage = 0;
         }
     }
     for (bank = 0; bank < pfs->banks; bank++) {
@@ -146,15 +112,15 @@ int osPfsChecker(SemanticCheckerPfs *pfs) {
         if (bank > 0) offset = 1;
         else offset = pfs->inode_start_page;
         for (i = 0; i < offset; i++)
-            checked_inode.page[i].value = temporary_inode.page[i].value;
-        for (; i < 128; i++) checked_inode.page[i].value = 3;
+            checked_inode.inode_page[i].ipage = temporary_inode.inode_page[i].ipage;
+        for (; i < 128; i++) checked_inode.inode_page[i].ipage = 3;
         for (i = 0; i < pfs->dir_size; i++) {
-            while (file_next_node[i].fields.bank == bank &&
-                   file_next_node[i].value >=
+            while (file_next_node[i].inode_t.bank == bank &&
+                   file_next_node[i].ipage >=
                        *(unsigned short *)((unsigned char *)&pfs->inode_start_page + 2)) {
-                unsigned char page = file_next_node[i].fields.page;
-                file_next_node[i] = checked_inode.page[page] =
-                    temporary_inode.page[page];
+                unsigned char page = file_next_node[i].inode_t.page;
+                file_next_node[i] = checked_inode.inode_page[page] =
+                    temporary_inode.inode_page[page];
             }
         }
         result = __osPfsRWInode(pfs, &checked_inode, 1, bank);

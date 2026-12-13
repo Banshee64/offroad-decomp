@@ -1,38 +1,14 @@
 #include "offroad_names.h"
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticFindPfs;
-typedef struct {
-    unsigned int game_code;
-    unsigned short company_code;
-    unsigned short start_page;
-    unsigned char status;
-    unsigned char reserved;
-    unsigned short data_sum;
-    unsigned char ext_name[4];
-    unsigned char game_name[16];
-} SemanticFindDir;
-extern int __osCheckId(SemanticFindPfs *pfs);
+#include "offroad_os.h"
+extern int __osCheckId(OSPfs *pfs);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-int osPfsFindFile(SemanticFindPfs *pfs, unsigned short company_code,
+int osPfsFindFile(OSPfs *pfs, unsigned short company_code,
                   unsigned int game_code, unsigned char *game_name,
                   unsigned char *ext_name, int *file_number) {
     int directory_index;
     int i;
-    SemanticFindDir directory;
+    __OSDir directory;
     int result;
     int failed;
     result = __osCheckId(pfs);

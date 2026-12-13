@@ -9,30 +9,7 @@
    gCollHitCellIndex value and then the lost triangle, t the ground value and the
    landing height, and each `x = ...; x *= scale;` sits on two lines. */
 #include "offroad_collision.h"
-
-typedef struct SceneTask {
-    u8 unk0[0x14];
-    SceneObject *obj;
-    float vx;
-    float vy;
-    float vz;
-    float spinx;
-    float spiny;
-    float spinz;
-    s32 sound;
-    s32 volume;
-    s32 cell;
-    TrackItem *tri;
-    s32 surface;
-    float ground;
-    float *pos;
-    union {
-        float bounce;
-        s32 count;
-    } u;
-    float prev;
-    float delta;
-} Self;
+#include "offroad_object.h"
 
 extern void SoundPlayAtObject(s32, SceneObject *, s32);
 extern s32 MathAngleFromFloat(float *);
@@ -43,8 +20,8 @@ extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern float *ObjBoxLowestCorner(SceneObject *);
 extern float ObjBoxTopY(void);
-extern s32 ObjSettleSpin(SceneObject *, Self *);
-extern void ObjRailBounce(TrackItem *, SceneObject *, Self *);
+extern s32 ObjSettleSpin(SceneObject *, ObjBounceCtx *);
+extern void ObjRailBounce(TrackItem *, SceneObject *, ObjBounceCtx *);
 extern float gGravity;
 extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
@@ -54,14 +31,14 @@ extern float D_80096308;
 extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
 extern TrackSection *gTrackSections;
-extern Self *gCurrentTask;
+extern ObjBounceCtx *gCurrentTask;
 
 extern RacerVec3 gObjLowCorner;
 extern RacerVec3 gObjGroundNormal;
 
 void ObjBounceRun(s32 mode)
 {
-    Self *self;
+    ObjBounceCtx *self;
     SceneObject *o;
     float f;
     float dt;
@@ -87,7 +64,7 @@ void ObjBounceRun(s32 mode)
     self = gCurrentTask;
     o = self->obj;
     hi = *(u16 *)&o->tag;
-    o->task = self;
+    o->task = (SceneTask *)self;
     o->flags |= 0x20000;
     id = hi & 0xFF;
     self->cell = id;
@@ -96,21 +73,21 @@ void ObjBounceRun(s32 mode)
     self->pos = 0;
     self->surface = -1;
     self->ground = 1.1754942e-38f;
-    self->prev = 0;
-    self->delta = 0;
-    self->u.bounce = self->vy;
+    self->prevDepth = 0;
+    self->depthDelta = 0;
+    self->bounce.factor = self->vel[1];
 fall:
     dt = gFrameTicks;
-    f = dt * self->spinx;
+    f = dt * self->spin[0];
     o->angle[0] += MathAngleFromFloat(&f);
-    f = dt * self->spiny;
+    f = dt * self->spin[1];
     o->angle[1] += MathAngleFromFloat(&f);
-    f = dt * self->spinz;
+    f = dt * self->spin[2];
     o->angle[2] += MathAngleFromFloat(&f);
-    o->pos.x += dt * self->vx;
-    o->pos.y += dt * self->vy;
-    self->vy += dt * -gGravity;
-    dt *= self->vz;
+    o->pos.x += dt * self->vel[0];
+    o->pos.y += dt * self->vel[1];
+    self->vel[1] += dt * -gGravity;
+    dt *= self->vel[2];
     o->pos.z += dt;
     self->pos = pos = ObjBoxLowestCorner(o);
     gObjLowCorner.x = pos[0];
@@ -159,17 +136,17 @@ fall:
         f = f - t;
         d = f;
         if (gTrackSections[self->cell].flags & 2) {
-            d -= self->prev;
-            self->prev = f;
-            self->delta = d;
+            d -= self->prevDepth;
+            self->prevDepth = f;
+            self->depthDelta = d;
             if (!(d < 0.0f)) {
                 f = CollSectionItemsHeight(o->pos.x, o->pos.z, &self->cell, &gBounceGroundNormal, &D_800959A8);
                 if (f != 1.1754942e-38f) {
                     t = ObjBoxTopY() + o->pos.y;
                     if (!(t < f)) {
                         f = D_80096308;
-                        f = f * self->vy;
-                        self->vy = f;
+                        f = f * self->vel[1];
+                        self->vel[1] = f;
                         d = gFrameTicks;
                         f = f * d;
                         f = f + o->pos.y;
@@ -187,7 +164,7 @@ next:
     }
     f = f + o->pos.y;
     o->pos.y = f;
-    d = self->vy;
+    d = self->vel[1];
     if (d >= 0.0f) {
         goto next;
     }
@@ -198,28 +175,28 @@ next:
     if (self->volume < 32) {
         self->volume = 32;
     }
-    x = self->vx;
+    x = self->vel[0];
     x *= scale;
     f = x;
-    z = self->vz;
+    z = self->vel[2];
     z *= scale;
     f = z;
-    bounce = &self->u.bounce;
+    bounce = &self->bounce.factor;
     d = *bounce;
     d *= scale;
     *bounce = d;
-    self->vx = x;
-    self->vz = z;
-    self->vy = d;
+    self->vel[0] = x;
+    self->vel[2] = z;
+    self->vel[1] = d;
     d *= 0.5f;
     if (gGravity < d) {
         goto next;
     }
     if (mode != 1) {
-        self->u.count = 18;
-        self->vx = gObjGroundNormal.x;
-        self->vy = gObjGroundNormal.y;
-        self->vz = gObjGroundNormal.z;
+        self->bounce.settleTicks = 18;
+        self->vel[0] = gObjGroundNormal.x;
+        self->vel[1] = gObjGroundNormal.y;
+        self->vel[2] = gObjGroundNormal.z;
         n = ObjSettleSpin(o, self);
         do {
             TaskWait(0, 1);
@@ -228,11 +205,11 @@ next:
             if (n < 0) {
                 dt += n;
             }
-            f = dt * self->spinx;
+            f = dt * self->spin[0];
             o->angle[0] += MathAngleFromFloat(&f);
-            f = dt * self->spiny;
+            f = dt * self->spin[1];
             o->angle[1] += MathAngleFromFloat(&f);
-            f = dt * self->spinz;
+            f = dt * self->spin[2];
             o->angle[2] += MathAngleFromFloat(&f);
             f = ObjBoxLowestCorner(o)[1];
             f = f + o->pos.y;

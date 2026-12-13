@@ -31,7 +31,7 @@ void *D_80096988;
 void *volatile D_800849FC;
 s16 D_800904B8;
 volatile u16 D_80094A64;
-u32 D_80105EBC[20];
+volatile u32 D_80105EB0[4][5];
 void (*D_80088390)(void);
 u8 D_80084D40[64],D_800851A0[64],D_80085600[64];
 u8 D_8008A000[64],D_800886C8[64];
@@ -140,7 +140,7 @@ static void run_audio(int r,u32 a,u32 b,u32 c,int nulls) {
 static void run_completion(int active,int kind,int slot,int y,int m) {
     count=0; launched=0; yielded=y; mutate=m;
     D_800849FC=active?&pending:0; D_800904B8=kind; D_800963A8=slot; D_80094A64=7;
-    for(int i=0;i<20;i++) D_80105EBC[i]=0x12345678;
+    for(int i=0;i<4;i++) for(int j=0;j<5;j++) D_80105EB0[i][j]=0x12345678;
     func_8004F7F0();
     if(active && kind) {
         assert(count==1 && events[0]==32 && !D_800849FC);
@@ -152,9 +152,9 @@ static void run_completion(int active,int kind,int slot,int y,int m) {
     } else {
         assert(count==1 && events[0]==32 && D_800963A8==-1 && D_80094A64==7);
     }
-    for(int i=0;i<20;i++) {
-        u32 want=(!active || (!kind && !y)) && i==slot*5?1:0x12345678;
-        assert(D_80105EBC[i]==want);
+    for(int i=0;i<4;i++) for(int j=0;j<5;j++) {
+        u32 want=(!active || (!kind && !y)) && i==slot && j==3?1:0x12345678;
+        assert(D_80105EB0[i][j]==want);
     }
     cases++;
 }

@@ -13,32 +13,32 @@ HARNESS = r"""
 #include "FUNC_SOURCE"
 
 u8 D_800970E4;
-OffroadPifRam D_80094B00;
+OSPifRam D_80094B00;
 
 int main(void) {
     u8 *bytes = (u8 *)&D_80094B00;
-    OffroadContRequestFormat *requests = (OffroadContRequestFormat *)bytes;
+    __OSContRequesFormat *requests = (__OSContRequesFormat *)bytes;
     int index;
 
     for (index = 0; index < 64; index++) bytes[index] = 0xa5;
     D_800970E4 = 2;
     func_8005E994(0x77);
-    if (D_80094B00.pif_status != 1) return 1;
+    if (D_80094B00.pifstatus != 1) return 1;
     for (index = 17; index < 60; index++) {
         if (bytes[index] != 0) return 2;
     }
     for (index = 0; index < 2; index++) {
-        if (requests[index].dummy != 0xff || requests[index].tx_size != 1 ||
-            requests[index].rx_size != 3 || requests[index].command != 0x77 ||
-            requests[index].type_h != 0xff || requests[index].type_l != 0xff ||
-            requests[index].status != 0xff || requests[index].dummy_1 != 0xff)
+        if (requests[index].dummy != 0xff || requests[index].txsize != 1 ||
+            requests[index].rxsize != 3 || requests[index].cmd != 0x77 ||
+            requests[index].typeh != 0xff || requests[index].typel != 0xff ||
+            requests[index].status != 0xff || requests[index].dummy1 != 0xff)
             return 3;
     }
     if (bytes[16] != 0xfe) return 4;
 
     D_800970E4 = 0;
     func_8005E994(0x00);
-    if (bytes[0] != 0xfe || D_80094B00.pif_status != 1) return 5;
+    if (bytes[0] != 0xfe || D_80094B00.pifstatus != 1) return 5;
     return 0;
 }
 """

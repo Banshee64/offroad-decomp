@@ -1,18 +1,10 @@
 #include "offroad_names.h"
-#include "offroad_audio_semantic.h"
+#include "offroad_libaudio.h"
 
-typedef struct {
-    unsigned char pad[0x44];
-    int outputRate;
-} SemanticSynth;
-typedef struct {
-    SemanticSynth drvr;
-} SemanticGlobals;
-extern SemanticGlobals *alGlobals;
-extern void init_lpfilter(SemanticLowPass *);
+extern void init_lpfilter(ALLowPass *);
 
 int alFxParamHdl(void *filter, int paramID, void *param) {
-    SemanticFx *f = (SemanticFx *)filter;
+    ALFx *f = (ALFx *)filter;
     int p = (paramID - 2) % 8;
     int s = (paramID - 2) / 8;
     int val = *(int *)param;

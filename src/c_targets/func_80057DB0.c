@@ -21,15 +21,6 @@ extern SeqPlayer *gSeqOpPlayer;
 #define sInstances gSeqOpInstances
 #define sPlayer gSeqOpPlayer
 
-/* Sequence command bytes. */
-typedef struct {
-    u8 op;
-    u8 arg1;
-    u8 arg2;
-    u8 arg3;
-    u8 arg4;
-} SeqCmd;
-
 #define CMD(t) ((SeqCmd *)(t)->cmd)
 #define CMD16(p, i) ((p)[(i) + 1] << 8 | (p)[i])
 

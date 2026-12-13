@@ -1,11 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_race.h"
+#include "offroad_object.h"
 
+/* The tasks started here (countdown, record blink, banner) take a start
+ * count in their first word; one view for the three (no shared type). */
 typedef struct {
-    u8 unk0[0x10];
-    s32 unk10;
-    s32 unk14;
+    GAME_TASK_HEAD
+    /* 0x14 */ s32 count;
 } Task;
 
 extern void RacerStopControl(Racer *);
@@ -84,7 +86,7 @@ void RacerFinish(Racer *r)
         gPlayerFinished = 1;
         t = TaskCreate((void *)RaceFinishCountdownTask, 0xC00);
         if (t) {
-            t->unk14 = 180;
+            t->count = 180;
         }
     }
     RacerCheckOvertake(r);
@@ -113,10 +115,10 @@ void RacerFinish(Racer *r)
         if (gNewRecordRank != -1) {
             t = TaskCreate((void *)HudNewRecordStep, 0xC01);
             if (t) {
-                t->unk14 = 20;
+                t->count = 20;
             }
         }
-        TaskCreate((void *)FinishLoopSoundTask, 0x2801)->unk10 = 2;
+        TaskCreate((void *)FinishLoopSoundTask, 0x2801)->delay = 2;
         ClockStopCountdown();
         gPadEnableMask &= 0xBF8DFFFF;
         if (gRaceWinner != &gRacers[gPlayerRacers]) {
@@ -154,7 +156,7 @@ void RacerFinish(Racer *r)
                     gFreeRaceWon = 1;
                     t = TaskCreate((void *)HudFreeRaceBanner, 0xC01);
                     if (t) {
-                        t->unk14 = delay;
+                        t->count = delay;
                     }
                 }
             }

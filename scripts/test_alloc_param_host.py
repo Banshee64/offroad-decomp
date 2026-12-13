@@ -10,18 +10,18 @@ SOURCE = ROOT / "src/c_targets/func_8005C88C.c"
 
 HARNESS = r'''#include "FUNC_SOURCE"
 
-static AudioSynthParams synth;
-AudioSynthParams *alGlobals = &synth;
+static ALGlobals synth;
+ALGlobals *alGlobals = &synth;
 
 int main(void) {
-    AudioParam first = {0};
-    AudioParam second = {0};
+    ALParam first = {0};
+    ALParam second = {0};
 
     if (func_8005C88C() != 0) return 1;
     first.next = &second;
-    synth.param_list = &first;
+    synth.drvr.paramList = &first;
     if (func_8005C88C() != &first) return 2;
-    if (first.next != 0 || synth.param_list != &second) return 3;
+    if (first.next != 0 || synth.drvr.paramList != &second) return 3;
     return func_8005C88C() != &second;
 }
 '''

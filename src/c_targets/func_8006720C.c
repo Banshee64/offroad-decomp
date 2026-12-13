@@ -1,31 +1,6 @@
 #include "offroad_names.h"
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticCheckPfs;
-typedef struct {
-    unsigned int repaired;
-    unsigned int random;
-    unsigned long long serial_mid;
-    unsigned long long serial_low;
-    unsigned short deviceid;
-    unsigned char banks;
-    unsigned char version;
-    unsigned short checksum;
-    unsigned short inverted_checksum;
-} SemanticCheckPackId;
-extern int __osPfsSelectBank(SemanticCheckPfs *pfs);
+#include "offroad_os.h"
+extern int __osPfsSelectBank(OSPfs *pfs);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 extern int __osContRamWrite(void *queue, int channel, unsigned short address,
@@ -45,7 +20,7 @@ static __inline int semantic_check_id_checksum(unsigned short *data,
     }
     return 0;
 }
-int __osCheckPackId(SemanticCheckPfs *pfs, SemanticCheckPackId *pack_id) {
+int __osCheckPackId(OSPfs *pfs, __OSPackId *pack_id) {
     unsigned short index[4];
     int result;
     unsigned short sum;

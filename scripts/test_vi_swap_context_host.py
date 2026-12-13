@@ -8,13 +8,13 @@ ROOT = Path(__file__).resolve().parent.parent
 ABI_CHECK = r'''
 #include <stddef.h>
 #include "src/c_targets/func_8005E110.c"
-_Static_assert(sizeof(OffroadViField) == 0x14, "VI field size");
-_Static_assert(offsetof(OffroadViMode, x_scale) == 0x20, "VI x scale");
-_Static_assert(offsetof(OffroadViMode, field) == 0x28, "VI fields");
-_Static_assert(sizeof(OffroadViMode) == 0x50, "VI mode size");
-_Static_assert(sizeof(OffroadViContext) == 0x30, "VI context size");
-_Static_assert(offsetof(OffroadViContext, x) == 0x18, "VI x state");
-_Static_assert(offsetof(OffroadViContext, y) == 0x24, "VI y state");
+_Static_assert(sizeof(OSViFieldRegs) == 0x14, "VI field size");
+_Static_assert(offsetof(OSViMode, comRegs.xScale) == 0x20, "VI x scale");
+_Static_assert(offsetof(OSViMode, fldRegs) == 0x28, "VI fields");
+_Static_assert(sizeof(OSViMode) == 0x50, "VI mode size");
+_Static_assert(sizeof(__OSViContext) == 0x30, "VI context size");
+_Static_assert(offsetof(__OSViContext, x) == 0x18, "VI x state");
+_Static_assert(offsetof(__OSViContext, y) == 0x24, "VI y state");
 '''
 HARNESS = r'''
 #include <assert.h>
@@ -23,8 +23,8 @@ HARNESS = r'''
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_8005E110.c"
 
-OffroadViContext *D_80085E10;
-OffroadViContext *D_80085E14;
+__OSViContext *D_80085E10;
+__OSViContext *D_80085E14;
 volatile u32 test_vi_current, test_vi_origin, test_vi_width, test_vi_burst;
 volatile u32 test_vi_v_sync, test_vi_h_sync, test_vi_leap, test_vi_h_start;
 volatile u32 test_vi_v_start, test_vi_v_burst, test_vi_intr, test_vi_x_scale;
@@ -36,33 +36,33 @@ u32 func_80062D10(u32 address) {
     return address & 0x1fffffff;
 }
 
-static OffroadViMode mode;
-static OffroadViContext pending, previous;
+static OSViMode mode;
+static __OSViContext pending, previous;
 
 static void prepare(void) {
     memset(&mode, 0, sizeof(mode));
     memset(&pending, 0, sizeof(pending));
     memset(&previous, 0, sizeof(previous));
-    mode.control = 0x102;
-    mode.width = 320;
-    mode.burst = 0x03040000;
-    mode.v_sync = 525;
-    mode.h_sync = 0x0c150c15;
-    mode.leap = 0x0c150c15;
-    mode.h_start = 0x006c02ec;
-    mode.x_scale = 0x00000400;
-    mode.field[0].origin = 0x100;
-    mode.field[0].y_scale = 0x00000400;
-    mode.field[0].v_start = 0x002501ff;
-    mode.field[0].v_burst = 0x000e0204;
-    mode.field[0].v_intr = 2;
-    mode.field[1].origin = 0x200;
-    mode.field[1].y_scale = 0x00000800;
-    mode.field[1].v_start = 0x002701ff;
-    mode.field[1].v_burst = 0x000f0204;
-    mode.field[1].v_intr = 3;
-    pending.framebuffer = (void *)(uintptr_t)0x80001000;
-    pending.mode = &mode;
+    mode.comRegs.ctrl = 0x102;
+    mode.comRegs.width = 320;
+    mode.comRegs.burst = 0x03040000;
+    mode.comRegs.vSync = 525;
+    mode.comRegs.hSync = 0x0c150c15;
+    mode.comRegs.leap = 0x0c150c15;
+    mode.comRegs.hStart = 0x006c02ec;
+    mode.comRegs.xScale = 0x00000400;
+    mode.fldRegs[0].origin = 0x100;
+    mode.fldRegs[0].yScale = 0x00000400;
+    mode.fldRegs[0].vStart = 0x002501ff;
+    mode.fldRegs[0].vBurst = 0x000e0204;
+    mode.fldRegs[0].vIntr = 2;
+    mode.fldRegs[1].origin = 0x200;
+    mode.fldRegs[1].yScale = 0x00000800;
+    mode.fldRegs[1].vStart = 0x002701ff;
+    mode.fldRegs[1].vBurst = 0x000f0204;
+    mode.fldRegs[1].vIntr = 3;
+    pending.framep = (void *)(uintptr_t)0x80001000;
+    pending.modep = &mode;
     pending.control = 0x321;
     pending.x.scale = 0x111;
     pending.y.factor = 1.5f;
@@ -78,12 +78,12 @@ static void test_default_field_one(void) {
     func_8005E110();
     assert(translate_calls == 1);
     assert(test_vi_origin == 0x1200 && test_vi_width == 320);
-    assert(test_vi_burst == mode.burst && test_vi_v_sync == mode.v_sync);
-    assert(test_vi_h_sync == mode.h_sync && test_vi_leap == mode.leap);
-    assert(test_vi_h_start == mode.h_start);
-    assert(test_vi_v_start == mode.field[1].v_start);
-    assert(test_vi_v_burst == mode.field[1].v_burst && test_vi_intr == mode.field[1].v_intr);
-    assert(test_vi_x_scale == mode.x_scale && test_vi_y_scale == mode.field[1].y_scale);
+    assert(test_vi_burst == mode.comRegs.burst && test_vi_v_sync == mode.comRegs.vSync);
+    assert(test_vi_h_sync == mode.comRegs.hSync && test_vi_leap == mode.comRegs.leap);
+    assert(test_vi_h_start == mode.comRegs.hStart);
+    assert(test_vi_v_start == mode.fldRegs[1].vStart);
+    assert(test_vi_v_burst == mode.fldRegs[1].vBurst && test_vi_intr == mode.fldRegs[1].vIntr);
+    assert(test_vi_x_scale == mode.comRegs.xScale && test_vi_y_scale == mode.fldRegs[1].yScale);
     assert(test_vi_control == pending.control);
     assert(D_80085E10 == &pending && D_80085E14 == &previous);
     assert(memcmp(&previous, &pending, sizeof(pending)) == 0);
@@ -95,14 +95,14 @@ static void test_state_overrides(void) {
     pending.state = 2 | 4 | 0x20 | 0x40 | 0x80;
     pending.x.scale = 0x123;
     pending.y.offset = 0x12;
-    mode.x_scale = 0xabcd0456;
-    mode.field[0].y_scale = 0x12340100;
+    mode.comRegs.xScale = 0xabcd0456;
+    mode.fldRegs[0].yScale = 0x12340100;
     func_8005E110();
     assert(translate_calls == 3);
     assert(test_vi_origin == 0x1000 && test_vi_h_start == 0);
     assert(test_vi_x_scale == 0xabcd0123);
     assert(test_vi_y_scale == 0x00120000);
-    assert(test_vi_v_start == mode.field[0].v_start);
+    assert(test_vi_v_start == mode.fldRegs[0].vStart);
     assert(D_80085E10 == &pending && D_80085E14 == &previous);
     assert(memcmp(&previous, &pending, sizeof(pending)) == 0);
 }

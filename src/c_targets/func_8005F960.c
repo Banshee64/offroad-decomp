@@ -1,58 +1,19 @@
 #include "offroad_names.h"
+#include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticStatePfs;
-typedef struct { unsigned short page[128]; } SemanticStateInode;
-typedef union {
-    unsigned short value;
-    struct {
-        unsigned char bank;
-        unsigned char page;
-    } fields;
-} SemanticStatePage;
-typedef struct {
-    unsigned int game_code;
-    unsigned short company_code;
-    SemanticStatePage start_page;
-    unsigned char status;
-    unsigned char reserved;
-    unsigned short data_sum;
-    unsigned char ext_name[4];
-    unsigned char game_name[16];
-} SemanticStateDir;
-typedef struct {
-    int file_size;
-    unsigned int game_code;
-    unsigned short company_code;
-    unsigned char ext_name[4];
-    unsigned char game_name[16];
-} SemanticFileState;
-extern int __osCheckId(SemanticStatePfs *pfs);
-extern int __osPfsSelectBank(SemanticStatePfs *pfs);
+extern int __osCheckId(OSPfs *pfs);
+extern int __osPfsSelectBank(OSPfs *pfs);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-extern int __osPfsRWInode(SemanticStatePfs *pfs, SemanticStateInode *inode,
+extern int __osPfsRWInode(OSPfs *pfs, __OSInode *inode,
                         unsigned char flag, unsigned char bank);
-int osPfsFileState(SemanticStatePfs *pfs, int file_number,
-                  SemanticFileState *state) {
+int osPfsFileState(OSPfs *pfs, int file_number,
+                  OSPfsState *state) {
     int result;
     int pages;
-    SemanticStateInode inode;
-    SemanticStateDir directory;
-    unsigned short next_page;
+    __OSInode inode;
+    __OSDir directory;
+    __OSInodeUnit next_page;
     int i;
     unsigned char bank;
     unsigned char start_page;
@@ -69,27 +30,27 @@ int osPfsFileState(SemanticStatePfs *pfs, int file_number,
         pfs->dir_table + file_number, (unsigned char *)&directory);
     if (result != 0) return result;
     if (directory.company_code == 0 || directory.game_code == 0) return 5;
-    if (directory.start_page.value < pfs->inode_start_page) return 3;
+    if (directory.start_page.ipage < pfs->inode_start_page) return 3;
     pages = 0;
-    start_page = directory.start_page.fields.page;
-    bank = directory.start_page.fields.bank;
+    start_page = directory.start_page.inode_t.page;
+    bank = directory.start_page.inode_t.bank;
     while (bank < pfs->banks) {
         result = __osPfsRWInode(pfs, &inode, 0, bank);
         if (result != 0) return result;
-        next_page = inode.page[start_page];
+        next_page = inode.inode_page[start_page];
         pages++;
-        while (next_page >= pfs->inode_start_page) {
+        while (next_page.ipage >= pfs->inode_start_page) {
             pages++;
-            next_page = inode.page[next_page & 0xff];
-            if ((next_page >> 8) != bank) {
-                bank = next_page >> 8;
-                start_page = next_page & 0xff;
+            next_page = inode.inode_page[next_page.inode_t.page];
+            if (next_page.inode_t.bank != bank) {
+                bank = next_page.inode_t.bank;
+                start_page = next_page.inode_t.page;
                 break;
             }
         }
-        if (next_page == 1) break;
+        if (next_page.ipage == 1) break;
     }
-    if (next_page != 1) return 3;
+    if (next_page.ipage != 1) return 3;
     state->file_size = pages * 256;
     state->company_code = directory.company_code;
     state->game_code = directory.game_code;

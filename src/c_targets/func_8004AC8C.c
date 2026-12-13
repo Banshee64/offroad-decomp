@@ -14,33 +14,7 @@
  *   to be a global pseudo. Found by a clean-weight permuter run (pass 52).
  * Semtested in passes 43-45 (dot block + settle, 5,000 seeds identical). */
 #include "offroad_collision.h"
-
-typedef struct SceneTask {
-    u8 unk0[0x14];
-    SceneObject *obj;
-    float vx;
-    float vy;
-    float vz;
-    float spinx;
-    float spiny;
-    float spinz;
-    s32 sound;
-    s32 volume;
-    s32 cell;
-    TrackItem *tri;
-    s32 surface;
-    float ground;
-    union {
-        float *pos;
-        float dspinx;
-    } u48;
-    float bounce;
-    float dspinz;
-    union {
-        float tilt;
-        s32 count;
-    } u54;
-} Self;
+#include "offroad_object.h"
 
 extern void SoundPlayAtObject(s32, SceneObject *, s32);
 extern s32 MathAngleFromFloat(float *);
@@ -49,22 +23,22 @@ extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern float *ObjBoxLowestCorner(SceneObject *);
-extern void ObjGroundTiltAngles(SceneObject *, Self *, float *, float *);
-extern void ObjSpinBoost(Self *, float);
+extern void ObjGroundTiltAngles(SceneObject *, ObjTumbleCtx *, float *, float *);
+extern void ObjSpinBoost(ObjTumbleCtx *, float);
 extern float gGravity;
 extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
 extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
 extern float D_800969C4[];
-extern Self *gCurrentTask;
+extern ObjTumbleCtx *gCurrentTask;
 
 extern RacerVec3 gObjLowCorner;
 extern RacerVec3 gObjGroundNormal;
 
 void ObjTumbleTask(void)
 {
-    Self *self;
+    ObjTumbleCtx *self;
     SceneObject *o;
     float f;
     float x;
@@ -87,7 +61,7 @@ void ObjTumbleTask(void)
     self = gCurrentTask;
     o = self->obj;
     id = *(u16 *)&o->tag;
-    o->task = self;
+    o->task = (SceneTask *)self;
     o->flags |= 0x20000;
     hi = id;
     id &= 0xFF;
@@ -98,28 +72,28 @@ void ObjTumbleTask(void)
     self->surface = -1;
     self->ground = 1.1754942e-38f;
     self->u54.count = 0;
-    f = self->vy;
+    f = self->vel[1];
     self->bounce = f;
-    if (self->spinx > 59652324.0f) {
-        self->spinx = 59652324.0f;
+    if (self->spin[0] > 59652324.0f) {
+        self->spin[0] = 59652324.0f;
     }
 fall:
     dt = gFrameTicks;
-    f = dt * self->spinx;
+    f = dt * self->spin[0];
     o->angle[0] += MathAngleFromFloat(&f);
-    f = dt * self->spiny;
+    f = dt * self->spin[1];
     o->angle[1] += MathAngleFromFloat(&f);
-    f = dt * self->spinz;
+    f = dt * self->spin[2];
     o->angle[2] += MathAngleFromFloat(&f);
-    w = dt * self->vx;
+    w = dt * self->vel[0];
     o->pos.x += w;
-    f = dt * self->vy;
+    f = dt * self->vel[1];
     o->pos.y += f;
     a = -gGravity;
     a *= 1.5f;
     f = dt * a;
-    self->vy += f;
-    dt *= self->vz;
+    self->vel[1] += f;
+    dt *= self->vel[2];
     o->pos.z += dt;
     self->u48.pos = pos = ObjBoxLowestCorner(o);
     gObjLowCorner.x = pos[0];
@@ -169,10 +143,10 @@ next:
     if (self->volume < 32) {
         self->volume = 32;
     }
-    f = self->vx * 0.7f;
-    self->vx = f;
-    f = self->vz * 0.7f;
-    self->vz = f;
+    f = self->vel[0] * 0.7f;
+    self->vel[0] = f;
+    f = self->vel[2] * 0.7f;
+    self->vel[2] = f;
     p = &gObjGroundNormal.x;
     q = D_800969C4;
     f = *q * *p++;
@@ -189,28 +163,28 @@ next:
     }
     if (!(d < 0.7071f)) {
         self->u54.tilt = dt;
-        f = self->spinx * -0.1f;
-        self->spinx = f;
-        f = self->spinz * -0.1f;
-        self->spinz = f;
+        f = self->spin[0] * -0.1f;
+        self->spin[0] = f;
+        f = self->spin[2] * -0.1f;
+        self->spin[2] = f;
     }
-    if (self->vy >= 0.0f) {
+    if (self->vel[1] >= 0.0f) {
         goto next;
     }
-    f = self->spiny * 0.7f;
+    f = self->spin[1] * 0.7f;
     bounce = &self->bounce;
     d = *bounce * 0.7f;
     *bounce = d;
-    self->vy = d;
+    self->vel[1] = d;
     d *= 0.1f;
-    self->spiny = f;
+    self->spin[1] = f;
     if (gGravity < d) {
         goto next;
     }
     self->surface = 7;
-    self->vx = gObjGroundNormal.x;
-    self->vy = gObjGroundNormal.y;
-    self->vz = gObjGroundNormal.z;
+    self->vel[0] = gObjGroundNormal.x;
+    self->vel[1] = gObjGroundNormal.y;
+    self->vel[2] = gObjGroundNormal.z;
 settle:
     n = self->surface;
     n--;
@@ -250,26 +224,26 @@ settle:
         x *= 2147483648.0f;
         z *= 2147483648.0f;
         x *= 0.0182f;
-        self->spinx = x;
+        self->spin[0] = x;
         self->u48.dspinx = x;
         z *= 0.0182f;
-        self->spinz = z;
+        self->spin[2] = z;
         self->dspinz = z;
 spin:
         TaskWait(0, 1);
-        f = self->spiny * 0.9f;
+        f = self->spin[1] * 0.9f;
         z = gFrameTicks;
-        self->spiny = f;
-        o->angle[0] += MathAngleFromFloat(&self->spinx);
-        z = z * self->spiny;
+        self->spin[1] = f;
+        o->angle[0] += MathAngleFromFloat(&self->spin[0]);
+        z = z * self->spin[1];
         o->angle[1] += MathAngleFromFloat(&z);
-        o->angle[2] += MathAngleFromFloat(&self->spinz);
-        f = self->spinx;
+        o->angle[2] += MathAngleFromFloat(&self->spin[2]);
+        f = self->spin[0];
         f = f + self->u48.dspinx;
-        self->spinx = f;
-        f = self->spinz;
+        self->spin[0] = f;
+        f = self->spin[2];
         f = f + self->dspinz;
-        self->spinz = f;
+        self->spin[2] = f;
         f = ObjBoxLowestCorner(o)[1];
         f = f + o->pos.y;
         g = &self->ground;

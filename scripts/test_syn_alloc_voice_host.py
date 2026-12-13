@@ -10,25 +10,28 @@ SOURCE = ROOT / "src/c_targets/func_8005CBA0.c"
 
 HARNESS = r'''#include "FUNC_SOURCE"
 
-static AudioPhysicalVoice *available;
-AudioParameter *func_8005C88C(void) { return 0; }
-s32 func_8005CCC8(AudioSynthTiming *synth, AudioPhysicalVoice **voice, s16 priority) {
+static PVoice *available;
+ALParam *func_8005C88C(void) { return 0; }
+s32 func_8005CCC8(ALSynth *synth, PVoice **voice, s16 priority) {
     (void)synth; (void)priority;
     *voice = available;
     return 0;
 }
 
 int main(void) {
-    AudioPhysicalVoice physical = {{0}, 0, 0, {0}, 77};
-    AudioVoice voice = {{0}, (void *)1, (void *)1, {0}, 1, 2, 3, 4};
-    AudioVoiceConfig config = {9, 6, 1};
-    AudioSynthTiming synth = {{0}, 500};
+    PVoice physical = {0};
+    ALVoice voice = {{0}, (void *)1, (void *)1, 0, 1, 2, 3, 4};
+    ALVoiceConfig config = {9, 6, 1};
+    ALSynth synth = {0};
+
+    physical.offset = 77;
+    synth.paramSamples = 500;
 
     available = &physical;
     if (func_8005CBA0(&synth, &voice, &config) != 1) return 1;
-    if (voice.physical_voice != &physical || physical.virtual_voice != &voice) return 2;
-    if (physical.offset != 0 || voice.priority != 9 || voice.effects_bus != 6) return 3;
-    if (voice.state != 0 || voice.table != 0 || voice.unity_pitch != 1) return 4;
+    if (voice.pvoice != &physical || physical.vvoice != &voice) return 2;
+    if (physical.offset != 0 || voice.priority != 9 || voice.fxBus != 6) return 3;
+    if (voice.state != 0 || voice.table != 0 || voice.unityPitch != 1) return 4;
     return 0;
 }
 '''

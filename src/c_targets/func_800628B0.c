@@ -1,22 +1,15 @@
 #include "offroad_names.h"
+#include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef struct SemanticStartThread SemanticStartThread;
-struct SemanticStartThread {
-    SemanticStartThread *next;
-    int priority;
-    SemanticStartThread **queue;
-    SemanticStartThread *tlnext;
-    unsigned short state;
-};
-extern SemanticStartThread *D_80085AD8;
-extern SemanticStartThread *D_80085AE0;
+extern OSThread *D_80085AD8; /* __osRunQueue */
+extern OSThread *D_80085AE0; /* __osRunningThread */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
-extern void __osEnqueueAndYield(SemanticStartThread **queue);
-extern void __osEnqueueThread(SemanticStartThread **queue, SemanticStartThread *thread);
-extern SemanticStartThread *__osPopThread(SemanticStartThread **queue);
+extern void __osEnqueueAndYield(OSThread **queue);
+extern void __osEnqueueThread(OSThread **queue, OSThread *thread);
+extern OSThread *__osPopThread(OSThread **queue);
 extern void __osDispatchThread(void);
-void osStartThread(SemanticStartThread *thread) {
+void osStartThread(OSThread *thread) {
     register unsigned int saved = __osDisableInt();
     switch (thread->state) {
     case 8:

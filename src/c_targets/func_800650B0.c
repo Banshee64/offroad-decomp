@@ -1,27 +1,13 @@
 #include "offroad_names.h"
-typedef struct SemanticFilter SemanticFilter;
-struct SemanticFilter {
-    SemanticFilter *source;
-    void *handler;
-    void *setParam;
-    short inp;
-    short outp;
-    int type;
-};
-typedef struct {
-    SemanticFilter filter;
-    int sourceCount;
-    int maxSources;
-    SemanticFilter **sources;
-} SemanticMainBus;
+#include "offroad_libaudio.h"
 
 int alMainBusParam(void *filter, int paramID, void *param) {
-    SemanticMainBus *m = (SemanticMainBus *)filter;
-    SemanticFilter **sources = m->sources;
+    ALMainBus *m = (ALMainBus *)filter;
+    ALFilter **sources = m->sources;
 
     switch (paramID) {
-        case 2:
-            sources[m->sourceCount++] = (SemanticFilter *)param;
+        case AL_FILTER_ADD_SOURCE:
+            sources[m->sourceCount++] = (ALFilter *)param;
             break;
         default:
             break;

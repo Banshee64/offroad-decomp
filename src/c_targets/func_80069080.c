@@ -1,45 +1,38 @@
 #include "offroad_types.h"
+#include "offroad_os.h"
 
-typedef struct OffroadDestroyThread {
-    void *pad00;
-    s32 priority;
-    struct OffroadDestroyThread *queue;
-    struct OffroadDestroyThread *next;
-    u16 state;
-} OffroadDestroyThread;
-
-extern OffroadDestroyThread *D_80085ADC;
-extern OffroadDestroyThread *D_80085AE0;
+extern OSThread *D_80085ADC; /* __osActiveQueue */
+extern OSThread *D_80085AE0; /* __osRunningThread */
 extern u32 __osDisableInt(void);
 extern void __osRestoreInt(u32 mask);
-extern void __osDequeueThread(OffroadDestroyThread **queue, OffroadDestroyThread *thread);
+extern void __osDequeueThread(OSThread **queue, OSThread *thread);
 extern void __osDispatchThread(void);
 
 /* osDestroyThread: unlink a stopped thread and dispatch if it was current. */
-void osDestroyThread(OffroadDestroyThread *thread)
+void osDestroyThread(OSThread *thread)
 {
-    OffroadDestroyThread *previous;
-    OffroadDestroyThread *current;
+    OSThread *previous;
+    OSThread *current;
     u32 mask;
 
     mask = __osDisableInt();
     if (thread == 0) {
         thread = D_80085AE0;
     } else if (thread->state != 1) {
-        __osDequeueThread((OffroadDestroyThread **)thread->queue, thread);
+        __osDequeueThread(thread->queue, thread);
     }
     if (D_80085ADC == thread) {
-        D_80085ADC = thread->next;
+        D_80085ADC = thread->tlnext;
     } else {
         previous = D_80085ADC;
-        current = previous->next;
+        current = previous->tlnext;
         while (current != 0) {
             if (current == thread) {
-                previous->next = thread->next;
+                previous->tlnext = thread->tlnext;
                 break;
             }
             previous = current;
-            current = current->next;
+            current = current->tlnext;
         }
     }
     if (thread == D_80085AE0)

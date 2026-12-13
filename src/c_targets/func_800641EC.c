@@ -1,27 +1,14 @@
 #include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef struct SemanticAuxParamFilter SemanticAuxParamFilter;
-struct SemanticAuxParamFilter {
-    SemanticAuxParamFilter *source;
-    void *handler;
-    void *set_param;
-    short input;
-    short output;
-    int type;
-};
-typedef struct {
-    SemanticAuxParamFilter filter;
-    int source_count;
-    int max_sources;
-    SemanticAuxParamFilter **sources;
-} SemanticAuxParamBus;
+#include "offroad_libaudio.h"
+
 int alAuxBusParam(void *filter, int parameter_id, void *parameter) {
-    SemanticAuxParamBus *bus = (SemanticAuxParamBus *)filter;
-    SemanticAuxParamFilter **sources = bus->sources;
+    ALAuxBus *bus = (ALAuxBus *)filter;
+    ALFilter **sources = bus->sources;
 
     switch (parameter_id) {
-    case 2:
-        sources[bus->source_count++] = (SemanticAuxParamFilter *)parameter;
+    case AL_FILTER_ADD_SOURCE:
+        sources[bus->sourceCount++] = (ALFilter *)parameter;
         break;
     default:
         break;

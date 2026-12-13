@@ -183,4 +183,14 @@ typedef struct RacerControls {
     /* 0x0C */ s32 gear;
 } RacerControls;
 
+/* A truck's body assets (gTruckModels[truck], 12 entries;
+ * RacerSpawnTruckObjs). The sheet's palette and image bases come from
+ * AssetDescUnpack(sheet), once: imageBase != 0 marks the pair as unpacked. */
+typedef struct RacerTruckModel {
+    /* 0x00 */ u32 bodyTemplate; /* VehObjAlloc's 17-word body template */
+    /* 0x04 */ u32 sheet; /* asset descriptor of the body's texture sheet */
+    /* 0x08 */ u32 paletteBase; /* -> RacerBody.paletteBase */
+    /* 0x0C */ u32 imageBase; /* -> RacerBody.imageBase; cleared before each spawn */
+} RacerTruckModel; /* 0x10 bytes */
+
 #endif

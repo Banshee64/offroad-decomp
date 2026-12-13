@@ -1,5 +1,5 @@
 /* Trackside object collisions. Keys: spark pieces and their motion tasks
- * use the same Obj/Task types as the objects; the task motion is written
+ * use the same SceneObject/SceneTask types; the task motion is written
  * through a float pointer (stores invalidate the scalar globals, so they are
  * reloaded); the per-kind tables are const (their loads may move above the
  * motion stores); `kind` also holds the lap byte and the count/angle in the
@@ -8,6 +8,7 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sound.h"
 #include "offroad_collision.h"
+#include "offroad_object.h"
 
 #define NULL 0
 typedef signed char s8;
@@ -16,16 +17,6 @@ typedef struct {
     s32 x, y, z;
 } Rot;
 
-struct SceneTask {
-    u8 unk0[0xC];
-    s32 timer;
-    u8 unk10[0x14 - 0x10];
-    SceneObject *obj;
-    float motion[6];
-    s32 landSound;
-    s32 landVolume;
-};
-typedef struct SceneTask Task;
 
 extern SceneObject *gTrackObjList;
 extern s32 *gSectionObjCounts;
@@ -82,8 +73,8 @@ extern void RacerAttachWheelObj(Racer *, s32);
 extern void SoundPlayAtRacer(s32, Racer *, s32);
 extern SceneObject *ObjCloneFrom(s32 *, s32, SceneObject *);
 extern void AnimStop(SceneObject *);
-extern void TaskRestartRaw(Task *, void (*)(void));
-extern Task *TaskCreateRaw(void (*)(void), s32);
+extern void TaskRestartRaw(SceneTask *, void (*)(void));
+extern SceneTask *TaskCreateRaw(void (*)(void), s32);
 extern void RumbleRacerShort(Racer *);
 extern float AngleSinCos(s32, float *);
 extern float RandSigned(void);
@@ -113,7 +104,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
     SceneObject *next;
     SceneObject *obj;
     SceneObject *o;
-    Task *task;
+    SceneTask *task;
     float *m;
     s32 *p;
     s32 *tmpl;
@@ -322,9 +313,9 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                     o->pos.z = r->pos.z + dz * 0.25f;
                     task = o->task;
                     if (task != NULL) {
-                        task->motion[0] = r->vel.x * 0.9f;
-                        task->motion[1] = r->vel.y * 0.9f;
-                        task->motion[2] = r->vel.z * 0.9f;
+                        task->vel[0] = r->vel.x * 0.9f;
+                        task->vel[1] = r->vel.y * 0.9f;
+                        task->vel[2] = r->vel.z * 0.9f;
                     }
                 }
             }
@@ -335,7 +326,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                 }
                 if ((obj->flags & gObjFlagHasTask) && (task = obj->task) != NULL) {
                     TaskRestartRaw(task, ObjTumbleTask);
-                    task->timer = 0x2800;
+                    task->classMask = 0x2800;
                 } else {
                     task = TaskCreateRaw(ObjTumbleTask, 0x2800);
                     RumbleRacerShort(r);
@@ -344,7 +335,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                     obj->task = task;
                     obj->flags |= gObjFlagHasTask;
                     task->obj = obj;
-                    m = task->motion;
+                    m = task->vel; /* m[3..5]: spin */
                     gCollTmp5 = AngleSinCos(r->heading, &gCollTmp4);
                     gCollTmp14 = RandSigned() * 0.5f;
                     if (gCollTmp14 < 0.0f) {
@@ -367,8 +358,8 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                     m[5] = 0.0f;
                     gCollTmp6 = obj->pos.y - pos->y;
                     m[4] = 2.0f * ObjKnockSpinRate(m, dx, gCollTmp6, dz, obj->model->radius);
-                    task->landSound = gTumbleObjLandSounds[kind];
-                    task->landVolume = 0xFF;
+                    task->sound = gTumbleObjLandSounds[kind];
+                    task->volume = 0xFF;
                     obj->pos.x += gFrameTicks * m[0];
                     obj->pos.y += gFrameTicks * m[1];
                     obj->pos.z += gFrameTicks * m[2];
@@ -450,17 +441,17 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                 if (task == NULL) {
                     continue;
                 }
-                task->motion[0] = r->vel.x;
-                task->motion[1] = 7.822222f;
-                task->motion[2] = r->vel.z;
+                task->vel[0] = r->vel.x;
+                task->vel[1] = 7.822222f;
+                task->vel[2] = r->vel.z;
                 if (i != 0) {
-                    task->motion[0] += 2.0f * RandSignedA() * 7.822222f;
-                    task->motion[1] += RandSignedA() * 7.822222f;
-                    task->motion[2] += 2.0f * RandSignedA() * 7.822222f;
+                    task->vel[0] += 2.0f * RandSignedA() * 7.822222f;
+                    task->vel[1] += RandSignedA() * 7.822222f;
+                    task->vel[2] += 2.0f * RandSignedA() * 7.822222f;
                 }
-                o->pos.x += gFrameTicks * 1.5f * task->motion[0];
-                o->pos.y += gFrameTicks * task->motion[1];
-                o->pos.z += gFrameTicks * 1.5f * task->motion[2];
+                o->pos.x += gFrameTicks * 1.5f * task->vel[0];
+                o->pos.y += gFrameTicks * task->vel[1];
+                o->pos.z += gFrameTicks * 1.5f * task->vel[2];
             }
             for (i = *p++, n = *p++; i != 0; i--) {
                 o = ObjAlloc(*p++);
@@ -489,7 +480,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                 o->task = task;
                 o->flags |= gObjFlagHasTask;
                 task->obj = o;
-                m = task->motion;
+                m = task->vel; /* m[3..5]: spin */
                 gCollTmp5 = AngleSinCos(r->heading, &gCollTmp4);
                 gCollTmp14 = RandSigned();
                 if (gCollTmp14 < 0.0f) {
@@ -507,11 +498,11 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                 m[4] = RandSigned() * 59652324.0f;
                 m[5] = RandSigned() * 59652324.0f;
                 if (i == 1) {
-                    task->landSound = gBreakDebrisLandSounds[kind];
-                    task->landVolume = 0xFF;
+                    task->sound = gBreakDebrisLandSounds[kind];
+                    task->volume = 0xFF;
                 } else {
-                    task->landSound = 0;
-                    task->landVolume = 0;
+                    task->sound = 0;
+                    task->volume = 0;
                 }
                 o->pos.x += gFrameTicks * m[0];
                 o->pos.y += gFrameTicks * m[1];
@@ -540,9 +531,9 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                         o->tag = (gCollSection << 16) | 0x8000;
                         task = o->task;
                         if (task != NULL) {
-                            task->motion[0] = r->vel.x * 0.9f;
-                            task->motion[1] = r->vel.y * 0.9f;
-                            task->motion[2] = r->vel.z * 0.9f;
+                            task->vel[0] = r->vel.x * 0.9f;
+                            task->vel[1] = r->vel.y * 0.9f;
+                            task->vel[2] = r->vel.z * 0.9f;
                         }
                     }
                 }
@@ -550,7 +541,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
             }
             if ((obj->flags & gObjFlagHasTask) && (task = obj->task) != NULL) {
                 TaskRestartRaw(task, ObjBounce50Task);
-                task->timer = 0x2800;
+                task->classMask = 0x2800;
             } else {
                 task = TaskCreateRaw(ObjBounce50Task, 0x2800);
             }
@@ -558,7 +549,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                 obj->task = task;
                 obj->flags |= gObjFlagHasTask;
                 task->obj = obj;
-                m = task->motion;
+                m = task->vel; /* m[3..5]: spin */
                 gCollTmp5 = AngleSinCos(r->heading, &gCollTmp4);
                 m[0] = r->vel.x + gCollTmp5 * 7.822222f;
                 m[1] = r->speed * 0.25f + 11.0f;
@@ -585,8 +576,8 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                 m[5] = RandSigned() * 35791396.0f;
                 gCollTmp6 = (obj->pos.y - pos->y) * 0.25f;
                 m[4] = ObjKnockSpinRate(m, dx * 0.25f, gCollTmp6, dz * 0.25f, obj->model->radius);
-                task->landSound = gBounceObjLandSounds[kind];
-                task->landVolume = 0xFF;
+                task->sound = gBounceObjLandSounds[kind];
+                task->volume = 0xFF;
                 obj->pos.x += gFrameTicks * m[0];
                 obj->pos.y += gFrameTicks * m[1];
                 obj->pos.z += gFrameTicks * m[2];

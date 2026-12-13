@@ -1,19 +1,12 @@
 #include "offroad_names.h"
-typedef struct {
-    void *source;
-    void *handler;
-    void *set_param;
-    short inp;
-    short outp;
-    int type;
-    int dram_output;
-    int first;
-} SemanticSave;
+#include "offroad_libaudio.h"
+
 extern void alFilterNew(void *, void *, void *, int);
 extern void alSavePull(void);
 extern void alSaveParam(void);
-void alSaveNew(SemanticSave *save) {
-    alFilterNew(save, alSavePull, alSaveParam, 3);
-    save->dram_output = 0;
-    save->first = 1;
+
+void alSaveNew(ALSave *f) {
+    alFilterNew(f, alSavePull, alSaveParam, AL_SAVE);
+    f->dramout = 0;
+    f->first = 1;
 }

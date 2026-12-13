@@ -8,12 +8,12 @@ ROOT = Path(__file__).resolve().parent.parent
 ABI_CHECK = r'''
 #include <stddef.h>
 #include "src/c_targets/func_8005D880.c"
-_Static_assert(sizeof(OffroadSpTask) == 0x40, "OSTask size");
-_Static_assert(offsetof(OffroadSpTask, flags) == 4, "task flags");
-_Static_assert(offsetof(OffroadSpTask, ucode_boot) == 8, "boot address");
-_Static_assert(offsetof(OffroadSpTask, ucode) == 0x10, "microcode address");
-_Static_assert(offsetof(OffroadSpTask, ucode_data) == 0x18, "data address");
-_Static_assert(offsetof(OffroadSpTask, yield_data_ptr) == 0x38, "yield address");
+_Static_assert(sizeof(OSTask) == 0x40, "OSTask size");
+_Static_assert(offsetof(OSTask_t, flags) == 4, "task flags");
+_Static_assert(offsetof(OSTask_t, ucode_boot) == 8, "boot address");
+_Static_assert(offsetof(OSTask_t, ucode) == 0x10, "microcode address");
+_Static_assert(offsetof(OSTask_t, ucode_data) == 0x18, "data address");
+_Static_assert(offsetof(OSTask_t, yield_data_ptr) == 0x38, "yield address");
 '''
 HARNESS = r'''
 #include <assert.h>
@@ -26,7 +26,7 @@ HARNESS = r'''
 
 u8 D_80084D10;
 s32 D_80085AB8;
-OffroadSpTask D_8008DF60;
+OSTask D_8008DF60;
 volatile u32 test_ai_dram_addr, test_ai_len;
 volatile u32 test_ai_dacrate, test_ai_bitrate, test_ai_control;
 static int ai_busy, translates;
@@ -86,7 +86,7 @@ void func_80061470(void *source, void *destination, s32 size) {
     assert(size == 0x40 && source != destination);
     ++copy_calls;
     /* The N64 descriptor is 0x40 bytes; host pointers widen its representation. */
-    memcpy(destination, source, sizeof(OffroadSpTask));
+    memcpy(destination, source, sizeof(OSTask));
 }
 void func_80061E40(void *address, s32 size) {
     assert(address == &D_8008DF60 && size == 0x40);
@@ -123,25 +123,25 @@ static void reset_task_spies(void) {
     memset(&D_8008DF60, 0, sizeof(D_8008DF60));
 }
 
-static OffroadSpTask sample_task(u32 flags) {
-    OffroadSpTask task;
+static OSTask sample_task(u32 flags) {
+    OSTask task;
     memset(&task, 0, sizeof(task));
-    task.flags = flags;
-    task.ucode_boot = (void *)(uintptr_t)0x80001000;
-    task.ucode_boot_size = 0x180;
-    task.ucode = (void *)(uintptr_t)0x80002000;
-    task.ucode_data = (void *)(uintptr_t)0x80003000;
-    task.dram_stack = (void *)(uintptr_t)0x80004000;
-    task.output_buffer = (void *)(uintptr_t)0x80005000;
-    task.output_buffer_size = (void *)(uintptr_t)0x80006000;
-    task.data_ptr = (void *)(uintptr_t)0x80007000;
-    task.yield_data_ptr = (void *)(uintptr_t)0x80008000;
-    task.yield_data_size = 0x900;
+    task.t.flags = flags;
+    task.t.ucode_boot = (void *)(uintptr_t)0x80001000;
+    task.t.ucode_boot_size = 0x180;
+    task.t.ucode = (void *)(uintptr_t)0x80002000;
+    task.t.ucode_data = (void *)(uintptr_t)0x80003000;
+    task.t.dram_stack = (void *)(uintptr_t)0x80004000;
+    task.t.output_buff = (void *)(uintptr_t)0x80005000;
+    task.t.output_buff_size = (void *)(uintptr_t)0x80006000;
+    task.t.data_ptr = (void *)(uintptr_t)0x80007000;
+    task.t.yield_data_ptr = (void *)(uintptr_t)0x80008000;
+    task.t.yield_data_size = 0x900;
     return task;
 }
 
 static void check_task(u32 flags) {
-    OffroadSpTask input = sample_task(flags);
+    OSTask input = sample_task(flags);
     func_8005D880(&input);
     assert(copy_calls == 1 && translates == 7 && cache_calls == 1 && status_calls == 1);
     assert(pc_calls == pc_retries + 1);
@@ -151,12 +151,12 @@ static void check_task(u32 flags) {
     assert(second_dma_address == 0x04001000);
     assert(second_dma_source == (void *)(uintptr_t)0x80001000 && second_dma_size == 0x180);
     if (flags & 1) {
-        assert((input.flags & 1) == 0);
-        assert((u32)D_8008DF60.ucode_data == 0x80008000);
-        assert(D_8008DF60.ucode_data_size == 0x900);
+        assert((input.t.flags & 1) == 0);
+        assert((u32)D_8008DF60.t.ucode_data == 0x80008000);
+        assert(D_8008DF60.t.ucode_data_size == 0x900);
     } else {
-        assert(input.flags == 0);
-        assert((u32)D_8008DF60.ucode_data == 0x80003000);
+        assert(input.t.flags == 0);
+        assert((u32)D_8008DF60.t.ucode_data == 0x80003000);
     }
 }
 

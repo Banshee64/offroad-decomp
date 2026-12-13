@@ -1,30 +1,21 @@
 #include "offroad_names.h"
+#include "offroad_os.h"
 /* osPfsIsPlug (libultra pfsisplug.c). */
-typedef struct {
-    unsigned short type;
-    unsigned char status;
-    unsigned char error;
-} SemanticPlugStatus;
-typedef struct SemanticMesgQueue SemanticMesgQueue;
-typedef struct {
-    unsigned long ramarray[15];
-    unsigned long pifstatus;
-} SemanticPifRam;
-extern SemanticPifRam __osPfsPifRam;
+extern OSPifRam __osPfsPifRam;
 extern unsigned char D_800970E4;
 extern void __osSiGetAccess(void);
 extern void __osSiRelAccess(void);
 extern void __osPfsRequestData(unsigned char command);
-extern void __osPfsGetInitData(unsigned char *pattern, SemanticPlugStatus *data);
+extern void __osPfsGetInitData(unsigned char *pattern, OSContStatus *data);
 extern long __osSiRawStartDma(long direction, void *address);
-extern long func_800623F0(SemanticMesgQueue *queue, void **message, long flags);
+extern long func_800623F0(OSMesgQueue *queue, void **message, long flags);
 
-long osPfsIsPlug(SemanticMesgQueue *queue, unsigned char *pattern)
+long osPfsIsPlug(OSMesgQueue *queue, unsigned char *pattern)
 {
     long ret = 0;
     void *dummy;
     unsigned char bitpattern;
-    SemanticPlugStatus data[4];
+    OSContStatus data[4];
     int channel;
     unsigned char bits = 0;
     int crc_error_cnt = 3;
@@ -47,7 +38,7 @@ long osPfsIsPlug(SemanticMesgQueue *queue, unsigned char *pattern)
         if (crc_error_cnt < 1) break;
     }
     for (channel = 0; channel < D_800970E4; channel++) {
-        if (data[channel].error == 0 && (data[channel].status & 1) != 0) {
+        if (data[channel].errno == 0 && (data[channel].status & 1) != 0) {
             bits |= 1 << channel;
         }
     }

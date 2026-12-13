@@ -12,9 +12,9 @@ HARNESS = r"""
 #define OFFROAD_HOST_TEST
 #include "FUNC_SOURCE"
 
-static OffroadViContext context;
-static OffroadViModeCommon mode;
-OffroadViContext *D_80085E14 = &context;
+static __OSViContext context;
+static OSViMode mode;
+__OSViContext *D_80085E14 = &context;
 static int disable_calls;
 static int restore_calls;
 static u32 restored_mask;
@@ -29,8 +29,8 @@ void func_80061D20(u32 mask) {
 }
 
 int main(void) {
-    mode.control = 0x300;
-    context.mode = &mode;
+    mode.comRegs.ctrl = 0x300;
+    context.modep = &mode;
     context.state = 0x20;
     context.control = 0x318;
     func_8005DF50(0x02 | 0x04 | 0x20 | 0x40);

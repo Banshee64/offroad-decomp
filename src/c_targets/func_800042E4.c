@@ -1,28 +1,19 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_camera.h"
 
-typedef struct Anim Anim;
-struct Anim {
-    Anim *next;
-    u32 *obj;
-    s32 timer;
-    s32 pc;
-    s32 *script; /* [0] = count, then (op, arg) pairs */
-};
-
-extern Anim *gAnimActiveList;
+extern AnimState *gAnimActiveList;
 extern s32 gFrameTicks;
-extern void ObjFree(u32 *);
+extern void ObjFree(SceneObject *);
 extern void TaskWait(s32, s32);
 
 /* Thread running the gAnimActiveList list of object animation scripts. Each
-   op word either waits (adds its value to the timer and then sets object
-   word 0x54 to the argument), sets object word 0x5C (0x10000000), jumps
+   op word either waits (adds its value to the timer and then sets the
+   object's model to the argument), sets its alpha (0x10000000), jumps
    (0x40000000), frees the object (0x20000000), or ends the script (0). */
 void AnimTask(void)
 {
-    Anim *a;
-    Anim *next;
+    AnimState *a;
+    AnimState *next;
     s32 *e;
     s32 *script;
     u32 op;
@@ -54,7 +45,7 @@ fetch:
         goto free;
     }
     if (op & 0x10000000) {
-        a->obj[23] = e[1] | 0x60000000;
+        a->obj->alpha = e[1] | 0x60000000;
         a->pc++;
         goto fetch;
     }
@@ -65,7 +56,7 @@ fetch:
     if ((a->timer += op) <= 0) {
         goto step;
     }
-    a->obj[21] = e[1];
+    a->obj->model = (SceneModel *)e[1];
 advance:
     a = a->next;
     if (a != 0) {

@@ -13,33 +13,33 @@ HARNESS = r"""
 #include "FUNC_SOURCE"
 
 u8 D_800970E4;
-u8 D_80094B00[64];
+OSPifRam D_80094B00;
 
 int main(void) {
-    OffroadContReadFormat *input = (OffroadContReadFormat *)D_80094B00;
-    OffroadContPad output[2];
+    __OSContReadFormat *input = (__OSContReadFormat *)&D_80094B00;
+    OSContPad output[2];
 
     D_800970E4 = 2;
-    input[0].rx_size = 0;
+    input[0].rxsize = 0;
     input[0].button = 0x1234;
     input[0].stick_x = -3;
     input[0].stick_y = 4;
-    input[1].rx_size = 0xc0;
+    input[1].rxsize = 0xc0;
     input[1].button = 0xabcd;
     input[1].stick_x = 7;
     input[1].stick_y = -8;
     output[0].button = 0;
     output[0].stick_x = 0;
     output[0].stick_y = 0;
-    output[0].error = 0xff;
+    output[0].errno = 0xff;
     output[1].button = 0x5678;
     output[1].stick_x = 9;
     output[1].stick_y = 10;
-    output[1].error = 0xff;
+    output[1].errno = 0xff;
     func_8005E5B0(output);
-    if (output[0].error != 0 || output[0].button != 0x1234) return 1;
+    if (output[0].errno != 0 || output[0].button != 0x1234) return 1;
     if (output[0].stick_x != -3 || output[0].stick_y != 4) return 2;
-    if (output[1].error != 12) return 3;
+    if (output[1].errno != 12) return 3;
     if (output[1].button != 0x5678 || output[1].stick_x != 9 ||
         output[1].stick_y != 10) return 4;
     return 0;

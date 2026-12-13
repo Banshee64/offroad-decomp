@@ -1,31 +1,6 @@
 #include "offroad_names.h"
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticRepairPfs;
-typedef struct {
-    unsigned int repaired;
-    unsigned int random;
-    unsigned long long serial_mid;
-    unsigned long long serial_low;
-    unsigned short deviceid;
-    unsigned char banks;
-    unsigned char version;
-    unsigned short checksum;
-    unsigned short inverted_checksum;
-} SemanticRepairPackId;
-extern int __osPfsSelectBank(SemanticRepairPfs *pfs);
+#include "offroad_os.h"
+extern int __osPfsSelectBank(OSPfs *pfs);
 extern unsigned int osGetCount(void);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
@@ -47,8 +22,8 @@ static __inline int semantic_repair_id_checksum(
     }
     return 0;
 }
-int __osRepairPackId(SemanticRepairPfs *pfs, SemanticRepairPackId *bad_id,
-                  SemanticRepairPackId *new_id) {
+int __osRepairPackId(OSPfs *pfs, __OSPackId *bad_id,
+                  __OSPackId *new_id) {
     int result;
     unsigned char temp[32];
     unsigned char comparison[32];

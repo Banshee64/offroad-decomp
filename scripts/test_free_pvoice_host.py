@@ -10,27 +10,27 @@ SOURCE = ROOT / "src/c_targets/func_8005C924.c"
 
 HARNESS = r'''#include "FUNC_SOURCE"
 
-void func_8005C32C(AudioLink *link, AudioLink *list) {
+void func_8005C32C(ALLink *link, ALLink *list) {
     link->next = list->next;
     link->prev = list;
     if (list->next) list->next->prev = link;
     list->next = link;
 }
 
-void func_8005C34C(AudioLink *link) {
+void func_8005C34C(ALLink *link) {
     if (link->next) link->next->prev = link->prev;
     if (link->prev) link->prev->next = link->next;
 }
 
 int main(void) {
-    AudioSynthVoiceLists synth = {{0}, {0, 0}, {0, 0}, {0, 0}};
-    AudioLink voice = {0, &synth.allocated_list};
+    ALSynth synth = {0};
+    PVoice voice = {{0, &synth.pAllocList}};
 
-    synth.allocated_list.next = &voice;
+    synth.pAllocList.next = &voice.node;
     func_8005C924(&synth, &voice);
-    if (synth.allocated_list.next != 0) return 1;
-    if (synth.lame_list.next != &voice) return 2;
-    return voice.prev != &synth.lame_list;
+    if (synth.pAllocList.next != 0) return 1;
+    if (synth.pLameList.next != &voice.node) return 2;
+    return voice.node.prev != &synth.pLameList;
 }
 '''
 

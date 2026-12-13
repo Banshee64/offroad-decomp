@@ -1,38 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_scene.h"
+#include "offroad_object.h"
 
-typedef RacerVec3 Vec3f;
-
-struct SceneTask {
-    u8 pad0[0x14];
-    SceneObject *obj;
-    Vec3f vel;
-    float unk24;
-    float unk28;
-    float unk2C;
-    s32 unk30;
-    s32 unk34;
-};
-typedef struct SceneTask Debris; /* 0x38 bytes */
-
-typedef struct Ctx Ctx;
-struct Ctx {
-    u8 pad0[0x4];
-    u32 callback;
-    u8 pad8[0xC];
-    SceneObject *obj;
-    float speed;
-    float angle;
-    s32 bounces;
-    s32 unk24;
-    s32 sound;
-}; /* 0x2C bytes */
-
-extern Ctx *gCurrentTask; /* current scheduler context */
+extern ObjToppleCtx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern float *gScratchMtx; /* 3x4 matrix */
-extern Vec3f *gXformVertsPtr;
+extern RacerVec3 *gXformVertsPtr;
 extern s32 gToppleDebris[], gToppleDebris2[];
 extern s32 gObjSheetData[2], gObjSheetPaletteBases[2], gObjSheetImageBases[2];
 extern s32 *gSectionObjCounts;
@@ -40,7 +13,7 @@ extern u32 gObjFlagHasTask, gObjFlagActive;
 extern void MtxEuler(s32 *, float *);
 extern SceneObject *ObjAlloc(s32);
 extern void ObjAdd(SceneObject *);
-extern Debris *TaskCreateRaw(void (*)(void), u32);
+extern SceneTask *TaskCreateRaw(void (*)(void), u32);
 extern float AngleSinCos(s32, float *);
 extern float RandSigned(void);
 extern SceneObject *ObjCloneCurrent(s32, s32);
@@ -61,7 +34,7 @@ void ObjToppleStep(void)
     s32 model;
     s32 angle;
     SceneObject *o;
-    Debris *d;
+    SceneTask *d;
     float *m;
 
     for (i = 0; i < gFrameTicks; i++) {
@@ -94,7 +67,7 @@ void ObjToppleStep(void)
                 o->imageBase = gObjSheetImageBases[1];
                 o->flags |= 0x10801000;
                 ObjAdd(o);
-                gSectionObjCounts[gCurrentTask->unk24]++;
+                gSectionObjCounts[gCurrentTask->section]++;
                 d = TaskCreateRaw(ObjDebrisTask, 0x2800);
                 if (d == 0) {
                     continue;
@@ -102,22 +75,22 @@ void ObjToppleStep(void)
                 o->flags |= gObjFlagHasTask;
                 o->task = d;
                 d->obj = o;
-                d->vel.x = AngleSinCos(angle, &d->vel.z) * 39.111111f;
-                d->vel.z *= 39.111111f;
-                d->vel.y = -31.288889f;
-                d->unk24 = RandSigned() * 59652324.0f;
-                d->unk28 = RandSigned() * 59652324.0f;
-                d->unk2C = RandSigned() * 59652324.0f;
-                d->unk30 = 417;
-                d->unk34 = 255;
-                o->pos.x += gFrameTicks * d->vel.x;
-                o->pos.y += gFrameTicks * d->vel.y;
-                o->pos.z += gFrameTicks * d->vel.z;
+                d->vel[0] = AngleSinCos(angle, &d->vel[2]) * 39.111111f;
+                d->vel[2] *= 39.111111f;
+                d->vel[1] = -31.288889f;
+                d->spin[0] = RandSigned() * 59652324.0f;
+                d->spin[1] = RandSigned() * 59652324.0f;
+                d->spin[2] = RandSigned() * 59652324.0f;
+                d->sound = 417;
+                d->volume = 255;
+                o->pos.x += gFrameTicks * d->vel[0];
+                o->pos.y += gFrameTicks * d->vel[1];
+                o->pos.z += gFrameTicks * d->vel[2];
             }
             p = gToppleDebris2;
             while ((model = *p++) != 0) {
                 angle = gCurrentTask->obj->angle[1] - 0x80000000 + *p++;
-                o = ObjCloneCurrent(model, gCurrentTask->unk24);
+                o = ObjCloneCurrent(model, gCurrentTask->section);
                 if (o == 0) {
                     continue;
                 }
@@ -127,12 +100,12 @@ void ObjToppleStep(void)
                 if (d == 0) {
                     continue;
                 }
-                d->vel.x = AngleSinCos(angle, &d->vel.z) * 62.577778f;
-                d->vel.z *= 62.577778f;
-                o->pos.x += gFrameTicks * d->vel.x;
-                o->pos.z += gFrameTicks * d->vel.z;
+                d->vel[0] = AngleSinCos(angle, &d->vel[2]) * 62.577778f;
+                d->vel[2] *= 62.577778f;
+                o->pos.x += gFrameTicks * d->vel[0];
+                o->pos.z += gFrameTicks * d->vel[2];
             }
-            if (--gCurrentTask->bounces > 0) {
+            if (--gCurrentTask->timer > 0) {
                 gCurrentTask->speed *= -0.15f;
             } else {
                 TaskSetNext((u32)ObjFreeWhenAllPassed, 0);

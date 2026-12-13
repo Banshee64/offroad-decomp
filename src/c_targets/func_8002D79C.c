@@ -1,21 +1,21 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-#include "offroad_track.h"
+#include "offroad_object.h"
 
+/* The path leader's and follower's thread (ObjPathLeaderStep,
+ * ObjPathFollowerStep: one layout, no shared type yet). */
 typedef struct Ctx Ctx;
 struct Ctx {
-    u8 pad0[0x4];
-    u32 callback;
-    u8 pad8[0xC];
-    SceneObject *obj;
-    s32 timer;
-    TrackObjKey *path;
-    volatile s32 count; /* volatile: retail reloads it for the last-node index */
-    s32 idx;
-    s32 unk28;
-    TrackItem *unk2C;
-    s32 unk30;
-    s32 sound;
+    GAME_TASK_HEAD
+    /* 0x14 */ SceneObject *obj;
+    /* 0x18 */ s32 timer;
+    /* 0x1C */ TrackObjKey *path;
+    /* 0x20 */ volatile s32 count; /* volatile: retail reloads it for the last-node index */
+    /* 0x24 */ s32 idx;
+    /* 0x28 */ s32 section; /* CollGroundHeightSkip's cell; ORed into the tag */
+    /* 0x2C */ TrackItem *groundHit;
+    /* 0x30 */ s32 groundKey;
+    /* 0x34 */ s32 sound;
 }; /* 0x38 bytes */
 
 extern Ctx *gCurrentTask; /* current scheduler context */
@@ -49,8 +49,8 @@ void ObjPathFollowerStep(void)
         TaskSetNext(gCurrentTask->callback, -1);
         return;
     }
-    if (CollGroundHeightSkip(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->unk28, gObjGroundNormalPtr, &gCurrentTask->unk2C, &gCurrentTask->unk30) != 1.1754942e-38f) {
-        type = ObjFindTaggedInList(gCurrentTask->unk2C, gCollHitCellIndex, gCurrentTask->unk28, gCurrentTask->obj->prevSlot);
+    if (CollGroundHeightSkip(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->section, gObjGroundNormalPtr, &gCurrentTask->groundHit, &gCurrentTask->groundKey) != 1.1754942e-38f) {
+        type = ObjFindTaggedInList(gCurrentTask->groundHit, gCollHitCellIndex, gCurrentTask->section, gCurrentTask->obj->prevSlot);
         bits = 0x80000000;
         if (type < 0 && !(gCurrentTask->obj->prevSlot & bits)) {
             ObjListMoveToLinked(gCurrentTask->obj);
@@ -61,7 +61,7 @@ void ObjPathFollowerStep(void)
             }
         }
         gCurrentTask->obj->prevSlot = type;
-        gCurrentTask->obj->progress = gCurrentTask->unk2C->progress;
+        gCurrentTask->obj->progress = gCurrentTask->groundHit->progress;
     }
     t = CameraProgressDelta(gCurrentTask->obj->progress);
     if (t > 0.0f) {
@@ -73,6 +73,6 @@ void ObjPathFollowerStep(void)
         }
     }
     gCurrentTask->obj->tag &= 0xFF00FFFF;
-    gCurrentTask->obj->tag |= gCurrentTask->unk28 << 16;
+    gCurrentTask->obj->tag |= gCurrentTask->section << 16;
     TaskSetNext(gCurrentTask->callback, 1);
 }

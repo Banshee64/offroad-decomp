@@ -695,11 +695,11 @@
 #define osViGetCurrentFramebuffer func_8005DB30 /* under __osDisableInt returns __osViCurr (D_80085E10)->framep (+4) */
 #define osCreateViManager func_8005DB70 /* once-only manager D_80084D20: osCreateMesgQueue(5), msgs type 13/14 (OS_MESG_TYPE_VRETRACE/COUNTER), osSetEventMesg(OS_EVENT_VI 7 and OS_EVENT_COUNTER 3), priority bump, osCreateThread/osStartThread of the VI thread 8005DD08; IdleThread 8004EFCC */
 #define viMgrMain func_8005DD08 /* thread body created by osCreateViManager (8005DB70): osRecvMesg on the manager's event queue; message 13 (OS_MESG_TYPE_VRETRACE) runs __osViSwapContext (8005E110), counts down retraceCount and osSendMesg's the client message, bumps the retrace counter and accumulates osGetCount deltas into the 64-bit __osCurrentTime (D_80097160); message 14 (COUNTER) calls 80062A64 (the timer-interrupt handler, unnamed). configs label "vimgr_text_0198" is the raw n64sym label */
-#define __osViSwapContext func_8005E110 /* writes the VI registers 0xA44000xx from __osViNext and swaps __osViCurr/__osViNext; viMgrMain on each retrace */
 #define osViSetEvent func_8005DEA0 /* under disabled ints writes __osViNext (D_80085E14) msgq (+0x10), msg (+0x14), retraceCount (+2); caller 8004F148 */
 #define osViSetMode func_8005DF00 /* __osViNext->modep = mode, state = VI_STATE_MODE_UPDATED (1), control = modep->comRegs.ctrl; IdleThread 8004EFCC */
 #define osViSetSpecialFeatures func_8005DF50 /* OS_VI_GAMMA_ON/OFF (1/2 -> ctrl 0x08), DITHER_FILTER (4/8 -> 0x04), GAMMA_DITHER (0x10/0x20 -> 0x10), DIVOT (0x40/0x80 -> 0x10000 and AA mode 0x300); sets state 0x08; callers 8004EFCC, VideoOnDpDone 8004F8E0 */
 #define osViSwapBuffer func_8005E0C0 /* __osViNext->framep = fb, state |= VI_STATE_BUFFER_UPDATED (0x10); VideoOnDpDone 8004F8E0 */
+#define __osViSwapContext func_8005E110 /* writes the VI registers 0xA44000xx from __osViNext and swaps __osViCurr/__osViNext; viMgrMain on each retrace */
 #define osViBlack func_8005E400 /* __osViNext->state sets/clears VI_STATE_BLACK (0x20) by the u8 arg; callers 8004EFCC, 8004F8E0, 8004FD3C (gViUnblanked comment already says osViBlack) */
 #define osContStartQuery func_8005E460 /* __osSiGetAccess; if __osContLastCmd (D_80102110) != 0 (REQUEST_STATUS) pack request (8005E994(0)) and SI DMA write + wait; SI DMA read of __osContPifRam D_80094B00; lastCmd = 0; __osSiRelAccess */
 #define osContGetQuery func_8005E4E0 /* calls __osContGetInitData(&localPattern, data) and discards the pattern (8005E8E0, same callee osContInit uses with the caller's pattern) */
@@ -893,6 +893,8 @@
 #define gCameraPreset0 D_8006C20C /* (medium) 44-byte camera params for modes 0 and 9 (gCameraPresets[0]); CameraStartDemo, CameraModeTimeSplit */
 #define gCameraPreset1 D_8006C238 /* (medium) 44-byte camera params for mode 1; CameraStartRace rewrites its words 0/+0xC/+0x20 for 1P/2P */
 #define gCameraPreset2 D_8006C264 /* (medium) 44-byte camera params for mode 2; CameraStartRace rewrites its words; eased to in CameraModeTimeSplit */
+#define gCameraPreset11 D_8006C290 /* CameraParams record for camera mode 11 (gCameraPresets[11]); CameraUpdate 800054E0 reads blend[] / followRate[] */
+#define gCameraPreset4 D_8006C2BC /* CameraParams record for camera mode 4 (gCameraPresets[4]); 800072BC writes dist */
 #define gCameraPreset5 D_8006C398 /* (medium) 44-byte camera params for modes 5-7; CameraResetAll and CameraStartDemo copy it */
 #define gCameraKeysMode6 D_8006C4B4 /* (medium) keyframe track stepped by CameraModeKeyRoad (camera mode 6) */
 #define gCameraPreset8 D_8006C4C4 /* (medium) 44-byte camera params for mode 8; CameraStartKeyTrack copies it into target/key/smoothed */

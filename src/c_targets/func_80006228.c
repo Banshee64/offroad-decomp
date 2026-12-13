@@ -21,16 +21,7 @@
  *   behaviour as the draft with k initialised. */
 /* kmc-flags: -g */
 #include "offroad_camera.h"
-
-typedef struct {
-    u32 flags;
-    u8 unk4[0xC];
-} Cell;
-
-typedef struct {
-    u8 unk0[0xC];
-    u32 flags;
-} Surface;
+#include "offroad_track.h"
 
 extern s32 gCameraView;
 extern s32 gPlayerRacers[];
@@ -39,7 +30,7 @@ extern Racer gCameraFollower[];
 extern s32 gCameraRoadHeading[];
 extern SceneObject *gCameraTargets[];
 extern u32 gCameraTerrainFlags[];
-extern Cell *gTrackSections;
+extern TrackSection *gTrackSections;
 extern float gCameraRoadWidth[];
 extern CameraParams gCameraTarget[];
 extern s32 gCameraEasing[];
@@ -48,7 +39,7 @@ extern s32 *gCameraModeAdjValue[];
 extern float *gScratchMtx;
 extern float gCameraProbeOffset;
 extern Camera *gCamera;
-extern Surface *gCameraGroundCell[];
+extern TrackItem *gCameraGroundCell[]; /* CameraProbeGround's ground item */
 extern float gCameraPitchDist[];
 extern s32 gTrack;
 extern void CameraLoadParams(CameraParams *, s32);
@@ -158,21 +149,21 @@ void CameraAdjustToRoad(CameraParams *src)
     t = CameraProbeGround(cx + dx, cz + dz, &k);
     dist = 9000.0f;
     if (t != 1.1754942e-38f) {
-        gCameraTerrainFlags[gCameraView] |= gCameraGroundCell[gCameraView]->flags & 0xFF0000;
+        gCameraTerrainFlags[gCameraView] |= gCameraGroundCell[gCameraView]->kind & 0xFF0000;
         if (y1 - t < dist) {
             dist = y1 - t;
         }
     }
     t = CameraProbeGround(cx, cz, &k);
     if (t != 1.1754942e-38f) {
-        gCameraTerrainFlags[gCameraView] |= gCameraGroundCell[gCameraView]->flags & 0xFF0000;
+        gCameraTerrainFlags[gCameraView] |= gCameraGroundCell[gCameraView]->kind & 0xFF0000;
         if (cy - t < dist) {
             dist = cy - t;
         }
     }
     t = CameraProbeGround(x2, z2, &k);
     if (t != 1.1754942e-38f) {
-        gCameraTerrainFlags[gCameraView] |= gCameraGroundCell[gCameraView]->flags & 0xFF0000;
+        gCameraTerrainFlags[gCameraView] |= gCameraGroundCell[gCameraView]->kind & 0xFF0000;
         if (y2 - t < dist) {
             dist = y2 - t;
         }

@@ -4,7 +4,7 @@
 
 extern CameraParams gCameraPreset1;
 extern CameraParams gCameraPreset2;
-extern float D_8006C2C8; /* gCameraPresets[4].dist (preset at 0x8006C2BC) */
+extern CameraParams gCameraPreset4; /* gCameraPresets[4] */
 extern CameraParams *gCameraPresets[];
 extern s32 gNumPlayers;
 extern u32 gObjFlagCameraSettled;
@@ -52,7 +52,7 @@ void CameraStartRace(void)
         gCameraPreset1.followRate[0] = 0.2f;
         gCameraPreset2.dist = 1408.0f;
         gCameraPreset2.followRate[0] = 0.15f;
-        D_8006C2C8 = 896.0f;
+        gCameraPreset4.dist = 896.0f;
     } else {
         gCameraPreset1.pitch = 0xFE93E93E;
         gCameraPreset1.dist = 1568.0f;
@@ -65,7 +65,7 @@ void CameraStartRace(void)
         }
         gCameraPreset2.pitch = 0xFDDDDDDD;
         gCameraPreset2.dist = 2208.0f;
-        D_8006C2C8 = 1568.0f;
+        gCameraPreset4.dist = 1568.0f;
     }
     for (i = 0; i < gNumPlayers; i++) {
         gCameraRacer[i] = gPlayerRacers[i];

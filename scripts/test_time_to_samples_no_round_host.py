@@ -14,10 +14,11 @@ double D_80087C20 = 1000000.0;
 double D_80087C28 = 0.5;
 
 int main(void) {
-    AudioTimingConfig config = {{0}, 44100};
+    ALSynth config = {0};
+    config.outputRate = 44100;
     if (func_8005C964(&config, 1000000) != 44100) return 1;
     if (func_8005C964(&config, 500000) != 22050) return 2;
-    config.output_rate = 48000;
+    config.outputRate = 48000;
     if (func_8005C964(&config, 10) != 0) return 3;
     if (func_8005C964(&config, 11) != 1) return 4;
     return 0;

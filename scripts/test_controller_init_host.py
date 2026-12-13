@@ -11,25 +11,26 @@ HARNESS = r'''
 #include "src/c_targets/func_8005E710.c"
 u32 D_80085A60;
 unsigned long long D_80085AB0;
-u8 D_800970E4, D_80094B00[64], D_80102110;
-OffroadMessageQueue D_8012C470;
+u8 D_800970E4, D_80102110;
+OSPifRam D_80094B00;
+OSMesgQueue D_8012C470;
 void *D_801021C0;
 static unsigned long long now, expected_delay;
 static int events[16], count, dma_count;
-static OffroadMessageQueue main_queue;
+static OSMesgQueue main_queue;
 static void *timer_queue, *timer_message;
 static void event(int value) { assert(count < 16); events[count++] = value; }
 unsigned long long func_80062010(void) { event(1); return now; }
 unsigned long long func_80069C40(unsigned long long a, unsigned long long b) {
     assert(b == 2); return a / b;
 }
-void func_80061EF0(OffroadMessageQueue *q, void *buffer, s32 n) {
+void func_80061EF0(OSMesgQueue *q, void *buffer, s32 n) {
     assert(n == 1);
     if (q == &D_8012C470) { assert(buffer == &D_801021C0); event(9); }
     else { timer_queue = q; timer_message = buffer; event(2); }
 }
-s32 func_80062810(OffroadTimer *t, unsigned long long value,
-                  unsigned long long interval, OffroadMessageQueue *q, void *m) {
+s32 func_80062810(OSTimer *t, unsigned long long value,
+                  unsigned long long interval, OSMesgQueue *q, void *m) {
     assert(t && q == timer_queue && m == timer_message);
     assert(value == expected_delay && interval == 0); event(3); return 0;
 }
@@ -42,10 +43,10 @@ void func_8005E994(u8 command) {
     assert(command == 0 && D_800970E4 == 4); event(5);
 }
 s32 func_80066490(s32 direction, void *buffer) {
-    assert(buffer == D_80094B00 && direction == (dma_count == 0));
+    assert(buffer == &D_80094B00 && direction == (dma_count == 0));
     dma_count++; event(direction ? 10 : 11); return direction ? -7 : -9;
 }
-void func_8005E8E0(u8 *pattern, OffroadContStatus *data) {
+void func_8005E8E0(u8 *pattern, OSContStatus *data) {
     *pattern = 5; data->type = 0x500; event(7);
 }
 void func_80066550(void) { assert(D_80102110 == 0); event(8); }
@@ -56,7 +57,7 @@ static void scenario(unsigned long long ticks, int wait) {
     int n = wait ? 12 : 9;
     int i;
     u8 pattern = 0;
-    OffroadContStatus data;
+    OSContStatus data;
     D_80085A60 = 0; D_80102110 = 0xff; count = dma_count = 0;
     now = ticks; expected_delay = D_80085AB0 / 2 - ticks;
     assert(func_8005E710(&main_queue, &pattern, &data) == -9);

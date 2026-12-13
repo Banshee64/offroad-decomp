@@ -20,11 +20,11 @@ s32 D_80090488 = 44;
 s32 D_801038AC = 1000;
 s32 D_800969B4 = 2000;
 static u32 packet[16];
-u32 *D_8010600C = packet;
+DrawBlit *D_8010600C = (DrawBlit *)packet;
 static s32 seen_vectors[4][3];
 static s32 seen_phases[4][3];
 static int transform_count;
-static u32 *seen_input;
+static DrawSprite3D *seen_input;
 static u32 seen_field4, seen_field38;
 static void *submitted;
 
@@ -38,19 +38,19 @@ void func_800434E0(s32 *output, s32 *vector, s32 *phases) {
     transform_count++;
 }
 float func_80042A30(float value) { (void)value; return -0.5f; }
-void func_800436F8(u32 *input, u32 field4, u32 field38) {
+void func_800436F8(DrawSprite3D *input, u32 field4, u32 field38) {
     seen_input = input;
     seen_field4 = field4;
     seen_field38 = field38;
 }
-void func_80015160(void *value) { submitted = value; }
+void func_80015160(DrawBlit *value) { submitted = value; }
 
 static int projected(s32 component, s32 origin) {
     return (s32)(128.0f * (float)component + 0.01f) + origin;
 }
 
 int main(void) {
-    FourCornerInput input = {
+    DrawSprite3D input = {
         300, 210,
         {{1, 2, 3}, {4, 5, 6}, {-7, -8, 9}, {10, -11, 12}}
     };
@@ -59,9 +59,9 @@ int main(void) {
     };
     int i, j;
     func_80043784(&input, 0x12345678, 0x9abcdef0);
-    if (transform_count != 4 || seen_input != (u32 *)&input ||
+    if (transform_count != 4 || seen_input != &input ||
         seen_field4 != 0x12345678 || seen_field38 != 0x9abcdef0 ||
-        submitted != packet) return 1;
+        submitted != (void *)packet) return 1;
     for (i = 0; i != 4; i++) {
         for (j = 0; j != 3; j++) {
             if (seen_vectors[i][j] != expected[i][j]) return 2;

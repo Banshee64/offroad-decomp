@@ -14,10 +14,11 @@ double synthesizer_rodata_0010 = 1000000.0;
 double synthesizer_rodata_0018 = 0.5;
 
 int main(void) {
-    AudioTimingConfig config = {{0}, 44100};
+    ALSynth config = {0};
+    config.outputRate = 44100;
     if (func_8005C9AC(&config, 1000000) != 44096) return 1;
     if (func_8005C9AC(&config, 500000) != 22048) return 2;
-    config.output_rate = 48000;
+    config.outputRate = 48000;
     if (func_8005C9AC(&config, 334) != 16) return 3;
     return 0;
 }

@@ -11,44 +11,7 @@
  */
 #include "offroad_sequencer.h"
 
-typedef long long Acmd;
-
-typedef struct ALLink {
-    /* 0x00 */ struct ALLink *next;
-    /* 0x04 */ struct ALLink *prev;
-} ALLink;
-
-typedef struct {
-    /* 0x00 */ u8 unk0[0x1C];
-} ALVoice;
-
-typedef struct {
-    /* 0x00 */ s16 priority;
-    /* 0x02 */ s16 fxBus;
-    /* 0x04 */ u8 unityPitch;
-} ALVoiceConfig;
-
-typedef struct ALPlayer {
-    /* 0x00 */ struct ALPlayer *next;
-    /* 0x04 */ void *clientData;
-    /* 0x08 */ s32 (*handler)(void *);
-    /* 0x0C */ s32 callTime;
-    /* 0x10 */ s32 samplesLeft;
-} ALPlayer;
-
-#define AL_FX_CUSTOM 6
-
-typedef struct {
-    /* 0x00 */ s32 maxVVoices;
-    /* 0x04 */ s32 maxPVoices;
-    /* 0x08 */ s32 maxUpdates;
-    /* 0x0C */ s32 maxFXbusses;
-    /* 0x10 */ void *dmaproc;
-    /* 0x14 */ void *heap;
-    /* 0x18 */ s32 outputRate;
-    /* 0x1C */ u8 fxType;
-    /* 0x20 */ s32 *params;
-} ALSynConfig;
+#include "offroad_libaudio.h" /* Acmd, ALLink, ALVoice, ALPlayer, ALSynConfig ... */
 
 /* Settings passed to AudioInit. */
 typedef struct {
@@ -92,7 +55,7 @@ typedef struct {
 
 typedef struct {
     /* 0x00 */ u8 unk0[0x18];
-} AudioIoMesg;
+} AudioIoMesg; /* OSIoMesg */
 
 extern u32 D_80084A50;
 extern u32 D_80084A54;

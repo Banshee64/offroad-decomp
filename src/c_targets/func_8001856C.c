@@ -14,11 +14,14 @@ typedef struct {
     float minZ;
 } Bounds;
 
+/* The body's head as this file reads it: SceneObject.slot (0x08) and
+ * prevSlot (0x10) hold object pointers here (ObjFindNearestAt's result),
+ * not the s32 slots of offroad_scene.h, so the shared header is not used. */
 typedef struct RacerBody {
     u8 unk0[8];
-    u32 *prevCell;
+    struct SceneObject *prevCell;
     u8 unkC[4];
-    u32 *cell;
+    struct SceneObject *cell;
     u8 unk14[0x30 - 0x14];
     RacerVec3 pos;
     u8 unk3C[0x54 - 0x3C];
@@ -29,7 +32,7 @@ extern s32 gNumRacers;
 extern Racer gRacers[];
 extern Camera *gCamera;
 extern s32 TrackSectionAt(float, float, s32);
-extern s32 ObjFindNearestAt(float x, float z, s32 *key, u32 **out, s32 unused, s32 slot);
+extern s32 ObjFindNearestAt(float x, float z, s32 *key, struct SceneObject **out, s32 unused, s32 slot);
 
 /* For each of the gNumRacers records: refresh its track section from its
    x/z, then move its body object towards gCamera's eye x/z, limited per
@@ -43,7 +46,7 @@ void RacerUpdateCells(s32 slot)
     SceneObject *f;
     float dx;
     float dz;
-    u32 *cell;
+    struct SceneObject *cell;
     s32 key;
 
     for (i = 0; i < gNumRacers; i++) {

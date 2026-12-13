@@ -1,51 +1,22 @@
 #include "offroad_names.h"
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticAllocatePfs;
-typedef union {
-    unsigned short value;
-    struct { unsigned char bank; unsigned char page; } fields;
-} SemanticAllocatePage;
-typedef struct { SemanticAllocatePage page[128]; } SemanticAllocateInode;
-typedef struct {
-    unsigned int game_code;
-    unsigned short company_code;
-    SemanticAllocatePage start_page;
-    unsigned char status;
-    unsigned char reserved;
-    unsigned short data_sum;
-    unsigned char ext_name[4];
-    unsigned char game_name[16];
-} SemanticAllocateDir;
-extern int __osCheckId(SemanticAllocatePfs *pfs);
-extern int osPfsFindFile(SemanticAllocatePfs *pfs,
+#include "offroad_os.h"
+extern int __osCheckId(OSPfs *pfs);
+extern int osPfsFindFile(OSPfs *pfs,
                         unsigned short company_code,
                         unsigned int game_code,
                         unsigned char *game_name,
                         unsigned char *ext_name, int *file_number);
-extern int osPfsFreeBlocks(SemanticAllocatePfs *pfs, int *bytes_unused);
-extern int __osPfsRWInode(SemanticAllocatePfs *pfs,
-                        SemanticAllocateInode *inode,
+extern int osPfsFreeBlocks(OSPfs *pfs, int *bytes_unused);
+extern int __osPfsRWInode(OSPfs *pfs,
+                        __OSInode *inode,
                         unsigned char flag, unsigned char bank);
-extern int __osPfsDeclearPage(SemanticAllocatePfs *pfs,
-                        SemanticAllocateInode *inode,
+extern int __osPfsDeclearPage(OSPfs *pfs,
+                        __OSInode *inode,
                         int file_size_in_pages, int *first_page,
                         unsigned char bank, int *decleared, int *last_page);
 extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
-int osPfsAllocateFile(SemanticAllocatePfs *pfs, unsigned short company_code,
+int osPfsAllocateFile(OSPfs *pfs, unsigned short company_code,
                   unsigned int game_code, unsigned char *game_name,
                   unsigned char *ext_name, int file_size_in_bytes,
                   int *file_number) {
@@ -56,14 +27,14 @@ int osPfsAllocateFile(SemanticAllocatePfs *pfs, unsigned short company_code,
     int j;
     int result;
     int file_size_in_pages;
-    SemanticAllocateInode inode;
-    SemanticAllocateInode backup_inode;
-    SemanticAllocateDir directory;
+    __OSInode inode;
+    __OSInode backup_inode;
+    __OSDir directory;
     unsigned char bank;
     unsigned char old_bank;
     int first_time;
     int bytes_unused;
-    SemanticAllocatePage first_page;
+    __OSInodeUnit first_page;
     old_last_page = 0;
     result = 0;
     old_bank = 0;
@@ -95,16 +66,16 @@ int osPfsAllocateFile(SemanticAllocatePfs *pfs, unsigned short company_code,
             if (result != 0) return result;
             if (start_page != -1) {
                 if (first_time == 0) {
-                    first_page.fields.page = start_page;
-                    first_page.fields.bank = bank;
+                    first_page.inode_t.page = start_page;
+                    first_page.inode_t.bank = bank;
                 } else {
-                    backup_inode.page[old_last_page].fields.bank = bank;
-                    backup_inode.page[old_last_page].fields.page = start_page;
+                    backup_inode.inode_page[old_last_page].inode_t.bank = bank;
+                    backup_inode.inode_page[old_last_page].inode_t.page = start_page;
                     result = __osPfsRWInode(pfs, &backup_inode, 1, old_bank);
                     if (result != 0) return result;
                 }
                 for (j = 0; j < 128; j++)
-                    backup_inode.page[j].value = inode.page[j].value;
+                    backup_inode.inode_page[j].ipage = inode.inode_page[j].ipage;
                 old_last_page = last_page;
                 old_bank = bank;
                 first_time++;
@@ -117,8 +88,8 @@ int osPfsAllocateFile(SemanticAllocatePfs *pfs, unsigned short company_code,
             }
         }
         if (file_size_in_pages > 0 || start_page == -1) return 3;
-        backup_inode.page[old_last_page].fields.bank = bank;
-        backup_inode.page[old_last_page].fields.page = start_page;
+        backup_inode.inode_page[old_last_page].inode_t.bank = bank;
+        backup_inode.inode_page[old_last_page].inode_t.page = start_page;
         result = __osPfsRWInode(pfs, &backup_inode, 1, old_bank);
         if (result != 0) return result;
         directory.start_page = first_page;

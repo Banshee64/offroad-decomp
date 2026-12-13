@@ -17,13 +17,7 @@
  *   which hoists it into a register. */
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_scene.h"
-
-
-typedef struct {
-    s32 flags;
-    u8 pad4[0xC];
-} SurfaceInfo;
+#include "offroad_track.h"
 
 
 extern s32 RacerMoveCollideGround(Racer *);
@@ -77,7 +71,7 @@ extern RacerWheel *gCurWheelPair;
 extern float gInvContacts;
 extern s32 gRacerGroundNormal;
 extern MtxF34 *gCurRacerMtx;
-extern SurfaceInfo *gTrackSections;
+extern TrackSection *gTrackSections;
 extern s32 gPrevFrontContacts;
 extern float gPhysicsStep;
 extern s32 gPhysicsSubsteps;

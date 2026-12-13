@@ -7,28 +7,20 @@
    is reproduced deliberately. */
 #include "offroad_sound.h"
 #include "offroad_collision.h"
+#include "offroad_object.h"
 
-
-typedef struct {
-    u8 pad0[2];
-    s16 id;
-    u8 pad4[12];
-} Voice; /* 16 bytes */
-
-
+/* RacerSurfaceSoundTask's thread (one file; PlayerTask extended). */
 typedef struct Ctx Ctx;
 struct Ctx {
-    u8 pad0[0x4];
-    u32 callback;
-    u8 pad8[0xC];
-    s32 player;
-    s32 timer;
-    s32 voice1;
-    s32 id1;
-    s32 vol1;
-    s32 voice2;
-    s32 id2;
-    s32 vol2;
+    GAME_TASK_HEAD
+    /* 0x14 */ s32 player;
+    /* 0x18 */ s32 timer;
+    /* 0x1C */ s32 voice1;
+    /* 0x20 */ s32 id1;
+    /* 0x24 */ s32 vol1;
+    /* 0x28 */ s32 voice2;
+    /* 0x2C */ s32 id2;
+    /* 0x30 */ s32 vol2;
 }; /* 0x34 bytes */
 
 extern Ctx *gCurrentTask; /* current scheduler context */
@@ -40,7 +32,7 @@ extern s32 gSurfaceSoundPriority[]; /* surface priority */
 extern signed char gSurfaceLooseFlags[];
 extern s32 gSurfaceRollSounds[], gSurfaceRearSlipSounds[], gSurfaceSlideSounds[], gSurfaceBrakeSounds[];
 extern TrackSection *gTrackSections;
-extern Voice *gSoundSlotsPtr;
+extern SoundSlot *gSoundSlotsPtr;
 extern u32 RandUpToA(s32);
 extern void TaskSetNext(u32 callback, s32 delay);
 

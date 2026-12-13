@@ -12,48 +12,48 @@ HARNESS = r"""
 #define OFFROAD_HOST_TEST
 #include "FUNC_SOURCE"
 
-static OffroadAudioParam update;
-static OffroadAudioParam *allocation_result;
+static ALParam update;
+static ALParam *allocation_result;
 static int allocation_calls;
 static int filter_calls;
-static OffroadFilter *received_filter;
+static void *received_filter;
 static s32 received_operation;
-static OffroadAudioParam *received_update;
+static void *received_update;
 
-OffroadAudioParam *func_8005C88C(void) {
+ALParam *func_8005C88C(void) {
     allocation_calls++;
     return allocation_result;
 }
 
-static void set_param(OffroadFilter *filter, s32 operation,
-                      OffroadAudioParam *input) {
+static s32 set_param(void *filter, s32 operation, void *input) {
     filter_calls++;
     received_filter = filter;
     received_operation = operation;
     received_update = input;
+    return 0;
 }
 
 int main(void) {
-    OffroadSynth synth;
-    OffroadVoice voice;
-    OffroadPhysicalVoice physical_voice;
-    OffroadFilter filter;
+    ALSynth synth;
+    ALVoice voice;
+    PVoice physical_voice;
+    ALFilter filter;
 
-    synth.param_samples = 0x40;
-    filter.set_param = set_param;
-    physical_voice.filter = &filter;
+    synth.paramSamples = 0x40;
+    filter.setParam = set_param;
+    physical_voice.channelKnob = &filter;
     physical_voice.offset = 0x12;
-    voice.physical_voice = &physical_voice;
+    voice.pvoice = &physical_voice;
     allocation_result = &update;
     update.next = &update;
     func_8005D050(&synth, &voice, 0x1ab);
     if (allocation_calls != 1 || filter_calls != 1) return 1;
     if (update.next != 0 || update.type != 12) return 2;
-    if (update.value != 0xab || update.delta != 0x52) return 3;
+    if (update.data.i != 0xab || update.delta != 0x52) return 3;
     if (received_filter != &filter || received_operation != 3 ||
         received_update != &update) return 4;
 
-    voice.physical_voice = 0;
+    voice.pvoice = 0;
     func_8005D050(&synth, &voice, 0x55);
     if (allocation_calls != 1 || filter_calls != 1) return 5;
     return 0;

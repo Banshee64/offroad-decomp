@@ -1,24 +1,18 @@
 #include "offroad_names.h"
+#include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef struct SemanticPriorityThread {
-    struct SemanticPriorityThread *next;
-    int priority;
-    struct SemanticPriorityThread **queue;
-    struct SemanticPriorityThread *tlnext;
-    unsigned short state;
-} SemanticPriorityThread;
-extern SemanticPriorityThread *D_80085AD8;
-extern SemanticPriorityThread *D_80085AE0;
+extern OSThread *D_80085AD8; /* __osRunQueue */
+extern OSThread *D_80085AE0; /* __osRunningThread */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 extern void __osDequeueThread(
-    SemanticPriorityThread **queue, SemanticPriorityThread *thread
+    OSThread **queue, OSThread *thread
 );
-extern void __osEnqueueAndYield(SemanticPriorityThread **queue);
+extern void __osEnqueueAndYield(OSThread **queue);
 extern void __osEnqueueThread(
-    SemanticPriorityThread **queue, SemanticPriorityThread *thread
+    OSThread **queue, OSThread *thread
 );
-void osSetThreadPri(SemanticPriorityThread *thread, int priority) {
+void osSetThreadPri(OSThread *thread, int priority) {
     register unsigned int saved = __osDisableInt();
     if (thread == 0) thread = D_80085AE0;
     if (thread->priority != priority) {

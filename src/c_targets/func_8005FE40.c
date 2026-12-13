@@ -1,50 +1,25 @@
 #include "offroad_names.h"
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticInitPfs;
-typedef struct {
-    unsigned int repaired;
-    unsigned int random;
-    unsigned long long serial_mid;
-    unsigned long long serial_low;
-    unsigned short deviceid;
-    unsigned char banks;
-    unsigned char version;
-    unsigned short checksum;
-    unsigned short inverted_checksum;
-} SemanticInitPackId;
+#include "offroad_os.h"
 extern void __osSiGetAccess(void);
 extern void __osSiRelAccess(void);
 extern int __osPfsGetStatus(void *queue, int channel);
-extern int __osPfsSelectBank(SemanticInitPfs *pfs);
+extern int __osPfsSelectBank(OSPfs *pfs);
 extern int __osIdCheckSum(unsigned short *data, unsigned short *checksum,
                         unsigned short *inverted_checksum);
-extern int __osCheckPackId(SemanticInitPfs *pfs, SemanticInitPackId *id);
-extern int __osRepairPackId(SemanticInitPfs *pfs, SemanticInitPackId *bad_id,
-                        SemanticInitPackId *new_id);
+extern int __osCheckPackId(OSPfs *pfs, __OSPackId *id);
+extern int __osRepairPackId(OSPfs *pfs, __OSPackId *bad_id,
+                        __OSPackId *new_id);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
-extern int osPfsChecker(SemanticInitPfs *pfs);
-int osPfsInit(void *queue, SemanticInitPfs *pfs, int channel) {
+extern int osPfsChecker(OSPfs *pfs);
+int osPfsInit(void *queue, OSPfs *pfs, int channel) {
     int i;
     int result;
     unsigned short sum;
     unsigned short inverted_sum;
     unsigned char temp[32];
-    SemanticInitPackId *id;
-    SemanticInitPackId new_id;
+    __OSPackId *id;
+    __OSPackId new_id;
     result = 0;
     __osSiGetAccess();
     result = __osPfsGetStatus(queue, channel);
@@ -57,7 +32,7 @@ int osPfsInit(void *queue, SemanticInitPfs *pfs, int channel) {
     result = __osPfsSelectBank(pfs);
     if (result != 0) return result;
     __osIdCheckSum((unsigned short *)temp, &sum, &inverted_sum);
-    id = (SemanticInitPackId *)temp;
+    id = (__OSPackId *)temp;
     if (id->checksum != sum || id->inverted_checksum != inverted_sum) {
         result = __osCheckPackId(pfs, id);
         if (result != 0) return result;

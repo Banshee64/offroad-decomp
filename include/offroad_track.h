@@ -108,6 +108,16 @@ typedef struct TrackAiPace {
     /* 0x04 */ float bias;
 } TrackAiPace;
 
+/* One row of gAiPaceTable, by AI place (8 rows). AiPaceMode picks a
+ * target column by the aiState flags 0x10000000/0x20000000; the start of
+ * a race seeds Racer.speedBonus and torqueScale from the other two, each
+ * plus gAiDifficultyPace[gAiDifficulty].bias. */
+typedef struct TrackAiPaceRow {
+    /* 0x00 */ float target[2]; /* fraction of the leader's progress to keep */
+    /* 0x08 */ float speedBonus;
+    /* 0x0C */ float torqueScale; /* doubled by AiStartControl when gRacers[0].flags has 0x400001 */
+} TrackAiPaceRow; /* 0x10 bytes */
+
 /* A point of an object's flight or two-point path (16 bytes). The
  * two-point list (gTwoPointPathNodes) starts with a count word. */
 typedef struct TrackObjPoint {

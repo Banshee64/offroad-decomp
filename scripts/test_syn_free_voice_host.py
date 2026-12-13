@@ -10,17 +10,17 @@ SOURCE = ROOT / "src/c_targets/func_8005CB00.c"
 
 HARNESS = r'''#include "FUNC_SOURCE"
 
-static AudioFreeParameter update;
-static AudioFreeParameter *available;
-static AudioPhysicalVoice *freed;
+static ALFreeParam update;
+static ALFreeParam *available;
+static PVoice *freed;
 static int set_calls;
 
-AudioFreeParameter *func_8005C88C(void) { return available; }
-void func_8005C924(AudioSynthTiming *synth, AudioPhysicalVoice *voice) {
+ALFreeParam *func_8005C88C(void) { return available; }
+void func_8005C924(ALSynth *synth, PVoice *voice) {
     (void)synth;
     freed = voice;
 }
-s32 set_parameter(AudioFilter *filter, s32 parameter, void *value) {
+s32 set_parameter(void *filter, s32 parameter, void *value) {
     (void)filter;
     if (parameter != 3 || value != &update) return -1;
     set_calls++;
@@ -28,26 +28,31 @@ s32 set_parameter(AudioFilter *filter, s32 parameter, void *value) {
 }
 
 int main(void) {
-    AudioFilter filter = {{0}, set_parameter};
-    AudioPhysicalVoice physical = {{0}, &filter, {0}, 25};
-    AudioVoice voice = {{0}, &physical};
-    AudioSynthTiming synth = {{0}, 100};
+    ALFilter filter = {0, 0, set_parameter};
+    PVoice physical = {{0}};
+    ALVoice voice = {{0}};
+    ALSynth synth = {0};
+
+    physical.channelKnob = &filter;
+    physical.offset = 25;
+    voice.pvoice = &physical;
+    synth.paramSamples = 100;
 
     available = &update;
     func_8005CB00(&synth, &voice);
-    if (voice.physical_voice != 0 || set_calls != 1 || freed != 0) return 1;
-    if (update.delta != 125 || update.type != 0 || update.physical_voice != &physical) return 2;
+    if (voice.pvoice != 0 || set_calls != 1 || freed != 0) return 1;
+    if (update.delta != 125 || update.type != 0 || update.pvoice != &physical) return 2;
 
     physical.offset = 0;
-    voice.physical_voice = &physical;
+    voice.pvoice = &physical;
     func_8005CB00(&synth, &voice);
-    if (voice.physical_voice != 0 || freed != &physical) return 3;
+    if (voice.pvoice != 0 || freed != &physical) return 3;
 
     physical.offset = 7;
-    voice.physical_voice = &physical;
+    voice.pvoice = &physical;
     available = 0;
     func_8005CB00(&synth, &voice);
-    return voice.physical_voice != &physical;
+    return voice.pvoice != &physical;
 }
 '''
 

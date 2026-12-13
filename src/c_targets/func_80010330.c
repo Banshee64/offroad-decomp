@@ -1,36 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
 
-typedef struct Pickup Pickup;
-struct Pickup {
-    u8 unk0[0x4];
-    Pickup *next;
-    u8 unk8[0x19 - 0x8];
-    u8 lap;
-    u8 unk1A[0x1C - 0x1A];
-    u32 kind;
-    u8 unk20[0x30 - 0x20];
-    float x;
-    float y;
-    float z;
-};
-
-typedef struct {
-    float unk00;
-    float x1;
-    float unk08;
-    float z0;
-    float x0;
-    float y;
-    float z1;
-} Bounds;
-
-extern Pickup *D_801067BC;
+extern SceneObject *D_801067BC; /* pickup objects */
 extern Racer *gRacersByPlace[];
 extern s32 gNumRacers;
 extern s32 gCollSection;
 extern float gCollRadiusSq;
-extern Bounds *gCollBounds;
+extern SceneModel *gCollBounds;
 extern float gCollYawCos;
 extern float gCollYawSin;
 extern u32 gLow16Mask;
@@ -42,18 +18,18 @@ extern float gCollTmp14, gCollTmp15;
 extern float gCollTmp16, gCollTmp17, gCollTmp18, gCollTmp19;
 extern float FloatRecipSafe(float);
 extern void RewardGive(Racer *, u32, s32);
-extern void ObjFree(Pickup *);
+extern void ObjFree(SceneObject *);
 
 /* Pickup collection: for each pickup in the racer's section (within one of
    gCollSection) and near the racer, tests the pickup position against the
    car's footprint, built once per call as two triangles of the rotated
    bounds corners (scaled up for flag 2), using barycentric coordinates.
    A hit gives the pickup to the racer and frees it; pickups behind the last
-   racer's section are freed (Pickup.lap is the tag's section byte). */
+   racer's section are freed (OBJ_SECTION, the tag's section byte). */
 void RacerCollectPickups(Racer *r)
 {
-    Pickup *o;
-    Pickup *next;
+    SceneObject *o;
+    SceneObject *next;
     s32 ready;
     s32 d;
     float dx;
@@ -67,16 +43,16 @@ void RacerCollectPickups(Racer *r)
     o = D_801067BC;
     ready = 0;
     while (o != 0) {
-        next = o->next;
-        if (o->lap >= gRacersByPlace[gNumRacers - 1]->section - 1) {
-            d = o->lap;
+        next = o->listNext;
+        if (OBJ_SECTION(o) >= gRacersByPlace[gNumRacers - 1]->section - 1) {
+            d = OBJ_SECTION(o);
             d -= gCollSection;
             if (d < 0) {
-                d = gCollSection - o->lap;
+                d = gCollSection - OBJ_SECTION(o);
             }
             if (d < 2) {
-                dz = o->z - r->pos.z;
-                dx = o->x - r->pos.x;
+                dz = o->pos.z - r->pos.z;
+                dx = o->pos.x - r->pos.x;
                 if (!(dz * dz + dx * dx >= gCollRadiusSq)) {
                     if (!ready) {
                         ready = 1;
@@ -86,14 +62,14 @@ void RacerCollectPickups(Racer *r)
                             sx = 2.0125f;
                             sz = 1.6099999f;
                         }
-                        gCollPoints[0].x = sx * gCollBounds->x1 * gCollYawCos + sz * gCollBounds->z1 * gCollYawSin;
-                        gCollPoints[0].z = sx * gCollBounds->x1 * -gCollYawSin + sz * gCollBounds->z1 * gCollYawCos;
-                        gCollPoints[1].x = sx * gCollBounds->x0 * gCollYawCos + sz * gCollBounds->z1 * gCollYawSin;
-                        gCollPoints[1].z = sx * gCollBounds->x0 * -gCollYawSin + sz * gCollBounds->z1 * gCollYawCos;
-                        gCollPoints[2].x = sx * gCollBounds->x0 * gCollYawCos + sz * gCollBounds->z0 * gCollYawSin;
-                        gCollPoints[2].z = sx * gCollBounds->x0 * -gCollYawSin + sz * gCollBounds->z0 * gCollYawCos;
-                        gCollPoints[3].x = sx * gCollBounds->x1 * gCollYawCos + sz * gCollBounds->z0 * gCollYawSin;
-                        gCollPoints[3].z = sx * gCollBounds->x1 * -gCollYawSin + sz * gCollBounds->z0 * gCollYawCos;
+                        gCollPoints[0].x = sx * gCollBounds->min.x * gCollYawCos + sz * gCollBounds->max.z * gCollYawSin;
+                        gCollPoints[0].z = sx * gCollBounds->min.x * -gCollYawSin + sz * gCollBounds->max.z * gCollYawCos;
+                        gCollPoints[1].x = sx * gCollBounds->max.x * gCollYawCos + sz * gCollBounds->max.z * gCollYawSin;
+                        gCollPoints[1].z = sx * gCollBounds->max.x * -gCollYawSin + sz * gCollBounds->max.z * gCollYawCos;
+                        gCollPoints[2].x = sx * gCollBounds->max.x * gCollYawCos + sz * gCollBounds->min.z * gCollYawSin;
+                        gCollPoints[2].z = sx * gCollBounds->max.x * -gCollYawSin + sz * gCollBounds->min.z * gCollYawCos;
+                        gCollPoints[3].x = sx * gCollBounds->min.x * gCollYawCos + sz * gCollBounds->min.z * gCollYawSin;
+                        gCollPoints[3].z = sx * gCollBounds->min.x * -gCollYawSin + sz * gCollBounds->min.z * gCollYawCos;
                         gCollTmp6 = gCollPoints[1].x - gCollPoints[0].x;
                         gCollTmp7 = gCollPoints[1].z - gCollPoints[0].z;
                         gCollTmp8 = gCollPoints[3].x - gCollPoints[0].x;

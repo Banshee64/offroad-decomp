@@ -1,9 +1,6 @@
-typedef struct ALHeap {
-    unsigned char *base;
-    unsigned char *cur;
-    int len;
-} ALHeap;
+#include "offroad_libaudio.h"
 
+/* alHeapDBAlloc: 16-byte aligned bump allocation; 0 when the heap is full. */
 void *func_8005C3C0(void *file, int line, ALHeap *heap, int count, int size) {
     unsigned int bytes = (count * size + 0xF) & ~0xF;
     unsigned char *ptr = heap->cur;

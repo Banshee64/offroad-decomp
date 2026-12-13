@@ -198,8 +198,16 @@ VIDEO = r'''
 s32 D_8012C220,D_801067CC;
 s32 D_80084A00,D_80100138,D_80000300,D_800963D8;
 u32 D_8006D0C4,D_800971A0,D_8009698C,D_80097134,D_800928D0;
-u32 D_80084D60,D_80085620,D_800851C0;
-u32 D_80084D5C,D_8008561C,D_800851BC,D_800851CC,D_800851D0;
+/* VideoOnDpDone/VideoOnPreNmi write words inside the three OSViMode tables. */
+OSViMode D_80084D40, D_800851A0, D_80085600;
+#define D_80084D5C D_80084D40.comRegs.hStart
+#define D_80084D60 D_80084D40.comRegs.xScale
+#define D_8008561C D_80085600.comRegs.hStart
+#define D_80085620 D_80085600.comRegs.xScale
+#define D_800851BC D_800851A0.comRegs.hStart
+#define D_800851C0 D_800851A0.comRegs.xScale
+#define D_800851CC D_800851A0.fldRegs[0].yScale
+#define D_800851D0 D_800851A0.fldRegs[0].vStart
 void *D_800971A8[16];
 static u32 expected[9],saved[4],mode;static int calls,change,region,frame;
 void func_8005DF50(u32 arg) {
@@ -284,7 +292,7 @@ def main():
         run("queries", QUERIES, units=QUERIES_UNITS)
         run("strict_bound", QUERIES, ("80032560", "gRacers[gPlayerRacers].section >= threshold",
                                       "gRacers[D_800D5310].section > threshold"), QUERIES_UNITS)
-        run("cache_stride", CACHE, ("80031054", "    u32 cache;\n} LoadEntry;", "    u32 cache;\n    u32 extra;\n} LoadEntry;"),
+        run("cache_stride", CACHE, ("80031054", "gTruckModels[i].imageBase = 0;", "gTruckModels[i].paletteBase = 0;"),
             CACHE_UNITS, flags=("-m32",))
         run("region_select", VIDEO, ("8004F8E0", "osTvType == 2", "osTvType == 3"))
         run("alternate_command", COUNTERS, ("80033348", "ArcadeStubCount(0x6C)", "ArcadeStubCount(0x6A)"))

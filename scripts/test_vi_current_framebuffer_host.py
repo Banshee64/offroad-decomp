@@ -12,8 +12,8 @@ HARNESS = r"""
 #define OFFROAD_HOST_TEST
 #include "FUNC_SOURCE"
 
-static OffroadViContext context;
-OffroadViContext *D_80085E10 = &context;
+static __OSViContext context;
+__OSViContext *D_80085E10 = &context;
 static int disable_calls;
 static int restore_calls;
 static u32 restored_mask;
@@ -31,7 +31,7 @@ void func_80061D20(u32 mask) {
 int main(void) {
     int framebuffer;
 
-    context.framebuffer = &framebuffer;
+    context.framep = &framebuffer;
     if (func_8005DB30() != &framebuffer) return 1;
     if (disable_calls != 1 || restore_calls != 1) return 2;
     if (restored_mask != 0x13579bdfU) return 3;

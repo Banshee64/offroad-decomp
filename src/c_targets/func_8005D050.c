@@ -1,61 +1,31 @@
-#include "offroad_scheduler_matching.h"
+#include "offroad_libaudio.h"
 
-typedef struct {
-    void *next;
-    u32 delta;
-    u16 type;
-    u16 reserved;
-    u32 value;
-} OffroadAudioParam;
+extern ALParam *__allocParam(void);
 
-typedef struct OffroadFilter {
-    u8 reserved[8];
-    void (*set_param)(struct OffroadFilter *filter, s32 operation,
-                      OffroadAudioParam *update);
-} OffroadFilter;
-
-typedef struct {
-    u8 reserved_before_filter[12];
-    OffroadFilter *filter;
-    u8 reserved_before_offset[0xC8];
-    u32 offset;
-} OffroadPhysicalVoice;
-
-typedef struct {
-    u8 reserved[8];
-    OffroadPhysicalVoice *physical_voice;
-} OffroadVoice;
-
-typedef struct {
-    u8 reserved[0x1C];
-    u32 param_samples;
-} OffroadSynth;
-
-extern OffroadAudioParam *__allocParam(void);
-
-/* Queue a stereo-pan update for a voice with an attached physical channel. */
-void func_8005D050(OffroadSynth *synth, OffroadVoice *voice, s32 pan) {
-    OffroadAudioParam *update;
-    OffroadFilter *filter;
+/* alSynSetPan: queue a stereo-pan update for a voice with an attached
+ * physical channel. */
+void func_8005D050(ALSynth *drvr, ALVoice *voice, s32 pan) {
+    ALParam *update;
+    ALFilter *f;
     u32 param_samples;
     u32 voice_offset;
-    OffroadSynth *saved_synth = synth;
+    ALSynth *saved_synth = drvr;
     s32 saved_pan = pan;
     u32 pan_value;
 
-    if (voice->physical_voice != 0) {
+    if (voice->pvoice != 0) {
         update = __allocParam();
         if (update != 0) {
-            param_samples = saved_synth->param_samples;
-            voice_offset = voice->physical_voice->offset;
-            update->type = 12;
+            param_samples = saved_synth->paramSamples;
+            voice_offset = voice->pvoice->offset;
+            update->type = AL_FILTER_SET_PAN;
             pan_value = saved_pan & 0xff;
-            update->value = pan_value;
+            update->data.i = pan_value;
             update->next = 0;
             param_samples += voice_offset;
             update->delta = param_samples;
-            filter = voice->physical_voice->filter;
-            filter->set_param(filter, 3, update);
+            f = voice->pvoice->channelKnob;
+            f->setParam(f, AL_FILTER_ADD_UPDATE, update);
         }
     }
 }

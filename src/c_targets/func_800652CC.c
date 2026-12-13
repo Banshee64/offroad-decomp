@@ -1,57 +1,37 @@
 #include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef struct SemanticFilter SemanticFilter;
-typedef int (*SemanticSetParam)(void *, int, void *);
-struct SemanticFilter {
-    SemanticFilter *source;
-    void *handler;
-    SemanticSetParam setParam;
-    short inp;
-    short outp;
-    int type;
-};
-typedef struct {
-    SemanticFilter filter;
-    void *state;
-    float ratio;
-    int upitch;
-    float delta;
-    int first;
-    void *ctrlList;
-    void *ctrlTail;
-    int motion;
-} SemanticResampler;
+#include "offroad_libaudio.h"
 
 int alResampleParam(void *filter, int paramID, void *param) {
-    SemanticFilter *f = (SemanticFilter *)filter;
-    SemanticResampler *r = (SemanticResampler *)filter;
+    ALFilter *f = (ALFilter *)filter;
+    ALResampler *r = (ALResampler *)filter;
     union {
         float f;
         int i;
     } data;
 
     switch (paramID) {
-        case 1:
-            f->source = (SemanticFilter *)param;
+        case AL_FILTER_SET_SOURCE:
+            f->source = (ALFilter *)param;
             break;
-        case 4:
+        case AL_FILTER_RESET:
             r->delta = 0.0;
             r->first = 1;
             r->motion = 0;
             r->upitch = 0;
             if (f->source)
-                f->source->setParam(f->source, 4, 0);
+                f->source->setParam(f->source, AL_FILTER_RESET, 0);
             break;
-        case 9:
+        case AL_FILTER_START:
             r->motion = 1;
             if (f->source)
-                f->source->setParam(f->source, 9, 0);
+                f->source->setParam(f->source, AL_FILTER_START, 0);
             break;
-        case 7:
+        case AL_FILTER_SET_PITCH:
             data.i = (int)param;
             r->ratio = data.f;
             break;
-        case 8:
+        case AL_FILTER_SET_UNITY_PITCH:
             r->upitch = 1;
             break;
         default:

@@ -5,24 +5,7 @@
  * TaskCreateRaw in both arms, and the tag is written lap | 0x8000 | left << 24. */
 /* kmc-flags: -g */
 #include "offroad_collision.h"
-
-typedef struct PropObj PropObj;
-struct PropObj {
-    u8 unk0[4];
-    PropObj *next;
-    u8 unk8[0x14 - 0x8];
-    u32 flags;
-    s32 tag;
-    u32 kind;
-    u8 unk20[0x58 - 0x20];
-    struct Task *task;
-};
-
-typedef struct Task {
-    u8 unk0[0x14];
-    PropObj *sound;
-    s32 owner;
-} Task;
+#include "offroad_object.h"
 
 extern s32 *gCollSectionProps;
 extern u32 gPropKnockedBits[];
@@ -43,13 +26,13 @@ extern s32 gTrackSectionCount;
 extern s32 gWindowBackEndId[];
 extern s32 gWindowBackCount[];
 extern s32 gWindowAheadCount[];
-extern PropObj *gPropObjList;
+extern SceneObject *gPropObjList;
 extern u32 gObjFlagHasTask;
 extern u32 gLow16Mask;
 extern s32 gPropHitSounds[];
 extern s32 gCollObj;
 extern float FloatRecipSafe(float);
-extern Task *TaskCreateRaw(void (*)(void), u32);
+extern PropFallCtx *TaskCreateRaw(void (*)(void), u32);
 extern void PropFallAngledTask(void);
 extern void PropFallTask(void);
 extern void PropMarkKnocked(u32, u32);
@@ -67,8 +50,8 @@ s32 RacerCollideLooseProps(Racer *r, RacerVec3 *pos)
     s32 *p;
     TrackItem *prop;
     SceneModel *model;
-    PropObj *pobj;
-    Task *task;
+    SceneObject *pobj;
+    PropFallCtx *task;
     s32 result;
     s32 ready;
     s32 n1;
@@ -209,7 +192,7 @@ s32 RacerCollideLooseProps(Racer *r, RacerVec3 *pos)
             }
         }
         if (left != 0) {
-            for (pobj = gPropObjList; pobj != 0; pobj = pobj->next) {
+            for (pobj = gPropObjList; pobj != 0; pobj = pobj->listNext) {
                 if (pobj->tag == tag) {
                     break;
                 }
@@ -222,9 +205,9 @@ s32 RacerCollideLooseProps(Racer *r, RacerVec3 *pos)
                 }
                 if (task != 0) {
                     gPropKnockedBits[(u32)id >> 5] |= 1 << (id & 0x1F);
-                    task->sound = pobj;
-                    task->owner = r->heading;
-                    pobj->task = task;
+                    task->obj = pobj;
+                    task->u18.angle = r->heading;
+                    pobj->task = (struct SceneTask *)task;
                     pobj->flags |= gObjFlagHasTask;
                 } else {
                     PropMarkKnocked(prop->kind, r->heading);

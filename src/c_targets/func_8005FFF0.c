@@ -1,49 +1,24 @@
 #include "offroad_names.h"
+#include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef struct {
-    int status;
-    void *queue;
-    int channel;
-    unsigned char id[32];
-    unsigned char label[32];
-    int version;
-    int dir_size;
-    int inode_table;
-    int minode_table;
-    int dir_table;
-    int inode_start_page;
-    unsigned char banks;
-    unsigned char activebank;
-} SemanticRepairIdPfs;
-typedef struct {
-    unsigned int repaired;
-    unsigned int random;
-    unsigned long long serial_mid;
-    unsigned long long serial_low;
-    unsigned short deviceid;
-    unsigned char banks;
-    unsigned char version;
-    unsigned short checksum;
-    unsigned short inverted_checksum;
-} SemanticRepairIdPack;
-extern int __osPfsSelectBank(SemanticRepairIdPfs *pfs);
+extern int __osPfsSelectBank(OSPfs *pfs);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 extern int __osIdCheckSum(unsigned short *data, unsigned short *checksum,
                         unsigned short *inverted_checksum);
-extern int __osCheckPackId(SemanticRepairIdPfs *pfs,
-                        SemanticRepairIdPack *id);
-extern int __osRepairPackId(SemanticRepairIdPfs *pfs,
-                        SemanticRepairIdPack *bad_id,
-                        SemanticRepairIdPack *new_id);
-int osPfsRepairId(SemanticRepairIdPfs *pfs) {
+extern int __osCheckPackId(OSPfs *pfs,
+                        __OSPackId *id);
+extern int __osRepairPackId(OSPfs *pfs,
+                        __OSPackId *bad_id,
+                        __OSPackId *new_id);
+int osPfsRepairId(OSPfs *pfs) {
     int i;
     unsigned short sum;
     unsigned short inverted_sum;
     unsigned char temp[32];
-    SemanticRepairIdPack new_id;
+    __OSPackId new_id;
     int result;
-    SemanticRepairIdPack *id;
+    __OSPackId *id;
     if (pfs->activebank != 0) {
         pfs->activebank = 0;
         result = __osPfsSelectBank(pfs);
@@ -52,7 +27,7 @@ int osPfsRepairId(SemanticRepairIdPfs *pfs) {
     result = __osContRamRead(pfs->queue, pfs->channel, 1, temp);
     if (result != 0) return result;
     __osIdCheckSum((unsigned short *)temp, &sum, &inverted_sum);
-    id = (SemanticRepairIdPack *)temp;
+    id = (__OSPackId *)temp;
     if (id->checksum != sum || id->inverted_checksum != inverted_sum) {
         result = __osCheckPackId(pfs, id);
         if (result == 10) {

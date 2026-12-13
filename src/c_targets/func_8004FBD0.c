@@ -4,7 +4,7 @@
 extern void * volatile gAudioTaskActive, * volatile gAudioTaskQueued;
 extern volatile s32 gGfxListRunning, gFbDrawing, gGfxListReady;
 extern volatile u16 gGfxYielded, gAudioTaskRunning;
-extern u32 D_800971AC[];
+extern volatile u32 gFramebuffers[][2]; /* {address, free}; free is set by the VI handler */
 extern OffroadOSTask gGfxTask;
 extern void osSpTaskYield(void *), RspStartTask(void *);
 extern void GfxPrepareTask(s32);
@@ -19,7 +19,6 @@ void VideoStartNextTask(void)
     void *task;
     s32 slot;
     s32 i;
-    u32 offset;
 
     if (gAudioTaskActive) {
         return;
@@ -45,9 +44,9 @@ void VideoStartNextTask(void)
         return;
     }
     if (gFbDrawing < 0 && gGfxListRunning < 0 && gGfxListReady >= 0) {
-        for (i = 0, offset = 0; i < 2; i++, offset += 8) {
-            if (*(u32 *)((u8 *)D_800971AC + offset)) {
-                *(u32 *)((u8 *)D_800971AC + offset) = 0;
+        for (i = 0; i < 2; i++) {
+            if (gFramebuffers[i][1]) {
+                gFramebuffers[i][1] = 0;
                 gGfxListRunning = gGfxListReady;
                 gFbDrawing = i;
                 gGfxListReady = -1;

@@ -1,17 +1,8 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_scene.h"
+#include "offroad_object.h"
 
-struct SceneTask {
-    u8 pad0[0x14];
-    SceneObject *obj;
-    u32 unk18;
-    u32 unk1C;
-    u32 unk20;
-};
-typedef struct SceneTask Task;
-
-extern Task *gCurrentTask; /* current scheduler context */
+extern SceneTask *gCurrentTask; /* current scheduler context */
 extern u8 gLaunchedPieceTemplate[];
 extern s32 gParticlePaletteBase;
 extern s32 gParticleImageBase;
@@ -20,7 +11,7 @@ extern u32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
 extern SceneObject *ObjAlloc(u8 *);
 extern void ObjAdd(SceneObject *);
-extern Task *TaskCreate(void (*callback)(void), u32 mask);
+extern SceneTask *TaskCreate(void (*callback)(void), u32 mask);
 extern void ObjDropTask(void);
 
 /* Allocate an object, copy position and fields from the current context's
@@ -29,7 +20,7 @@ SceneObject *ObjCloneCurrent(u8 *model, s32 slot)
 {
     SceneObject *object = ObjAlloc(model);
     SceneObject *source = gCurrentTask->obj;
-    Task *task;
+    SceneTask *task;
 
     if (object != 0) {
         if (model == gLaunchedPieceTemplate) {
@@ -56,9 +47,9 @@ SceneObject *ObjCloneCurrent(u8 *model, s32 slot)
             object->task = task;
             object->flags |= gObjFlagHasTask;
             task->obj = object;
-            task->unk18 = 0;
-            task->unk1C = 0;
-            task->unk20 = 0;
+            task->vel[0] = 0;
+            task->vel[1] = 0;
+            task->vel[2] = 0;
         }
     }
     return object;

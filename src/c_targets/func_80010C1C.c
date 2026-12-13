@@ -1,17 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-typedef struct MovementStage {
-    u8 unknown00[0xC];
-    u8 *data;
-} MovementStage;
-#ifndef OFFROAD_HOST_TEST
-typedef char MovementStageSize[(sizeof(MovementStage) == 0x10) ? 1 : -1];
-#endif
-extern MovementStage *gTrackSections;
+extern TrackSection *gTrackSections;
 extern float *gRacerMatrices, *gCollRacerMtx;
 extern RacerBody *gCollObj;
-extern u8 *gCollSectionProps;
+extern s32 *gCollSectionProps;
 extern int gCollSection;
 extern SceneModel *gCollBounds;
 extern float gCollRadius, gCollRadiusSq;
@@ -35,7 +28,7 @@ int RacerMoveCollide(Racer *entity) {
     int result;
 
     gCollSection = entity->section;
-    gCollSectionProps = gTrackSections[gCollSection].data + 0x28;
+    gCollSectionProps = gTrackSections[gCollSection].data->groupCount;
     gCollObj = entity->body;
     gCollBounds = gCollObj->model;
     gCollRacerMtx = gRacerMatrices + entity->index * 12;

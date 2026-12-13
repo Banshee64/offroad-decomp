@@ -1,30 +1,12 @@
 /* kmc-flags: -g */
 /* Thread that throws an object with a random speed and spin, lets it fall
    onto the collision grid and respawns it at its home triangle. The scratch
-   float f is address-taken (sp+0x18); spinx is stored before f is set from
+   float f is address-taken (sp+0x18); spin[0] is stored before f is set from
    it, n carries the tri test and the walk counter, gCollHitCellIndex is read as an
    array element and the bounce factor through a pointer, which keeps the
    retail order of those loads against the stores before them. */
 #include "offroad_collision.h"
-
-typedef struct SceneTask {
-    u8 unk0[0x14];
-    SceneObject *obj;
-    float vx;
-    float vy;
-    float vz;
-    float spinx;
-    float spiny;
-    float spinz;
-    s32 home;
-    s32 unk34;
-    s32 cell;
-    TrackItem *tri;
-    s32 surface;
-    float ground;
-    float *pos;
-    float bounce;
-} Self;
+#include "offroad_object.h"
 
 extern s32 MathAngleFromFloat(float *);
 extern s32 RaceAnyPlayerBetween(s32, s32);
@@ -40,14 +22,14 @@ extern s32 *gSectionObjCounts;
 extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
 extern TrackSection *gTrackSections;
-extern Self *gCurrentTask;
+extern ObjHopCtx *gCurrentTask;
 
 extern RacerVec3 gObjLowCorner;
 extern s32 gObjGroundNormal;
 
 void ObjHopTask(void)
 {
-    Self *self;
+    ObjHopCtx *self;
     SceneObject *o;
     float f;
     float speed;
@@ -62,25 +44,25 @@ void ObjHopTask(void)
 
     self = gCurrentTask;
     o = self->obj;
-    o->task = self;
+    o->task = (SceneTask *)self;
     f = (RandSigned() * 0.5f + 1.0f) * 24.9f;
     speed = f;
     f = AngleCos(o->angle[1]) * speed;
-    self->vx = f;
+    self->vel[0] = f;
     f = AngleSin(-o->angle[1]) * speed;
-    self->vz = f;
+    self->vel[2] = f;
     f = (RandSigned() * 0.5f + 1.0f) * 8.0f;
-    self->spiny = 0.0f;
+    self->spin[1] = 0.0f;
     speed = 6.0f;
-    self->spinz = 71582792.0f;
+    self->spin[2] = 71582792.0f;
     f = f * gGravity;
-    self->vy = f;
+    self->vel[1] = f;
     f = 71582792.0f;
-    self->spinx = RandSigned() * speed;
+    self->spin[0] = RandSigned() * speed;
     id = *(u16 *)&o->tag;
-    f = self->spinx;
+    f = self->spin[0];
     o->flags |= 0x20000;
-    f = self->vy;
+    f = self->vel[1];
     hi = id;
     id &= 0xFF;
     self->home = self->cell = id;
@@ -99,19 +81,19 @@ wait:
         }
 fall:
             dt = gFrameTicks;
-            f = dt * self->spinx;
+            f = dt * self->spin[0];
             o->angle[0] += MathAngleFromFloat(&f);
-            f = dt * self->spiny;
+            f = dt * self->spin[1];
             o->angle[1] += MathAngleFromFloat(&f);
-            f = dt * self->spinz;
+            f = dt * self->spin[2];
             o->angle[2] += MathAngleFromFloat(&f);
-            o->pos.x += dt * self->vx;
-            f = dt * self->vy;
+            o->pos.x += dt * self->vel[0];
+            f = dt * self->vel[1];
             o->pos.y += f;
             f = -gGravity;
             f = dt * (f * 0.8f);
-            self->vy += f;
-            o->pos.z += dt * self->vz;
+            self->vel[1] += f;
+            o->pos.z += dt * self->vel[2];
             self->pos = pos = ObjBoxLowestCorner(o);
             gObjLowCorner.x = pos[0];
             gObjLowCorner.y = pos[1];
@@ -143,11 +125,11 @@ fall:
             if (f >= 0.0f) {
                 f = f + o->pos.y;
                 o->pos.y = f;
-                if (!(self->vy >= 0.0f)) {
+                if (!(self->vel[1] >= 0.0f)) {
                     bounce = &self->bounce;
                     f = RandSigned() * 0.5f + 1.0f;
                     f = f * *bounce;
-                    self->vy = f;
+                    self->vel[1] = f;
                     if (self->tri == 0) {
                         goto land;
                     }

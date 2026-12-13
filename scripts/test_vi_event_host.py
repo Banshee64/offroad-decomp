@@ -12,8 +12,8 @@ HARNESS = r"""
 #define OFFROAD_HOST_TEST
 #include "FUNC_SOURCE"
 
-static OffroadViManager manager;
-OffroadViManager *D_80085E14 = &manager;
+static __OSViContext manager;
+__OSViContext *D_80085E14 = &manager;
 static int disable_calls;
 static int restore_calls;
 static u32 restored_mask;
@@ -32,14 +32,14 @@ int main(void) {
     int queue;
     int message;
 
-    manager.retrace_count = 0;
-    manager.retrace_queue = 0;
-    manager.retrace_message = 0;
+    manager.retraceCount = 0;
+    manager.msgq = 0;
+    manager.msg = 0;
     func_8005DEA0(&queue, &message, 37);
     if (disable_calls != 1 || restore_calls != 1) return 1;
     if (restored_mask != 0xa5a5a5a5U) return 2;
-    if (manager.retrace_queue != &queue || manager.retrace_message != &message) return 3;
-    if (manager.retrace_count != 37) return 4;
+    if ((void *)manager.msgq != (void *)&queue || manager.msg != &message) return 3;
+    if (manager.retraceCount != 37) return 4;
     return 0;
 }
 """

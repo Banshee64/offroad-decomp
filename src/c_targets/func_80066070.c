@@ -1,23 +1,13 @@
 #include "offroad_names.h"
+#include "offroad_libaudio.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-typedef struct {
-    void *source;
-    void *handler;
-    void *setParam;
-    short inp;
-    short outp;
-    int type;
-    int dramout;
-    int first;
-} SemanticSave;
-
 int alSaveParam(void *filter, int paramID, void *param) {
-    SemanticSave *a = (SemanticSave *)filter;
+    ALSave *a = (ALSave *)filter;
     int pp = (int)param;
 
     switch (paramID) {
         case 1:
-            a->source = param;
+            a->filter.source = param;
             break;
         case 6:
             a->dramout = pp;

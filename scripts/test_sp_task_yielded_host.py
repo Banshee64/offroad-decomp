@@ -19,17 +19,17 @@ u32 func_80066120(void) {
 }
 
 int main(void) {
-    OffroadSpTask task;
+    OSTask task;
 
-    task.flags = 0x00000002U;
+    task.t.flags = 0x00000002U;
     status_value = 0x00000180U;
     if (func_8005DAE0(&task) != 1) return 1;
-    if (task.flags != 0x00000001U) return 2;
+    if (task.t.flags != 0x00000001U) return 2;
 
-    task.flags = 0x00000006U;
+    task.t.flags = 0x00000006U;
     status_value = 0x00000000U;
     if (func_8005DAE0(&task) != 0) return 3;
-    if (task.flags != 0x00000006U) return 4;
+    if (task.t.flags != 0x00000006U) return 4;
     return 0;
 }
 """

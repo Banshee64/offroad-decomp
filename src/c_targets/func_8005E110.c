@@ -1,48 +1,8 @@
 #include "offroad_types.h"
+#include "offroad_os.h"
 
-typedef struct {
-    u32 origin;
-    u32 y_scale;
-    u32 v_start;
-    u32 v_burst;
-    u32 v_intr;
-} OffroadViField;
-
-typedef struct {
-    u32 type;
-    u32 control;
-    u32 width;
-    u32 burst;
-    u32 v_sync;
-    u32 h_sync;
-    u32 leap;
-    u32 h_start;
-    u32 x_scale;
-    u32 unknown24;
-    OffroadViField field[2];
-} OffroadViMode;
-
-typedef struct {
-    float factor;
-    u16 offset;
-    u16 pad06;
-    u32 scale;
-} OffroadViScale;
-
-typedef struct {
-    u16 state;
-    u16 retrace_count;
-    void *framebuffer;
-    OffroadViMode *mode;
-    u32 control;
-    void *message_queue;
-    void *message;
-    OffroadViScale x;
-    OffroadViScale y;
-} OffroadViContext;
-
-extern OffroadViContext *D_80085E10;
-extern OffroadViContext *D_80085E14;
+extern __OSViContext *D_80085E10; /* __osViCurr */
+extern __OSViContext *D_80085E14; /* __osViNext */
 extern u32 func_80062D10(u32 address);
 
 #ifdef OFFROAD_HOST_TEST
@@ -84,8 +44,8 @@ extern volatile u32 test_vi_y_scale, test_vi_control;
 /* __osViSwapContext: apply the pending VI context, then exchange the buffers. */
 void __osViSwapContext(void)
 {
-    register OffroadViMode *mode;
-    register OffroadViContext *context;
+    register OSViMode *mode;
+    register __OSViContext *context;
     u32 origin;
     u32 h_start;
     u32 nominal_scale;
@@ -93,41 +53,41 @@ void __osViSwapContext(void)
 
     field = 0;
     context = D_80085E14;
-    mode = context->mode;
+    mode = context->modep;
     field = VI_CURRENT_REG & 1;
-    origin = func_80062D10((u32)context->framebuffer) + mode->field[field].origin;
+    origin = func_80062D10((u32)context->framep) + mode->fldRegs[field].origin;
     if (context->state & 2)
-        context->x.scale |= mode->x_scale & ~0xfff;
+        context->x.scale |= mode->comRegs.xScale & ~0xfff;
     else
-        context->x.scale = mode->x_scale;
+        context->x.scale = mode->comRegs.xScale;
     if (context->state & 4) {
-        nominal_scale = mode->field[field].y_scale & 0xfff;
+        nominal_scale = mode->fldRegs[field].yScale & 0xfff;
         context->y.scale = context->y.factor * nominal_scale;
-        context->y.scale |= mode->field[field].y_scale & ~0xfff;
+        context->y.scale |= mode->fldRegs[field].yScale & ~0xfff;
     } else {
-        context->y.scale = mode->field[field].y_scale;
+        context->y.scale = mode->fldRegs[field].yScale;
     }
-    h_start = mode->h_start;
+    h_start = mode->comRegs.hStart;
     if (context->state & 0x20)
         h_start = 0;
     if (context->state & 0x40) {
         context->y.scale = 0;
-        origin = func_80062D10((u32)context->framebuffer);
+        origin = func_80062D10((u32)context->framep);
     }
     if (context->state & 0x80) {
         context->y.scale = (context->y.offset << 16) & 0x03ff0000;
-        origin = func_80062D10((u32)context->framebuffer);
+        origin = func_80062D10((u32)context->framep);
     }
     VI_ORIGIN_REG = origin;
-    VI_WIDTH_REG = mode->width;
-    VI_BURST_REG = mode->burst;
-    VI_V_SYNC_REG = mode->v_sync;
-    VI_H_SYNC_REG = mode->h_sync;
-    VI_LEAP_REG = mode->leap;
+    VI_WIDTH_REG = mode->comRegs.width;
+    VI_BURST_REG = mode->comRegs.burst;
+    VI_V_SYNC_REG = mode->comRegs.vSync;
+    VI_H_SYNC_REG = mode->comRegs.hSync;
+    VI_LEAP_REG = mode->comRegs.leap;
     VI_H_START_REG = h_start;
-    VI_V_START_REG = mode->field[field].v_start;
-    VI_V_BURST_REG = mode->field[field].v_burst;
-    VI_INTR_REG = mode->field[field].v_intr;
+    VI_V_START_REG = mode->fldRegs[field].vStart;
+    VI_V_BURST_REG = mode->fldRegs[field].vBurst;
+    VI_INTR_REG = mode->fldRegs[field].vIntr;
     VI_X_SCALE_REG = context->x.scale;
     VI_Y_SCALE_REG = context->y.scale;
     VI_CONTROL_REG = context->control;

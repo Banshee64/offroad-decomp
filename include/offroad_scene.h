@@ -80,7 +80,10 @@ typedef struct Camera {
 typedef struct BodyWheel {
     /* 0x00 */ RacerVec3 pos; /* body-frame wheel position: x is the lateral
                                * offset (roll arm in RacerPhysicsDrive), y the
-                               * copy of RacerWheel.localY (RacerSyncBody) */
+                               * copy of RacerWheel.localY (RacerSyncBody).
+                               * z is never a float: VehObjAlloc copies a
+                               * template word into it and ObjDrawWheel reads
+                               * it as the wheel's model pointer */
     /* 0x0C */ struct SceneObject *sprites; /* pending particle sprites: ParticleUpdateTask
                                           * pushes them, ObjDrawWheel draws and clears it */
     /* 0x10 */ float restY; /* VehObjReset sets it to the rest height, as pos.y */

@@ -1,42 +1,24 @@
 #include "offroad_names.h"
-typedef struct {
-    int active;
-    void *thread;
-    void *command_queue;
-    void *event_queue;
-    void *access_queue;
-    void *dma;
-    void *edma;
-} SemanticPiManager;
-typedef struct {
-    unsigned short type;
-    unsigned char priority;
-    unsigned char status;
-    void *return_queue;
-    void *dram_address;
-    unsigned int device_address;
-    unsigned int size;
-    void *pi_handle;
-} SemanticPiMessage;
-extern SemanticPiManager D_80085A70;
+#include "offroad_os.h"
+extern OSDevMgr D_80085A70; /* __osPiDevMgr */
 extern void *osPiGetCmdQueue(void);
 extern int osJamMesg(void *queue, void *message, int flags);
 extern int osSendMesg(void *queue, void *message, int flags);
 int func_800613C0(
-    SemanticPiMessage *message, int priority, int direction,
+    OSIoMesg *message, int priority, int direction,
     unsigned int device_address, void *dram_address, unsigned int size,
-    void *return_queue
+    OSMesgQueue *return_queue
 ) {
     register int result;
     if (!D_80085A70.active) return -1;
-    if (direction == 0) message->type = 11;
-    else message->type = 12;
-    message->priority = priority;
-    message->return_queue = return_queue;
-    message->dram_address = dram_address;
-    message->device_address = device_address;
+    if (direction == 0) message->hdr.type = 11;
+    else message->hdr.type = 12;
+    message->hdr.pri = priority;
+    message->hdr.retQueue = return_queue;
+    message->dramAddr = dram_address;
+    message->devAddr = device_address;
     message->size = size;
-    message->pi_handle = 0;
+    message->piHandle = 0;
     if (priority == 1)
         result = osJamMesg(osPiGetCmdQueue(), message, 0);
     else

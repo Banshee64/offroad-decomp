@@ -1,32 +1,26 @@
-#include "offroad_types.h"
+#include "offroad_scene.h"
 
-/* A free truck body (RacerBody, 0xEC bytes) seen as a pool link: the free
-   chain runs through `next` and the object flags are cleared. */
-typedef struct OffroadPoolRecord {
-    struct OffroadPoolRecord *next;
-    u8 pad04[0x10];
-    s32 flags;
-    u8 pad18[0xD4];
-} OffroadPoolRecord;
-
-extern OffroadPoolRecord *gVehObjPool;
-extern OffroadPoolRecord *gVehObjFreeListPtr;
+/* The truck body pool: 16 RacerBody records (0xEC bytes) at gVehObjPool,
+   chained through `next` onto the free list (gVehObjFreeListPtr is
+   &gVehObjFreeList, used as a list head whose word 0 is `next`). */
+extern RacerBody *gVehObjPool;
+extern RacerBody *gVehObjFreeListPtr;
 
 /* Build the free-record chain used by the adjacent scheduler/object pool. */
 void VehObjPoolInit(void) {
-    OffroadPoolRecord *previous = gVehObjFreeListPtr;
-    OffroadPoolRecord *current = gVehObjPool;
+    RacerBody *previous = gVehObjFreeListPtr;
+    RacerBody *current = gVehObjPool;
     s32 clear = 0;
     s32 remaining = 15;
 
     do {
-        previous->next = current;
+        previous->next = (SceneObject *)current;
         previous = current;
         previous->flags = clear;
-        current = (OffroadPoolRecord *)((u8 *)current + 0xEC);
+        current++;
     } while (--remaining != 0);
 
-    previous->next = current;
+    previous->next = (SceneObject *)current;
     current->flags = clear;
     current->next = 0;
 }

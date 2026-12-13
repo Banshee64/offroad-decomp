@@ -1,25 +1,14 @@
-#include "offroad_types.h"
-
-typedef struct AudioParam {
-    struct AudioParam *next;
-} AudioParam;
-
-typedef struct {
-    u8 pad[0x2C];
-    AudioParam *param_list;
-} AudioSynthParams;
-
-extern AudioSynthParams *alGlobals;
+#include "offroad_libaudio.h"
 
 /* __allocParam: pop one available synthesizer parameter record. */
-AudioParam *__allocParam()
+ALParam *__allocParam()
 {
-    AudioParam *update = 0;
-    AudioSynthParams *synth = alGlobals;
+    ALParam *update = 0;
+    ALSynth *drvr = &alGlobals->drvr;
 
-    if (synth->param_list) {
-        update = synth->param_list;
-        synth->param_list = synth->param_list->next;
+    if (drvr->paramList) {
+        update = drvr->paramList;
+        drvr->paramList = drvr->paramList->next;
         update->next = 0;
     }
     return update;

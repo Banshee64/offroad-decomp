@@ -11,7 +11,7 @@ extern Racer gCameraFollower[];
 extern s32 gCameraEasing[];
 extern CameraParams gCameraKeyParams[];
 extern CameraParams gCameraTarget[];
-extern float D_8006C2A4[]; /* blend and followRate of gCameraPresets[11] (0x8006C290) */
+extern CameraParams gCameraPreset11; /* gCameraPresets[11] */
 extern CameraParams *gCameraPresets[];
 extern s32 AngleAtan2Lerp(float, float);
 extern void CameraEaseKeyParams(CameraParams *);
@@ -42,12 +42,12 @@ void CameraModeWaitChase(void)
         gCameraKeyParams[gCameraView].roll = 0;
         gCameraKeyParams[gCameraView].height = 0.0f;
         gCameraKeyParams[gCameraView].dist = d;
-        gCameraKeyParams[gCameraView].blend[0] = D_8006C2A4[0];
-        gCameraKeyParams[gCameraView].blend[1] = D_8006C2A4[1];
-        gCameraKeyParams[gCameraView].blend[2] = D_8006C2A4[2];
-        gCameraKeyParams[gCameraView].followRate[0] = D_8006C2A4[3];
-        gCameraKeyParams[gCameraView].followRate[1] = D_8006C2A4[4];
-        gCameraKeyParams[gCameraView].followRate[2] = D_8006C2A4[5];
+        gCameraKeyParams[gCameraView].blend[0] = gCameraPreset11.blend[0];
+        gCameraKeyParams[gCameraView].blend[1] = gCameraPreset11.blend[1];
+        gCameraKeyParams[gCameraView].blend[2] = gCameraPreset11.blend[2];
+        gCameraKeyParams[gCameraView].followRate[0] = gCameraPreset11.followRate[0];
+        gCameraKeyParams[gCameraView].followRate[1] = gCameraPreset11.followRate[1];
+        gCameraKeyParams[gCameraView].followRate[2] = gCameraPreset11.followRate[2];
     case 11:
         CameraEaseKeyParams(gCameraPresets[gCameraMode[gCameraView]]);
         CameraAdjustToRoad(&gCameraKeyParams[gCameraView]);

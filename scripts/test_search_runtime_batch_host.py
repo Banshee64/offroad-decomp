@@ -187,13 +187,14 @@ int main(void){
 LOOKUP = r'''
 #include "src/c_targets/func_80037E3C.c"
 #include "src/c_targets/func_800469E0.c"
-u32 D_8006E2A0[24],D_800D5310[8];s32 D_8006DA10;Racer D_80103BF0[8];
+RaceTruckChance D_8006E2A0[1][4][3];static u32 chance_words[24];u32 D_800D5310[8];s32 D_8006DA10;Racer D_80103BF0[8];
 int main(void){
     for(int t=0;t<4096;t++){
         u32 key=random32(),flags=random32(),want=flags;
-        for(int i=0;i<24;i++)D_8006E2A0[i]=random32()>>24;
-        D_8006E2A0[t%12*2]=key&255;
-        for(int g=0;g<4;g++)for(int i=0;i<3;i++)if(D_8006E2A0[g*6+i*2]==(key&255))want|=1u<<g;
+        for(int i=0;i<24;i++)chance_words[i]=random32()>>24;
+        chance_words[t%12*2]=key&255;
+        for(int g=0;g<4;g++)for(int i=0;i<3;i++)if(chance_words[g*6+i*2]==(key&255))want|=1u<<g;
+        memcpy(D_8006E2A0,chance_words,sizeof chance_words);
         func_80037E3C(&flags,key);assert(flags==want);
         for(int i=0;i<8;i++)D_800D5310[i]=(random32()>>16)%8;
         D_8006DA10=t%10-2;u32 p=(u32)(uintptr_t)&D_80103BF0[t%9];int found=-1;
@@ -226,18 +227,18 @@ int main(void){
 BUFFER = r'''
 #include "src/c_targets/func_8004F538.c"
 volatile s32 D_801001E8;u32 D_800971D0,D_80096374,D_8009599C,D_80103894;
-u32 D_80105EB0[10],D_80105EBC[10],D_80105EC0[10];
+u32 D_80105EB0[2][5];
 int main(void){
     for(int t=0;t<4096;t++){
-        u32 pending[10],tails[10];for(int i=0;i<10;i++){D_80105EB0[i]=random32();pending[i]=D_80105EBC[i]=random32();tails[i]=D_80105EC0[i]=random32();}
-        pending[0]=D_80105EBC[0]=t&1;pending[5]=D_80105EBC[5]=t&2;
+        u32 slots[2][5];for(int i=0;i<2;i++)for(int j=0;j<5;j++)D_80105EB0[i][j]=random32();
+        D_80105EB0[0][3]=t&1;D_80105EB0[1][3]=t&2;memcpy(slots,D_80105EB0,sizeof slots);
         D_801001E8=t%4-2;int index=D_801001E8;
         u32 count=D_80096374=random32(),buffer=D_80103894=random32();D_800971D0=random32();D_8009599C=random32();
-        if(index<0)for(int i=0;i<2;i++)if(pending[i*5]){index=i;pending[i*5]=0;break;}
+        if(index<0)for(int i=0;i<2;i++)if(slots[i][3]){index=i;slots[i][3]=0;break;}
         int result=-1;
-        if(index>=0){result=0;count=D_800971D0;buffer=D_80105EB0[index*5];tails[index*5]=D_8009599C;}
+        if(index>=0){result=0;count=D_800971D0;buffer=slots[index][0];slots[index][4]=D_8009599C;}
         assert(func_8004F538()==result && D_801001E8==index && D_80096374==count && D_80103894==buffer);
-        assert(!memcmp(pending,D_80105EBC,sizeof pending) && !memcmp(tails,D_80105EC0,sizeof tails));
+        assert(!memcmp(slots,D_80105EB0,sizeof slots));
     }
     puts("Two-buffer acquisition/pending flags: 4096 cases");
 }
@@ -335,7 +336,7 @@ def main():
         run("ramp_step", COMPANION, ("8002F42C", "current + 4", "current + 3"))
         run("pool_flag", POOL, ("800041AC", "entry[2]&0x10000000", "entry[2]&0x20000000"))
         run("threshold", WRAPPERS, ("8004719C", ">= 15", "> 15"))
-        run("pending", BUFFER, ("8004F538", "D_80105EBC+offset)=0", "D_80105EBC+offset)=1"))
+        run("pending", BUFFER, ("8004F538", "gGfxLists[index][3]=0;", "gGfxLists[index][3]=1;"))
         run("duration", TIMED, ("80019FBC", "else racer->nitroTimer = 180;", "else racer->nitroTimer = 181;"))
         run("float_order", FLOAT_HELPER, ("8001A0E0", "racer->driveRatio*base*result", "racer->driveRatio*result*base"))
         print("59392 cases passed; all 9 deliberate mutations rejected")

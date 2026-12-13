@@ -3,7 +3,7 @@
 
 extern s16 gAiDifficulty;
 extern s16 gAiPacing;
-extern float D_8006BFF4[][4];
+extern TrackAiPaceRow gAiPaceTable[];
 extern TrackAiPace gAiDifficultyPace[];
 extern s32 gRacers;
 extern float D_80103EC8;
@@ -29,7 +29,7 @@ void AiStartControl(Racer *r)
     slot = RACER_AI_PLACE_BYTE(r) & 0xF;
     if (r->controlTimer == 0) {
         if (gAiPacing != 0) {
-            r->torqueScale = D_8006BFF4[slot][0] + gAiDifficultyPace[gAiDifficulty].bias;
+            r->torqueScale = gAiPaceTable[slot].torqueScale + gAiDifficultyPace[gAiDifficulty].bias;
             if (gAiDifficultyPace[gAiDifficulty].count >= slot) {
                 if (r->torqueScale < D_80103EC8) {
                     r->torqueScale = D_80103EC8 * 0.85f;
@@ -47,7 +47,7 @@ void AiStartControl(Racer *r)
         return;
     }
     if ((gRacers & 0x400001) == 0x400001 && gAiPacing != 0) {
-        r->torqueScale = 2.0f * D_8006BFF4[slot][0] + gAiDifficultyPace[gAiDifficulty].bias;
+        r->torqueScale = 2.0f * gAiPaceTable[slot].torqueScale + gAiDifficultyPace[gAiDifficulty].bias;
     }
     if (r->controlTimer >= 61) {
         if (gAiPacing != 0) {

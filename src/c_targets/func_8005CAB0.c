@@ -1,28 +1,16 @@
-#include "offroad_types.h"
-
-typedef struct AudioPlayer {
-    struct AudioPlayer *next;
-    u8 pad[0x0C];
-    s32 samples_left;
-} AudioPlayer;
-
-typedef struct {
-    AudioPlayer *head;
-    u8 pad[0x1C];
-    s32 current_samples;
-} AudioSynth;
+#include "offroad_libaudio.h"
 
 extern u32 osSetIntMask(u32 mask);
 
 /* alSynAddPlayer: atomically prepend a player to the synthesizer list. */
-void func_8005CAB0(synth, player)
-AudioSynth *synth;
-AudioPlayer *player;
+void func_8005CAB0(drvr, client)
+ALSynth *drvr;
+ALPlayer *client;
 {
     u32 mask = osSetIntMask(1);
 
-    player->samples_left = synth->current_samples;
-    player->next = synth->head;
-    synth->head = player;
+    client->samplesLeft = drvr->curSamples;
+    client->next = drvr->head;
+    drvr->head = client;
     osSetIntMask(mask);
 }

@@ -8,16 +8,17 @@
  *   then cannot tie to the loaded pos.z temp and lands in f's f10.
  */
 /* kmc-flags: -g */
-#include "offroad_scene.h"
+#include "offroad_object.h"
 
+/* This task's thread (one file; no shared type). */
 typedef struct Ctx Ctx;
 struct Ctx {
-    u8 pad0[0x14];
-    SceneObject *obj;
-    SceneObject *child;
-    s32 timer;
-    s32 state;
-    s32 height;
+    GAME_TASK_HEAD
+    /* 0x14 */ SceneObject *obj;
+    /* 0x18 */ SceneObject *child;
+    /* 0x1C */ s32 timer;
+    /* 0x20 */ s32 state;
+    /* 0x24 */ s32 height;
 }; /* 0x28 bytes */
 
 extern Ctx *gCurrentTask; /* current scheduler context */
