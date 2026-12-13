@@ -3,7 +3,8 @@
 #include "offroad_os.h"
 
 extern s32 gFbDrawing, gFbWaiting;
-extern s32 gViFirstFrame, D_80100138;
+extern s32 gViFirstFrame;
+extern s32 D_80100138; /* write-only: set to 1 before each osViSetSpecialFeatures call, never read */
 extern s32 osTvType, gViUnblanked;
 extern u32 gViSpecialFeatures, gViSavedXScale, gViSavedHStart, gViSavedYScale, gViSavedVStart;
 extern OSViMode osViModeNtscLpn1, osViModePalLpn1, osViModeMpalLpn1;

@@ -20,10 +20,10 @@
 #include "offroad_track.h"
 
 
-extern s32 RacerMoveCollideGround(Racer *);
+extern s32 RacerMoveCollideTrack(Racer *);
 extern s32 SoundPlayAtRacer(s32, Racer *, s32);
 extern void RacerSyncBody(Racer *, RacerBody *);
-extern void RacerStartCrashTask(Racer *);
+extern void RacerRestoreCameraMode(Racer *);
 extern void RacerStartRoll(Racer *, s32, s32);
 extern s32 MathAngleFromFloat(float *);
 extern void WheelFindGround(RacerWheel *);
@@ -532,11 +532,11 @@ void RacerCrashPhysics(Racer *r)
             r->spinAngle = 0.0f;
             r->physicsFunc = RacerPhysicsDrive;
             if (r->flags & 2) {
-                RacerStartCrashTask(r);
+                RacerRestoreCameraMode(r);
             }
             break;
         }
-        if (RacerMoveCollideGround(r) != 0) {
+        if (RacerMoveCollideTrack(r) != 0) {
             UpdateOrientation(r);
         }
 

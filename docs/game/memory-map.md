@@ -105,7 +105,10 @@ ranges, from the names in `offroad_names.h`:
 
 Labels from the n64sym scan of SDK 2.0I (`notes/sdk/`) are unreliable for
 this ROM: some are shifted by 0x1000. The SDK names in the headers were
-given from what the code does.
+given from what the code does. `configs/offroad.us.symbol_addrs.txt` comes from the same scan (only
+`scripts/kmc_text_blob.py` reads it, to resolve named relocations); its two
+`osSetTime` entries were relabelled `AssetTableSet` (0x8004DFD0) and
+`SeqSetErrorCallback` (0x80051310).
 
 ## Front-end overlay (overlay 5)
 
@@ -117,6 +120,7 @@ it to 0x8030CA40 before calling into it. Named entry points:
 | 0x8030D078 | `FrontEndResultsTask` | Results after a race with no new record |
 | 0x8030D4F8 | `FrontEndStateTask` | State machine for record entry and the attract mode |
 | 0x8030EF04 | `FrontEndAssetsInit` | Loads banks 0x0F and 0x0E and unpacks sprite sheets |
+| 0x80310254 | (unnamed) | Truck-select input: a direct pick from `TruckSelectReadButton` (0x80007A20) goes to 0x8030E308, else the stick moves `gPlayerTruckPick` |
 | 0x803159E4 | `FrontEndSplashTask` | Splash screen for modes 0 and 6 |
 | 0x8031C454 | `FrontEndMenuTask` | Menu task; takes a menu table |
 | 0x8031EF68 | `gFrontEndMainMenu` | Data, not code: the main menu table |
@@ -133,7 +137,7 @@ Initialised data (0x8006B400 - 0x80087FC0):
 | 0x8006BFE8 | `gAiPaceTable` | AI pace rows by AI place (`TrackAiPaceRow`) |
 | 0x8006C5B8 | `gCameraPresets` | Camera mode parameters (`CameraParams`) |
 | 0x8006C5E8 | `gCameraModeFuncs` | Camera mode functions |
-| 0x8006CD84 | `gTruckStats` | Pointers to the trucks' `RacerParams` tables |
+| 0x8006CD84 | `gTruckStats` | 12 pointers, one per truck, to the `RacerParams` tables (11 distinct: trucks 2 and 9 share one) |
 | 0x8006D1E0 | `gObjBehaviorStarters` | Starter function per object behaviour |
 | 0x8006D2B4 | `gObjBehaviorTasks` | Task entry per object behaviour |
 | 0x8006D388 | `gObjSoundZones` | Sound zone records |
@@ -163,7 +167,9 @@ BSS:
 | 0x80103AFC | `gTrackSections` | Pointer to the track's section records |
 | 0x80103BB0 | `gPaths` | Racing paths |
 | 0x80103BF0 | `gRacers` | Racer records (`Racer`, 0x2F4 bytes each) |
-| 0x80105FA8 | `gRacersByPlace` | Racer pointers by place |
+| 0x80105FA0 | `gTextCellWidth` | Current font's cell width |
+| 0x80105FA4 | `gParticle2ImageBase` | Image base of the second particle sheet |
+| 0x80105FA8 | `gRacersByPlace` | Racer pointers by place. Code reading 0x80105FA4/0x80105FA0 as racers is `gRacersByPlace[i - 1]`/`[i - 2]` with the offset folded into the address |
 | 0x80106000 | `gCurrentTask` | The task now running |
 | 0x8012C270 | `gObjActiveList` | Head of the active object list |
 | 0x8012C350 | `gFrameFunc` | Frame function called by `GameLoop` |

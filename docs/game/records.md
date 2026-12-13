@@ -62,8 +62,9 @@ frame), `radius`, `compression`, `worldPos`, `normal`, `groundPoint`,
 
 ### RacerParams (0xAC bytes)
 
-A truck's tuning table (`Racer.params`, `gCurRacerParams`, one per truck in
-`gTruckStats`). Front and rear values come in pairs: suspension mount,
+A truck's tuning table (`Racer.params`, `gCurRacerParams`; `gTruckStats` has
+one pointer per truck id, 12 in all, but only 11 distinct tables: trucks 2
+and 9 share the one at 0x8006C824). Front and rear values come in pairs: suspension mount,
 minimum and maximum; axle masses; wheel inertia; torque split; axle z
 positions; half-tracks and grip. Also `cgHeight`, `wheelbase` and its
 inverse, `steerRange`, `dragScale`, `bodyMass`, damping and inverse inertia
@@ -130,7 +131,6 @@ and `restY` (0x10).
 | --- | --- | --- |
 | `CameraParams` | 0x2C | A camera mode's parameters: `pitch`/`yaw`/`roll` offsets, `dist`, `height`, `blend[3]`, `followRate[3]`. Used by the presets and the per-view target and smoothed records |
 | `CameraKeyTrack` | 0x10 | Keyframe track: count, key pointers, end times, durations |
-| `AnimState` | 0x14 | An object animation state: next, object, timer, pc, script. 200 in `gAnimPool`. `offroad_object.h` has the same record as `ObjAnim` |
 
 ## Track records (`include/offroad_track.h`)
 
@@ -142,7 +142,7 @@ and `restY` (0x10).
 | `TrackItem` | 0x24 | One item of a section: `flags`, `model`, `progress`, `kind`, `refs`, `pos`, `yaw`. Serves as a placement, ground triangle, prop or guard-rail point |
 | `TrackAiPace` | 0x8 | AI place threshold and bias |
 | `TrackAiPaceRow` | 0x10 | `gAiPaceTable` row: two targets, speed bonus, torque scale |
-| `TrackObjPoint` | 0x10 | Point of an object's flight path with cumulative distance |
+| `TrackObjPoint` | 0x10 | Point of an object path with cumulative distance. Both path lists (`gFlyPathPoints`, `gTwoPointPathNodes`) are a count word followed by these points |
 | `TrackObjKey` | 0x18 | Keyframe: position and rotation in degrees |
 
 `TrackSection.flags`: bit 0 and the sign bit mark wrap points of the
@@ -206,6 +206,7 @@ Other object records:
 | --- | --- | --- |
 | `Particle` | 0x28 | Live particle: next, sprite, the wheel it trails, offset, velocity, age |
 | `ParticleSprite` | 0x60 | A particle's sprite object (SceneObject layout, different use of some words) |
+| `AnimState` | 0x14 | An object animation state: next, object, timer, pc, script. 200 in `gAnimPool`; `ParticleSprite.anim` points to one |
 | `ObjBehaviorEntry` | 0x8 | Behaviour map entry: tag and starter index (0xFFFF ends the map) |
 | `ObjTemplateEntry` | 0x8 | Template base and offset |
 | `ObjDListNode` | 0xC | View of a SceneObject on the double lists |

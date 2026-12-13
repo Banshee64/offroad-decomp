@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_racer.h"
+#include "offroad_race.h"
 
 extern s32 *gCurrentTask; /* current scheduler context */
 extern s32 gRaceTimeLeft;
@@ -10,8 +11,8 @@ extern Racer gRacers[];
 extern s32 gNumHumanRacers;
 extern s32 gFrameTicks;
 extern s32 gNumPlayers;
-extern s32 gRaceTime, D_800962FC, D_80096300;
-extern s32 gFinishTime, D_80092948, D_8009294C;
+extern RaceTime gRaceTime;
+extern RaceTime gFinishTime;
 extern s32 gSavedCameraModes[];
 extern s32 gCameraModeChoice[];
 extern s32 gRaceTimeExpired;
@@ -64,9 +65,9 @@ void RaceEndCountdownTask(void)
         SoundUpdateEngine(0, 0, 0, i);
     }
     SoundStopPlayer(2);
-    gFinishTime = gRaceTime;
-    D_80092948 = D_800962FC;
-    D_8009294C = D_80096300;
+    gFinishTime.minutes = gRaceTime.minutes;
+    gFinishTime.seconds = gRaceTime.seconds;
+    gFinishTime.hundredths = gRaceTime.hundredths;
     for (i = 0; i < gNumPlayers; i++) {
         gSavedCameraModes[i] = gCameraModeChoice[i];
     }

@@ -8,12 +8,13 @@ extern u32 *gCurrentTask; /* current scheduler context */
 extern s32 gLinkDisabled, gFrontEndSound;
 extern u8 gPrimColorR, gPrimColorG, gPrimColorB, gCabinetLamps, gRoadFeelLevel;
 extern s32 gMinRetraces;
-extern s32 gRacerTrucks, D_8006D9EC, D_8006D9F0, D_8006D9F4;
+extern s32 gRacerTrucks[];
 extern s32 gDefaultRacerTrucks[];
 extern s32 gObjDrawExtraPart;
 extern u32 gPadEnableMask;
 extern s32 gGameMode;
-extern s32 D_800CF620, gLinkHeaderFlags, gLinkPlayerCount, gContinuing;
+extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
+extern s32 gLinkHeaderFlags, gLinkPlayerCount, gContinuing;
 extern s32 gCameraMode[];
 extern s32 gLinkSlotMask, gLinkSlotMaskInit;
 extern s32 gMusicOnDefault, gEffectsOnDefault;
@@ -23,11 +24,12 @@ extern RaceTime gNewRecordTime, gFinishTime;
 extern s32 gNewRecordTruck;
 extern s32 gPlayerRacers[];
 extern Racer gRacers[];
-extern s32 gPromptMsgTimer, D_800949F8;
+extern s32 gPromptMsgTimer;
+extern s32 D_800949F8; /* write-only: cleared on the attract-mode reset, never read */
 extern float gCarriedDifficulty;
 extern float gTrackDifficulty[];
 extern volatile s32 gSoundStopPending;
-extern s32 D_8012C218;
+extern s32 D_8012C218; /* write-only: 0 on the menu entry, gFirstBoot on the first boot, never read */
 extern s32 gFirstBoot;
 extern s32 gRecordTrack, gAttractTrack;
 extern void GfxPlaceListBuffers(s32);
@@ -70,10 +72,10 @@ void GameModeStartTask(void)
     gCabinetLamps &= 0x3F;
     func_80048380();
     gRoadFeelLevel = 127;
-    gRacerTrucks = 0;
-    D_8006D9EC = 1;
-    D_8006D9F0 = 2;
-    D_8006D9F4 = 3;
+    gRacerTrucks[0] = 0;
+    gRacerTrucks[1] = 1;
+    gRacerTrucks[2] = 2;
+    gRacerTrucks[3] = 3;
     RacerSpawnTruckObjs(gDefaultRacerTrucks, 8);
     CreditsLayoutInit();
     FrontEndAssetsInit();

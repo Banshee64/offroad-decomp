@@ -1,5 +1,6 @@
 #include "offroad_names.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
+/* rodata strings "EX" and "sirawwrite.c" passed to the assert stub func_80062DC0 */
 extern char D_80087F1C;
 extern char D_80087F20;
 extern int __osSiDeviceBusy(void);

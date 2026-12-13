@@ -31,6 +31,7 @@ Where the reading is uncertain, the entry says so.
 | `ObjDrawAll` | 0x80011BD0 | With object flag 2 it writes `pos.z` into `gModelViewMtx[1][3]` (the y translation). |
 | `SeqAddCallback` | 0x80052DA0 | Never sets the new entry's `active` bit, so `SeqOpCallback` skips it. |
 | `SynthReverb` | 0x8005AA88 | Calls `alSynSetPan`, so changing a playing voice's reverb moves its pan instead. |
+| `SeqFreeTrackBuffers` | 0x80056BD0 | The loop that frees instances is bounded by the track count (the low byte of gSeqMaxTracks), not gSeqMaxInstances as in SeqStart. (This IDO function is still parked: not matched.) |
 | Controller Pak stack switch | 0x8004E3F4, 0x8004E680 | The pak stack grows down from `gCabinetLamps` (0x80094960), and the saved stack pointer is stored in that word. The lamp bits are never read, so this has no visible effect. |
 
 ## Tests that are always true, values that are always zero
@@ -49,7 +50,6 @@ Where the reading is uncertain, the entry says so.
 | `ObjBounceRun` | 0x80049B84 | Calls `CollSectionItemsHeight` with five arguments; it reads four. |
 | `CameraModeTimeSplit` | 0x800051F8 | Passes `CameraAdjustToRoad` a second argument it does not take. |
 | `SoundPlayAtRacer` | 0x80017F10 | Calls `SoundPlayScaledForPlayer` (0x800475FC) with three arguments; it takes four. |
-| `RacerPhysicsDrive` | 0x8001D390 | Calls `RacerRumblePulse` with two arguments; it reads one. Whether this is the original source or only our prototype is not settled. |
 | `RacerSyncBody` | 0x80018848 | Passes an integer where `BodyAngleStep` takes a float. Our prototype or the original's: unverified. |
 
 ## Code that reads a fixed entry where a varying one seems meant
@@ -93,12 +93,31 @@ make the most sense as cabinet features (all medium confidence):
 
 ## Names that may be wrong
 
-- `ContinueReadButton` (0x80007A20): its only caller is in the front-end
-  overlay, so the name may not fit.
-- One set of palette and image names is still swapped: `AssetDescUnpack`
-  callers treat the result of 0x80040E3C as a palette, while `TextFontAdd`
-  stores the result of 0x80040E4C in `gFontSlotPalettes`. Those two symbols
-  are left unnamed until this is settled.
-- `D_80105FA4` is read by seven place-table files as a 1-based view of
-  `gRacersByPlace`, and by `ParticleInit` as a particle image base. It is left
-  unnamed.
+- `gDigitPaletteBase` (0x800907E4) and `gDigitImageBase` (0x80095F90) are swapped:
+  the first is the digit sheet's palette base (the HUD draw code adds
+  `2 * palette` to it), the second its image base (`128 * row`). They are
+  left as they are until the HUD files can be renamed with them.
+- `gContinuePlayer` (0x8006DA14) is also the current player of the front-end
+  truck select (`TruckSelectReadButton`, the overlay's stick and pick code),
+  so it is more likely a "current menu player" than a continue index.
+
+Settled (2026-12-13):
+
+- 0x80007A20 is `TruckSelectReadButton` (was `ContinueReadButton`): its only
+  caller, the overlay-5 truck-select handler at 0x80310254, passes a choice
+  0-3 to 0x8030E308, which looks the truck up in `gDefaultRacerTrucks`.
+- Sheet descriptors are {palette meta, palette address, image meta, image
+  address}. `AssetDescUnpack` returns the palette (`AssetPaletteAddr`,
+  0x80040E3C) and stores the image (`AssetImageAddr`, 0x80040E4C); the font
+  slots follow the same rule. `gFontSlotTexels`/`gFontSlotPalettes` and the
+  track object bases (now `gTrackObjPaletteBase`, `gTrackObjImageBase`,
+  `gTrackObjPaletteTable`) had been swapped and are renamed.
+- 0x80105FA4 is `gParticle2ImageBase` (written by `ParticleInit`, read by
+  `ParticleInitWheelAlt`), and 0x80105FA0 is `gTextCellWidth`. The place-table
+  code that reads them as racer pointers is `gRacersByPlace[i - 1]` (or
+  `[i - 2]`, `[i + 1]`): GCC folds the constant into the address. Those files
+  now index `gRacersByPlace` and are still byte-exact.
+- `RacerPhysicsDrive` calls `RacerRumblePulse` with the racer only; the
+  two-argument call was our prototype (the one-argument call is byte-exact).
+- `gTruckStats` has 12 pointers (one per truck) to 11 distinct `RacerParams`
+  tables: trucks 2 and 9 share one.

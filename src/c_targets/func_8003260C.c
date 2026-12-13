@@ -1,7 +1,7 @@
-#include "offroad_types.h"
+#include "offroad_racer.h"
 extern s32 gNumRacers;
-extern s32 *D_80105FA4[];
+extern Racer *gRacersByPlace[];
 s32 RaceLastPlaceBeyond(s32 threshold)
 {
-    return threshold < D_80105FA4[gNumRacers][13];
+    return threshold < gRacersByPlace[gNumRacers - 1]->section;
 }

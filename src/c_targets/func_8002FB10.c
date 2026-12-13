@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
 extern s32 gTextFontCount, gTextFont, gFontSlotIds[];
-extern u32 gFontSlotPalettes[], gFontSlotTexels[], gFontTable[][6];
+extern u32 gFontSlotTexels[], gFontSlotPalettes[], gFontTable[][6];
 extern u32 gTextMode, gTextFontTexels, gTextFontPalette, D_8009617C;
 extern u32 gTextGlyphHeight, gTextCellWidth, gTextLineHeight, gTextGlyphs;
 extern s32 gTextFlags, gTextX, gTextY, gTextPalette;
@@ -12,15 +12,15 @@ void TextSetFont(s32 argument)
     u32 a, b, c, d, e;
     s32 slot = argument;
     s32 index;
-    u32 first, second;
+    u32 palette, image;
     float one;
     if (slot >= gTextFontCount) {
         s32 valid = 0;
         while (!valid) ;
     }
     index = gFontSlotIds[slot];
-    second = gFontSlotPalettes[slot];
-    first = gFontSlotTexels[slot];
+    image = gFontSlotTexels[slot];
+    palette = gFontSlotPalettes[slot];
     one = 1.0f;
     gTextFont = slot;
     a = gFontTable[index][1];
@@ -29,8 +29,8 @@ void TextSetFont(s32 argument)
     d = gFontTable[index][4];
     e = gFontTable[index][5];
     gTextMode = 0x10800;
-    gTextFontTexels = second;
-    gTextFontPalette = first;
+    gTextFontTexels = image;
+    gTextFontPalette = palette;
     gTextScale = one;
     D_8009617C = a;
     gTextGlyphHeight = b;

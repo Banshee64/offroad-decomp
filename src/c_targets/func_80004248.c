@@ -1,5 +1,5 @@
 #include "offroad_names.h"
-#include "offroad_camera.h"
+#include "offroad_object.h"
 
 extern AnimState *gAnimActiveList;
 

@@ -12,8 +12,7 @@ extern u8 gCabinetLamps;
 extern s32 gContinuing;
 extern Camera gCameras[];
 extern SceneObject *gRacerObjs[];
-extern s32 gPadViewFlag;
-extern s32 D_80097124;
+extern s32 gPadViewFlag[];
 extern s32 gCameraModeChoice[];
 extern s32 gPlayerRacers[];
 extern Camera *gCamera;
@@ -79,8 +78,8 @@ void CameraStartRace(void)
             gCameraMode[i] = gSavedCameraModes[i];
         } else {
             gCameraMode[i] = 2;
-            D_80097124 = 0x400000;
-            gPadViewFlag = 0x400000;
+            gPadViewFlag[1] = 0x400000;
+            gPadViewFlag[0] = 0x400000;
         }
         switch (gCameraMode[gCameraView]) {
         case 0:

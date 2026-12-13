@@ -2,8 +2,8 @@
  * Matching notes:
  * - The places table is gRacersByPlace, indexed from 0 (gRacersByPlace[i] in the
  *   loop, [0], [1], [n - 1], [n - 2] after it), as in RacerPlaceOnGrid and
- *   AiThrottle. Read with a 1-based D_80105FA4 view, CSE anchors the
- *   post-loop accesses on &D_80105FA4[1]; with gRacersByPlace, `last =
+ *   AiThrottle. Read with a 1-based view at 0x80105FA4, CSE anchors the
+ *   post-loop accesses on its [1]; with gRacersByPlace, `last =
  *   gRacersByPlace[n - 1]` is expanded first and its address
  *   (const (plus gRacersByPlace -4)) becomes the anchor (retail's la 0x80105FA4,
  *   lw 4/8). A CONST anchor is not folded back by cse2, a SYMBOL_REF one is.

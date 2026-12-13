@@ -7,7 +7,7 @@ extern s32 gFrameTicks;
 extern float *gScratchMtx; /* 3x4 matrix */
 extern RacerVec3 *gXformVertsPtr;
 extern s32 gToppleDebris[], gToppleDebris2[];
-extern s32 gObjSheetData[2], gObjSheetPaletteBases[2], gObjSheetImageBases[2];
+extern s32 gObjSheetPaletteTables[2], gObjSheetPaletteBases[2], gObjSheetImageBases[2];
 extern s32 *gSectionObjCounts;
 extern u32 gObjFlagHasTask, gObjFlagActive;
 extern void MtxEuler(s32 *, float *);
@@ -16,7 +16,7 @@ extern void ObjAdd(SceneObject *);
 extern SceneTask *TaskCreateRaw(void (*)(void), u32);
 extern float AngleSinCos(s32, float *);
 extern float RandSigned(void);
-extern SceneObject *ObjCloneCurrent(s32, s32);
+extern SceneObject *ObjSpawnDropAtCurrent(s32, s32);
 extern void ObjDebrisTask(void), ObjFreeWhenAllPassed(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
@@ -62,7 +62,7 @@ void ObjToppleStep(void)
                 o->progress = gCurrentTask->obj->progress;
                 o->tag = gCurrentTask->obj->tag;
                 o->kind = 7;
-                o->paletteTable = gObjSheetData[1];
+                o->paletteTable = gObjSheetPaletteTables[1];
                 o->paletteBase = gObjSheetPaletteBases[1];
                 o->imageBase = gObjSheetImageBases[1];
                 o->flags |= 0x10801000;
@@ -90,7 +90,7 @@ void ObjToppleStep(void)
             p = gToppleDebris2;
             while ((model = *p++) != 0) {
                 angle = gCurrentTask->obj->angle[1] - 0x80000000 + *p++;
-                o = ObjCloneCurrent(model, gCurrentTask->section);
+                o = ObjSpawnDropAtCurrent(model, gCurrentTask->section);
                 if (o == 0) {
                     continue;
                 }

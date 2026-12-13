@@ -26,7 +26,7 @@ extern float AngleSinCosLerp(s32, float *);
 extern s32 MathAngleFromFloat(float *);
 extern void MtxEuler(s32 *, float *);
 extern void RacerStartRecovery(Racer *, s32);
-extern SceneObject *ObjCloneFrom(s32 *, s32, SceneObject *);
+extern SceneObject *ObjSpawnDropAt(s32 *, s32, SceneObject *);
 extern s32 RacerPlayerIndex(Racer *);
 
 /* Keep the racer off the track edge: project the four bounds corners
@@ -201,7 +201,7 @@ s32 RacerCollideEdge(Racer *r, RacerVec3 *pos)
             gCollTmp1 = gCollTmp1 * r->vel.z;
             gCollTmp0 = gCollTmp0 * gCollTmp0 + gCollTmp1 * gCollTmp1;
             if (gCollTmp0 > 3915.9783f) {
-                spark = ObjCloneFrom(&gHitEffectTemplate, gCollSection, gCollObj);
+                spark = ObjSpawnDropAt(&gHitEffectTemplate, gCollSection, gCollObj);
                 if (spark != 0) {
                     spark->tag = (gCollSection << 16) | 0x8000;
                     spark->pos.x = gCollPoints[best].x * m[0][0] + gCollPoints[best].z * m[0][2] + pos->x - min * gEdgeNormal.x;

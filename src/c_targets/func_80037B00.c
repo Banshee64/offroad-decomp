@@ -2,13 +2,11 @@
 #include "offroad_race.h"
 
 extern s32 gRacerTrucks[];
-extern s32 D_8006D9EC;
 extern s32 gNumPlayers;
 extern RaceTruckChance gAiTruckChances[][4][3];
 extern s32 gDefaultRacerTrucks[];
 extern s32 gGridEntryFlags[];
-extern s32 gPlayerTruckPick;
-extern s32 D_8009616C;
+extern s32 gPlayerTruckPick[];
 extern s32 gNumRacers;
 extern s32 gLinkSession;
 extern s32 gTrack;
@@ -37,11 +35,11 @@ void RaceChooseAiTrucks(void)
 
     slots = gDefaultRacerTrucks;
     RandSetIndex(TimeGetLow32());
-    car = RACE_TRUCK_BYTE(&slots[gPlayerTruckPick]);
+    car = RACE_TRUCK_BYTE(&slots[gPlayerTruckPick[0]]);
     used = 0;
     AiTruckGroupMark(&used, car);
     if (gNumPlayers == 2) {
-        AiTruckGroupMark(&used, RACE_TRUCK_BYTE(&slots[D_8009616C]));
+        AiTruckGroupMark(&used, RACE_TRUCK_BYTE(&slots[gPlayerTruckPick[1]]));
     }
     n = 0;
     for (i = 0; i < 4; i++) {
@@ -54,7 +52,7 @@ void RaceChooseAiTrucks(void)
             picks[n++] = gAiTruckChances[gTrack][i][j].truck;
         }
     }
-    if (gNumPlayers == 2 && gRacerTrucks[0] != D_8006D9EC) {
+    if (gNumPlayers == 2 && gRacerTrucks[0] != gRacerTrucks[1]) {
         i = 2;
         n = 1;
         for (k = 2; k < gNumRacers; k++) {

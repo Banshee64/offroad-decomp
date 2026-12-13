@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 extern u32 *gCurrentTask; /* current scheduler context */
 extern u32 gObjFlagHasTask;
 extern float *gScratchMtx; /* 3x4 matrix */
@@ -8,7 +8,7 @@ extern s32 *gSectionObjCounts;
 extern s32 gObjGroundNormalPtr;
 extern s32 gCollHitCellIndex;
 extern s32 gNumRacers;
-extern u8 *D_80105FA4[];
+extern Racer *gRacersByPlace[];
 extern void ObjFree(u32 *);
 extern void MtxEuler(u32 *, float *);
 extern float CollGroundHeight(float, float, u32 *, s32, u32 *, u32 *);
@@ -28,12 +28,12 @@ extern void TaskSetNext(u32 callback, s32 delay);
    the ground, pitches it up (word 15) and turns/banks it (words 16, 17)
    by fixed steps per tick, and starts task ObjFlySoundTask once
    CameraProgressDelta reports it within 19200. Frees the object while its cell
-   (context word 7) is below the last one of the D_80105FA4 entry. */
+   (context word 7) is below the last-place racer's section. */
 void ObjFlyPathExit(void)
 {
     s32 i;
 
-    if ((s32)CTX[7] < *(s32 *)(D_80105FA4[gNumRacers] + 0x34) - 1) {
+    if ((s32)CTX[7] < gRacersByPlace[gNumRacers - 1]->section - 1) {
         OBJ[5] &= ~gObjFlagHasTask;
         OBJ[22] = 0;
         ObjFree(OBJ);

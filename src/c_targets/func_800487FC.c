@@ -9,7 +9,7 @@ extern u32 ObjActivateInside(s32);
 extern void ObjResolveLinks(u32, s32), ObjSortActive(s32);
 extern u8 *gCamera;
 extern u32 gTrackPlacements, gTrackSections;
-extern s32 gPropKnockedCount, gTrackSectionCount;
+extern s32 gPropKnockedBitCount, gTrackSectionCount;
 extern u32 *gTrackSectionInit;
 extern u32 gWindowBackCount[], gWindowAheadCount[], gPlayerSectionId[], gWindowBackEndId[];
 extern u32 gWindowAheadEndId[], gWindowBackEnd[], gWindowAheadEnd[], gPlayerSection[];
@@ -38,7 +38,7 @@ void TrackObjectsRestart(u32 *state, s32 slot)
         gWindowAheadEnd[i] = value;
         gPlayerSection[i] = value;
     }
-    for (j = 0; j < gPropKnockedCount >> 5; j++)
+    for (j = 0; j < gPropKnockedBitCount >> 5; j++)
         gPropKnockedBits[j] = 0;
     for (j = 0; j <= gTrackSectionCount; j++)
         gSectionObjCountBuf[j] = gTrackSectionInit[j];

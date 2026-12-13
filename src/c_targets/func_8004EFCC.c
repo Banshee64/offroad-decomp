@@ -1,7 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern volatile s32 osTvType;
-extern s32 gViUnblanked, D_80100138;
+extern s32 gViUnblanked;
+extern s32 D_80100138; /* write-only: set to 1 before each osViSetSpecialFeatures call, never read */
 extern u32 gViSpecialFeatures;
 extern void *gViModeCurrent;
 extern u8 osViModeNtscLpn1[], osViModePalLpn1[], osViModeMpalLpn1[];

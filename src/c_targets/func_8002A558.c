@@ -12,8 +12,8 @@ extern void ObjAdd(SceneObject *);
 extern SceneTask *TaskCreate(void (*callback)(void), u32 mask);
 extern void ObjDropTask(void);
 
-/* Like ObjCloneCurrent, but copying from an explicit source object. */
-SceneObject *ObjCloneFrom(u8 *model, s32 slot, SceneObject *source)
+/* Like ObjSpawnDropAtCurrent, but copying from an explicit source object. */
+SceneObject *ObjSpawnDropAt(u8 *model, s32 slot, SceneObject *source)
 {
     SceneObject *object = ObjAlloc(model);
     SceneTask *task;

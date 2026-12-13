@@ -18,7 +18,7 @@ extern int RacerCollideCeiling(Racer *, RacerVec3 *);
 extern void RacerCollectPickups(Racer *);
 
 /* Twin of 80010C1C that runs only the first two collision passes. */
-int RacerMoveCollideGround(Racer *entity) {
+int RacerMoveCollideTrack(Racer *entity) {
     RacerVec3 *proposed;
     int result;
 

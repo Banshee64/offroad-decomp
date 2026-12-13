@@ -5,7 +5,7 @@ extern volatile u32 gTextFlags, gTextX;
 extern s32 gHudGlyphSprites[][6];
 extern void HudDrawSprite(void *, u32, u32, u32, u32);
 
-void HudDrawNumber(s32 value, u32 x, u32 y, u32 texels, u32 palettes, s32 bank)
+void HudDrawNumber(s32 value, u32 x, u32 y, u32 paletteBase, u32 imageBase, s32 bank)
 {
     signed char *cursor = &gTextNumBuf[15];
     s32 width = 0;
@@ -39,7 +39,7 @@ void HudDrawNumber(s32 value, u32 x, u32 y, u32 texels, u32 palettes, s32 bank)
         do {
             s32 glyph = map[ch];
             cursor++;
-            HudDrawSprite(gHudGlyphSprites[glyph], gTextX, y, texels, palettes);
+            HudDrawSprite(gHudGlyphSprites[glyph], gTextX, y, paletteBase, imageBase);
             ch = *cursor;
         } while (ch);
       }

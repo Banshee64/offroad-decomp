@@ -3,7 +3,6 @@
 
 
 extern u32 gPadButtons[];
-extern u8 D_800903D4[];
 extern volatile u32 gPadInput[];
 extern volatile u32 gPadInputPressed[];
 extern volatile u32 gPadInputPrev[];
@@ -17,7 +16,7 @@ extern s32 gGameMode;
 extern s32 gRaceInputActive;
 extern s32 gPausePlayer;
 extern s32 gRaceStarted;
-extern s32 PadRead(u8 *);
+extern s32 PadRead(u32 *);
 extern void PadReadSteering(u32 *, s32, RaceButtonMap *);
 extern void PlayerNitroButton(s32);
 
@@ -30,7 +29,7 @@ void PadUpdateControls(void)
     RaceButtonMap *map;
     s32 i;
 
-    gPadButtons[0] = PadRead(D_800903D4);
+    gPadButtons[0] = PadRead(&gPadButtons[1]);
     gPadInput[0] = gPadInput[1] = 0;
     if (gGameMode != 3 || !(gRaceInputActive & 1) || gPausePlayer != 0) {
         map = gMenuButtonMaps;

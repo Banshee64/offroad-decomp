@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
 
-extern float gAiShiftUpSpeed[]; /* shift-up thresholds by gear */
-extern float gAiShiftDownSpeed[]; /* shift-down thresholds by gear */
+extern float gAiShiftUpRpm[]; /* shift-up thresholds by gear */
+extern float gAiShiftDownRpm[]; /* shift-down thresholds by gear */
 
 /* Appears to be automatic gear selection: ctrl->gear (1..4) is
    stepped by two threshold tables against racer->wheelRpm;
@@ -18,12 +18,12 @@ void AiAutoShift(Racer *racer, RacerControls *ctrl)
         s32 gear = ctrl->gear;
         float speed = racer->wheelRpm;
 
-        if (gear < 4 && gAiShiftUpSpeed[gear] < speed) {
+        if (gear < 4 && gAiShiftUpRpm[gear] < speed) {
             ctrl->gear = gear + 1;
             racer->flags |= 0x2000;
             gear = ctrl->gear;
         }
-        if (gear >= 2 && speed < gAiShiftDownSpeed[gear]) {
+        if (gear >= 2 && speed < gAiShiftDownRpm[gear]) {
             ctrl->gear = gear - 1;
             racer->flags |= 0x400;
         }

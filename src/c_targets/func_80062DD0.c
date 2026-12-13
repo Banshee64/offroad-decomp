@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
 
-extern double D_80087D20;
+extern double D_80087D20; /* 16384.0 (rodata) */
 
 void _init_lpfilter(ALLowPass *lp) {
     int i, temp;

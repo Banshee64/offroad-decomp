@@ -27,7 +27,7 @@ void ParticleUpdateTask(void)
     Particle *prev;
     Particle *p;
     ParticleSprite *s;
-    ObjAnim *anim;
+    AnimState *anim;
     RacerWheel *base;
     BodyWheel *slot;
     s32 kill;

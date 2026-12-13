@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 extern u32 *gCurrentTask; /* current scheduler context */
 extern u32 gObjFlagHasTask;
 extern s32 gFrameTicks;
@@ -7,7 +7,7 @@ extern s32 *gSectionObjCounts;
 extern s32 gObjGroundNormalPtr;
 extern s32 gCollHitCellIndex;
 extern s32 gNumRacers;
-extern u8 *D_80105FA4[];
+extern Racer *gRacersByPlace[];
 extern void ObjFree(u32 *);
 extern float AngleSinCosLerp(s32, float *);
 extern float CollGroundHeight(float, float, u32 *, s32, u32 *, u32 *);
@@ -22,8 +22,8 @@ extern void TaskSetNext(u32 callback, s32 delay);
    62.58 units per tick (distance in context word 8) over the ground,
    easing its height towards the ground (a quarter of the gap when within
    160), keeping its cell counts and ground slot current; frees the object
-   while its cell (context word 7) is below the last one of the
-   D_80105FA4 entry for gNumRacers. */
+   while its cell (context word 7) is below the last-place racer's
+   section. */
 void ObjMoveForwardStep(void)
 {
     float speed = 62.5777779f;
@@ -37,7 +37,7 @@ void ObjMoveForwardStep(void)
     s = AngleSinCosLerp(OBJ[16], &c);
     OBJF[12] += s * (float)gFrameTicks * speed;
     OBJF[14] += c * (float)gFrameTicks * speed;
-    if ((s32)CTX[7] < *(s32 *)(D_80105FA4[gNumRacers] + 0x34) - 1) {
+    if ((s32)CTX[7] < gRacersByPlace[gNumRacers - 1]->section - 1) {
         OBJ[5] &= ~gObjFlagHasTask;
         OBJ[22] = 0;
         ObjFree(OBJ);

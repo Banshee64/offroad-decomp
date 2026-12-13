@@ -54,7 +54,7 @@ extern const s32 gBreakDebrisLandSounds[];
 extern const float gBreakObjDragByKind[];
 extern const float gBounceObjDragByKind[];
 extern s32 *gObjBreakDebris[];
-extern s32 gObjSheetData[];
+extern s32 gObjSheetPaletteTables[];
 extern s32 gObjSheetPaletteBases[];
 extern s32 gObjSheetImageBases[];
 extern s32 gFxPuffTemplate;
@@ -71,7 +71,7 @@ extern float FloatRecipSafe(float);
 extern SceneObject *ObjCloneAttached(SceneObject *);
 extern void RacerAttachWheelObj(Racer *, s32);
 extern void SoundPlayAtRacer(s32, Racer *, s32);
-extern SceneObject *ObjCloneFrom(s32 *, s32, SceneObject *);
+extern SceneObject *ObjSpawnDropAt(s32 *, s32, SceneObject *);
 extern void AnimStop(SceneObject *);
 extern void TaskRestartRaw(SceneTask *, void (*)(void));
 extern SceneTask *TaskCreateRaw(void (*)(void), s32);
@@ -305,7 +305,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
             SoundPlayAtRacer(gTumbleObjHitSounds[kind], r, 0xFF);
             result = 0x20;
             if (r->flags & 2) {
-                o = ObjCloneFrom(&gHitEffectTemplate, gCollSection, obj);
+                o = ObjSpawnDropAt(&gHitEffectTemplate, gCollSection, obj);
                 if (o != NULL) {
                     o->tag = (gCollSection << 16) | 0x8000;
                     o->pos.x = r->pos.x + dx * 0.25f;
@@ -420,7 +420,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
             n = *p++;
             for (i = 0; i < n; i++) {
                 tmpl = (s32 *)*p++;
-                o = ObjCloneFrom(tmpl, gCollSection, obj);
+                o = ObjSpawnDropAt(tmpl, gCollSection, obj);
                 if (o == NULL) {
                     continue;
                 }
@@ -463,7 +463,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
                 o->slot = obj->slot;
                 o->progress = obj->progress;
                 o->tag = obj->tag;
-                o->paletteTable = gObjSheetData[n];
+                o->paletteTable = gObjSheetPaletteTables[n];
                 o->paletteBase = gObjSheetPaletteBases[n];
                 o->imageBase = gObjSheetImageBases[n];
                 if (kind == 21) {
@@ -526,7 +526,7 @@ s32 RacerCollideObjects(Racer *r, RacerVec3 *pos)
         } else {
             if (r->flags & 2) {
                 if (obj->flags & 0x800000) {
-                    o = ObjCloneFrom(&gHitEffectTemplate, gCollSection, obj);
+                    o = ObjSpawnDropAt(&gHitEffectTemplate, gCollSection, obj);
                     if (o != NULL) {
                         o->tag = (gCollSection << 16) | 0x8000;
                         task = o->task;

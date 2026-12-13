@@ -35,7 +35,7 @@ extern float gCameraRoadWidth[];
 extern CameraParams gCameraTarget[];
 extern s32 gCameraEasing[];
 extern s32 gCameraMode[];
-extern s32 *gCameraModeAdjValue[];
+extern s32 *gCameraModePitchAdj[];
 extern float *gScratchMtx;
 extern float gCameraProbeOffset;
 extern Camera *gCamera;
@@ -124,7 +124,7 @@ void CameraAdjustToRoad(CameraParams *src)
     }
     gCameraTarget[gCameraView].yaw += target;
     target = src->pitch;
-    table = gCameraModeAdjValue[gCameraMode[gCameraView]];
+    table = gCameraModePitchAdj[gCameraMode[gCameraView]];
     if (table != 0) {
         target += table[gCameraTargets[gCameraView]->kind];
     }

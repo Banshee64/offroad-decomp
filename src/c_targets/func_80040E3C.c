@@ -1,3 +1,4 @@
-void *func_80040E3C(void *ptr) {
+#include "offroad_names.h"
+void *AssetPaletteAddr(void *ptr) {
     return ptr;
 }

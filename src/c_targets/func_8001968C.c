@@ -14,7 +14,7 @@ extern s32 gLinkPlayerCount;
 extern u32 gLow16Mask;
 extern s32 gRaceStarted, gRaceEndReady;
 extern u32 gLinkInitMask, gRacerInitMask;
-extern s32 D_800CF620;
+extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
 extern u32 gFrameFunc, gFrameFuncDefault;
 extern void func_80048330(void);
 extern u32 *TaskFind(Task);

@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 /* Initialize the 200-entry, 20-byte descriptor-state free list. */
 #include "offroad_dma_matching.h"
-extern u8 gAnimPool[],D_801032CC[];
+extern u8 gAnimPool[],D_801032CC[]; /* D_801032CC: the last entry, gAnimPool+3980 (through the parent GCC reuses the address register and drops retail's second lui) */
 extern u32 gAnimFreeList,gAnimActiveList;
 void AnimInitPool(void)
 {

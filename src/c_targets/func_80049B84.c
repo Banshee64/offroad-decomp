@@ -25,9 +25,8 @@ extern void ObjRailBounce(TrackItem *, SceneObject *, ObjBounceCtx *);
 extern float gGravity;
 extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
-extern s32 D_800959A8;
-extern s32 gBounceGroundNormal;
-extern float D_80096308;
+extern s32 D_800959A8; /* only passed as a fifth argument that CollSectionItemsHeight (four parameters) ignores */
+extern RacerVec3 gBounceGroundNormal;
 extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
 extern TrackSection *gTrackSections;
@@ -144,7 +143,7 @@ fall:
                 if (f != 1.1754942e-38f) {
                     t = ObjBoxTopY() + o->pos.y;
                     if (!(t < f)) {
-                        f = D_80096308;
+                        f = gBounceGroundNormal.y;
                         f = f * self->vel[1];
                         self->vel[1] = f;
                         d = gFrameTicks;

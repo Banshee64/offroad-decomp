@@ -14,11 +14,11 @@ extern u8 gPrimColorB;
 extern u32 gSkyFillColors[];
 extern float gSkyPitchScale;
 extern void AssetLoad(int index, int dramOverride);
-extern u32 AssetDescUnpack(const void *descriptor, u32 *secondary);
+extern u32 AssetDescUnpack(const void *descriptor, u32 *image);
 
 void SkyLoad(int index) {
     u32 selector = gSkyAssetIds[index];
-    u32 primary;
+    u32 palette;
     float scale;
     int recordIndex;
     u32 recordFlags;
@@ -26,25 +26,25 @@ void SkyLoad(int index) {
 
     if (selector != 0xFFFFFFFFu)
         AssetLoad((int)selector, 0);
-    primary = AssetDescUnpack((const void *)(unsigned long)gSkyAssetDescs[index],
+    palette = AssetDescUnpack((const void *)(unsigned long)gSkyAssetDescs[index],
                             &gSkyTexture);
     recordIndex = 0;
     recordFlags = 0x100;
     oddCorner2 = 0xAEFF;
-    gSkyPalette = primary;
+    gSkyPalette = palette;
     gPrimColorR = gSkyPrimColors[index].r;
     gPrimColorG = gSkyPrimColors[index].g;
     gPrimColorB = gSkyPrimColors[index].b;
     for (; recordIndex < 8; recordIndex++) {
         gSkyQuads[recordIndex].flags = recordFlags;
         if (recordIndex & 1) {
-            gSkyQuads[recordIndex].palette = primary + 0x20;
+            gSkyQuads[recordIndex].palette = palette + 0x20;
             gSkyQuads[recordIndex].st[0] = 0;
             gSkyQuads[recordIndex].st[1] = 0xFF;
             gSkyQuads[recordIndex].st[2] = oddCorner2;
             gSkyQuads[recordIndex].st[3] = 0xAE00;
         } else {
-            gSkyQuads[recordIndex].palette = primary;
+            gSkyQuads[recordIndex].palette = palette;
             gSkyQuads[recordIndex].st[0] = 0;
             gSkyQuads[recordIndex].st[1] = 0xFF;
             gSkyQuads[recordIndex].st[2] = 0xFFFF;

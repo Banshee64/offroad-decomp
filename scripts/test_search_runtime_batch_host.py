@@ -18,27 +18,29 @@ static unsigned random32(void){seed=seed*1664525u+1013904223u;return seed;}
 
 ORDER = r'''
 #include "src/c_targets/func_80000874.c"
-u32 *D_80105FA4[16];
+Racer *D_80105FA8[16];
+static void fill(Racer *r){u8 *p=(u8 *)r;for(size_t i=0;i<sizeof *r;i++)p[i]=(u8)random32();}
 int main(void){
     static const s32 keys[]={-2147483647-1,-1,0,1,2147483647};
     for(int t=0;t<4096;t++){
-        u32 a[32],b[32],ea[32],eb[32];u32 *table[16];
-        for(int i=0;i<32;i++){ea[i]=a[i]=random32();eb[i]=b[i]=random32();}
+        static Racer a,b,ea,eb;Racer *table[16];
+        fill(&a);fill(&b);
         unsigned index=t%8;
-        ea[25]=a[25]=index;eb[25]=b[25]=index?index-1:0;
-        ea[21]=a[21]=(u32)keys[(t/8)%5];eb[21]=b[21]=(u32)keys[(t/40)%5];
-        ea[0]=a[0]=(t&256)?8:0;eb[0]=b[0]=(t&512)?8:0;
-        for(int i=0;i<16;i++)table[i]=D_80105FA4[i]=NULL;
-        table[index]=D_80105FA4[index]=(t&1024)?NULL:b;
-        table[index+1]=D_80105FA4[index+1]=a;
-        if(index && !(t&1024) && (s32)b[21]<(s32)a[21] && !(a[0]&b[0]&8)){
-            ea[25]=index-1;eb[25]=index;table[index]=a;table[index+1]=b;
+        a.place=index;b.place=index?index-1:0;
+        a.progress=keys[(t/8)%5];b.progress=keys[(t/40)%5];
+        a.flags=(t&256)?8:0;b.flags=(t&512)?8:0;
+        ea=a;eb=b;
+        for(int i=0;i<16;i++)table[i]=D_80105FA8[i]=NULL;
+        if(index)table[index-1]=D_80105FA8[index-1]=(t&1024)?NULL:&b;
+        table[index]=D_80105FA8[index]=&a;
+        if(index && !(t&1024) && b.progress<a.progress && !(a.flags&b.flags&8)){
+            ea.place=index-1;eb.place=index;table[index-1]=&a;table[index]=&b;
         }
-        func_80000874(a);
-        assert(!memcmp(a,ea,sizeof a) && !memcmp(b,eb,sizeof b));
-        assert(!memcmp(table,D_80105FA4,sizeof table));
+        func_80000874(&a);
+        assert(!memcmp(&a,&ea,sizeof a) && !memcmp(&b,&eb,sizeof b));
+        assert(!memcmp(table,D_80105FA8,sizeof table));
     }
-    puts("Object ordering: 4096 cases");
+    puts("Racer overtake place swap: 4096 cases");
 }
 '''
 

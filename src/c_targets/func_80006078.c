@@ -5,12 +5,12 @@ extern s32 gCameraView;
 extern s32 gCameraMode[];
 extern CameraParams gCameraTarget[];
 extern SceneObject *gCameraTargets[];
-extern s32 *gCameraModeAdjC[];
-extern s32 *gCameraModeAdjValue[];
+extern s32 *gCameraModeDistAdj[];
+extern s32 *gCameraModePitchAdj[];
 
 /* Copy src into the current player's record (gCameraView), adding the
-   per-kind offsets from gCameraModeAdjC (to dist) and, when `withPitchYaw` is
-   set, gCameraModeAdjValue (to pitch) for the player's gCameraMode entry; the
+   per-kind offsets from gCameraModeDistAdj (to dist) and, when `withPitchYaw` is
+   set, gCameraModePitchAdj (to pitch) for the player's gCameraMode entry; the
    tables are indexed by the followed object's kind. */
 void CameraLoadParams(CameraParams *src, s32 withPitchYaw)
 {
@@ -27,14 +27,14 @@ void CameraLoadParams(CameraParams *src, s32 withPitchYaw)
     gCameraTarget[gCameraView].followRate[1] = src->followRate[1];
     gCameraTarget[gCameraView].followRate[2] = src->followRate[2];
     gCameraTarget[gCameraView].dist = c = src->dist;
-    table = gCameraModeAdjC[gCameraMode[gCameraView]];
+    table = gCameraModeDistAdj[gCameraMode[gCameraView]];
     if (table != 0) {
         gCameraTarget[gCameraView].dist = c + (float)table[gCameraTargets[gCameraView]->kind];
     }
     if (withPitchYaw) {
         gCameraTarget[gCameraView].yaw = src->yaw;
         gCameraTarget[gCameraView].pitch = pitch = src->pitch;
-        table = gCameraModeAdjValue[gCameraMode[gCameraView]];
+        table = gCameraModePitchAdj[gCameraMode[gCameraView]];
         if (table != 0) {
             gCameraTarget[gCameraView].pitch = pitch + table[gCameraTargets[gCameraView]->kind];
         }

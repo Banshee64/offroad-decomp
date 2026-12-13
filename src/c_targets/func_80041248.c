@@ -1,7 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern volatile s32 gRetraceCount, gFrameTicks, gViewIndex, gPausePlayer;
-extern volatile s32 gFrameTicksMax, gMinRetraces, D_8009639C;
+extern volatile s32 gFrameTicksMax, gMinRetraces;
+extern volatile s32 D_8009639C; /* write-only: set to 1 at every frame end, never read */
 extern volatile u32 gFrameParity, gGameMode, gFrameCount;
 extern u32 gPlayerSectionId[];
 extern u32 *gTrackSections;

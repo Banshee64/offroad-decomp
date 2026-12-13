@@ -10,12 +10,15 @@ extern char *gCreditsPromptSuffix;
 extern char gTextCreditsToStart[];
 extern s32 gFreePlay;
 extern s32 gPromptMsgEnabled;
-extern s32 D_80101D58;
+extern s32 D_80101D58; /* write-only: set to -1 here and in 8003371C, never read */
 extern volatile u32 gPadInputPressed[];
-extern s32 D_80097144, gContinuing, D_8009577C;
+extern s32 D_80097144; /* write-only: cleared when a credit starts a game, never read */
+extern s32 gContinuing;
+extern s32 D_8009577C; /* -1 at game-state init and here; 80032B7C starts func_80048360 when >= 0; no other writer */
 extern s32 gGameMode;
 extern u32 gFrameFunc, gFrameFuncDefault;
-extern s32 D_800CF620, gLinkHeaderFlags;
+extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
+extern s32 gLinkHeaderFlags;
 extern RaceLinkPacket *gLinkPackets;
 extern s32 gLinkSlot;
 extern u32 gRaceTimeLeft, gRandIndex;

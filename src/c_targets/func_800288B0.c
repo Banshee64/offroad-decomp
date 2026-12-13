@@ -11,7 +11,7 @@
 
 extern ObjFlyBankCtx *gCurrentTask; /* current scheduler context */
 extern Camera *gCamera;
-extern s32 D_80102324;
+extern s32 gTrackStartCamPos[];
 extern s32 gFrameTicks;
 extern s32 gRaceStarted;
 extern s32 gTrack;
@@ -45,7 +45,7 @@ void ObjFlyBankTask(void)
     ctx->bank = 0;
     ctx->dist = 0;
     obj = ctx->obj;
-    obj->pos.z -= (float)D_80102324 - gCamera->eye.z;
+    obj->pos.z -= (float)gTrackStartCamPos[1] - gCamera->eye.z;
     s = AngleSinCosLerp(obj->angle[1], &c);
     d = s * 12800.0f;
     obj->pos.x -= d;

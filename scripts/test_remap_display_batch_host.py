@@ -198,12 +198,12 @@ Particle *D_800928E4,*D_80106720;s32 D_80096A34;u16 D_80102208;
 static struct {Particle link;u32 guard[2];} slot;
 static Particle next,*old_head;
 static u32 object[24],owner[24],expected[24],result_value,flags;static s32 old_count;static u16 serial;static int calls;
-ObjAnim *func_800041AC(ParticleSprite *arg,u32 *value){
+AnimState *func_800041AC(ParticleSprite *arg,u32 *value){
     assert(calls++==0 && (u32 *)arg==object && (u32)(uintptr_t)value==expected[21]);
     assert(slot.link.next==old_head && (u32 *)slot.link.sprite==object && D_800928E4==&next);
     assert(D_80106720==&slot.link && D_80096A34==(s32)((u32)old_count+1) && D_80102208==(u16)(serial+1));
     assert(object[6]==(((u32)serial<<16)|flags|0x1000) && !object[15] && !object[17]);
-    owner[10]^=0x55;owner[11]^=0x66;object[21]^=0x77;return (ObjAnim *)(uintptr_t)result_value;
+    owner[10]^=0x55;owner[11]^=0x66;object[21]^=0x77;return (AnimState *)(uintptr_t)result_value;
 }
 int main(void){
     for(int t=0;t<2048;t++){

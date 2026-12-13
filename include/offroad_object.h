@@ -57,7 +57,7 @@ typedef struct PickupEvent {
     /* 0x0C */ s32 kind; /* indexes gPickupVariantCounts */
 } PickupEvent; /* 0x10 bytes */
 
-/* The default object task (the one ObjCloneCurrent attaches, and the
+/* The default object task (the one ObjSpawnDropAtCurrent attaches, and the
  * knocked/falling prop physics): velocity, spin per axis, landing sound,
  * ground contact. Behaviour threads use their own layouts below. */
 struct SceneTask {
@@ -215,12 +215,6 @@ typedef struct ObjKeyCtx {
     /* 0x24 */ s32 frame; /* current key */
 } ObjKeyCtx;
 
-/* One node of an ObjFlyPath path (16 bytes). */
-typedef struct ObjPathNode {
-    float x, y, z;
-    float dist; /* cumulative distance along the path */
-} ObjPathNode;
-
 /* ObjFlyPathStartTask / ObjFlyPathStep. */
 typedef struct ObjFlyPathCtx {
     GAME_TASK_HEAD
@@ -234,7 +228,7 @@ typedef struct ObjFlyPathCtx {
     /* 0x30 */ s32 soundStarted; /* ObjFlyPathStep starts ObjFlySoundTask once */
     /* 0x34 */ s32 groundKey; /* CollGroundHeight's last-hit key, -1 at start */
     /* 0x38 */ s32 count;
-    /* 0x3C */ ObjPathNode *path;
+    /* 0x3C */ TrackObjPoint *path; /* the points after gFlyPathPoints' count word */
     /* 0x40 */ s32 idx;
 } ObjFlyPathCtx;
 
@@ -386,14 +380,17 @@ typedef struct PropFallCtx {
     } u18;
 } PropFallCtx;
 
-/* An object's animation state (AnimStart; 200 in a pool). */
-typedef struct ObjAnim {
-    /* 0x00 */ struct ObjAnim *next;
+/* An object animation state (0x14 bytes): AnimInitPool links 200 of them
+ * into gAnimFreeList; AnimStart pushes one onto gAnimActiveList for an
+ * object and script, AnimTask runs the script, and AnimFind/AnimStop look
+ * one up by its object. */
+typedef struct AnimState {
+    /* 0x00 */ struct AnimState *next;
     /* 0x04 */ struct SceneObject *obj;
-    /* 0x08 */ s32 timer; /* ticks left on the current op; bit 31 holds the animation */
-    /* 0x0C */ s32 pc; /* current op */
+    /* 0x08 */ s32 timer; /* ticks until the next op; while negative (bit 31) the script holds */
+    /* 0x0C */ s32 pc; /* current (op, arg) pair */
     /* 0x10 */ s32 *script; /* [0] = op count, then (op, arg) pairs */
-} ObjAnim; /* 0x14 bytes */
+} AnimState; /* 0x14 bytes */
 
 /* A particle's sprite: a scene object (same 0x60-byte layout) whose owner
  * and wheel words hold pointers and whose task word holds its animation. */
@@ -418,7 +415,7 @@ typedef struct ParticleSprite {
     /* 0x4C */ s32 paletteBase; /* RGBA5551 palettes: palette = base + 2 * table[i] */
     /* 0x50 */ s32 imageBase; /* CI4 image: image = base + 128 * face row */
     /* 0x54 */ u32 *model; /* animation script given to AnimStart */
-    /* 0x58 */ ObjAnim *anim;
+    /* 0x58 */ AnimState *anim;
     /* 0x5C */ u32 alpha;
 } ParticleSprite; /* 0x60 bytes */
 

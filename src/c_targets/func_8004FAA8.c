@@ -3,6 +3,9 @@
 #include "offroad_dma_matching.h"
 
 extern void * volatile gAudioTaskNew, * volatile gAudioTaskQueued;
+/* gFramebuffers is {address, free}[2]: D_800971AC is gFramebuffers[0][1], D_800971B0 is
+   gFramebuffers[1][0]. Through the parent array GCC loads [0][0] via a computed
+   address (addiu + lw) instead of retail's lui/lw pairs, so the words stay separate. */
 extern void * volatile gFramebuffers, * volatile D_800971B0;
 extern volatile s32 gFbShown, gFbWaiting, gSoundReady, osTvType;
 extern u32 D_800971AC[];

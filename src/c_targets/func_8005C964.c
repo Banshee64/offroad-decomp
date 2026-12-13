@@ -1,7 +1,7 @@
 #include "offroad_libaudio.h"
 
-extern double D_80087C20;
-extern double D_80087C28;
+extern double D_80087C20; /* 1000000.0 (rodata) */
+extern double D_80087C28; /* 0.5 (rodata) */
 
 /* _timeToSamplesNoRound: convert a duration in microseconds to sample frames. */
 s32 _timeToSamplesNoRound(synth, micros)

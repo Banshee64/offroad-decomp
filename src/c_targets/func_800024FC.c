@@ -7,7 +7,7 @@
  *   would otherwise reassociate the constant onto the masked bits).
  * - Separate locals for the pre-store place read, the |0x80000000 value
  *   and its counter-cleared copy; `++place << 24` for the last-place write.
- * - The ahead-range test is a nested if on o = D_80105FAC[r->place]. */
+ * - The ahead-range test is a nested if on o = gRacersByPlace[r->place + 1]. */
 /* kmc-flags: -g */
 #include "offroad_racer.h"
 
@@ -19,9 +19,8 @@ extern s32 gNumPlayers;
 extern s32 gGameMode;
 extern s32 gLinkSession;
 extern s32 gNumRacers;
-extern s32 gTrackLapRef;
-extern Racer *D_80105FA4[];
-extern Racer *D_80105FAC[];
+extern s32 gTrackFinishSection;
+extern Racer *gRacersByPlace[];
 
 /* Update the AI racer's position flags in `aiState`: bit 31 when it gained a
    place, bits 30/29/28 for near-leader, near-ahead and near-behind tests,
@@ -91,7 +90,7 @@ void AiUpdatePlaceBits(Racer *r)
             if (c != 0) {
                 c--;
                 if (c == 0) {
-                    o = D_80105FA4[r->place];
+                    o = gRacersByPlace[r->place - 1];
                     if (!(o->flags & 1)) {
                         r->aiState = (cleared & 0xF0FFFFFF) | (++place << 24);
                     }
@@ -104,26 +103,26 @@ void AiUpdatePlaceBits(Racer *r)
         return;
     }
     if (place > 0) {
-        o = D_80105FA4[place];
+        o = gRacersByPlace[place - 1];
         k = o->progress - r->progress;
-        if ((k <= 0x4E1FF || (o->flags & 1)) && (k >= 0x3201 || r->section >= gTrackLapRef - 2)) {
+        if ((k <= 0x4E1FF || (o->flags & 1)) && (k >= 0x3201 || r->section >= gTrackFinishSection - 2)) {
             r->aiState = b | 0x10000000;
         } else {
             r->aiState &= ~0x10000000;
         }
     } else {
-        o = D_80105FAC[place];
+        o = gRacersByPlace[place + 1];
         k = r->progress - o->progress;
-        if ((r->section >= gTrackLapRef - 2) & (k < 0xC80)) {
+        if ((r->section >= gTrackFinishSection - 2) & (k < 0xC80)) {
             r->aiState = b | 0x10000000;
         } else {
             r->aiState = b & ~0x10000000;
         }
     }
     if (r->place < gNumRacers - 1) {
-        o = D_80105FAC[r->place];
+        o = gRacersByPlace[r->place + 1];
         k = r->progress - o->progress;
-        if (k >= 0x3201 && k <= 0x4E1FF && r->section < gTrackLapRef - 2) {
+        if (k >= 0x3201 && k <= 0x4E1FF && r->section < gTrackFinishSection - 2) {
             r->aiState |= 0x20000000;
         } else {
             r->aiState &= ~0x20000000;

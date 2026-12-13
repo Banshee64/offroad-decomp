@@ -202,7 +202,7 @@ bounce with their own tasks. Particles and markers have their own pools.
 
 Headers: `offroad_scene.h` (`SceneObject`, `SceneModel`),
 `offroad_object.h` (`SceneTask` and behaviour contexts, particles,
-behaviour map), `offroad_camera.h` (`AnimState`).
+behaviour map, `AnimState`).
 
 ## Camera
 

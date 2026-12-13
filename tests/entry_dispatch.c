@@ -9,7 +9,7 @@ void func_80010FB0(void);
 
 extern u8 D_80103338[4][10];
 extern volatile u8 D_80096134[2];
-extern u32 D_80097120, D_80097124;
+extern u32 D_80097120[2]; /* gPadViewFlag */
 u32 D_8006D008;
 volatile u32 D_800903BC[4];
 int D_80102210, D_8006DA10;
@@ -61,11 +61,11 @@ int main(void) {
     for (seed = 0; seed < 256; seed++) {
         memset(D_80103338, seed, sizeof(D_80103338));
         D_80096134[0] = D_80096134[1] = seed;
-        D_80097120 = D_80097124 = D_8006D008 = ~((u32)seed);
+        D_80097120[0] = D_80097120[1] = D_8006D008 = ~((u32)seed);
         func_80010FB0();
         for (i = 0; i < 4; i++) assert(memcmp(D_80103338[i], row, 10) == 0);
         assert(D_80096134[0] == 4 && D_80096134[1] == 4);
-        assert(D_80097120 == 0x400000 && D_80097124 == 0x400000 && D_8006D008 == 0);
+        assert(D_80097120[0] == 0x400000 && D_80097120[1] == 0x400000 && D_8006D008 == 0);
     }
     for (mode = 0; mode < 5; mode++)
         for (enabled = 0; enabled < 4; enabled++)

@@ -6,7 +6,7 @@
 extern s32 osTvType, gViUnblanked, gPausePlayer, gDmaStopped;
 extern u32 gViSavedXScale, gViSavedHStart, gViSavedYScale, gViSavedVStart;
 extern OSViMode osViModeNtscLpn1, osViModePalLpn1, osViModeMpalLpn1;
-extern u32 gRumblePresent, D_800839D0;
+extern u32 gRumblePresent[];
 extern void osViBlack(s32);
 extern void func_80052B18(void);
 extern void RumbleStop(s32);
@@ -34,6 +34,6 @@ void VideoOnPreNmi(void)
     RumbleStop(0);
     RumbleStop(1);
     RumbleStop(1);
-    gRumblePresent = 0;
-    D_800839D0 = 0;
+    gRumblePresent[0] = 0;
+    gRumblePresent[1] = 0;
 }

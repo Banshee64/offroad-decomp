@@ -11,7 +11,7 @@
 
 extern u32 gGfxLists[][5], gFramebuffers[][2];
 extern volatile s32 gFbDrawing;
-extern u8 D_80069D70[], D_80069CA0[], gDmaCurrent[];
+extern u8 rspbootTextEnd[], rspbootTextStart[], gDmaCurrent[];
 extern OffroadOSTask gGfxTask;
 
 /* Point segments 1 and 2 at the current and the other gFramebuffers buffer
@@ -23,7 +23,7 @@ void GfxPrepareTask(s32 index)
 
     SEGMENT_COMMAND(commands++, 1, gFramebuffers[gFbDrawing][0] - 0x80000000U);
     SEGMENT_COMMAND(commands++, 2, gFramebuffers[gFbDrawing ^ 1][0] - 0x80000000U);
-    gGfxTask.ucodeBootSize = D_80069D70 - D_80069CA0;
+    gGfxTask.ucodeBootSize = rspbootTextEnd - rspbootTextStart;
     gGfxTask.dataPtr = (void *)(unsigned long)gGfxLists[index][0];
     gGfxTask.dataSize = gGfxLists[index][2];
     gGfxTask.outputBuffSize = gDmaCurrent;

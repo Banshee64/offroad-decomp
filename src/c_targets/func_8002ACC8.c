@@ -27,7 +27,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    Hands over to ObjFlyPathExit at the end of the path. */
 void ObjFlyPathStep(void)
 {
-    ObjPathNode *path;
+    TrackObjPoint *path;
     float a;
     float d;
     float s;

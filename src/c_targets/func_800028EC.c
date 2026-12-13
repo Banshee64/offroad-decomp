@@ -2,7 +2,7 @@
 #include "offroad_scene.h"
 
 extern s16 gAiPacing;
-extern s32 gTrackLapRef;
+extern s32 gTrackFinishSection;
 extern s32 gGameMode;
 extern s32 gFinishLinePos;
 extern Racer *gRacersByPlace[];
@@ -47,7 +47,7 @@ void AiThrottle(Racer *r)
                 } else if (r->forwardSpeed > 136.888885f) {
                     mode = 2;
                 }
-            } else if (r->section >= gTrackLapRef - 2 && (r->aiState & 0x10000000)) {
+            } else if (r->section >= gTrackFinishSection - 2 && (r->aiState & 0x10000000)) {
                 mode = 1;
             } else if (!(r->aiState & 0x20000000)) {
                 mode = 1;

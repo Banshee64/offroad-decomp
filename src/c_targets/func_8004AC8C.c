@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 /* Object-thread template plus a tilt test (a three-term dot product of
- * gObjGroundNormal with D_800969C4) and a settle loop.
+ * gObjGroundNormal with column 1 of gObjRotMtx) and a settle loop.
  * Forms with retail evidence:
  * - Term 1 is `*q * *p++` (retail ties the product to the q value); term 3
  *   goes into k2, and the settle block reuses k2 for the z conversion, so k2
@@ -30,7 +30,7 @@ extern s32 gObjFlagHasTask;
 extern s32 *gSectionObjCounts;
 extern s32 gCollHitCellIndex[];
 extern s32 gFrameTicks;
-extern float D_800969C4[];
+extern float gObjRotMtx[3][4];
 extern ObjTumbleCtx *gCurrentTask;
 
 extern RacerVec3 gObjLowCorner;
@@ -148,7 +148,7 @@ next:
     f = self->vel[2] * 0.7f;
     self->vel[2] = f;
     p = &gObjGroundNormal.x;
-    q = D_800969C4;
+    q = &gObjRotMtx[0][1];
     f = *q * *p++;
     q += 4;
     d = *q * *p++;

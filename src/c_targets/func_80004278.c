@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_camera.h"
+#include "offroad_object.h"
 
 extern AnimState *gAnimActiveList; /* active list */
 extern AnimState *gAnimFreeList; /* released list */

@@ -28,7 +28,7 @@ typedef struct CameraParams {
     /* 0x00 */ s32 pitch; /* clamps the camera pitch in 1P modes 1 and 2 */
     /* 0x04 */ s32 yaw;
     /* 0x08 */ s32 roll;
-    /* 0x0C */ float dist; /* behind the object; gCameraModeAdjC adds an offset by the object's kind */
+    /* 0x0C */ float dist; /* behind the object; gCameraModeDistAdj adds an offset by the object's kind */
     /* 0x10 */ float height; /* above the object; road clearance = height + 9000 (mode 7) */
     /* 0x14 */ float blend[3];
     /* 0x20 */ float followRate[3];
@@ -44,17 +44,5 @@ typedef struct CameraKeyTrack {
     /* 0x08 */ s32 *times;
     /* 0x0C */ s32 *durations;
 } CameraKeyTrack; /* 0x10 bytes */
-
-/* An object animation state (0x14 bytes): AnimInitPool links 200 of them
- * into gAnimFreeList; AnimStart pushes one onto gAnimActiveList for an
- * object and script, AnimTask runs the script, and AnimFind/AnimStop look
- * one up by its object. */
-typedef struct AnimState {
-    /* 0x00 */ struct AnimState *next;
-    /* 0x04 */ struct SceneObject *obj;
-    /* 0x08 */ s32 timer; /* ticks until the next op; while negative the script holds */
-    /* 0x0C */ s32 pc; /* current (op, arg) pair */
-    /* 0x10 */ s32 *script; /* [0] = count, then (op, arg) pairs */
-} AnimState; /* 0x14 bytes */
 
 #endif

@@ -129,7 +129,7 @@ RECORDS = r'''
 u32 D_800970B0[8], D_8010223C[8];
 u32 D_80105EB0[3][5], D_800971A8[2][2];
 volatile s32 D_8012C220;
-u8 D_80069D70[1], D_80069CA0[1], D_800849E0[1];
+u8 rspbootTextEnd[1], rspbootTextStart[1], D_800849E0[1];
 OffroadOSTask D_80084A08;
 static u32 records[5][8], saved[5][8], commands[3][6], tasks[3][5];
 static u32 addr(void *p) { assert((uintptr_t)p <= UINT32_MAX); return (u32)(uintptr_t)p; }
@@ -180,7 +180,7 @@ int main(void) {
             assert(commands[i][j] == expected);
         }
         assert(!memcmp(tasks, D_80105EB0, sizeof(tasks)));
-        assert(D_80084A08.ucodeBootSize == addr(D_80069D70) - addr(D_80069CA0));
+        assert(D_80084A08.ucodeBootSize == addr(rspbootTextEnd) - addr(rspbootTextStart));
         assert(addr(D_80084A08.dataPtr) == addr(commands[slot]));
         assert(addr(D_80084A08.outputBuffSize) == addr(D_800849E0));
         assert(D_80084A08.dataSize == (u32)0x1000 + slot); func_8004FF9C();

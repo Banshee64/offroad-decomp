@@ -15,8 +15,9 @@ HARNESS = r'''
 SceneObject *D_8007F840, *D_8007F848, *D_8007F7A0;
 SceneObject **D_8007F850;
 u32 D_8007F830, D_8012C270, D_801020B0, D_80096144;
-u32 D_80101F68, D_80103AC0, D_801067BC, D_800970B4;
-u32 D_80102240, D_8015E68C, D_8009598C, D_800970C8, D_80103AEC;
+/* list sentinels whose head word [1] ObjPoolInit clears */
+u32 D_80101F64[2], D_80103ABC[2], D_801067B8[2], D_800970B4;
+u32 D_8010223C[2], D_8015E68C, D_80095988[2], D_800970C4[2], D_80103AEC;
 u32 D_800949B8[16], D_801032F0[16];
 float D_8007F8F8, D_8007F8F0, D_8007F82C;
 s32 D_8007F824, D_800963E0[12], D_8006EBE0[12];
@@ -29,8 +30,8 @@ int main(void) {
     static SceneObject records[1601];
     SceneObject *head;
     u32 *resets[] = {&D_8007F830, &D_8012C270, &D_801020B0, &D_80096144,
-        &D_80101F68, &D_80103AC0, &D_801067BC, &D_800970B4, &D_80102240,
-        &D_8015E68C, &D_8009598C, &D_800970C8, &D_80103AEC};
+        &D_80101F64[1], &D_80103ABC[1], &D_801067B8[1], &D_800970B4, &D_8010223C[1],
+        &D_8015E68C, &D_80095988[1], &D_800970C4[1], &D_80103AEC};
     int groups[12] = {0,1,2,3,0,1,2,3,1,3,2,0};
     int i, channel;
     memset(records, 0xA5, sizeof(records));

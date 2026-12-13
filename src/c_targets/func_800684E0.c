@@ -1,5 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
+/* rodata strings "EX" and "epirawread.c" passed to the assert stub func_80062DC0 */
 extern char D_80087F50;
 extern char D_80087F54;
 extern void func_80062DC0(void *file, void *line, int error);

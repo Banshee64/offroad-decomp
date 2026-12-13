@@ -23,7 +23,7 @@ extern void *gTrackSlot1Descs[];
 extern s32 gTrackSlot1Words[];
 extern void *gFxPaletteBase, *gFxSheetData;
 extern void *gObjSheetPaletteBases[2];
-extern s32 gObjSheetData[2];
+extern s32 gObjSheetPaletteTables[2];
 extern s32 gIdleRpmWobbleIndex;
 extern Camera gCameras[];
 extern s32 gTrackStartCamPos[];
@@ -162,9 +162,9 @@ void RaceStartTask(void)
     gFxPaletteBase = AssetDescUnpack(gFxSheetDesc, gFxImageBase);
     gFxSheetData = gFxPaletteTable;
     gObjSheetPaletteBases[0] = AssetDescUnpack(gObjSheetDesc, gObjSheetImageBases);
-    gObjSheetData[0] = (s32)gObjCommonPaletteTable;
+    gObjSheetPaletteTables[0] = (s32)gObjCommonPaletteTable;
     gObjSheetPaletteBases[1] = AssetDescUnpack(gTrackSlot1Descs[gTrack], &gObjSheetImageBases[1]);
-    gObjSheetData[1] = gTrackSlot1Words[gTrack];
+    gObjSheetPaletteTables[1] = gTrackSlot1Words[gTrack];
     RaceRewardsReset();
     gIdleRpmWobbleIndex = 0;
     for (i = 0; i < gNumPlayers; i++) {

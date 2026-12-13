@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 extern volatile u32 gCreditsTextFlags, gCreditsAuxX, gCreditsPromptSuffix, gCreditsTextX, gCreditsTextY, D_800970A4, gCreditsAuxY, gCreditsCountX, gCreditsCountY;
+/* D_800970A4: write-only, cleared here with the credits text words; never read */
 extern u32 gTextCreditsToStart[];
 
 /* QUESTIONABLE (judgement call): exact only with the three values held in

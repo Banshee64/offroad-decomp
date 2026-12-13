@@ -8,7 +8,7 @@ extern TrackAiPace gAiDifficultyPace[];
 extern s32 gRacers;
 extern float D_80103EC8;
 extern float D_80103ED4;
-extern Racer *gTextCellWidth[];
+extern Racer *gRacersByPlace[];
 extern void AiControl(Racer *);
 extern void AiAutoShift(Racer *, RacerControls *);
 extern void AiSteer(Racer *);
@@ -16,7 +16,7 @@ extern void AiSteer(Racer *);
 /* Per-frame callback for racer records (installed by RacerInitDemoControls).
    At timer 0 it seeds torqueScale/speedBonus from the course tables and hands over
    to AiControl; after 60 frames it nudges throttle (0..1.5) by 0.05 to
-   keep progress within 2% of the record in gTextCellWidth[slot]. */
+   keep its speed within 2% of the racer two places ahead (gRacersByPlace[slot - 2]). */
 void AiStartControl(Racer *r)
 {
     s32 slot;
@@ -56,7 +56,7 @@ void AiStartControl(Racer *r)
             go = slot >= 2;
         }
         if (go) {
-            Racer *ref = gTextCellWidth[slot];
+            Racer *ref = gRacersByPlace[slot - 2];
 
             if (r->forwardSpeed < ref->forwardSpeed * 0.98f) {
                 r->throttle += 0.05f;

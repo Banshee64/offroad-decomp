@@ -22,7 +22,7 @@ extern s32 ObjFollowKeyframes(s32, float, s32);
 extern float CollGroundHeightSkip(float, float, u32 *, s32, u32 *, u32 *);
 extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
 extern s32 CameraProgressDelta(u32);
-extern u32 *ObjCloneCurrent(u8 *model, s32 slot);
+extern u32 *ObjSpawnDropAtCurrent(u8 *model, s32 slot);
 extern float AngleSinCosLerp(s32, float *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
@@ -81,7 +81,7 @@ void ObjPathSpawnerStep(void)
         }
     }
     if (CTX[15] != 0) {
-        u32 *object = ObjCloneCurrent(gLaunchedPieceTemplate, CTX[10]);
+        u32 *object = ObjSpawnDropAtCurrent(gLaunchedPieceTemplate, CTX[10]);
         float *v;
 
         if (object != 0 && (v = (float *)object[22]) != 0) {

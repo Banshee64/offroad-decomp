@@ -16,14 +16,14 @@ extern void ObjListMoveToLinked(SceneObject *);
 extern float CollGroundHeightSkip(float, float, s32 *, s32, TrackItem **, s32 *);
 extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern s32 CameraProgressDelta(s32);
-extern SceneObject *ObjCloneCurrent(void *, s32);
+extern SceneObject *ObjSpawnDropAtCurrent(void *, s32);
 extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Path-follower object task: advances along a 24-byte node path at half a
    node per tick, interpolating the object's position and wrapped rotation
    (degrees -> binary angle) between nodes, snaps it to the ground/surface
    (CollGroundHeightSkip/ObjFindTaggedInList), plays a sound while near, and spawns a
-   marker object (ObjCloneCurrent) every 32 nodes. At the last node it stores
+   marker object (ObjSpawnDropAtCurrent) every 32 nodes. At the last node it stores
    the final position in gPathLeaderEndPos, frees the object and ends the task. */
 void ObjPathLeaderStep(void)
 {
@@ -112,7 +112,7 @@ void ObjPathLeaderStep(void)
     gCurrentTask->obj->tag &= 0xFF00FFFF;
     gCurrentTask->obj->tag |= gCurrentTask->section << 16;
     if (step > 0) {
-        o = ObjCloneCurrent(gFxPuffTemplate, gCurrentTask->section);
+        o = ObjSpawnDropAtCurrent(gFxPuffTemplate, gCurrentTask->section);
         if (o != 0) {
             if (gCurrentTask->obj->flags & gObjFlagActive) {
                 SoundPlayScaled(48, 255, 1.0f);
@@ -126,7 +126,7 @@ void ObjPathLeaderStep(void)
             o->imageBase = gFxImageBase;
         }
     } else if (step < 0) {
-        o = ObjCloneCurrent(gFxPuffTemplate, gCurrentTask->section);
+        o = ObjSpawnDropAtCurrent(gFxPuffTemplate, gCurrentTask->section);
         if (o != 0) {
             n -= 1;
             o->pos.x = n->pos.x;

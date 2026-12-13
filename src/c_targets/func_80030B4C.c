@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern char D_80106796;
+extern char gTextNumBuf[16];
 extern s32 StrLen(void *);
 extern void StrCopy(char *, void *);
 extern void TextDraw(s32, s32, char *);
@@ -9,7 +9,7 @@ extern void TextDraw(s32, s32, char *);
    StrCopy and its length from StrLen. */
 void TextDrawIntSpaceSuffix(s32 x, s32 y, s32 value, void *suffix)
 {
-    char *p = &D_80106796 - StrLen(suffix);
+    char *p = &gTextNumBuf[14] - StrLen(suffix);
 
     StrCopy(p, suffix);
     *--p = ' ';

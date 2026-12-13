@@ -4,7 +4,7 @@
 extern Particle *gParticleFree, *gParticleList;
 extern s32 gNumParticles;
 extern u16 gObjSerial;
-extern ObjAnim *AnimStart(ParticleSprite *, u32 *);
+extern AnimState *AnimStart(ParticleSprite *, u32 *);
 
 /* Take a link from the free list, push it on the active list for object,
    stamp the object with the next serial and inherit fields from owner. */

@@ -13,10 +13,10 @@ HARNESS = r'''
 #include <string.h>
 #define OFFROAD_HOST_TEST
 @SOURCES@
-u32 D_800D52D0, D_8009636C, D_80101F88, D_80101F84;
-u8 D_800959A1, D_800959A0;
+u32 D_800D52D0, D_8009636C, D_80101F84[2];
+u8 D_800959A0[2];
 u8 *D_800928E0;
-u8 *D_8015E640, *D_8015E644, *D_8015E648, *D_8015E64C;
+u8 *D_8015E640[4];
 u32 D_80102228[8], D_8012C594, D_800806E8[8], D_801001A8;
 u32 D_800970C4[8], D_80095988[8], D_8015E688[8], D_801067B8[8], D_800970B0[8], D_8007F994;
 u32 *D_80106000, D_80101B28;
@@ -53,17 +53,17 @@ int main(void) {
     u32 *heads[] = {D_800970C4, D_80095988, D_8015E688, D_801067B8, D_800970B0};
     assert((uintptr_t)func_80045A90 <= UINT32_MAX);
     for (seed = 0; seed < 256; seed++) {
-        D_800D52D0 = D_8009636C = D_80101F88 = D_80101F84 = seed + 1;
-        D_800959A1 = D_800959A0 = seed;
+        D_800D52D0 = D_8009636C = D_80101F84[1] = D_80101F84[0] = seed + 1;
+        D_800959A0[1] = D_800959A0[0] = seed;
         D_800928E0 = arena + seed;
         memset(D_80102228, 0xa5, sizeof(D_80102228));
         for (i = 0; i < 8; i++) D_800806E8[i] = (seed << 16) | i;
         D_8012C594 = seed % 8;
         func_80045980();
-        assert(!D_800D52D0 && !D_8009636C && !D_80101F88 && !D_80101F84);
-        assert(!D_800959A1 && !D_800959A0);
-        assert(D_8015E640 == arena + seed + 0x1e0 && D_8015E644 == arena + seed + 0x240);
-        assert(D_8015E648 == arena + seed + 0x200 && D_8015E64C == arena + seed + 0x260);
+        assert(!D_800D52D0 && !D_8009636C && !D_80101F84[1] && !D_80101F84[0]);
+        assert(!D_800959A0[1] && !D_800959A0[0]);
+        assert(D_8015E640[0] == arena + seed + 0x1e0 && D_8015E640[1] == arena + seed + 0x240);
+        assert(D_8015E640[2] == arena + seed + 0x200 && D_8015E640[3] == arena + seed + 0x260);
         for (i = 0; i < 8; i++) assert(!D_80102228[i]);
         assert(D_801001A8 == ((seed << 16) | (seed % 8))); resets++;
         D_80106000 = contexts; contexts[1] = 0x80001234 + seed;

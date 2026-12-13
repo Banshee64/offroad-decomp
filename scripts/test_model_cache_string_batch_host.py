@@ -57,8 +57,8 @@ s32 func_80032560(s32 threshold);
 s32 func_8003260C(s32 threshold);
 s32 D_80102210,D_800D5310,D_80101B1C;
 Racer D_80103BF0[8];
-s32 *D_80105FA4[8];
-static s32 descriptors[8][14];
+Racer *D_80105FA8[8];
+static Racer byPlace[8];
 int main(void) {
     static const s32 edges[]={INT_MIN,-1,0,1,INT_MAX};
     for(int t=0;t<8192;t++) {
@@ -68,7 +68,7 @@ int main(void) {
             D_80103BF0[i].flags=random32();
             D_80103BF0[i].section=(t%3)?(s32)random32():lower;
             D_80103BF0[i].progress=(t%3)?(s32)random32():lower;
-            D_80105FA4[i]=descriptors[i];descriptors[i][13]=edges[(t+i)%5];
+            D_80105FA8[i]=&byPlace[i];byPlace[i].section=edges[(t+i)%5];
         }
         D_80102210=t%4-1;D_800D5310=t%8;D_80101B1C=t%11-2;
         int a=0,b=0,c=0;
@@ -83,8 +83,8 @@ int main(void) {
         }
         assert(func_800323F4(lower)==a && func_8003249C(lower,upper)==b);
         assert(func_80032560(lower)==c);
-        D_80101B1C=t%8;
-        assert(func_8003260C(lower)==(lower<descriptors[t%8][13]));
+        D_80101B1C=t%8+1;
+        assert(func_8003260C(lower)==(lower<byPlace[t%8].section));
     }
     puts("Signed model queries: 32768 cases passed");
 }

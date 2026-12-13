@@ -1,46 +1,43 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
+#include "offroad_draw.h"
 extern u32 gHudBlitMode, gTextX, gTextY;
-extern u32 gBlitCmd;
-extern volatile u32 D_800969F4, D_800969F8, D_800969FC;
-extern volatile u32 D_80096A00, D_80096A04, D_80096A08, D_80096A0C;
-extern volatile u32 D_80096A10, D_80096A14, D_80096A18, D_80096A1C;
-extern volatile u32 D_80096A20, D_80096A24, D_80096A28;
+extern volatile DrawBlit gBlitCmd;
 extern void GfxDrawSprite(volatile void *);
 
-void HudDrawSprite(volatile u32 *descriptor, u32 x, u32 y, u32 texels, u32 palettes)
+void HudDrawSprite(volatile u32 *descriptor, u32 x, u32 y, u32 paletteBase, u32 imageBase)
 {
     u32 * command;
     u32 width = descriptor[2];
     u32 flags = descriptor[0];
     u32 mode = gHudBlitMode;
     u32 right;
-    command = &gBlitCmd;
+    command = (u32 *)&gBlitCmd;
     gTextY = y;
     right = x + width;
     gTextX = right;
     *command = flags | 0x200;
     if (mode) *command = flags | 0x2200;
-    D_800969F4 = texels + descriptor[1] * 2;
+    gBlitCmd.palette = paletteBase + descriptor[1] * 2;
     {
         u32 palette = descriptor[5];
         u32 last = right - 1;
-        D_80096A10 = x; D_800969F8 = x;
-        D_80096A04 = y; D_800969FC = y;
-        D_80096A08 = last; D_80096A00 = last;
-        D_80096A28 = palettes + palette * 128;
+        gBlitCmd.x3 = x; gBlitCmd.x0 = x;
+        gBlitCmd.y1 = y; gBlitCmd.y0 = y;
+        gBlitCmd.x2 = last; gBlitCmd.x1 = last;
+        gBlitCmd.texture = imageBase + palette * 128;
     }
     {
         u32 bottom = y + descriptor[3] - 1;
-        D_80096A14 = bottom; D_80096A0C = bottom;
+        gBlitCmd.y3 = bottom; gBlitCmd.y2 = bottom;
     }
-    D_80096A18 = descriptor[4];
-    D_80096A1C = descriptor[4] + descriptor[2] - 1;
+    gBlitCmd.st[0] = descriptor[4];
+    gBlitCmd.st[1] = descriptor[4] + descriptor[2] - 1;
     {
         u32 h = descriptor[3];
         u32 u = descriptor[4];
         u32 w = descriptor[2];
-        D_80096A20 = ((h - 1) << 8) | (u + w - 1);
+        gBlitCmd.st[2] = ((h - 1) << 8) | (u + w - 1);
     }
     {
         u32 h = descriptor[3];

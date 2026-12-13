@@ -5,7 +5,6 @@
 
 extern float *gCamera;
 extern float gCullPartMtx[3][4];
-extern float D_801067F4, D_80106804, D_8010680C, D_80106814, D_8010681C;
 extern u8 gDrawAlpha;
 extern OffroadProjectedRecord gSubXformVerts[];
 extern void GfxDrawFace(void *, void *, OffroadProjectedRecord *);
@@ -27,9 +26,9 @@ void ObjDrawPlaneCulledPart(void *owner, OffroadModelSubmesh *model)
     s32 last;
     u8 *face;
 
-    dx = D_801067F4 * (camera[15] - *translation);
-    dx += D_80106804 * (camera[16] - D_8010680C);
-    side = D_80106814 * (camera[17] - D_8010681C) + dx;
+    dx = gCullPartMtx[0][1] * (camera[15] - *translation);
+    dx += gCullPartMtx[1][1] * (camera[16] - gCullPartMtx[1][3]);
+    side = gCullPartMtx[2][1] * (camera[17] - gCullPartMtx[2][3]) + dx;
     saved = gDrawAlpha;
     gDrawAlpha = 0x80;
     if (side < 0.0f) {

@@ -4,7 +4,7 @@
 extern ObjEmitterCtx *gCurrentTask; /* current scheduler context */
 extern u8 gLaunchedPieceTemplate[];
 extern s32 gFrameTicks;
-extern SceneObject *ObjCloneCurrent(u8 *model, s32 slot);
+extern SceneObject *ObjSpawnDropAtCurrent(u8 *model, s32 slot);
 extern float RandSignedA(void);
 extern float AngleSinCosLerp(s32, float *);
 extern void TaskSetNext(u32 callback, s32 delay);
@@ -14,7 +14,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    step. */
 void ObjEmitLaunchedPiece(void)
 {
-    SceneObject *object = ObjCloneCurrent(gLaunchedPieceTemplate, gCurrentTask->section);
+    SceneObject *object = ObjSpawnDropAtCurrent(gLaunchedPieceTemplate, gCurrentTask->section);
     SceneTask *task;
 
     if (object != 0 && (task = object->task) != 0) {

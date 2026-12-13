@@ -2,7 +2,7 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_synth.h"
 
-extern s32 D_8008B6B8;
+extern s32 D_8008B6B8; /* the word after gRomFile (8 bytes); only func_80057480 returns its address */
 extern char gSeqDebugInstanceStr[128];
 extern char gSeqDebugTrackStr[128];
 extern char gSeqDebugVoiceStr[128];

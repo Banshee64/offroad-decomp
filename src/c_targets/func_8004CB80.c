@@ -5,7 +5,7 @@ extern u32 gObjFreeList, gObjFlagPersistent, gObjFlagHasAnim, gObjFlagHasTask;
 extern void AnimStop(u32 *), ObjKillTask(u32 *), ObjDListUnlink(u32 *);
 
 /* Release every matching object on the second list unless it is pinned. */
-void ObjFreeTaggedMain(u32 id, u32 mask)
+void ObjFreeTaggedDormant(u32 id, u32 mask)
 {
     u32 *current = gObjDormantSentinel;
     u32 *previous;

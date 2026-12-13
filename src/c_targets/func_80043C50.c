@@ -5,7 +5,7 @@ extern OffroadSchedulerItem schedulerItemPool[135];
 extern OffroadSchedulerItem *activeSchedulerItemHead, *freeSchedulerItemHead;
 extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerContext rootSchedulerContext;
-extern int D_800FDC60;
+extern int D_800FDC60; /* write-only: cleared here, never read */
 extern void func_800698A0(void *, int, int);
 extern void TaskSaveContext(OffroadSchedulerContext *);
 

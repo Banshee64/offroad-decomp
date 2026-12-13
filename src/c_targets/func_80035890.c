@@ -29,7 +29,7 @@ extern s32 gTextX;
 extern s32 gLinkSession;
 extern s32 gPlayerFinished;
 extern float gCountdownScale;
-extern s32 D_801067D0;
+extern s32 D_801067D0; /* only cleared (GameStateInit) and tested == 0 here and in 80002E64 */
 extern void RaceLeaveTask(void);
 extern void TextDraw(s32, s32, u8 *);
 extern void TextDrawOrdinal(s32, s32, s32);

@@ -6,7 +6,7 @@ extern s32 gCollHitCellIndex;
 extern u32 gPickupTemplates[];
 extern float gPickupRingX[];
 extern float gPickupRingZ[];
-extern u32 gPickupTexels[];
+extern u32 gPickupPaletteBases[];
 extern s32 gPickupCount;
 extern u32 gHudImageBase;
 extern u8 gPickupPaletteTable[];
@@ -53,7 +53,7 @@ SceneObject *PickupSpawnRing(float x, float z, s32 key, s32 kind, u32 count)
         obj->angle[0] = 0;
         obj->angle[2] = 0;
         obj->tag = (gPickupCount << 24) | (cell << 16) | 0x800;
-        obj->paletteBase = gPickupTexels[kind];
+        obj->paletteBase = gPickupPaletteBases[kind];
         obj->paletteTable = (s32)gPickupPaletteTable;
         obj->imageBase = gHudImageBase;
         r = obj->model->max.x + 96.0f;

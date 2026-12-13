@@ -1,9 +1,10 @@
 /* kmc-flags: -g */
 /* Runs one setup frame for each of the two player views, then hands the frame loop to FrameTwoPlayer. */
-#include "offroad_types.h"
-extern s32 gFrameTicks, gViewIndex, gPausePlayer, D_8009639C;
+#include "offroad_scene.h"
+extern s32 gFrameTicks, gViewIndex, gPausePlayer;
+extern s32 D_8009639C; /* write-only: set to 1 at every frame end, never read */
 extern u32 gFrameParity, gGameMode, gFrameCount;
-extern u8 gCameras[], D_80094AB8[];
+extern Camera gCameras[];
 extern void *gCamera;
 extern u32 gPlayerSectionId[];
 extern u32 *gTrackSections;
@@ -40,7 +41,7 @@ void FrameTwoPlayerStart(void)
     GfxEndList();
     gFrameParity = 1;
     gViewIndex = 1;
-    gCamera = D_80094AB8;
+    gCamera = &gCameras[1];
     GfxBeginFrame(1);
     count = ObjActivateInside(gViewIndex);
     ObjResolveLinks(count, gViewIndex);

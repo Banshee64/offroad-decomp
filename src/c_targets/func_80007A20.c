@@ -3,8 +3,9 @@
 extern s16 gContinuePlayer;
 extern volatile u32 gPadInputPressed[];
 
-/* Classify the flag word selected by gContinuePlayer: 0, 1, 2, 3 or -1. */
-s32 ContinueReadButton(void)
+/* Truck select (overlay 5, 80310254): a direct pick 0-3 from four newly
+   pressed menu input flags of player gContinuePlayer, or -1 for none. */
+s32 TruckSelectReadButton(void)
 {
     volatile u32 *flags = &gPadInputPressed[gContinuePlayer];
 

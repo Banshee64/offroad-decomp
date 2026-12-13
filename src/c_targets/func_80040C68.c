@@ -3,7 +3,7 @@
 #include "offroad_object.h"
 
 extern SceneObject *gObjActiveSentinel;
-extern s32 D_8007F9B8;
+extern s32 D_8007F9B8; /* initialised data 0x0000FFFF and never written in the C, so the != 0x8000 test always passes */
 extern u32 TrackSectionAt(float, float, s32);
 
 /* Refresh *key for (x, z), then pick the listed node within its radius and

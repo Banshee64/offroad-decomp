@@ -2,7 +2,7 @@
  * gObjFlagRound (round footprint, then the two-triangle test of the car's
  * footprint, push-out and sounds/sparks), then the fences (line segments
  * tested against the car's corners in two passes). Matching notes:
- * - The car-footprint corners D_80088148/D_80088150/... are read as
+ * - The car-footprint corners are read through gCollPoints, not as word symbols:
  *   gCollPoints[2].x etc. (one object): the shared base register changes
  *   loop 1's movables so 1.0 stays inline and 0.15/31.288889 are hoisted.
  * - RandSignedA takes no arguments (random sample); a stray argument
@@ -43,7 +43,6 @@ extern SceneModel *gCollBounds;
 extern float gCollYawCos;
 extern float gCollYawSin;
 extern RacerVec3 gCollPoints[4];
-extern float D_8008813C, D_80088144, D_80088148, D_80088150, D_80088154, D_8008815C;
 extern RacerVec3 gCollPosFix;
 extern RacerVec3 gCollVelDelta;
 extern RacerVec3 gCollRelVel;
@@ -80,7 +79,7 @@ extern s32 AngleAtan2Lerp(float, float);
 extern s32 AngleAtan2(float, float);
 extern void MtxEuler(s32 *, float *);
 extern void MtxRotateVecs(RacerVec3 *, float *, RacerVec3 *, s32);
-extern SceneObject *ObjCloneFrom(s32 *, s32, void *);
+extern SceneObject *ObjSpawnDropAt(s32 *, s32, void *);
 extern s32 SoundPlayAtPlayerBody(s32, SceneObject *, s32);
 extern void func_80007AB0(SceneObject *, Racer *);
 extern void RacerStartRecovery(Racer *, s32);
@@ -276,7 +275,7 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                         SoundPlayAtPlayerBody(gPropHitSounds[kind], gCollObj, 0xFF);
                     }
                     if (r->flags & 2) {
-                        spark = ObjCloneFrom(&gHitEffectTemplate, gCollSection, pobj);
+                        spark = ObjSpawnDropAt(&gHitEffectTemplate, gCollSection, pobj);
                         if (spark != 0) {
                             spark->tag = (gCollSection << 16) | 0x8000;
                             debris = spark->task;
@@ -289,7 +288,7 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                     }
                 }
                 if (kind == 9) {
-                    spark = ObjCloneFrom(&gProp9HitTemplate, gCollSection, pobj);
+                    spark = ObjSpawnDropAt(&gProp9HitTemplate, gCollSection, pobj);
                     if (spark != 0) {
                         spark->pos.y += 96.0f;
                         debris = spark->task;
@@ -476,7 +475,7 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                 gCollPosFix.z = gCollTmp2 * gCollPoints[1].z;
                 gCollTmp3 = gCollTmp2;
                 if (r->flags & 2) {
-                    spark = ObjCloneFrom(&gHitEffectTemplate, gCollSection, gCollObj);
+                    spark = ObjSpawnDropAt(&gHitEffectTemplate, gCollSection, gCollObj);
                     if (spark != 0) {
                         spark->tag = (gCollSection << 16) | 0x8000;
                         spark->pos.x = gSubXformVertsPtr[n1].x + gCollPosFix.x;

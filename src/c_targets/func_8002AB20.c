@@ -20,7 +20,7 @@ void ObjFlyPathStartTask(void)
         u32 value = OBJ_SECTION(context->obj);
         s32 *list;
         s32 count;
-        ObjPathNode *p;
+        TrackObjPoint *p;
         float w;
 
         context->speed = 156.44444f;
@@ -31,7 +31,7 @@ void ObjFlyPathStartTask(void)
         context->groundKey = -1;
         context->section = value;
         count = *list++;
-        context->path = (ObjPathNode *)list;
+        context->path = (TrackObjPoint *)list;
         context->idx = 0;
         context->count = count;
         p = context->path;

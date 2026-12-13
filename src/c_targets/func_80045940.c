@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
+/* Four words that are only ever cleared, here (no C code reads them). */
 extern s32 D_80100128;
 extern s32 D_800959AC;
 extern s32 D_800963CC;

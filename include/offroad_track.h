@@ -118,12 +118,14 @@ typedef struct TrackAiPaceRow {
     /* 0x0C */ float torqueScale; /* doubled by AiStartControl when gRacers[0].flags has 0x400001 */
 } TrackAiPaceRow; /* 0x10 bytes */
 
-/* A point of an object's flight or two-point path (16 bytes). The
- * two-point list (gTwoPointPathNodes) starts with a count word. */
+/* A point of an object path (16 bytes). Both path lists in the asset
+ * data, gFlyPathPoints (ObjFlyPathStartTask/ObjFlyPathStep) and
+ * gTwoPointPathNodes (ObjFollowPathTwoPointTask), are a count word
+ * followed by these points. */
 typedef struct TrackObjPoint {
     /* 0x00 */ float x, y, z;
     /* 0x0C */ float dist; /* cumulative distance along the path */
-} TrackObjPoint;
+} TrackObjPoint; /* 0x10 bytes */
 
 /* A keyframe of an object's path (ObjPathLeaderStep): position and
  * rotation in degrees. */

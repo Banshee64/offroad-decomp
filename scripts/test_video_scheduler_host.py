@@ -54,7 +54,7 @@ OSViMode D_80084D40, D_800851A0, D_80085600;
 #define D_800851C0 D_800851A0.comRegs.xScale
 #define D_800851CC D_800851A0.fldRegs[0].yScale
 #define D_800851D0 D_800851A0.fldRegs[0].vStart
-u32 D_800839CC, D_800839D0;
+u32 D_800839CC[2]; /* gRumblePresent */
 static int events[32], count, cases, mutation;
 static int task, frame0, frame1, other;
 static void *current_frame, *launched;
@@ -161,7 +161,7 @@ static void test_restore(void) {
         D_80084D60=D_80084D5C=D_80085620=D_8008561C=123;
         D_800851C0=D_800851BC=D_800851CC=D_800851D0=123;
         D_800963D8=9; D_8006EC20=6; D_8012C208=0;
-        D_800839CC=17; D_800839D0=18;
+        D_800839CC[0]=17; D_800839CC[1]=18;
         func_8004FD3C();
         assert(count==6 && events[0]==9 && events[1]==10);
         assert(events[2]==11 && events[3]==11 && events[4]==12 && events[5]==12);
@@ -171,7 +171,7 @@ static void test_restore(void) {
         assert(D_800851BC==(region!=1&&region!=2?b:123));
         assert(D_800851CC==(region!=1&&region!=2?c:123));
         assert(D_800851D0==(region!=1&&region!=2?d:123));
-        assert(!D_800839CC && !D_800839D0); cases++;
+        assert(!D_800839CC[0] && !D_800839CC[1]); cases++;
     }
 }
 int main(void) {

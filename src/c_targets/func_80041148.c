@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern volatile s32 gRetraceCount, gFrameTicks, gFrameTicksMax, gMinRetraces, D_8009639C;
+extern volatile s32 gRetraceCount, gFrameTicks, gFrameTicksMax, gMinRetraces;
+extern volatile s32 D_8009639C; /* write-only: set to 1 at every frame end, never read */
 extern volatile u32 gFrameCount, gFrameParity;
 extern void GfxBeginFrame(s32), PadUpdateControls(void), PadRaceViewRadioButtons(void);
 extern void TaskRunAll(void), PadStartRead(void), TextFlushBatch(void);

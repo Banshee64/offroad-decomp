@@ -1,11 +1,9 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_race.h"
 extern s32 gClockRunning;
 extern float gClockFracStep;
 extern float gClockFraction;
-extern u32 D_80096300; /* hundredths */
-extern u32 D_800962FC; /* seconds */
-extern u32 gRaceTime; /* minutes */
+extern RaceTime gRaceTime;
 extern s32 gCountdownActive;
 extern s32 gRaceTimeLeft;
 
@@ -16,8 +14,8 @@ void ClockTick(void)
     if (gClockRunning != 0) {
         float fraction = gClockFracStep + gClockFraction;
         s32 step = 1;
-        u32 *hundredths;
-        u32 *seconds;
+        s32 *hundredths;
+        s32 *seconds;
         u32 total;
         u32 count;
 
@@ -26,7 +24,7 @@ void ClockTick(void)
             fraction -= 1.0f;
         }
         gClockFraction = fraction;
-        hundredths = &D_80096300;
+        hundredths = &gRaceTime.hundredths;
         total = *hundredths;
         total += step;
         if (total < 100) {
@@ -36,15 +34,15 @@ void ClockTick(void)
         if (gCountdownActive != 0 && gRaceTimeLeft != 0) {
             gRaceTimeLeft--;
         }
-        seconds = &D_800962FC;
+        seconds = &gRaceTime.seconds;
         count = *seconds;
         count++;
         if (count >= 60) {
             count = 0;
-            gRaceTime++;
+            gRaceTime.minutes++;
         }
         *seconds = count;
         total -= 100;
-        D_80096300 = total;
+        gRaceTime.hundredths = total;
     }
 }

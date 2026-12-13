@@ -113,7 +113,8 @@ NUMBER = r'''
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80039D0C.c"
 u32 D_8010220C,D_80096410;
-u32 D_800907E4,D_80095F90,D_801ACFA0[18];
+u32 D_800907E4,D_80095F90;
+DrawSprite D_801ACC40[39]; /* gHudGlyphSprites */
 static u32 byte_offset;
 static int kinds[9],values[9],want,count,cases;
 static void advance(void) {
@@ -124,9 +125,9 @@ void func_8003A7C4(s32 n,u32 x,u32 y,u32 t,u32 p,s32 bank) {
     assert(x==D_8010220C && y==D_80096410 && t==D_800907E4+byte_offset);
     assert(p==D_80095F90 && bank==20);count++;advance();
 }
-void func_8003A9D8(u32 x,u32 y,u32 w,u32 h,u32 *d,u32 t,u32 p) {
+void func_8003A9D8(u32 x,u32 y,u32 w,u32 h,DrawSprite *d,u32 t,u32 p) {
     assert(count<want && kinds[count]==1 && w==(u32)values[count] && h==18);
-    assert(d==D_801ACFA0+(w==6?6:w==4?0:12));
+    assert(d==D_801ACC40+(w==6?37:w==4?36:38));
     assert(x==D_8010220C && y==D_80096410 && t==D_800907E4+byte_offset);
     assert(p==D_80095F90);count++;advance();
 }

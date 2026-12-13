@@ -5,7 +5,7 @@ extern s32 gTrackExtraAssets[], gTrackAssets[];
 extern u32 *gTrackDescs[];
 extern void AssetLoad(s32, s32), HudLoadTrackSprite(s32);
 extern u32 AssetDescUnpack(u32, u32 *);
-extern u32 gTrackObjPalette, gTrackObjAsset, gTrackObjBase, gTrackSections;
+extern u32 gTrackObjImageBase, gTrackObjPaletteBase, gTrackObjPaletteTable, gTrackSections;
 extern s32 gNumPlayers;
 extern u32 gPathDirection, gWindowForward[], gWindowForwardPrev[];
 extern u32 gTrackPlacements, gObjBehaviorMap, gTrackTimeLimit;
@@ -13,8 +13,8 @@ extern s32 gTrackSectionCount, gPathWrapLength, gTrackLengthNeg, gTrackHalfLengt
 extern u32 gNumPaths, gPaths, gTrackStartSection, gStartLineDist;
 extern u32 gWindowBackCount[], gWindowAheadCount[], gPlayerSectionId[], gWindowBackEndId[];
 extern u32 gWindowAheadEndId[], gWindowBackEnd[], gWindowAheadEnd[], gPlayerSection[];
-extern u32 gTrackStartCamPos[2], gTrackLapRef, gFinishLinePos; /* gTrackStartCamPos[1] is D_80102324 */
-extern s32 gPropKnockedCount;
+extern u32 gTrackStartCamPos[2], gTrackFinishSection, gFinishLinePos; /* gTrackStartCamPos[1] is D_80102324 */
+extern s32 gPropKnockedBitCount;
 extern u32 *gTrackSectionInit;
 extern u32 gPropKnockedBits[], gSectionObjCountBuf[];
 
@@ -37,20 +37,20 @@ void TrackLoad(s32 selection)
     assets = (u32 *)(unsigned long)description[1];
     pending = *assets++;
     while (pending != 0) {
-        gTrackObjAsset = AssetDescUnpack(assets[0], &gTrackObjPalette);
+        gTrackObjPaletteBase = AssetDescUnpack(assets[0], &gTrackObjImageBase);
         assets++;
         pending--;
     }
     remaining = *assets++;
     while (remaining != 0) {
-        gTrackObjAsset = AssetDescUnpack(assets[0], &gTrackObjPalette);
+        gTrackObjPaletteBase = AssetDescUnpack(assets[0], &gTrackObjImageBase);
         assets++;
         remaining--;
     }
     first = description[2];
     second = description[3];
     count = gNumPlayers;
-    gTrackObjBase = first;
+    gTrackObjPaletteTable = first;
     gTrackSections = second;
     for (i = 0; i < count; i++) {
         gWindowForwardPrev[i] = gPathDirection;
@@ -98,8 +98,8 @@ void TrackLoad(s32 selection)
     field16 = description[16];
     words = description[17];
     gTrackSectionInit = description + 18;
-    gPropKnockedCount = words;
-    gTrackLapRef = field15;
+    gPropKnockedBitCount = words;
+    gTrackFinishSection = field15;
     gFinishLinePos = field16;
     for (remaining = 0; (s32)remaining < (words >> 5); remaining++)
         gPropKnockedBits[remaining] = 0;

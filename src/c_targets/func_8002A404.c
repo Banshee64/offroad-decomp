@@ -16,7 +16,7 @@ extern void ObjDropTask(void);
 
 /* Allocate an object, copy position and fields from the current context's
    object, count it in gSectionObjCounts[slot] and attach a ObjDropTask task. */
-SceneObject *ObjCloneCurrent(u8 *model, s32 slot)
+SceneObject *ObjSpawnDropAtCurrent(u8 *model, s32 slot)
 {
     SceneObject *object = ObjAlloc(model);
     SceneObject *source = gCurrentTask->obj;

@@ -6,7 +6,8 @@ extern Racer gRacers[];
 extern Racer *gRacersByPlace[];
 extern Racer *gLeadHuman;
 extern TrackSection *gTrackSections;
-extern s32 D_800CF608, gIdleRpmWobbleIndex, gFrameTicks, gPhysicsSubsteps;
+extern s32 D_800CF608; /* write-only: cleared here, never read */
+extern s32 gIdleRpmWobbleIndex, gFrameTicks, gPhysicsSubsteps;
 extern float gIdleRpmWobble[16];
 extern float gIdleRpm, gPhysicsStep;
 extern s32 gCatchUpActive, gRaceStarted, gCatchUpTimer, gNumRacers;

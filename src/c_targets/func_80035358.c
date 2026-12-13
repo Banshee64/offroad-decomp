@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_racer.h"
+#include "offroad_race.h"
 
 extern s32 *gCurrentTask; /* current scheduler context */
 extern s32 gRaceEndReady, gLinkSession, gPlayerFinished, gRaceTimeLeft;
@@ -18,7 +19,7 @@ extern s32 gQualifyStage;
 extern s32 gPrizeLastPlace[];
 extern s32 gPlacePrizes[];
 extern s32 gPlayerCash[];
-extern u32 gFinishTime, D_80092948, D_8009294C;
+extern RaceTime gFinishTime; /* read as u32 below: retail converts each word with the unsigned-to-float fixup */
 extern s32 gSpeedInMph;
 extern u32 *gRaceWinner;
 extern void ArcadeStubSet(s32, s32);
@@ -92,7 +93,7 @@ void RaceFinishTask(void)
     CTX[8] = 300;
     gMasterVolumeTarget = gMasterVolume;
     if (gNumPlayers == 1) {
-        f = FloatRecipSafe(((float)gFinishTime * 60.0f + (float)D_80092948 + (float)D_8009294C * 0.01f) * 60.0f);
+        f = FloatRecipSafe(((float)(u32)gFinishTime.minutes * 60.0f + (float)(u32)gFinishTime.seconds + (float)(u32)gFinishTime.hundredths * 0.01f) * 60.0f);
         f = f * (float)gRacers[gPlayerRacers[1]].progress;
         if (gSpeedInMph != 0) {
             f *= 0.584406853f;

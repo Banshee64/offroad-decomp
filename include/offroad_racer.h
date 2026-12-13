@@ -70,7 +70,7 @@ typedef struct RacerParams {
     /* 0x30 */ float cgHeight; /* load transfer: (axleZ * cos + cgHeight * sin) / wheelbase */
     /* 0x34 */ float frontAxleZ;
     /* 0x38 */ float rearAxleZ; /* negative */
-    /* 0x3C */ float wheelbase; /* = 1 / invWheelbase in every truck table; arm of the pitch torque */
+    /* 0x3C */ float wheelbase; /* = 1 / invWheelbase in all 11 RacerParams tables (12 trucks; trucks 2 and 9 share one); arm of the pitch torque */
     /* 0x40 */ float invWheelbase;
     /* 0x44 */ float frontHalfTrack; /* roll torque arms */
     /* 0x48 */ float frontGrip;

@@ -13,8 +13,8 @@ extern void guMtxF2L(float mf[4][4], Mtx *m);
 extern void guMtxIdent(Mtx *m);
 
 extern volatile s32 gGfxBufferIndex;
-extern s32 D_800969A8;
-extern s32 D_8012C344;
+extern s32 D_800969A8; /* write-only: set to -1 here, never read */
+extern s32 D_8012C344; /* write-only: set to -1 here, never read */
 extern u8 *gVtxHead;
 extern u8 gVtxBuffers[][0x19000];
 extern s32 gViewIndex;

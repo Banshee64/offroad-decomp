@@ -4,7 +4,7 @@
 extern u8 gPadButtonMaps[4][10];
 /* volatile: retail stores [1] and reads it back for [0]. */
 extern volatile u8 gStickSatMargin[2];
-extern u32 gPadViewFlag, D_80097124;
+extern u32 gPadViewFlag[];
 extern volatile u32 gRaceInputActive; /* volatile, as in RaceStartTask: the store stays last */
 
 void PadInit(void) {
@@ -23,8 +23,8 @@ void PadInit(void) {
         gPadButtonMaps[i][9] = 4;
     }
     gStickSatMargin[1] = 4;
-    D_80097124 = 0x00400000;
-    gPadViewFlag = 0x00400000;
+    gPadViewFlag[1] = 0x00400000;
+    gPadViewFlag[0] = 0x00400000;
     gStickSatMargin[0] = gStickSatMargin[1];
     gRaceInputActive = 0;
 }

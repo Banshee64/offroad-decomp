@@ -141,7 +141,7 @@ typedef signed char s8;
 
 
 extern s32 RacerMoveCollide(Racer *);
-extern s32 RacerMoveCollideGround(Racer *);
+extern s32 RacerMoveCollideTrack(Racer *);
 extern s32 SoundPlayAtRacer(s32, Racer *, s32);
 extern void RacerWrapAngles(Racer *);
 extern void RacerSyncBody(Racer *, RacerBody *);
@@ -149,7 +149,7 @@ extern void RacerStartNitro(Racer *);
 extern float RacerTopSpeed(Racer *);
 extern float RacerRpmPerSpeed(Racer *);
 extern float RacerTrackHeadingDiff(Racer *);
-extern void RacerStartCrashTask(Racer *);
+extern void RacerRestoreCameraMode(Racer *);
 extern void RacerStartSpinOut(Racer *, s32);
 extern s32 MathAngleFromFloat(float *);
 extern void ParticleSpawnSurface(Racer *, s32);
@@ -166,7 +166,7 @@ extern void MtxEulerTransAndInv(s32 *, float *, MtxF34 *, MtxF34 *);
 extern void MtxEuler(s32 *, MtxF34 *);
 extern s32 RandUpToA(s32);
 extern float RandSigned(void);
-extern void RacerRumblePulse(Racer *, s32);
+extern void RacerRumblePulse(Racer *);
 extern float sqrtf(float);
 
 extern float gIdleRpm;
@@ -236,7 +236,7 @@ extern float gWheel3Load;
 extern float gPathBoostSpeed;
 extern float gRearWheelsDownRecip;
 extern float gTotalLoadRecip;
-extern float gWheel2Penetration;
+extern float gWheelSink3;
 extern MtxF34 *gCurRacerInvMtx;
 extern RacerVec3 gAvgWheelNormal;
 extern float gPhysSin;
@@ -1724,7 +1724,7 @@ void RacerPhysicsDrive(Racer *r)
         if (!(count & 1)) {
             res = RacerMoveCollide(r);
         } else {
-            res = RacerMoveCollideGround(r);
+            res = RacerMoveCollideTrack(r);
         }
         if (res != 0) {
             UpdateOrientation(r);
@@ -1779,7 +1779,7 @@ void RacerPhysicsDrive(Racer *r)
                     r->angVel.y = -0.048f;
                 }
                 if (r->flags & 2) {
-                    RacerStartCrashTask(r);
+                    RacerRestoreCameraMode(r);
                 }
             }
         }
@@ -1821,7 +1821,7 @@ void RacerPhysicsDrive(Racer *r)
         gWheelSink0 = 0.0f;
         gWheelSink1 = 0.0f;
         gWheelSink2 = 0.0f;
-        gWheel2Penetration = 0.0f;
+        gWheelSink3 = 0.0f;
         c = FloatRecipSafe(gCurRacerMtx->m[1][1]);
         gCurWheel = &r->wheel[0];
         k = (gCurWheel->flags & 0x80000000) >> 1;
@@ -1960,14 +1960,14 @@ void RacerPhysicsDrive(Racer *r)
         if (gCurWheel->worldPos.y <= q + 5.344f) {
             b = gCurWheel->worldPos.y - q;
             if (b < 0.0f) {
-                gWheel2Penetration = -b;
-                b = gWheel2Penetration * 0.33f * c;
+                gWheelSink3 = -b;
+                b = gWheelSink3 * 0.33f * c;
                 if (gCurWheel->suspLen - b < gCurRacerParams->rearSuspMin) {
                     b = gCurWheel->suspLen - gCurRacerParams->rearSuspMin;
                 }
                 gCurWheel->suspLen -= b;
                 gCurWheel->localY = gCurRacerParams->rearMountY - gCurWheel->suspLen;
-                gWheel2Penetration -= b * gCurRacerMtx->m[1][1];
+                gWheelSink3 -= b * gCurRacerMtx->m[1][1];
             }
             if (gCurWheel->compression < 0.0f) {
                 gCurWheel->compression = 0.0f;
@@ -2044,7 +2044,7 @@ void RacerPhysicsDrive(Racer *r)
                 }
                 k2 = 0x3CF;
                 if (n < 2) {
-                    RacerRumblePulse(r, n);
+                    RacerRumblePulse(r);
                     k2 = gCrashImpactSounds[k];
                 }
                 SoundPlayAtRacer(k2, r, 0xFF);
@@ -2099,7 +2099,7 @@ void RacerPhysicsDrive(Racer *r)
             if (gWheelSink2 > 0.0f) {
                 k |= 4;
             }
-            if (gWheel2Penetration > 0.0f) {
+            if (gWheelSink3 > 0.0f) {
                 k |= 8;
             }
             j = 0.0f;
@@ -2112,16 +2112,16 @@ void RacerPhysicsDrive(Racer *r)
             case 13:
             case 14:
             case 15:
-                q = (gWheelSink0 + gWheelSink1 + gWheelSink2 + gWheel2Penetration) * 0.25f;
+                q = (gWheelSink0 + gWheelSink1 + gWheelSink2 + gWheelSink3) * 0.25f;
                 r->pos.x += q * gAvgWheelNormal.x;
                 r->pos.y += q * gAvgWheelNormal.y;
                 r->pos.z += q * gAvgWheelNormal.z;
                 gWheelSink0 -= q;
                 gWheelSink1 -= q;
                 gWheelSink2 -= q;
-                gWheel2Penetration -= q;
-                j = ((gWheelSink1 + gWheelSink0) * FloatRecipSafe(gCurRacerBody->frontZ) + (gWheel2Penetration + gWheelSink2) * FloatRecipSafe(gCurRacerBody->rearZ)) * 0.5f;
-                c = ((gWheelSink1 - gWheelSink0) * FloatRecipSafe(r->wheel[0].localX) + (gWheel2Penetration - gWheelSink2) * FloatRecipSafe(r->wheel[2].localX)) * 0.5f;
+                gWheelSink3 -= q;
+                j = ((gWheelSink1 + gWheelSink0) * FloatRecipSafe(gCurRacerBody->frontZ) + (gWheelSink3 + gWheelSink2) * FloatRecipSafe(gCurRacerBody->rearZ)) * 0.5f;
+                c = ((gWheelSink1 - gWheelSink0) * FloatRecipSafe(r->wheel[0].localX) + (gWheelSink3 - gWheelSink2) * FloatRecipSafe(r->wheel[2].localX)) * 0.5f;
                 break;
             case 3:
                 q = (gWheelSink1 + gWheelSink0) * 0.5f;
@@ -2149,7 +2149,7 @@ void RacerPhysicsDrive(Racer *r)
                 c = (gWheelSink1 - gWheelSink0) * FloatRecipSafe(r->wheel[0].localX);
                 break;
             case 12:
-                q = (gWheel2Penetration + gWheelSink2) * 0.5f;
+                q = (gWheelSink3 + gWheelSink2) * 0.5f;
                 b = q * 0.5f * FloatRecipSafe(gCurRacerMtx->m[1][1]);
                 gCurWheel = &r->wheel[2];
                 if (gCurWheel->suspLen - b < gCurRacerParams->rearSuspMin) {
@@ -2164,14 +2164,14 @@ void RacerPhysicsDrive(Racer *r)
                 }
                 gCurWheel->suspLen -= b;
                 gCurWheel->localY = gCurRacerParams->rearMountY - gCurWheel->suspLen;
-                gWheel2Penetration -= b * gCurRacerMtx->m[1][1];
+                gWheelSink3 -= b * gCurRacerMtx->m[1][1];
                 q -= b * gCurRacerMtx->m[1][1];
                 q *= FloatRecipSafe(gCurRacerBody->frontZ);
                 r->pos.x += q * gAvgWheelNormal.x;
                 r->pos.y += q * gAvgWheelNormal.y;
                 r->pos.z += q * gAvgWheelNormal.z;
-                j = (gWheel2Penetration + gWheelSink2) * FloatRecipSafe(gCurRacerBody->rearZ) * 0.5f;
-                c = (gWheel2Penetration - gWheelSink2) * FloatRecipSafe(r->wheel[2].localX);
+                j = (gWheelSink3 + gWheelSink2) * FloatRecipSafe(gCurRacerBody->rearZ) * 0.5f;
+                c = (gWheelSink3 - gWheelSink2) * FloatRecipSafe(r->wheel[2].localX);
                 break;
             case 5:
                 q = (gWheelSink0 + gWheelSink2) * 0.5f * FloatRecipSafe(r->wheel[3].localX);
@@ -2182,12 +2182,12 @@ void RacerPhysicsDrive(Racer *r)
                 c = -(gWheelSink0 * FloatRecipSafe(r->wheel[0].localX) + gWheelSink2 * FloatRecipSafe(r->wheel[2].localX)) * 0.5f;
                 break;
             case 10:
-                q = (gWheelSink1 + gWheel2Penetration) * 0.5f * FloatRecipSafe(r->wheel[2].localX);
+                q = (gWheelSink1 + gWheelSink3) * 0.5f * FloatRecipSafe(r->wheel[2].localX);
                 r->pos.x += q * gAvgWheelNormal.x;
                 r->pos.y += q * gAvgWheelNormal.y;
                 r->pos.z += q * gAvgWheelNormal.z;
-                j = gWheelSink1 * FloatRecipSafe(gCurRacerBody->frontZ) + gWheel2Penetration * FloatRecipSafe(gCurRacerBody->rearZ);
-                c = -(gWheelSink1 * FloatRecipSafe(r->wheel[1].localX) + gWheel2Penetration * FloatRecipSafe(r->wheel[3].localX)) * 0.5f;
+                j = gWheelSink1 * FloatRecipSafe(gCurRacerBody->frontZ) + gWheelSink3 * FloatRecipSafe(gCurRacerBody->rearZ);
+                c = -(gWheelSink1 * FloatRecipSafe(r->wheel[1].localX) + gWheelSink3 * FloatRecipSafe(r->wheel[3].localX)) * 0.5f;
                 break;
             case 1:
                 j = gWheelSink0 * FloatRecipSafe(gCurRacerBody->frontZ);
@@ -2202,8 +2202,8 @@ void RacerPhysicsDrive(Racer *r)
                 c = -gWheelSink2 * FloatRecipSafe(r->wheel[2].localX);
                 break;
             case 8:
-                j = gWheel2Penetration * FloatRecipSafe(gCurRacerBody->rearZ);
-                c = -gWheel2Penetration * FloatRecipSafe(r->wheel[3].localX);
+                j = gWheelSink3 * FloatRecipSafe(gCurRacerBody->rearZ);
+                c = -gWheelSink3 * FloatRecipSafe(r->wheel[3].localX);
                 break;
             }
             j *= 2.2557654e8f;

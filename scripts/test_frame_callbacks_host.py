@@ -28,7 +28,7 @@ void func_80041444(void);
 volatile s32 D_801001CC,D_800969AC,D_8006D0A0,D_8006EC20;
 volatile s32 D_8012C1F0,D_8015E5B0,D_8009639C;
 volatile u32 D_8009599C,D_80102210,D_8012C500;
-u8 D_80094A70[144],D_80094AB8[72];
+u8 D_80094A70[144]; /* gCameras: two 72-byte cameras */
 void *D_80100100;
 u32 D_800CF60C[2], flags[16];
 u32 *D_80103AFC=flags;
@@ -53,7 +53,7 @@ static void alternate(void) {}
 void func_80016A28(s32 n) {
     assert(D_800969AC==(kind==2?2:7));
     if(kind!=2) assert(D_801001CC==0);
-    if(kind==2) assert(D_80100100==(D_8009599C?D_80094AB8:D_80094A70));
+    if(kind==2) assert(D_80100100==(D_8009599C?D_80094A70+72:D_80094A70));
     event(1,n);
 }
 void func_800111EC(void) { event(2,0); }

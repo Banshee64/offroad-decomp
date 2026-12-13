@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern char D_80106797; /* last byte of a small text buffer */
+extern char gTextNumBuf[16];
 extern void TextDraw(s32, s32, char *);
 
 /* Draw "$<value>" at (x, y); non-positive values print as "$0". */
 void TextDrawMoney(s32 x, s32 y, s32 value)
 {
-    char *p = &D_80106797;
+    char *p = &gTextNumBuf[15];
 
     *p = 0;
     if (value <= 0) {
