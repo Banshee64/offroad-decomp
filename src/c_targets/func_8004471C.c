@@ -34,13 +34,13 @@ void VehObjReset(RacerBody *object)
     object->flags = flags & ~0x20000000U;
 
     height = auxiliary[0];
-    object->wheel[0].pos.y = height;
+    object->wheel[0].y = height;
     object->wheel[0].restY = height;
-    object->wheel[1].pos.y = height;
+    object->wheel[1].y = height;
     object->wheel[1].restY = height;
     height = auxiliary[1];
-    object->wheel[2].pos.y = height;
+    object->wheel[2].y = height;
     object->wheel[2].restY = height;
-    object->wheel[3].pos.y = height;
+    object->wheel[3].y = height;
     object->wheel[3].restY = height;
 }

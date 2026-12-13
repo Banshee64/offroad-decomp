@@ -1,27 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-/* ObjFlyPathCtx (offroad_object.h) as ObjFlyPathStep uses it: 0x28 holds
- * CollGroundHeight's hit item, which the shared header types as a float
- * (the start task zeroes it as one). */
-typedef struct Ctx Ctx;
-struct Ctx {
-    GAME_TASK_HEAD
-    /* 0x14 */ SceneObject *obj;
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ s32 section;
-    /* 0x20 */ s32 unk20;
-    /* 0x24 */ s32 exitTurn;
-    /* 0x28 */ TrackItem *groundHit;
-    /* 0x2C */ float speed;
-    /* 0x30 */ s32 soundStarted;
-    /* 0x34 */ s32 groundKey;
-    /* 0x38 */ s32 count;
-    /* 0x3C */ TrackObjPoint *path;
-    /* 0x40 */ s32 idx;
-}; /* 0x44 bytes */
-
-extern Ctx *gCurrentTask; /* current scheduler context */
+extern ObjFlyPathCtx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern float *gScratchMtx; /* 3x4 matrix */
 extern RacerVec3 *gXformVertsPtr;
@@ -47,7 +27,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    Hands over to ObjFlyPathExit at the end of the path. */
 void ObjFlyPathStep(void)
 {
-    TrackObjPoint *path;
+    ObjPathNode *path;
     float a;
     float d;
     float s;

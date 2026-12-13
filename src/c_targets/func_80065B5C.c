@@ -1,12 +1,12 @@
 #include "offroad_names.h"
-#include "offroad_audio_semantic.h"
+#include "offroad_libaudio.h"
 
 extern unsigned int osVirtualToPhysical(void *);
 
-SemanticAcmd *_loadBuffer(
-    SemanticFx *r, short *currPtr, int buff, int count, SemanticAcmd *p
+Acmd *_loadBuffer(
+    ALFx *r, short *currPtr, int buff, int count, Acmd *p
 ) {
-    SemanticAcmd *ptr = p;
+    Acmd *ptr = p;
     int afterEnd;
     int beforeEnd;
     short *updatedPtr;
@@ -20,14 +20,14 @@ SemanticAcmd *_loadBuffer(
     if (updatedPtr > delayEnd) {
         afterEnd = updatedPtr - delayEnd;
         beforeEnd = delayEnd - currPtr;
-        SEMANTIC_SET_BUFFER(ptr++, 0, buff, 0, beforeEnd << 1);
-        SEMANTIC_LOAD_BUFFER(ptr++, osVirtualToPhysical(currPtr));
-        SEMANTIC_SET_BUFFER(ptr++, 0, buff + (beforeEnd << 1), 0, afterEnd << 1);
-        SEMANTIC_LOAD_BUFFER(ptr++, osVirtualToPhysical(r->base));
+        aSetBuffer(ptr++, 0, buff, 0, beforeEnd << 1);
+        aLoadBuffer(ptr++, osVirtualToPhysical(currPtr));
+        aSetBuffer(ptr++, 0, buff + (beforeEnd << 1), 0, afterEnd << 1);
+        aLoadBuffer(ptr++, osVirtualToPhysical(r->base));
     } else {
-        SEMANTIC_SET_BUFFER(ptr++, 0, buff, 0, count << 1);
-        SEMANTIC_LOAD_BUFFER(ptr++, osVirtualToPhysical(currPtr));
+        aSetBuffer(ptr++, 0, buff, 0, count << 1);
+        aLoadBuffer(ptr++, osVirtualToPhysical(currPtr));
     }
-    SEMANTIC_SET_BUFFER(ptr++, 0, 0, 0, count << 1);
+    aSetBuffer(ptr++, 0, 0, 0, count << 1);
     return ptr;
 }

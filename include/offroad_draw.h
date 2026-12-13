@@ -130,6 +130,21 @@ typedef struct DrawFace {
 /* normal and row as one word (GfxDrawMesh reads it with lw and masks the row). */
 #define FACE_NORMAL_ROW(f) (*(s32 *)&(f)->normal)
 
+/* A BSP model node (ModelDrawBsp walks them, 7 words each): a face whose
+ * plane (stored normal through corner 0) splits the model, then the two
+ * child node indices (0 = none), one per side of that plane in the high
+ * and low halves. Leaves of type -1..-4 (the flags word's high half) stand
+ * for the wheels: ModelDrawBsp draws wheel slot ~type there instead of the
+ * face. */
+typedef struct DrawBspNode {
+    /* 0x00 */ DrawFace face;
+    /* 0x18 */ u32 children;
+} DrawBspNode; /* 0x1C bytes */
+
+/* Halfword views ModelDrawBsp reads with lh / lhu. */
+#define BSP_LEAF_TYPE(n) (*(s16 *)&(n)->face.flags)
+#define BSP_CORNER0(n) (((u16 *)&(n)->face.vert01)[1])
+
 /* One RSP display-list command (gbi Gfx words). */
 typedef struct DrawGfxCmd {
     u32 w0;

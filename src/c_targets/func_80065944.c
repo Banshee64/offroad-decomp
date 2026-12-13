@@ -1,19 +1,19 @@
 #include "offroad_names.h"
-#include "offroad_audio_semantic.h"
+#include "offroad_libaudio.h"
 
 extern unsigned int osVirtualToPhysical(void *);
-extern float _doModFunc(SemanticDelay *, int);
-extern SemanticAcmd *_loadBuffer(
-    SemanticFx *, short *, int, int, SemanticAcmd *
+extern float _doModFunc(ALDelay *, int);
+extern Acmd *_loadBuffer(
+    ALFx *, short *, int, int, Acmd *
 );
 
-SemanticAcmd *_loadOutputBuffer(
-    SemanticFx *r, SemanticDelay *d, int buff, int inCount, SemanticAcmd *p
+Acmd *_loadOutputBuffer(
+    ALFx *r, ALDelay *d, int buff, int inCount, Acmd *p
 ) {
-    SemanticAcmd *ptr = p;
+    Acmd *ptr = p;
     int ratio;
     int count;
-    int rbuff = 640;
+    int rbuff = AL_TEMP_2;
     short *outPtr;
     float finCount;
     float fratio;
@@ -36,10 +36,10 @@ SemanticAcmd *_loadOutputBuffer(
         ptr = _loadBuffer(r, outPtr - ramalign, rbuff,
                             count + ramalign, ptr);
         ratio = (int)(fratio * 32768);
-        SEMANTIC_SET_BUFFER(ptr++, 0, rbuff + (ramalign << 1), buff,
-                            inCount << 1);
-        SEMANTIC_RESAMPLE(ptr++, d->rs->first, ratio,
-                          osVirtualToPhysical(d->rs->state));
+        aSetBuffer(ptr++, 0, rbuff + (ramalign << 1), buff,
+                   inCount << 1);
+        aResample(ptr++, d->rs->first, ratio,
+                  osVirtualToPhysical(d->rs->state));
         d->rs->first = 0;
         d->rsdelta += count - inCount;
     } else {

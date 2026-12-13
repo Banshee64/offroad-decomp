@@ -1,17 +1,17 @@
 #include "offroad_names.h"
-#include "offroad_audio_semantic.h"
+#include "offroad_libaudio.h"
 
 extern unsigned int osVirtualToPhysical(void *);
 
-SemanticAcmd *_filterBuffer(
-    SemanticLowPass *lp, int buff, int count, SemanticAcmd *p
+Acmd *_filterBuffer(
+    ALLowPass *lp, int buff, int count, Acmd *p
 ) {
-    SemanticAcmd *ptr = p;
+    Acmd *ptr = p;
 
-    SEMANTIC_SET_BUFFER(ptr++, 0, buff, buff, count << 1);
-    SEMANTIC_LOAD_ADPCM(ptr++, 32, osVirtualToPhysical(lp->fcvec.fccoef));
-    SEMANTIC_POLE_FILTER(ptr++, lp->first, lp->fgain,
-                         osVirtualToPhysical(lp->fstate));
+    aSetBuffer(ptr++, 0, buff, buff, count << 1);
+    aLoadADPCM(ptr++, 32, osVirtualToPhysical(lp->fcvec.fccoef));
+    aPoleFilter(ptr++, lp->first, lp->fgain,
+                osVirtualToPhysical(lp->fstate));
     lp->first = 0;
     return ptr;
 }

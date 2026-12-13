@@ -1,80 +1,80 @@
 #include "offroad_names.h"
-#include "offroad_synth_driver.h"
+#include "offroad_libaudio.h"
 
 extern void *func_8005C3C0(void *, int, void *, int, int);
-extern void alSaveNew(void *);
-extern void alAuxBusNew(void *, void *, int);
-extern void alMainBusNew(void *, void *, int);
-extern void *alSynAllocFX(SynthDriver *, short, void *, void *);
+extern void alSaveNew(ALSave *);
+extern void alAuxBusNew(ALAuxBus *, void *, int);
+extern void alMainBusNew(ALMainBus *, void *, int);
+extern void *alSynAllocFX(ALSynth *, short, ALSynConfig *, void *);
 extern int alMainBusParam(void *, int, void *);
-extern void func_8005C32C(SynthLink *, SynthLink *);
-extern void alLoadNew(void *, void *, void *);
+extern void func_8005C32C(ALLink *, ALLink *);
+extern void alLoadNew(ALLoadFilter *, ALDMANew, void *);
 extern int alLoadParam(void *, int, void *);
-extern void alResampleNew(void *, void *);
+extern void alResampleNew(ALResampler *, void *);
 extern int alResampleParam(void *, int, void *);
-extern void alEnvmixerNew(void *, void *);
+extern void alEnvmixerNew(ALEnvMixer *, void *);
 extern int alEnvmixerParam(void *, int, void *);
 extern int alAuxBusParam(void *, int, void *);
 extern int alSaveParam(void *, int, void *);
 
 /* alSynNew: assemble the output chain, physical voices and update pool.
  * The former 8005C570 label is an internal branch join, not a function. */
-void alSynNew(SynthDriver *driver, SynthConfig *config)
+void alSynNew(ALSynth *driver, ALSynConfig *config)
 {
     int i;
-    SynthPhysicalVoice *voice, *voices;
+    PVoice *voice, *voices;
     void *heap = config->heap;
     void *save, *sources;
-    SynthParam *params, *param;
+    ALParam *params, *param;
 
     driver->head = 0;
-    driver->voice_count = config->max_physical;
-    driver->current_samples = 0;
-    driver->param_samples = 0;
-    driver->output_rate = config->output_rate;
-    driver->max_samples = 160;
-    driver->dma = config->dma;
-    save = func_8005C3C0(0, 0, heap, 1, 0x1c);
+    driver->numPVoices = config->maxPVoices;
+    driver->curSamples = 0;
+    driver->paramSamples = 0;
+    driver->outputRate = config->outputRate;
+    driver->maxOutSamples = 160;
+    driver->dma = (ALDMANew)config->dmaproc;
+    save = func_8005C3C0(0, 0, heap, 1, sizeof(ALSave));
     alSaveNew(save);
-    driver->output = save;
-    driver->aux_bus = func_8005C3C0(0, 0, heap, 1, 0x4c);
-    driver->aux_count = 1;
-    sources = func_8005C3C0(0, 0, heap, config->max_physical, sizeof(void *));
-    alAuxBusNew(driver->aux_bus, sources, config->max_physical);
-    driver->main_bus = func_8005C3C0(0, 0, heap, 1, 0x20);
-    sources = func_8005C3C0(0, 0, heap, config->max_physical, sizeof(void *));
-    alMainBusNew(driver->main_bus, sources, config->max_physical);
-    if (config->effect != 0)
+    driver->outputFilter = save;
+    driver->auxBus = func_8005C3C0(0, 0, heap, 1, sizeof(ALAuxBus));
+    driver->maxAuxBusses = 1;
+    sources = func_8005C3C0(0, 0, heap, config->maxPVoices, sizeof(void *));
+    alAuxBusNew(driver->auxBus, sources, config->maxPVoices);
+    driver->mainBus = func_8005C3C0(0, 0, heap, 1, sizeof(ALMainBus));
+    sources = func_8005C3C0(0, 0, heap, config->maxPVoices, sizeof(void *));
+    alMainBusNew(driver->mainBus, sources, config->maxPVoices);
+    if (config->fxType != AL_FX_NONE)
         alSynAllocFX(driver, 0, config, heap);
     else
-        alMainBusParam(driver->main_bus, 2, driver->aux_bus);
-    driver->free_list.next = 0;
-    driver->free_list.prev = 0;
-    driver->lame_list.next = 0;
-    driver->lame_list.prev = 0;
-    driver->allocated_list.next = 0;
-    driver->allocated_list.prev = 0;
-    voices = func_8005C3C0(0, 0, heap, config->max_physical, sizeof(SynthPhysicalVoice));
-    for (i = 0; i < config->max_physical; i++) {
+        alMainBusParam(driver->mainBus, AL_FILTER_ADD_SOURCE, driver->auxBus);
+    driver->pFreeList.next = 0;
+    driver->pFreeList.prev = 0;
+    driver->pLameList.next = 0;
+    driver->pLameList.prev = 0;
+    driver->pAllocList.next = 0;
+    driver->pAllocList.prev = 0;
+    voices = func_8005C3C0(0, 0, heap, config->maxPVoices, sizeof(PVoice));
+    for (i = 0; i < config->maxPVoices; i++) {
         voice = &voices[i];
-        func_8005C32C(&voice->link, &driver->free_list);
-        voice->voice = 0;
-        alLoadNew(voice->decoder, driver->dma, heap);
-        alLoadParam(voice->decoder, 1, 0);
-        alResampleNew(voice->resampler, heap);
-        alResampleParam(voice->resampler, 1, voice->decoder);
-        alEnvmixerNew(voice->envmixer, heap);
-        alEnvmixerParam(voice->envmixer, 1, voice->resampler);
-        alAuxBusParam(driver->aux_bus, 2, voice->envmixer);
-        voice->channel = voice->envmixer;
+        func_8005C32C(&voice->node, &driver->pFreeList);
+        voice->vvoice = 0;
+        alLoadNew(&voice->decoder, driver->dma, heap);
+        alLoadParam(&voice->decoder, AL_FILTER_SET_SOURCE, 0);
+        alResampleNew(&voice->resampler, heap);
+        alResampleParam(&voice->resampler, AL_FILTER_SET_SOURCE, &voice->decoder);
+        alEnvmixerNew(&voice->envmixer, heap);
+        alEnvmixerParam(&voice->envmixer, AL_FILTER_SET_SOURCE, &voice->resampler);
+        alAuxBusParam(driver->auxBus, AL_FILTER_ADD_SOURCE, &voice->envmixer);
+        voice->channelKnob = &voice->envmixer.filter;
     }
-    alSaveParam(save, 1, driver->main_bus);
-    params = func_8005C3C0(0, 0, heap, config->max_updates, sizeof(SynthParam));
-    driver->params = 0;
-    for (i = 0; i < config->max_updates; i++) {
+    alSaveParam(save, AL_FILTER_SET_SOURCE, driver->mainBus);
+    params = func_8005C3C0(0, 0, heap, config->maxUpdates, sizeof(ALParam));
+    driver->paramList = 0;
+    for (i = 0; i < config->maxUpdates; i++) {
         param = &params[i];
-        param->next = driver->params;
-        driver->params = param;
+        param->next = driver->paramList;
+        driver->paramList = param;
     }
     driver->heap = heap;
 }

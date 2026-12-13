@@ -99,7 +99,7 @@ void RacerInit(Racer *r, RacerBody *body, u32 index)
     r->wheel[0].flags = 0;
     r->wheel[0].spin = 0;
     r->wheel[0].suspLen = 0;
-    r->wheel[0].localX = body->wheel[0].pos.x;
+    r->wheel[0].localX = body->wheel[0].x;
     r->wheel[0].localY = r->params->frontMountY;
     r->wheel[0].radius = body->frontY;
     r->wheel[0].compression = 0;
@@ -125,7 +125,7 @@ void RacerInit(Racer *r, RacerBody *body, u32 index)
     r->wheel[1].flags = 0;
     r->wheel[1].spin = 0;
     r->wheel[1].suspLen = 0;
-    r->wheel[1].localX = body->wheel[1].pos.x;
+    r->wheel[1].localX = body->wheel[1].x;
     r->wheel[1].localY = r->params->frontMountY;
     r->wheel[1].radius = body->frontY;
     r->wheel[1].compression = 0;
@@ -151,7 +151,7 @@ void RacerInit(Racer *r, RacerBody *body, u32 index)
     r->wheel[2].flags = 0;
     r->wheel[2].spin = 0;
     r->wheel[2].suspLen = 0;
-    r->wheel[2].localX = body->wheel[2].pos.x;
+    r->wheel[2].localX = body->wheel[2].x;
     r->wheel[2].localY = r->params->rearMountY;
     r->wheel[2].radius = body->rearY;
     r->wheel[2].compression = 0;
@@ -177,7 +177,7 @@ void RacerInit(Racer *r, RacerBody *body, u32 index)
     r->wheel[3].flags = 0;
     r->wheel[3].spin = 0;
     r->wheel[3].suspLen = 0;
-    r->wheel[3].localX = body->wheel[3].pos.x;
+    r->wheel[3].localX = body->wheel[3].x;
     r->wheel[3].localY = r->params->rearMountY;
     r->wheel[3].radius = body->rearY;
     r->wheel[3].compression = 0;

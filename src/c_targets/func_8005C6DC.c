@@ -1,22 +1,20 @@
 #include "offroad_names.h"
-#include "offroad_synth_driver.h"
+#include "offroad_libaudio.h"
 
-extern SynthDriver *D_80084D00;
-extern int __nextSampleTime(SynthDriver *, SynthPlayer **);
-extern int _timeToSamplesNoRound(SynthDriver *, int);
-extern void _collectPVoices(SynthDriver *);
+extern int __nextSampleTime(ALSynth *, ALPlayer **);
+extern int _timeToSamplesNoRound(ALSynth *, int);
+extern void _collectPVoices(ALSynth *);
 
 /* alAudioFrame: run due clients, then emit stereo audio in bounded chunks.
  * The former 8005C858 label is this routine's shared epilogue. */
-SemanticAcmd *func_8005C6DC(SemanticAcmd *commands, int *count,
-                           short *buffer, int samples)
+Acmd *func_8005C6DC(Acmd *commands, int *count, short *buffer, int samples)
 {
-    SynthPlayer *client;
-    SemanticFilter *output;
-    SynthDriver *driver = D_80084D00;
+    ALPlayer *client;
+    ALFilter *output;
+    ALSynth *driver = &alGlobals->drvr;
     short temporary = 0;
-    SemanticAcmd *end = commands;
-    SemanticAcmd *cursor;
+    Acmd *end = commands;
+    Acmd *cursor;
     int chunk;
     short *destination = buffer;
 
@@ -24,25 +22,23 @@ SemanticAcmd *func_8005C6DC(SemanticAcmd *commands, int *count,
         *count = 0;
         return commands;
     }
-    for (driver->param_samples = __nextSampleTime(driver, &client);
-         driver->param_samples - driver->current_samples < samples;
-         driver->param_samples = __nextSampleTime(driver, &client)) {
-        driver->param_samples &= ~15;
-        client->samples_left += _timeToSamplesNoRound(driver, client->handler(client));
+    for (driver->paramSamples = __nextSampleTime(driver, &client);
+         driver->paramSamples - driver->curSamples < samples;
+         driver->paramSamples = __nextSampleTime(driver, &client)) {
+        driver->paramSamples &= ~15;
+        client->samplesLeft += _timeToSamplesNoRound(driver, client->handler(client));
     }
-    driver->param_samples &= ~15;
+    driver->paramSamples &= ~15;
     while (samples > 0) {
-        chunk = driver->max_samples < samples ? driver->max_samples : samples;
+        chunk = driver->maxOutSamples < samples ? driver->maxOutSamples : samples;
         cursor = end;
-        cursor->w0 = 0x07000000;
-        cursor->w1 = 0;
-        cursor++;
-        output = driver->output;
-        output->setParam(output, 6, destination);
-        end = output->handler(output, &temporary, chunk, driver->current_samples, cursor);
+        aSegment(cursor++, 0, 0);
+        output = driver->outputFilter;
+        output->setParam(output, AL_FILTER_SET_DRAM, destination);
+        end = output->handler(output, &temporary, chunk, driver->curSamples, cursor);
         samples -= chunk;
         destination += chunk << 1;
-        driver->current_samples += chunk;
+        driver->curSamples += chunk;
     }
     *count = end - commands;
     _collectPVoices(driver);

@@ -24,7 +24,7 @@ void ObjFlyPathStartTask(void)
         float w;
 
         context->speed = 156.44444f;
-        context->groundHit = 0.0f;
+        context->groundHit = 0;
         list = gFlyPathPoints[0];
         context->exitTurn = 0;
         context->soundStarted = 0;

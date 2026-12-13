@@ -499,10 +499,10 @@ top:
                 if (gObjLod == 0) {
                     dst = gTruckWheelVerts[obj->kind];
                     if (dst != NULL) {
-                        ObjXformVertsOffsetY(obj->wheel[0].pos.y - *obj->dims, obj->model->verts, &dst, obj);
-                        ObjXformVertsOffsetY(obj->wheel[1].pos.y - *obj->dims, obj->model->verts, &dst, obj);
-                        ObjXformVertsOffsetY(obj->wheel[2].pos.y - *obj->dims, obj->model->verts, &dst, obj);
-                        ObjXformVertsOffsetY(obj->wheel[3].pos.y - *obj->dims, obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->wheel[0].y - *obj->dims, obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->wheel[1].y - *obj->dims, obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->wheel[2].y - *obj->dims, obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->wheel[3].y - *obj->dims, obj->model->verts, &dst, obj);
                     }
                 }
                 gWheelEulerAngles[0] = obj->frontSpin;

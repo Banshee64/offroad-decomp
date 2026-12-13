@@ -97,6 +97,9 @@ typedef union {
 #define aSetVolume(pkt, f, v, t, r) \
     ACMD_PUT(pkt, ACMD_FIELD(A_SETVOL, 24, 8) | ACMD_FIELD(f, 16, 16) | ACMD_FIELD(v, 0, 16), \
              ACMD_FIELD(t, 16, 16) | ACMD_FIELD(r, 0, 16))
+#define aSegment(pkt, s, b) \
+    ACMD_PUT(pkt, ACMD_FIELD(A_SEGMENT, 24, 8), \
+             ACMD_FIELD(s, 24, 8) | ACMD_FIELD(b, 0, 24))
 #define aSetLoop(pkt, a) \
     ACMD_PUT(pkt, ACMD_FIELD(A_SETLOOP, 24, 8), \
              (unsigned int)(a))

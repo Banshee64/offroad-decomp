@@ -229,8 +229,7 @@ typedef struct ObjFlyPathCtx {
     /* 0x1C */ u32 section; /* the object's track section; ObjFlyPathStep keeps it as the cell */
     /* 0x20 */ s32 unk20;
     /* 0x24 */ s32 exitTurn; /* ObjFlyPathExit turns the yaw by up to 30 degrees */
-    /* 0x28 */ float groundHit; /* a TrackItem * (CollGroundHeight's hit, ObjFlyPathStep);
-                                * the start task zeroes it as a float */
+    /* 0x28 */ TrackItem *groundHit; /* CollGroundHeight's hit item (ObjFlyPathStep) */
     /* 0x2C */ float speed;
     /* 0x30 */ s32 soundStarted; /* ObjFlyPathStep starts ObjFlySoundTask once */
     /* 0x34 */ s32 groundKey; /* CollGroundHeight's last-hit key, -1 at start */
@@ -238,6 +237,23 @@ typedef struct ObjFlyPathCtx {
     /* 0x3C */ ObjPathNode *path;
     /* 0x40 */ s32 idx;
 } ObjFlyPathCtx;
+
+/* An object walking a keyframe path: ObjPathLeaderTask and
+ * ObjPathFollowerATask/BTask fill it, ObjPathLeaderWaitRacer and
+ * ObjPathFollowerWaitLead start it, ObjPathLeaderStep and
+ * ObjPathFollowerStep (ObjFollowKeyframes) run it. */
+typedef struct ObjKeyPathCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 timer;
+    /* 0x1C */ TrackObjKey *path; /* after the list's count word */
+    /* 0x20 */ volatile s32 count; /* volatile: retail reloads it for the last-node index */
+    /* 0x24 */ s32 idx;
+    /* 0x28 */ s32 section; /* CollGroundHeightSkip's cell (starts as the tag's section byte); ORed into the tag */
+    /* 0x2C */ TrackItem *groundHit;
+    /* 0x30 */ s32 groundKey; /* CollGroundHeightSkip's last-hit key, -1 at start */
+    /* 0x34 */ s32 sound;
+} ObjKeyPathCtx; /* 0x38 bytes */
 
 /* ObjFlySoundTask / ObjFlySoundWait / ObjFlySoundStop. */
 typedef struct ObjFlySoundCtx {
@@ -386,7 +402,7 @@ typedef struct ParticleSprite {
     /* 0x04 */ struct SceneObject *listNext;
     /* 0x08 */ struct SceneObject *owner; /* object it was spawned from */
     /* 0x0C */ struct SceneObject *link;
-    /* 0x10 */ BodyWheel *wheel; /* body wheel whose sprite list (BodyWheel.used) it joins */
+    /* 0x10 */ BodyWheel *wheel; /* body wheel whose sprite list (BodyWheel.sprites) it joins */
     /* 0x14 */ u32 flags;
     /* 0x18 */ u32 tag; /* serial << 16 | 0x1000 | particle flags (ParticleAlloc):
                          * 1, 2, 0x10, 0x20 drift and gravity; 4 linked as

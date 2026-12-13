@@ -33,7 +33,7 @@ typedef struct RacerWheel {
     /* 0x0C */ float localX; /* wheel position in the body frame */
     /* 0x10 */ float localY; /* vertical: the body's axle offsets are subtracted
                               * from it, and RacerSyncBody copies it into
-                              * RacerBody.wheel[i].pos.y */
+                              * RacerBody.wheel[i].y */
     /* 0x14 */ float radius; /* wheel rpm = speed / radius */
     /* 0x18 */ float compression; /* suspension compression, clamped at 0 */
     /* 0x1C */ RacerVec3 worldPos;

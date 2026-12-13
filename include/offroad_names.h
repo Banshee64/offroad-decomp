@@ -901,7 +901,7 @@
 #define gCameraKeysMode7 D_8006C5A8 /* (medium) keyframe track stepped by CameraModeKeyframe (camera mode 7) */
 #define gCameraPresets D_8006C5B8 /* per-mode 44-byte camera param pointers */
 #define gCameraModeFuncs D_8006C5E8 /* 12 handler pointers (0-4 Follow, 5 AutoPitch, 6, 7 keyframes, 8 none, 9, 10/11) */
-#define gTruckStats D_8006CD84 /* (medium) 12 pointers to 0xAC-byte stat float tables by truck type; RacerInit sets r->stats */
+#define gTruckStats D_8006CD84 /* (medium) 12 pointers to 0xAC-byte stat float tables by truck type; RacerInit sets r->params */
 #define gCheckpointBonuses D_8006CEA8 /* (medium) per-track pointers to bonus times (seconds) */
 #define gCheckpointSections D_8006CECC /* (medium) per-track pointers to checkpoint section ids */
 #define gCheckpointCounts D_8006CEF0 /* (medium) per-track checkpoint count (4,3,3,2,3,4,4,3,3) */

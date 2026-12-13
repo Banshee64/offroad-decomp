@@ -2,23 +2,7 @@
 #include "offroad_sound.h"
 #include "offroad_object.h"
 
-/* The path leader's and follower's thread (ObjPathLeaderStep,
- * ObjPathFollowerStep: one layout, no shared type yet). */
-typedef struct Ctx Ctx;
-struct Ctx {
-    GAME_TASK_HEAD
-    /* 0x14 */ SceneObject *obj;
-    /* 0x18 */ s32 timer;
-    /* 0x1C */ TrackObjKey *path;
-    /* 0x20 */ volatile s32 count; /* volatile: retail reloads it for the last-node index */
-    /* 0x24 */ s32 idx;
-    /* 0x28 */ s32 section; /* CollGroundHeightSkip's cell; ORed into the tag */
-    /* 0x2C */ TrackItem *groundHit;
-    /* 0x30 */ s32 groundKey;
-    /* 0x34 */ s32 sound;
-}; /* 0x38 bytes */
-
-extern Ctx *gCurrentTask; /* current scheduler context */
+extern ObjKeyPathCtx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern RacerVec3 gPathLeaderEndPos;
 extern u32 gObjFlagHasTask, gObjFlagActive;

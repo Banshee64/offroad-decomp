@@ -21,28 +21,20 @@
    The draw loop is a do-while (loop notes weight its references, which
    orders node before n in global-alloc). */
 #include "offroad_object.h"
+#include "offroad_draw.h"
 
 typedef signed char s8;
 
-typedef struct {
-    s16 type;
-    u8 unk2[0xC - 0x2];
-    u16 normal;
-    u8 unkE[0x12 - 0xE];
-    u16 vertex;
-    u8 unk14[0x18 - 0x14];
-    u32 children;
-} Node; /* 0x1C bytes, 7 words */
 
 extern void ObjDrawWheel(float, s32, void *, s32 *, RacerBody *);
-extern void GfxDrawFace(RacerBody *, Node *, s32 *);
+extern void GfxDrawFace(RacerBody *, DrawFace *, s32 *);
 extern float *gBspVerts;
 extern s8 *D_8007F7D4;
 extern s32 gFrontWheelDrawFlag;
 extern s32 gRearWheelDrawFlag;
 extern RacerBody *gDrawObj;
 extern s32 gBspStack[];
-extern Node *gBspLeafList[];
+extern DrawBspNode *gBspLeafList[];
 extern s32 gXformVerts[];
 extern float gEyeObjSpace[3];
 extern s32 gRearWheelMtx[];
@@ -55,7 +47,7 @@ extern s32 gFrontWheelMtx[];
 void ModelDrawBsp(RacerBody *ctx, s32 *nodes)
 {
     s32 *sp;
-    Node **out;
+    DrawBspNode **out;
     s32 *node;
     float *eye;
     float *v;
@@ -88,12 +80,12 @@ next:
 visit:
     v = gBspVerts;
     n = D_8007F7D4;
-    v += ((Node *)node)->vertex;
+    v += BSP_CORNER0((DrawBspNode *)node);
     x = *eye++;
     x -= *v++;
     y = *eye;
     y -= *v;
-    other = ((Node *)node)->normal;
+    other = ((DrawBspNode *)node)->face.normal;
     n += other * 4;
     d = y * (n[2] * 0.0078125f);
     cnt = -16;
@@ -103,12 +95,12 @@ visit:
     depth++;
     if (!(x * (n[3] * 0.0078125f) + d >= 0.0f)) {
         *sp++ = cnt;
-        idx = ((Node *)node)->children;
+        idx = ((DrawBspNode *)node)->children;
         other = (u32)idx >> 16;
         idx &= 0xFFFF;
     } else {
         *sp++ = idx;
-        other = ((Node *)node)->children;
+        other = ((DrawBspNode *)node)->children;
         idx = (u32)other >> 16;
         other &= 0xFFFF;
     }
@@ -125,7 +117,7 @@ pop:
         depth--;
         if (other >= 0) {
             node = nodes + other;
-            *out++ = (Node *)node;
+            *out++ = (DrawBspNode *)node;
             count++;
         }
         goto pop;
@@ -136,9 +128,9 @@ pop:
         nodes = (s32 *)gBspLeafList;
         do {
             node = (s32 *)*nodes++;
-            other = ((Node *)node)->type;
+            other = BSP_LEAF_TYPE((DrawBspNode *)node);
             if ((u32)(other + 4) >= 4) {
-                GfxDrawFace(ctx, (Node *)node, gXformVerts);
+                GfxDrawFace(ctx, &((DrawBspNode *)node)->face, gXformVerts);
             } else {
                 other = ~other;
                 ctx = gDrawObj;

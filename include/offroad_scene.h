@@ -76,17 +76,16 @@ typedef struct Camera {
 } Camera; /* 0x48 bytes */
 
 /* One wheel in a truck body (0x14 bytes); the render loop draws the
- * wheel models at these positions. */
+ * wheel model at this body-frame position (ObjDrawWheel, ObjXformWheel). */
 typedef struct BodyWheel {
-    /* 0x00 */ RacerVec3 pos; /* body-frame wheel position: x is the lateral
-                               * offset (roll arm in RacerPhysicsDrive), y the
-                               * copy of RacerWheel.localY (RacerSyncBody).
-                               * z is never a float: VehObjAlloc copies a
-                               * template word into it and ObjDrawWheel reads
-                               * it as the wheel's model pointer */
+    /* 0x00 */ float x; /* lateral offset (roll arm in RacerPhysicsDrive) */
+    /* 0x04 */ float y; /* copy of RacerWheel.localY (RacerSyncBody) */
+    /* 0x08 */ void *model; /* LOD wheel model from the truck template (VehObjAlloc):
+                             * seven header words (radius first) and three LOD
+                             * records, offroad_model_geometry.h */
     /* 0x0C */ struct SceneObject *sprites; /* pending particle sprites: ParticleUpdateTask
                                           * pushes them, ObjDrawWheel draws and clears it */
-    /* 0x10 */ float restY; /* VehObjReset sets it to the rest height, as pos.y */
+    /* 0x10 */ float restY; /* VehObjReset sets it to the rest height, as y */
 } BodyWheel; /* 0x14 bytes */
 
 /* A truck's body object (Racer.body, gCurRacerBody, gCameraTargets): a

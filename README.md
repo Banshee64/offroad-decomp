@@ -26,19 +26,21 @@ match shows the code compiles identically, not that a name is the original.
   (libultra `.s` routines, the compiler's 64-bit integer runtime and the
   game's context switch), listed in `configs/offroad.us.handwritten_asm.tsv`.
   Leaving those out, clean C covers **99.4% of compiler-generated code**.
-- Game code (below `0x80050000`) was built with KMC GCC using `-g`. Sources
+- Game code (below `0x800501A0`) was built with KMC GCC using `-g`. Sources
   opt in with a `/* kmc-flags: -g */` marker. libultra code was not built
   with `-g`.
-- The audio manager and sequencer at `0x80050000`-`0x8005C2D0` were built
+- The audio manager and sequencer at `0x800501A0`-`0x8005C2D0` were built
   with SGI IDO 5.3 (`-O2 -mips1`). Those sources carry `/* ido: 5.3 */`
   (the synth voice object also used the SDK's `-Wab,-r4300_mul`).
 - IDO -O2 uses what it knows about functions defined earlier in the same
   file, so two IDO objects are kept whole as single ranges
   (`80057DB0` sequence player, `80059758` synth voices).
+- A guide to the code (memory map, subsystems, main records, retail oddities,
+  conventions) is in [`docs/game/`](docs/game/README.md).
 - Readability work: the audio code and the game's sound module now have shared
   types and readable names in `include/offroad_sequencer.h`,
   `offroad_synth.h`, `offroad_audio.h` and `offroad_sound.h`. The rest of
-  the game code has about 1,500 function and global names in
+  the code has about 1,900 function and global names in
   `include/offroad_names.h`, each with a short note on the evidence (names
   marked "(medium)" rest on less of it). The names are aliases of the
   address-based symbols that the build scripts use.

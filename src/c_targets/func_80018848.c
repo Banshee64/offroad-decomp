@@ -9,7 +9,7 @@ extern s32 BodyAngleStep(u32, float, RacerBody *, float);
 extern s32 AngleAtan2Lerp(float, float);
 
 /* Copy a racer's state into its body record (called from RacerUpdateWheels):
-   position, wheel z offsets, two BodyAngleStep adjustments (front and rear
+   position, wheel heights, two BodyAngleStep adjustments (front and rear
    wheel pairs), the four wheel world positions (into gWheel0WorldPos,
    gWheel1WorldPos, gWheelPos2 and gWheelPos3), pitch and roll angles via
    AngleAtan2Lerp using gBodyScratchVec as scratch, and the wheel centroid.
@@ -23,10 +23,10 @@ void RacerSyncBody(Racer *r, RacerBody *b)
     b->pos.x = r->pos.x;
     b->pos.y = r->pos.y;
     b->pos.z = r->pos.z;
-    b->wheel[0].pos.y = r->wheel[0].localY;
-    b->wheel[1].pos.y = r->wheel[1].localY;
-    b->wheel[2].pos.y = r->wheel[2].localY;
-    b->wheel[3].pos.y = r->wheel[3].localY;
+    b->wheel[0].y = r->wheel[0].localY;
+    b->wheel[1].y = r->wheel[1].localY;
+    b->wheel[2].y = r->wheel[2].localY;
+    b->wheel[3].y = r->wheel[3].localY;
     b->flags &= ~0x300000;
     gCurRacerParams = p;
     f = (r->wheel[0].spin + r->wheel[1].spin) * 0.5f;

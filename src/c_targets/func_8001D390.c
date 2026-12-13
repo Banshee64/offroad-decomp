@@ -2051,9 +2051,9 @@ void RacerPhysicsDrive(Racer *r)
                 j = gAvgWheelNormal.y * 0.8f + (1.0f - gAvgWheelNormal.y);
                 c = (1.0f - j) * r->vel.y;
                 if (r->groundedWheels == 5) {
-                    r->angVel.z -= c * FloatRecipSafe((gCurRacerBody->wheel[1].pos.x + gCurRacerBody->wheel[3].pos.x) * 0.5f);
+                    r->angVel.z -= c * FloatRecipSafe((gCurRacerBody->wheel[1].x + gCurRacerBody->wheel[3].x) * 0.5f);
                 } else if (r->groundedWheels == 0xA) {
-                    r->angVel.z -= c * FloatRecipSafe((gCurRacerBody->wheel[0].pos.x + gCurRacerBody->wheel[2].pos.x) * 0.5f);
+                    r->angVel.z -= c * FloatRecipSafe((gCurRacerBody->wheel[0].x + gCurRacerBody->wheel[2].x) * 0.5f);
                 }
                 c *= 0.25f;
                 if (!(r->groundedWheels & 0xC)) {
