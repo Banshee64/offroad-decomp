@@ -5,8 +5,8 @@
 extern DrawBlit gBlitCmd;
 extern void GfxDrawSprite(DrawBlit *);
 
-/* Blit the quad 437/500/500/402 x (y + 290)/(y + 270)/(y + 370)/(y + 370) (mode 0x2000). */
-void HudClearTachBg(s32 y)
+/* Blit the quad 437/500/500/402 x (y + 290)/(y + 270)/(y + 370)/(y + 370) (mode 0x2000: untextured, translucent dark; the HUD panel behind a gauge). */
+void HudDrawTachPanel(s32 y)
 {
     DrawBlit *blit = &gBlitCmd;
 

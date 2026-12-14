@@ -5,8 +5,8 @@
 extern DrawBlit gBlitCmd;
 extern void GfxDrawSprite(DrawBlit *);
 
-/* Blit the fixed rectangle 228..284 x 21..74 (mode 0x2000). */
-void HudClearSpeedoBg(void)
+/* Blit the fixed rectangle 228..284 x 21..74 (mode 0x2000: untextured, translucent dark; the HUD panel behind a gauge). */
+void HudDrawSpeedoPanel(void)
 {
     DrawBlit *blit = &gBlitCmd;
 

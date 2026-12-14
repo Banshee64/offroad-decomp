@@ -54,7 +54,7 @@ extern void TextDrawInt(s32, s32, s32);
 extern void TextDrawChar(s32, s32, s32);
 extern void HudDrawSprite(DrawSprite *, s32, s32, s32, s32);
 extern void HudDrawPlace(s32, s32, s32, s32, s32, s32);
-extern void HudClearTachBg(s32);
+extern void HudDrawTachPanel(s32);
 extern void HudDrawTachNeedle(s32, float, s32);
 extern void HudDrawTrackSprite(void);
 extern void HudBlinkSprite(s32, s32);
@@ -176,7 +176,7 @@ void HudDrawRace2P(s32 player)
             gHudPrevGear[player] = racer->gear;
         }
         y = -90 - player * 15;
-        HudClearTachBg(y);
+        HudDrawTachPanel(y);
         HudDrawSprite(&gHudSprites[4], 0x1AA, 0xAF - player * 15, gHudPaletteBase, gHudImageBase);
         HudDrawSprite(&gHudSprites[2], 0x192, 0xAF - player * 15, gHudPaletteBase, gHudImageBase);
         f = gTachLevel[player] * 16.0f;

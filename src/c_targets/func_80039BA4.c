@@ -5,8 +5,8 @@
 extern DrawBlit gBlitCmd;
 extern void GfxDrawSprite(DrawBlit *);
 
-/* Blit the rectangle 24..134 x (y + 72)..(y + 122) (mode 0x2000). */
-void HudClearTimeBg(s32 y)
+/* Blit the rectangle 24..134 x (y + 72)..(y + 122) (mode 0x2000: untextured, translucent dark; the HUD panel behind a gauge). */
+void HudDrawTimePanel(s32 y)
 {
     DrawBlit *blit = &gBlitCmd;
 

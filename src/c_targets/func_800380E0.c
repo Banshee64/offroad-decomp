@@ -68,16 +68,16 @@ extern void TextDrawInt(s32, s32, s32);
 extern void TextDrawChar(s32, s32, s32);
 extern void HudDrawSprite(DrawSprite *, s32, s32, s32, s32);
 extern void HudDrawPlace(s32, s32, s32, s32, s32, s32);
-extern void HudClearTachBg(s32);
+extern void HudDrawTachPanel(s32);
 extern void HudDrawTachNeedle(s32, float, s32);
 extern void HudDrawTrackSprite(void);
 extern void HudBlinkSprite(s32, s32);
 extern void HudDrawCentredSprite(s32, s32);
 extern void MarkerDraw(void);
-extern void HudClearTimeBg(s32);
+extern void HudDrawTimePanel(s32);
 extern void HudDrawTimeLeft(s32, s32);
 extern void HudDrawTime(u16, u16, u16, s32);
-extern void HudClearSpeedoBg(void);
+extern void HudDrawSpeedoPanel(void);
 extern void HudDrawNumber(s32, s32, s32, s32, s32, s32);
 extern float RacerRpmPerSpeed(Racer *);
 extern void HudDrawProgressStrip(DrawSprite *, Racer *);
@@ -100,7 +100,7 @@ void HudDrawRace1P(s32 player)
 
     TextSetFont(0);
     gHudBlitMode = 0;
-    HudClearTimeBg(0);
+    HudDrawTimePanel(0);
     HudDrawSprite(&gHudSprites[7], 0x1B6, 0x20, gHudPaletteBase, gHudImageBase);
     gTextPalette = 0;
     gTextScale = 1.0f;
@@ -240,14 +240,14 @@ void HudDrawRace1P(s32 player)
             gHudPrevThrottle[player] = racer->throttle;
             gHudPrevGear[player] = racer->gear;
         }
-        HudClearTachBg(0);
+        HudDrawTachPanel(0);
         HudDrawSprite(&gHudSprites[4], 0x1AA, 0x109, gHudPaletteBase, gHudImageBase);
         HudDrawSprite(&gHudSprites[2], 0x192, 0x109, gHudPaletteBase, gHudImageBase);
         f = gTachLevel[0] * 16.0f;
         i = (s32)((float)(s32)f + 0.01f);
         HudDrawTachNeedle(i, f - (float)i, 0);
     }
-    HudClearSpeedoBg();
+    HudDrawSpeedoPanel();
     if (gSpeedInMph != 0) {
         HudDrawSprite(&gHudSprites[6], 0xEA, 0x19, gHudPaletteBase, gHudImageBase);
         f = (racer->wheelSpeed > 0.0f) ? racer->wheelSpeed * 1.2784091f : 0.0f;

@@ -339,9 +339,9 @@
 #define ParticleInit func_80038040 /* Loads particle images, builds free list of 0x28-byte particle links in D_800D4330, empties active list */
 #define HudDrawRace1P func_800380E0 /* 1-player frame loop HUD: time, lap, place, tach, speedometer, gear, nitro, progress strip, engine sound */
 #define HudDrawRace2P func_80039160 /* Per-player HUD from the 2-player frame loop func_800416F8; same pieces as HudDrawRace1P offset by p */
-#define HudClearSpeedoBg func_80039AF4 /* (medium) Solid fill 228..284 x 21..74 behind the speedometer drawn at (0xEA,0x19) */
-#define HudClearTimeBg func_80039BA4 /* (medium) Solid fill 24..134 x y+72..y+122 behind the race time drawn at (0x1D,0x63) */
-#define HudClearTachBg func_80039C54 /* (medium) Solid fill quad x 402..500 around the tachometer/needle (centre 402,265) */
+#define HudDrawSpeedoPanel func_80039AF4 /* translucent dark panel 228..284 x 21..74 behind the speedometer sprite (0xEA,0x19); emulator knockout removes exactly that panel */
+#define HudDrawTimePanel func_80039BA4 /* translucent dark panel 24..134 x y+72..y+122 behind the race-time sprite (0x1D,0x4D) and clock (0x1D,0x63); emulator knockout removes exactly that panel */
+#define HudDrawTachPanel func_80039C54 /* translucent dark quad x 402..500 behind the tachometer sprites and needle (same block in HudDrawRace1P); a 0x2000 blit like the other two panels */
 #define HudDrawTime func_80039D0C /* Draws minutes, seconds, hundredths with separator glyphs and leading zeros; called with gRaceTime/gFinishTime */
 #define HudDrawProgressStrip func_80039F3C /* Box plus one marker per racer placed by progress (0x54) relative to self and lateral offset (0x5C) */
 #define HudFillRect func_8003A120 /* Fills gBlitCmd corners from x,y,width,height (flags 0 -> 0x2000) and submits via func_80015160 */
