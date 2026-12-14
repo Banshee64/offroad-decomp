@@ -171,7 +171,8 @@ INIT = r'''
 #include "src/c_targets/func_800336E8.c"
 #undef D_80106000
 #undef func_80043EBC
-u32 *D_80082730,*D_80106000;
+/* func_8003371C sees the task as a ContinueCtx (32-bit layout: built with -m32). */
+u32 *D_80082730;ContinueCtx *D_80106000;
 u32 D_8012C268,D_80101F58;
 u32 D_80101D58,D_8009615C,D_800D4264,*wrapper_context;
 static u32 params[10],context[10],expected[10];static int calls;
@@ -179,7 +180,7 @@ void func_80033794(void){}
 void func_80043EBC(u32 callback,s32 delay){assert(calls++==0 && callback==(u32)(uintptr_t)func_80033794 && delay==1);}
 void wrapper_callback(u32 callback,s32 delay){assert(calls++==1 && callback==context[1] && delay==-1);}
 int main(void){
-    D_80082730=params;D_80106000=wrapper_context=context;
+    D_80082730=params;D_80106000=(ContinueCtx *)context;wrapper_context=context;
     for(int t=0;t<2048;t++){
         for(int i=0;i<10;i++)expected[i]=context[i]=random32();
         params[9]=random32();D_8012C268=random32();D_80101F58=random32();
@@ -221,14 +222,16 @@ int main(void){
 }
 '''
 TRANSITIONS = r'''
+/* The release tasks use ObjReleaseCtx/SceneObject over u32 words (32-bit
+   layout), so this harness is built with -m32. */
 #include "src/c_targets/func_8002EAC0.c"
 #include "src/c_targets/func_8002EB28.c"
-u32 *D_80106000,D_8007F96C;
+ObjReleaseCtx *D_80106000;u32 D_8007F96C;
 static u32 object[24],context[10],expected[24],context_expected[10];static int calls;
 void func_8002EB90(void){}
 void func_80043EBC(u32 callback,s32 delay){assert(callback==(u32)(uintptr_t)func_8002EB90 && delay==1);calls++;}
 int main(void){
-    D_80106000=context;
+    D_80106000=(ObjReleaseCtx *)context;
     for(int t=0;t<2048;t++)for(int variant=0;variant<2;variant++){
         for(int i=0;i<24;i++)expected[i]=object[i]=random32();
         for(int i=0;i<10;i++)context_expected[i]=context[i]=random32();
@@ -276,7 +279,7 @@ def main():
                 harness = harness.replace(f'"{path}"', f'"{changed}"')
             path, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             path.write_text(PRELUDE + harness)
-            subprocess.run(["cc", *(["-m32"] if name in ("constructor", "serial_increment") else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+            subprocess.run(["cc", *(["-m32"] if name in ("constructor", "serial_increment", "transitions", "init") else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fwrapv", "-Wno-int-to-pointer-cast", "-Wno-pointer-to-int-cast",
                             "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),

@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_track.h"
 
 extern s32 gTrackExtraAssets[], gTrackAssets[];
-extern u32 *gTrackDescs[];
+extern TrackDesc *gTrackDescs[];
 extern void AssetLoad(s32, s32), HudLoadTrackSprite(s32);
 extern u32 AssetDescUnpack(u32, u32 *);
 extern u32 gTrackObjImageBase, gTrackObjPaletteBase, gTrackObjPaletteTable, gTrackSections;
@@ -21,7 +21,7 @@ extern u32 gPropKnockedBits[], gSectionObjCountBuf[];
 /* Apply descriptor `selection`: load its two asset lists, then copy its fields into the globals. */
 void TrackLoad(s32 selection)
 {
-    u32 *description;
+    TrackDesc *description;
     u32 *assets;
     u32 remaining;
     u32 pending;
@@ -34,7 +34,7 @@ void TrackLoad(s32 selection)
     if (extraAsset != -1)
         AssetLoad(extraAsset, 0);
     AssetLoad(gTrackAssets[selection], 0);
-    assets = (u32 *)(unsigned long)description[1];
+    assets = description->sheets;
     pending = *assets++;
     while (pending != 0) {
         gTrackObjPaletteBase = AssetDescUnpack(assets[0], &gTrackObjImageBase);
@@ -47,8 +47,8 @@ void TrackLoad(s32 selection)
         assets++;
         remaining--;
     }
-    paletteTable = description[2];
-    sections = description[3];
+    paletteTable = description->paletteTable;
+    sections = description->sections;
     count = gNumPlayers;
     gTrackObjPaletteTable = paletteTable;
     gTrackSections = sections;
@@ -58,15 +58,15 @@ void TrackLoad(s32 selection)
     }
     j = 0;
     base = gTrackSections;
-    placements = description[4];
-    behaviorMap = description[5];
-    sectionCount = description[6];
-    timeLimit = description[7];
-    size = description[8];
-    numPaths = description[9];
-    paths = description[10];
-    startSection = description[11];
-    startLineDist = description[12];
+    placements = description->placements;
+    behaviorMap = description->behaviorMap;
+    sectionCount = description->sectionCount;
+    timeLimit = description->timeLimit;
+    size = description->length;
+    numPaths = description->numPaths;
+    paths = description->paths;
+    startSection = description->startSection;
+    startLineDist = description->startLineDist;
     gTrackPlacements = placements;
     negative = (s32)(0U - (u32)size);
     gPathWrapLength = size;
@@ -81,23 +81,23 @@ void TrackLoad(s32 selection)
     gTrackStartSection = startSection;
     gStartLineDist = startLineDist;
     do {
-        shared = description[11];
+        shared = description->startSection;
         gPlayerSectionId[j] = shared;
         gWindowBackEndId[j] = shared;
         gWindowAheadEndId[j] = shared;
-        shared = base + (description[11] << 4);
+        shared = base + (description->startSection << 4);
         gWindowBackEnd[j] = shared;
         gWindowAheadEnd[j] = shared;
         gPlayerSection[j] = shared;
         gWindowBackCount[j] = 0;
         gWindowAheadCount[j] = 0;
     } while (++j < 2);
-    gTrackStartCamPos[0] = description[13];
-    gTrackStartCamPos[1] = description[14];
-    finishSection = description[15];
-    finishLinePos = description[16];
-    knockedBitCount = description[17];
-    gTrackSectionInit = description + 18;
+    gTrackStartCamPos[0] = description->startCamPos[0];
+    gTrackStartCamPos[1] = description->startCamPos[1];
+    finishSection = description->finishSection;
+    finishLinePos = description->finishLinePos;
+    knockedBitCount = description->knockedBitCount;
+    gTrackSectionInit = description->sectionInit;
     gPropKnockedBitCount = knockedBitCount;
     gTrackFinishSection = finishSection;
     gFinishLinePos = finishLinePos;
@@ -105,6 +105,6 @@ void TrackLoad(s32 selection)
         gPropKnockedBits[remaining] = 0;
     last = gTrackSectionCount;
     for (remaining = 0; (s32)remaining < last; remaining++)
-        gSectionObjCountBuf[remaining] = description[18 + remaining];
+        gSectionObjCountBuf[remaining] = description->sectionInit[remaining];
     HudLoadTrackSprite(selection);
 }

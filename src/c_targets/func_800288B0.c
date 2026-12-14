@@ -57,7 +57,7 @@ void ObjFlyBankTask(void)
     } while (gRaceStarted == 0);
     SoundPlayScaled(84, 224, 1.0f);
     goto start;
-fly:
+fly: /* goto-entered loop */
     TaskWait(0, 1);
 start:
     if ((float)ctx->dist >= 80000.0f) {
@@ -103,7 +103,7 @@ start:
         }
         obj->angle[2] = roll;
         if (--k >= 0) {
-            goto turning;
+            goto turning; /* a do-while changes the block layout */
         }
         ctx->bank = bank;
     }

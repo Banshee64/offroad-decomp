@@ -13,7 +13,7 @@ extern s32 gObjPathGroundNormal;
 extern float AngleSinCosLerp(s32, float *);
 extern void TaskWait(s32, s32);
 extern s32 RaceAnyPlayerPast(s32);
-extern u32 *AnimFind(SceneObject *);
+extern AnimState *AnimFind(SceneObject *);
 extern void ObjFreeAndExit(SceneObject *);
 extern float CollGroundHeightSkip(float, float, s32 *, s32 *, s32 *, s32 *);
 extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
@@ -32,7 +32,7 @@ void ObjMoveStraight(SceneObject *obj, ObjMoveCtx *ctx)
     float off;
     s32 *counts;
     u32 hi;
-    u32 *link;
+    AnimState *link;
     s32 slot;
     s32 old;
 
@@ -48,15 +48,13 @@ void ObjMoveStraight(SceneObject *obj, ObjMoveCtx *ctx)
     old = hi & 0xFF;
     ctx->cell = old;
     hi &= 0xFF00;
-wait:
-    TaskWait(0, 1);
-    if (!RaceAnyPlayerPast(obj->progress - ctx->distance)) {
-        goto wait;
-    }
+    do {
+        TaskWait(0, 1);
+    } while (!RaceAnyPlayerPast(obj->progress - ctx->distance));
     ctx->distance = 0;
     link = AnimFind(obj);
     if (link != 0) {
-        link[2] &= 0x7FFFFFFF;
+        link->timer &= 0x7FFFFFFF;
     }
 move:
     TaskWait(0, 1);
@@ -84,5 +82,5 @@ move:
     old |= hi;
     old = (old << 16) | 0x8000;
     obj->tag = old;
-    goto move;
+    goto move; /* as a C loop, loop weighting reallocates the registers */
 }

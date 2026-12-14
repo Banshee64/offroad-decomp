@@ -14,7 +14,9 @@
  *   two tails, so the back edge jumps to the shared load (retail's
  *   `lw a0,4(s0); j` back edge) and r stays live through the loop body.
  * - Address-holding globals and fields are s32, as elsewhere for
- *   gTrackSections. */
+ *   gTrackSections.
+ * - `next` is a goto loop for the same reason as loop1 in 8003DE0C
+ *   (a for (;;) form is a loop.c loop; nearly every word changes). */
 #include "offroad_collision.h"
 
 extern TrackSection *gStepSection;

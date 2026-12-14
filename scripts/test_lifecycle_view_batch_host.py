@@ -61,11 +61,11 @@ int main(void){
 '''
 VIEW = r'''
 #include "src/c_targets/func_80007088.c"
-u32 D_80097128,D_80096178,D_80096A50[8],D_801001F4,D_8006D0A0;
-u32 D_80094A70[32],D_80105F18;volatile u32 D_80100100,D_801067C4;
+u32 D_80097128,D_80096178,D_801001F4,D_8006D0A0;SceneObject *D_80096A50[8];
+Camera D_80094A70[2];SceneObject *D_80105F18[1];Camera *volatile D_80100100;volatile u32 D_801067C4;
 u32 D_80096170,D_80097174,D_8010227C;
 CameraParams D_80094A08,D_8006C398,D_80102288,D_8006C20C,D_8015E698;
-static CameraParams expected,backup;static u32 task[16];static int calls;
+static CameraParams expected,backup;static CameraViewTask task;static int calls;
 void func_80004420(void){}
 void func_80004644(CameraParams *p){
     assert(calls++==0 && p==&D_80102288 && !memcmp(p,&expected,sizeof expected));
@@ -74,7 +74,7 @@ void func_80004644(CameraParams *p){
 void func_80048F2C(void){assert(calls++==1);}
 void func_800059BC(void){assert(calls++==2);}
 void func_80005D58(void){assert(calls++==3);}
-u32 *func_80043E28(u32 a,u32 b){assert(calls++==4 && a==(u32)(uintptr_t)func_80004420 && b==0x8C00);return task;}
+CameraViewTask *func_80043E28(void (*a)(void),u32 b){assert(calls++==4 && a==func_80004420 && b==0x8C00);return &task;}
 int main(void){
     static const u32 modes[]={0,1,2,3,4,0xFFFFFFFF,0x80000000,0x80000001};
     for(int t=0;t<2048;t++){
@@ -83,17 +83,17 @@ int main(void){
             ((u32 *)&D_80102288)[i]=random32();((u32 *)&D_8006C20C)[i]=random32();((u32 *)&D_8015E698)[i]=random32();
         }
         CameraParams secondary=D_80094A08;expected=D_80102288;
-        D_80096178=modes[t%8];D_80097128=t%8;D_80096A50[t%8]=random32();
+        D_80096178=modes[t%8];D_80097128=t%8;D_80096A50[t%8]=(SceneObject *)(uintptr_t)random32();
         u32 counter=D_80096170=random32(),timer=D_80097174=random32(),mode=D_8010227C=random32();
         if(D_80096178==1){secondary=expected=D_8006C398;counter=timer=0;mode=6;}
         else if(D_80096178==2 || D_80096178==3){expected=D_8006C20C;mode=9;}
-        backup=expected;u32 et[16];for(int i=0;i<16;i++)et[i]=task[i]=random32();et[5]=0;
-        D_801001F4=D_8006D0A0=D_80100100=D_801067C4=123;calls=0;func_80007088();
+        backup=expected;CameraViewTask et;for(unsigned i=0;i<sizeof task;i++)((u8 *)&et)[i]=((u8 *)&task)[i]=random32();et.view=0;
+        D_801001F4=D_8006D0A0=D_801067C4=123;D_80100100=(Camera *)(uintptr_t)123;calls=0;func_80007088();
         assert(calls==5 && !D_801001F4 && !D_8006D0A0 && !D_801067C4);
-        assert(D_80100100==(u32)(uintptr_t)D_80094A70 && D_80105F18==D_80096A50[t%8]);
+        assert(D_80100100==D_80094A70 && D_80105F18[0]==D_80096A50[t%8]);
         assert(D_80096170==counter && D_80097174==timer && D_8010227C==mode);
         assert(!memcmp(&D_80094A08,&secondary,sizeof secondary) && !memcmp(&D_80102288,&expected,sizeof expected));
-        assert(!memcmp(&D_8015E698,&backup,sizeof backup) && !memcmp(task,et,sizeof et));
+        assert(!memcmp(&D_8015E698,&backup,sizeof backup) && !memcmp(&task,&et,sizeof et));
     }
     puts("View record copies/dispatch/default modes: 2048 cases");
 }
@@ -220,7 +220,7 @@ int main(void){
     assert(arena==(void *)0x90000000);
     static const s32 ids[]={-8,-1,0,7,-32768,32767,-32769,32768,0x7FFFFFFF,(s32)0x80000000u};
     for(int t=0;t<4096;t++){
-        u32 object[1]={(u32)(t%4)<<8},position=random32();s32 id=ids[t%10];
+        u32 object[9]={(u32)(t%4)<<8},position=random32();s32 id=ids[t%10];
         u32 head[3],nodes[3][4];int found=(t/4)%5;
         for(int j=0;j<3;j++){
             head[j]=(u32)(uintptr_t)(arena+j*256);
@@ -251,7 +251,7 @@ int main(void){
             int j=(object[0]&0x200)?1:(object[0]&0x100)?0:2;
             expected=(t&32)&&(t&64)?0x90008000+j*4:nodes[j][found];
         }
-        assert(func_8003E38C(object,id,position,hint)==expected);
+        assert(func_8003E38C((TrackItem *)object,id,position,hint)==expected);
     }
     assert(munmap(arena,0x10000)==0);
     puts("Signed pointer/ID cache, range filter, list precedence: 4096 cases");
@@ -277,7 +277,7 @@ def main():
                 harness = harness.replace(f'"{relative}"', f'"{altered}"')
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             source.write_text(PRELUDE + harness)
-            subprocess.run(["cc", *(["-m32"] if name in ("start", "followup", "detach_bit") else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+            subprocess.run(["cc", *(["-m32"] if name in ("start", "followup", "detach_bit", "selector", "list_precedence", "range_boundary") else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
                             str(source), "-o", str(binary)], check=True)

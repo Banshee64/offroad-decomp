@@ -32,7 +32,7 @@ void ObjFlySpinTask(void)
 wait:
     TaskWait(0, 1);
     if (!RaceAnyPlayerPast((s32)((float)obj->progress - 28800.0f))) {
-        goto wait;
+        goto wait; /* a do-while schedules the wait differently */
     }
     ctx->sound = 0;
 fly:
@@ -59,5 +59,5 @@ fly:
     obj->pos.x += gScratchMtx[2] * step;
     obj->pos.y += gScratchMtx[6] * step;
     obj->pos.z += gScratchMtx[10] * step;
-    goto fly;
+    goto fly; /* as a C loop, loop weighting reallocates the registers */
 }

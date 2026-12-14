@@ -17,8 +17,10 @@ u32 D_800839CC[4], D_80102210, D_800827F4[4], *D_80106000;
 s16 D_80102250[4], D_80103AF8[4], D_80096368[4], D_80090484[4];
 s16 D_801001B8[4], D_80094B4C[4], D_801021BC[4], D_801067A0[4];
 u8 D_801037C0[4][104], D_801067D8[32];
-u32 D_800839A0, *D_800839A4, D_80000300, D_800839C4[4];
-u8 D_800D5328[4][104], D_800839C0[4], D_800839B0[16];
+u32 D_800839A0, D_80000300, D_800839C4[4];
+AssetEntry *D_800839A4;
+OSPfs D_800D5328[4]; /* -m32: 0x68 bytes, as on the N64 */
+u8 D_800839C0[4], D_800839B0[16];
 static u32 context[8], task[8], port, tag, transfer_args[4];
 static unsigned calls, alloc_ok, transfer_calls, cases, event_count, cursor;
 static s32 transfer_result, find_result, free_result, failed_file;
@@ -36,10 +38,10 @@ static void expect(int kind, s32 value) {
     events[event_count++] = (struct event){kind, value};
 }
 void func_800440E8(u32 a, u32 b) { assert(!calls++ && a == tag && b == tag); }
-u32 *func_80043CF0(u32 entry, u32 value) {
+PlayerTask *func_80043CF0(u32 entry, u32 value) {
     assert(calls++ == 1 && value == tag);
     assert(entry == (u32)(uintptr_t)func_8004DDC4);
-    return alloc_ok ? task : 0;
+    return alloc_ok ? (PlayerTask *)task : 0;
 }
 s32 func_80060440(void *device) {
     assert(device == D_801037C0[port]); event(1, 0); return -7;
@@ -70,19 +72,19 @@ s32 func_8004EBF0(u32 start, u32 dest, u32 length, u32 mode) {
     assert(length == transfer_args[2] && mode == transfer_args[3]);
     return transfer_result;
 }
-s32 func_8004D5C0(void *device, u32 company, u32 game, void *name, void *ext, s32 *file) {
+s32 func_8004D5C0(OSPfs *device, u32 company, u32 game, void *name, void *ext, s32 *file) {
     find_calls++;
-    assert(device == D_800D5328[port] && company == 0x3544);
+    assert(device == &D_800D5328[port] && company == 0x3544);
     assert(game == (D_80000300 ? 0x4e4f4645U : 0x4e4f4650U));
     assert(name == D_800839B0 && ext == D_800839C0);
     *file = 7; return find_result;
 }
-s32 func_8005FD30(void *device, u32 *bytes) {
-    assert(find_calls == 1 && device == D_800D5328[port]);
+s32 func_8005FD30(OSPfs *device, u32 *bytes) {
+    assert(find_calls == 1 && device == &D_800D5328[port]);
     free_calls++; *bytes = free_value; return free_result;
 }
-s32 func_8005F960(void *device, s32 file, void *state) {
-    assert(free_calls == 1 && device == D_800D5328[port]);
+s32 func_8005F960(OSPfs *device, s32 file, void *state) {
+    assert(free_calls == 1 && device == &D_800D5328[port]);
     assert(file == (s32)state_calls++);
     memset(state, 0xa5, 32); return file == failed_file ? -1 : 0;
 }
@@ -154,7 +156,7 @@ static void test_transfer(void) {
     static u32 table[16];
     static const u32 values[] = {0, 1, 2, 3, 0x7fffffff, 0x80000000U, 0xfffffffeU, 0xffffffffU};
     unsigned a, b, flags, dest, mode, index;
-    D_800839A4 = table; D_800839A0 = 2;
+    D_800839A4 = (AssetEntry *)table; D_800839A0 = 2;
     for (a = 0; a < 8; a++) for (b = 0; b < 8; b++) for (flags = 0; flags < 4; flags++)
     for (dest = 0; dest < 2; dest++) for (mode = 0; mode < 2; mode++)
     for (index = 0; index < 5; index++) {
@@ -211,7 +213,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='rumble-transfer-') as tmp:
         source, binary = Path(tmp) / 'test.c', Path(tmp) / 'test'
         source.write_text(HARNESS.replace('@SOURCES@', includes))
-        subprocess.run(['cc', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',
+        subprocess.run(['cc', '-m32', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',
                         '-no-pie', '-fno-strict-aliasing', '-fsanitize=undefined',
                         '-fno-sanitize-recover=all', '-I', str(ROOT), '-I', str(ROOT / 'include'),
                         str(source), '-o', str(binary)], check=True)

@@ -20,11 +20,11 @@ COMPANIONS = r'''
 #include "src/c_targets/func_80028648.c"
 #include "src/c_targets/func_80028774.c"
 #include "src/c_targets/func_800287E0.c"
-u32 D_8007F96C,D_8006D388[8],D_8006D2B4[8];u32 *D_800D425C;
+u32 D_8007F96C,D_8006D2B4[8];SoundZone *D_8006D388[8];SoundZoneCtx *D_800D425C;
 static u32 object[32],tasks[3][32],child[32],before_flags,oldmask,newmask,packed,slot;
 static int variant,present,fail_init,fail_child,redirect,queried,created,allocated;
 void func_8002EBBC(void){}
-s32 func_8002886C(u32 id){
+s32 func_8002886C(SoundZone *id){
     assert(variant<2 && queried++==0 && id==D_8006D388[slot]);
     assert(object[5]==(before_flags&~oldmask));return present;
 }
@@ -35,13 +35,13 @@ static u32 *allocate(u32 code,u32 flags,int family){
         return fail_init?0:tasks[0];
     }
     assert(code==55 && allocated++==0 && family==(variant&1));
-    if(variant<2)assert(D_800D425C==(present?0:tasks[0]));
-    D_8007F96C=newmask;D_8006D388[slot]^=0xAABBCCDD;
-    if(redirect)D_800D425C=tasks[1];
+    if(variant<2)assert((u32 *)D_800D425C==(present?0:tasks[0]));
+    D_8007F96C=newmask;D_8006D388[slot]=(SoundZone *)((uintptr_t)D_8006D388[slot]^0xAABBCCDD);
+    if(redirect)D_800D425C=(SoundZoneCtx *)tasks[1];
     return fail_child?0:child;
 }
-u32 *func_80043E28(u32 code,u32 flags){return allocate(code,flags,1);}
-u32 *func_80043CF0(u32 code,u32 flags){return allocate(code,flags,0);}
+void *func_80043E28(u32 code,u32 flags){return allocate(code,flags,1);}
+void *func_80043CF0(u32 code,u32 flags){return allocate(code,flags,0);}
 int main(void){
     for(int t=0;t<2048;t++)for(variant=0;variant<4;variant++){
         u32 eo[32],et[3][32],ec[32],*want,*got,*global;
@@ -52,13 +52,13 @@ int main(void){
         before_flags=object[5];oldmask=D_8007F96C=random32();newmask=random32();
         slot=t%8;u32 group=random32();packed=(group<<16)|0xA00;
         present=t&1;fail_init=(t>>1)&1;fail_child=(t>>2)&1;redirect=(t>>4)&1;
-        D_8006D388[slot]=random32();D_8006D2B4[slot]=(variant<2 && (t&8))?0:55;
-        D_800D425C=tasks[2];queried=created=allocated=0;
+        D_8006D388[slot]=(SoundZone *)(uintptr_t)random32();D_8006D2B4[slot]=(variant<2 && (t&8))?0:55;
+        D_800D425C=(SoundZoneCtx *)tasks[2];queried=created=allocated=0;
         switch(variant){
-        case 0:got=func_8002851C(object,slot,group);break;
-        case 1:got=func_80028648(object,slot,group);break;
-        case 2:got=func_80028774(object,slot,group);break;
-        default:got=func_800287E0(object,slot,group);break;
+        case 0:got=(u32 *)func_8002851C((SceneObject *)object,slot,group);break;
+        case 1:got=(u32 *)func_80028648((SceneObject *)object,slot,group);break;
+        case 2:got=(u32 *)func_80028774((SceneObject *)object,slot,group);break;
+        default:got=(u32 *)func_800287E0((SceneObject *)object,slot,group);break;
         }
         global=tasks[2];want=0;
         if(variant<2){
@@ -76,7 +76,7 @@ int main(void){
                     want=global;
                     if(global){int j=global==tasks[0]?0:1;
                         et[j][6]=D_8006D2B4[slot]?child[3]:0;
-                        et[j][5]=(u32)(uintptr_t)object;et[j][24]=1;et[j][7]=D_8006D388[slot];
+                        et[j][5]=(u32)(uintptr_t)object;et[j][24]=1;et[j][7]=(u32)(uintptr_t)D_8006D388[slot];
                     }
                 }
             }else assert(allocated==0);
@@ -86,7 +86,7 @@ int main(void){
             if(fail_child)eo[5]&=~newmask;
             else{want=child;ec[5]=(u32)(uintptr_t)object;eo[22]=(u32)(uintptr_t)child;}
         }
-        assert(got==want && D_800D425C==global);
+        assert(got==want && (u32 *)D_800D425C==global);
         assert(!memcmp(eo,object,sizeof eo) && !memcmp(et,tasks,sizeof et) && !memcmp(ec,child,sizeof ec));
     }
     puts("Companion creation/attachment: 8192 cases");
@@ -101,11 +101,11 @@ void func_80043FBC(s32 a,s32 b){
     assert(a==0 && b==1 && ++yields<=limit);
     if(yields>=2)object[5]|=D_8007F95C;
 }
-s32 func_80006C10(u32 a){
-    assert(a==object[8]);queries++;context[6]=(yields&1)?0x80000000:17;
+s32 func_80006C10(s32 a){
+    assert((u32)a==object[8]);queries++;context[6]=(yields&1)?0x80000000:17;
     return yields==limit?(s32)context[6]:(s32)context[6]+1;
 }
-u32 *func_80004248(u32 *p){assert(p==object && yields==limit);D_8007F96C=mask;return has_owner?owner:0;}
+AnimState *func_80004248(SceneObject *p){assert((u32 *)p==object && yields==limit);D_8007F96C=mask;return has_owner?(AnimState *)owner:0;}
 s32 func_800475D4(u32 a,u8 b,float c){
     /* On the target the 1.0f travels in a2 as 0x3F800000 (o32, int first argument). */
     assert((u32)a==context[7] && b==(context[8]&255) && c==1.0f && !stopped);sounded++;
@@ -123,7 +123,7 @@ int main(void){
         has_owner=t&1;if(has_owner)ep[2]&=0x7FFFFFFF;
         context[7]=(t&2)?random32()|1:0;context[8]=random32();
         yields=queries=stopped=sounded=0;limit=2+t%7;
-        func_80028D94(context,object);
+        func_80028D94((ObjApproachCtx *)context,(SceneObject *)object);
         assert(yields==limit && queries==limit-1 && stopped==1 && sounded==!!context[7]);
         assert(!memcmp(eo,object,sizeof eo) && !memcmp(ep,owner,sizeof ep));
     }
@@ -134,10 +134,10 @@ WRAPPERS = r'''
 #include "src/c_targets/func_80028E64.c"
 #include "src/c_targets/func_80028EA0.c"
 #include "src/c_targets/func_80028EE0.c"
-u32 *D_80106000;static u32 context[12],object[32],expected[12];static int calls;
-void func_80028D94(u32 *a,u32 *b){assert(a==context && b==object && !memcmp(expected,context,sizeof expected));calls++;}
+ObjApproachCtx *D_80106000;static u32 context[12],object[32],expected[12];static int calls;
+void func_80028D94(ObjApproachCtx *a,SceneObject *b){assert((u32 *)a==context && (u32 *)b==object && !memcmp(expected,context,sizeof expected));calls++;}
 int main(void){
-    D_80106000=context;
+    D_80106000=(ObjApproachCtx *)context;
     for(int t=0;t<2048;t++)for(int v=0;v<3;v++){
         for(int i=0;i<12;i++)expected[i]=context[i]=random32();
         expected[5]=context[5]=(u32)(uintptr_t)object;
@@ -151,7 +151,7 @@ int main(void){
 '''
 WAITER = r'''
 #include "src/c_targets/func_8004CE80.c"
-u32 D_8010227C[8],D_801067C4[8],D_8007F974;u32 *D_80105F18[8];
+u32 D_8010227C[8],D_801067C4[8],D_8007F974;RacerBody *D_80105F18[8];
 static u32 object[32];static int slot,limit,first,yields,stopped;
 void func_80043FBC(s32 a,s32 b){
     assert(a==0 && b==1 && ++yields<=limit);
@@ -162,7 +162,7 @@ int main(void){
     for(int t=0;t<2048;t++){
         u32 expected[32];for(int i=0;i<32;i++)expected[i]=object[i]=random32();
         slot=t%8;limit=1+t%11;first=(t>>3)&1;yields=stopped=0;D_8007F974=random32();
-        D_80105F18[slot]=object;D_8010227C[slot]=0;D_801067C4[slot]=1;
+        D_80105F18[slot]=(RacerBody *)object;D_8010227C[slot]=0;D_801067C4[slot]=1;
         if(!first)expected[5]|=D_8007F974;
         func_8004CE80(slot);assert(yields==limit && stopped==1 && !memcmp(expected,object,sizeof expected));
     }
@@ -192,18 +192,18 @@ u32 D_80096A34;u16 D_80102208;u32 *D_8006E9E8[16];u32 D_8006EAC8[16];
 u32 D_801EC758[8],D_801EC7AC[8];
 static u32 model[300],owner[32],object[32],variants[4],slot,flags;
 static int checks,allocated,initialized,fail_first,fail_second,fail_alloc,mutate;
-s32 func_8003BD1C(u32 *a,u32 *b,u32 c,u32 *d){
-    assert(a==model && b==owner && c==slot && d==(checks?D_801EC7AC:D_801EC758));
+ParticleSprite *func_8003BD1C(Racer *a,RacerBody *b,s32 c,u32 *d){
+    assert((u32 *)a==model && (u32 *)b==owner && (u32)c==slot && d==(checks?D_801EC7AC:D_801EC758));
     checks++;if(mutate){model[4]=0;D_80096A34=0;}
-    return checks==1?!fail_first:!fail_second;
+    return (ParticleSprite *)(uintptr_t)(checks==1?!fail_first:!fail_second);
 }
-u32 *func_80044510(u32 id){
+ParticleSprite *func_80044510(u32 id){
     assert(allocated++==0 && id==variants[D_80102208&3]);
     model[70+slot*26+18]=11;D_8006EAC8[11]=flags;
-    return fail_alloc?0:object;
+    return fail_alloc?0:(ParticleSprite *)object;
 }
-u32 *func_8003BE78(u32 *a,u32 *b,u32 *c,s32 d,u32 e){
-    assert(a==object && b==model && c==owner && d==(s32)slot && e==flags);initialized++;return 0;
+Particle *func_8003BE78(ParticleSprite *a,Racer *b,RacerBody *c,s32 d,u32 e){
+    assert((u32 *)a==object && (u32 *)b==model && (u32 *)c==owner && d==(s32)slot && e==flags);initialized++;return 0;
 }
 int main(void){
     for(int t=0;t<4096;t++){
@@ -222,7 +222,7 @@ int main(void){
         int accepted=eligible && (!special || (!fail_first && !fail_second));
         if(nchecks && mutate)count=0;
         int allocation=accepted && (s32)count<90 && available;
-        u32 *got=func_8003BAE8(model,slot);
+        u32 *got=func_8003BAE8((Racer *)model,slot);
         assert(checks==nchecks && allocated==allocation && initialized==(allocation&&!fail_alloc));
         assert(got==(allocation&&!fail_alloc?variants:0));
     }
@@ -260,7 +260,7 @@ int main(void){
             if((s32)tier<(s32)((u32)D_8006CF14[current]-1))tier++;
             flags|=2;
         }
-        func_80007760(object,event);
+        func_80007760((Racer *)object,event);
         assert(calls==eligible && object[0]==before && (u32)D_80101B04==progress);
         assert((u32)D_8012C120==tier && (u32)D_800963B8==total && D_8006D9DC==flags);
         assert((u32)D_8012C594==(eligible&&change?newcategory:category));
@@ -288,9 +288,10 @@ def main():
                 harness = harness.replace(f'"{relative}"', f'"{altered}"')
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             source.write_text(PRELUDE + harness)
-            # -no-pie keeps the static harness objects below 4 GiB, so the
-            # sources' 32-bit pointer words round-trip exactly.
-            subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+            # -m32 gives the shared records (SceneObject, SceneTask) their
+            # retail 4-byte pointer fields, so the harness word arrays line up;
+            # -no-pie keeps the static harness objects at fixed addresses.
+            subprocess.run(["cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                             "-Wno-int-to-pointer-cast", "-Wno-pointer-to-int-cast",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
@@ -304,11 +305,11 @@ def main():
                               ("wrappers", WRAPPERS), ("waiter", WAITER), ("context", CONTEXT),
                               ("component", COMPONENT), ("event", EVENT)):
             run(name, harness)
-        run("child_kind", COMPANIONS, ("8002851C", "child[24] = 2", "child[24] = 3"))
+        run("child_kind", COMPANIONS, ("8002851C", "child->startKind = 2", "child->startKind = 3"))
         run("slot_priority", WAITER, ("8004CE80", "if (gCameraMode[index])", "if (!D_8010227C[index])"))
         run("capacity", COMPONENT, ("8003BAE8", ">= 90", "> 90"))
         run("serial_variant", COMPONENT, ("8003BAE8", "gObjSerial & 3", "D_80102208 & 1"))
-        run("event_mask", EVENT, ("80007760", "object[0] & 9", "object[0] & 1"))
+        run("event_mask", EVENT, ("80007760", "racer->flags & 9", "racer->flags & 1"))
         print("30720 cases passed; all 5 deliberate mutations rejected")
 
 

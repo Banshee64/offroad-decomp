@@ -52,6 +52,44 @@ typedef struct {
     /* 0xC */ float priorityScale;
 } SoundSlot; /* 0x10 */
 
+/* The approach-sound tasks (ObjApproachSound255Task, ObjApproachSound93Task,
+ * ObjApproachSilentTask) fill the words after the task head and run
+ * ObjAwaitApproach: once the object is active and within `range` of the
+ * camera (CameraProgressDelta), it releases the object and plays `sound` at
+ * `volume` (no sound when 0). The head is the scheduler's GAME_TASK_HEAD
+ * (offroad_object.h), written out so this header stays standalone. */
+typedef struct ObjApproachCtx {
+    /* 0x00 */ struct GameTask *next;
+    /* 0x04 */ u32 callback;
+    /* 0x08 */ u32 entry;
+    /* 0x0C */ u32 classMask;
+    /* 0x10 */ s32 delay;
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 range; /* camera track distance */
+    /* 0x1C */ u32 sound; /* sound id, 0: none */
+    /* 0x20 */ u32 volume; /* 0-255 */
+} ObjApproachCtx; /* 0x24 bytes used */
+
+/* RacerSurfaceSoundTask's thread, one per player (SurfaceSoundStart):
+ * voice 1 plays the slide/brake/skid sound (kept 10 ticks after it stops),
+ * voice 2 the rolling surface sound. voiceN is the sound slot, idN the id
+ * playing there, volN its volume. Head as ObjApproachCtx. */
+typedef struct SurfaceSoundCtx {
+    /* 0x00 */ struct GameTask *next;
+    /* 0x04 */ u32 callback;
+    /* 0x08 */ u32 entry;
+    /* 0x0C */ u32 classMask;
+    /* 0x10 */ s32 delay;
+    /* 0x14 */ s32 player;
+    /* 0x18 */ s32 timer;
+    /* 0x1C */ s32 voice1;
+    /* 0x20 */ s32 id1;
+    /* 0x24 */ s32 vol1;
+    /* 0x28 */ s32 voice2;
+    /* 0x2C */ s32 id2;
+    /* 0x30 */ s32 vol2;
+} SurfaceSoundCtx; /* 0x34 bytes */
+
 #define MUSIC_NUM_TRACKS 6
 #define RADIO_NUM_CHOICES 7 /* the tracks and "RADIO OFF" */
 

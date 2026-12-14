@@ -1,15 +1,16 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-/* Flag and submit every queued command entry, then empty the queue. */
-extern u32 gTextQuadCount, gTextQuads[];
-extern void GfxDrawSprite(u32 *);
+#include "offroad_draw.h"
+/* Flag and submit every queued text quad, then empty the queue. */
+extern u32 gTextQuadCount;
+extern DrawBlit gTextQuads[];
+extern void GfxDrawSprite(DrawBlit *);
 void TextFlushBatch(void)
 {
-    u32 *command = gTextQuads;
+    DrawBlit *command = gTextQuads;
     while (--gTextQuadCount != (u32)-1) {
-        command[0] |= 0x200;
+        command->flags |= 0x200;
         GfxDrawSprite(command);
-        command += 15;
+        command++;
     }
     gTextQuadCount = 0;
 }

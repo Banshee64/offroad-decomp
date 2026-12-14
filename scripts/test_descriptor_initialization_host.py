@@ -15,7 +15,7 @@ HARNESS = r'''
 #include "src/c_targets/func_800487FC.c"
 
 s32 D_80082788[2], D_800827AC[2];
-u32 *D_8006E124[2];
+TrackDesc *D_8006E124[2]; /* -m32: the descriptor's sheet pointer is a word */
 u32 D_801001D8, D_80090430, D_8012C200, D_80103AFC;
 s32 D_8006DA10;
 u32 D_801067A4, D_80105978[16], D_80103AAC[16];
@@ -107,7 +107,7 @@ int main(void) {
     unsigned a, b, n, si, k, at, x, cases = 0;
     s32 copies, shared_count, slot;
     assert((uintptr_t)asset_ids <= UINT32_MAX);
-    D_8006E124[0] = D_8006E124[1] = description;
+    D_8006E124[0] = D_8006E124[1] = (TrackDesc *)description;
     D_80100100 = view;
     for (chosen = 0; chosen < 2; chosen++)
     for (a = 0; a < 4; a++) for (b = 0; b < 4; b++)
@@ -170,7 +170,7 @@ int main(void) {
         D_80102060 = description + 18;
         description[3] = 0xfffffff0U;
         reset_step = 0;
-        func_800487FC(description, slot);
+        func_800487FC((TrackDesc *)description, slot);
         assert(reset_step == 10 && D_80103AFC == description[3]);
         check_pairs((u32)slot, description[3]);
         for (k = 0; k < 16; k++) {
@@ -191,7 +191,7 @@ def main():
         executable = Path(temp) / "test"
         source.write_text(HARNESS)
         subprocess.run([
-            "cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+            "cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
             "-no-pie", "-fsanitize=undefined", "-fno-sanitize-recover=all",
             "-I", str(ROOT), "-I", str(ROOT / "include"),
             str(source), "-o", str(executable),

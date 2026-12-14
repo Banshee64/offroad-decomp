@@ -19,7 +19,7 @@ void ObjListResolveIds(SceneObject *record, s32 count, s32 window_span, s32 inde
     u32 original;
     u32 flags;
 
-next:
+next: /* goto loop: as a for loop with continue the block layout changes */
     do {
         value = (u32)record->listNext;
         if (!value) {

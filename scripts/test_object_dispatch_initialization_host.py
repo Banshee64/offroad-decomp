@@ -20,9 +20,10 @@ u8 *D_8015E640[4];
 u32 D_80102228[8], D_8012C594, D_800806E8[8], D_801001A8;
 u32 D_800970C4[8], D_80095988[8], D_8015E688[8], D_801067B8[8], D_800970B0[8], D_8007F994;
 u32 *D_80106000, D_80101B28;
-u32 *D_80105F18[4], D_8010227C[4], D_800D52D8[4], D_801067C4[4], D_8007F974;
+RacerBody *D_80105F18[4]; /* -m32: retail record layouts */
+u32 D_8010227C[4], D_800D52D8[4], D_801067C4[4], D_8007F974;
 u8 D_80094960;
-u32 *D_800827E0;
+DrawBlit *D_800827E0;
 static u8 arena[1024];
 static u32 contexts[8], objects[4][24], render_state[12];
 static u32 seen_a, seen_b, seen_mask, *seen_head;
@@ -39,9 +40,9 @@ void func_8004CFA4(u32 code, u32 value) {
     seen_a = code; seen_b = value; calls++;
     if (code == 4) assert((D_80094960 & 14) == 0);
 }
-void func_80015160(u32 *state) {
+void func_80015160(DrawBlit *state) {
     static const u32 expected[] = {0, 0, 0, 0, 0x1ff, 0, 0x1ff, 0x18f, 0, 0x18f};
-    assert(state == render_state);
+    assert((u32 *)state == render_state);
     assert(!memcmp(state, expected, sizeof(expected)));
     calls++;
 }
@@ -86,7 +87,7 @@ int main(void) {
         assert(seen_a == 4 && seen_b == contexts[5] && D_80094960 == (seed & 0xf1)); dispatches++;
         for (slot = 0; slot < 4; slot++) {
             for (i = 0; i < 4; i++) {
-                D_80105F18[i] = objects[i]; objects[i][5] = 0xffffffff;
+                D_80105F18[i] = (RacerBody *)objects[i]; objects[i][5] = 0xffffffff;
                 D_8010227C[i] = 101; D_800D52D8[i] = 102; D_801067C4[i] = 103;
             }
             D_8007F974 = 0x81000000 | seed; D_80094960 = seed;
@@ -99,7 +100,7 @@ int main(void) {
             }
             assert(D_80094960 == (seed & 0xf1)); slots++;
         }
-        D_800827E0 = render_state;
+        D_800827E0 = (DrawBlit *)render_state;
         for (i = 0; i < 12; i++) render_state[i] = 0x76543210 + seed;
         before = calls; func_8004D160(); assert(calls == before + 1);
         assert(render_state[10] == 0x76543210 + seed && render_state[11] == 0x76543210 + seed);
@@ -121,7 +122,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='object-dispatch-initialization-') as tmp:
         source, binary = Path(tmp) / 'test.c', Path(tmp) / 'test'
         source.write_text(HARNESS.replace('@SOURCES@', includes))
-        subprocess.run(['cc', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',
+        subprocess.run(['cc', '-m32', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',
                         '-no-pie', '-fno-strict-aliasing', '-fsanitize=undefined',
                         '-fno-sanitize-recover=all', '-I', str(ROOT), '-I', str(ROOT / 'include'),
                         str(source), '-o', str(binary)], check=True)

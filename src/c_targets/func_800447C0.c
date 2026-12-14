@@ -2,20 +2,20 @@
 #include "offroad_object.h"
 
 extern ObjTemplateEntry gObjTemplates[];
-extern u32 *gObjLastAlloc;
+extern SceneObject *gObjLastAlloc;
 extern volatile u32 gObjActiveList;
 extern u32 gObjFlagHasAnim, gObjFlagActive;
-extern u32 *ObjAlloc(void *);
+extern SceneObject *ObjAlloc(ObjTemplate *);
 extern u32 AnimStart(volatile u32 *, u32);
 
 /* Allocate an object from template index (gObjTemplates base + offset), set
  * its flags word to 0x10000 and remember it in gObjLastAlloc. ObjAddActive
  * follows in this file. */
-u32 *ObjAllocIndexed(s32 index)
+SceneObject *ObjAllocIndexed(s32 index)
 {
-    u32 *object = ObjAlloc((void *)(unsigned long)
+    SceneObject *object = ObjAlloc((ObjTemplate *)
         (gObjTemplates[index].offset + gObjTemplates[index].base));
-    if (object != 0) object[5] = 0x10000;
+    if (object != 0) object->flags = 0x10000;
     gObjLastAlloc = object;
     return object;
 }

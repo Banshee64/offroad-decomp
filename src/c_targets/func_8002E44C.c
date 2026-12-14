@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern u32 *gCurrentTask; /* current scheduler context */
+#include "offroad_object.h"
+extern ObjSlideCtx *gCurrentTask; /* current scheduler context */
 extern void TaskSetNext(u32 callback, s32 delay);
 extern void ObjSlideLoopWait(void);
 
@@ -9,13 +9,13 @@ extern void ObjSlideLoopWait(void);
    ObjSlideLoopWait. */
 void ObjSlideLoopReset(void)
 {
-    ((float *)gCurrentTask[5])[12] = ((float *)(gCurrentTask[8] + gCurrentTask[7] * 0x24))[5];
-    ((float *)gCurrentTask[5])[14] = ((float *)(gCurrentTask[8] + gCurrentTask[7] * 0x24))[7];
-    gCurrentTask[12] = 0;
-    gCurrentTask[14] = -1;
-    gCurrentTask[13] = gCurrentTask[11];
-    gCurrentTask[10] = gCurrentTask[6];
-    ((u32 *)gCurrentTask[5])[2] = 0;
-    gCurrentTask[9] = 0;
+    gCurrentTask->obj->pos.x = gCurrentTask->points[gCurrentTask->idx].pos.x;
+    gCurrentTask->obj->pos.z = gCurrentTask->points[gCurrentTask->idx].pos.z;
+    gCurrentTask->groundHit = 0;
+    gCurrentTask->groundKey = -1;
+    gCurrentTask->curSlot = gCurrentTask->homeSlot;
+    gCurrentTask->cell = gCurrentTask->section;
+    gCurrentTask->obj->slot = 0;
+    gCurrentTask->dist = 0;
     TaskSetNext((u32)ObjSlideLoopWait, 0);
 }

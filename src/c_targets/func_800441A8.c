@@ -9,17 +9,13 @@ extern OffroadSchedulerItem *freeSchedulerItemHead;
  * mask and for which predicate returns 1, or 0. */
 OffroadSchedulerItem *TaskFindClassIf(u32 value, u32 mask, OffroadSchedulerPredicate predicate) {
     OffroadSchedulerItem *cursor = (OffroadSchedulerItem *)&activeSchedulerItemHead;
-    OffroadSchedulerItem *result;
     value &= mask;
     while (cursor->next != 0) {
         cursor = cursor->next;
         if (value == (cursor->classMask & mask) && cursor != currentSchedulerItem &&
             predicate(cursor) == 1) {
-            result = cursor;
-            goto done;
+            return cursor;
         }
     }
-    result = 0;
-done:
-    return result;
+    return 0;
 }

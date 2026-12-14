@@ -14,7 +14,7 @@ u32 D_8006D008;
 volatile u32 D_800903BC[4];
 int D_80102210, D_8006DA10;
 
-static OffroadSchedulerItem items[4];
+static PlayerTask items[4]; /* the camera-pick tasks' player word */
 static int events[12], event_count, primary_count, mutation;
 void func_8004CDD0(void) {}
 void func_8004CF20(void) {}
@@ -28,7 +28,7 @@ static int selected(u32 flags) {
     return 0;
 }
 
-OffroadSchedulerItem *func_80043CF0(OffroadSchedulerCallback entry, u32 mask) {
+PlayerTask *func_80043CF0(OffroadSchedulerCallback entry, u32 mask) {
     int kind = entry == func_8004CDD0 ? 1 : entry == func_8004CF20 ? 2 :
                entry == func_8004D030 ? 3 : 0;
     assert(kind && mask == 2 && primary_count < 4 && event_count < 12);
@@ -91,7 +91,7 @@ int main(void) {
                     assert(memcmp(events, expected, expected_count * sizeof(int)) == 0);
                     if (mode == 3 && (enabled & 1))
                         for (i = 0; i < count; i++)
-                            if (selected(D_800903BC[i])) assert(items[allocated++].unk14 == (u32)i);
+                            if (selected(D_800903BC[i])) assert(items[allocated++].player == i);
                     assert(primary_count == allocated);
                     total++;
                 }
@@ -106,11 +106,11 @@ int main(void) {
         func_800110B0();
         assert(primary_count == (mutation == 2 ? 3 : 1));
         assert(event_count == (mutation == 2 ? 3 : mutation == 4 ? 1 : 2));
-        assert(events[0] == 1 && items[0].unk14 == 0);
+        assert(events[0] == 1 && items[0].player == 0);
         if (mutation != 2 && mutation != 4) assert(events[1] == 4);
         if (mutation == 2) {
             assert(events[1] == 1 && events[2] == 1);
-            assert(items[1].unk14 == 1 && items[2].unk14 == 2);
+            assert(items[1].player == 1 && items[2].player == 2);
         }
     }
     puts("PASS: 256 initializer seeds and 5 callback-mutation cases");

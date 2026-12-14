@@ -1,10 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_race.h"
+#include "offroad_camera.h"
 
 typedef void (*Task)(void);
 
-extern u32 *gCurrentTask; /* current scheduler context */
+extern GameTask *gCurrentTask; /* current scheduler context */
 extern s32 gLinkDisabled, gFrontEndSound;
 extern u8 gPrimColorR, gPrimColorG, gPrimColorB, gCabinetLamps, gRoadFeelLevel;
 extern s32 gMinRetraces;
@@ -42,8 +43,8 @@ extern void CreditsLayoutInit(void);
 extern void FrontEndAssetsInit(void);
 extern void ObjPoolInit(void);
 extern void LinkStubModeReady(void);
-extern u32 *TaskCreate(Task, u32);
-extern u32 *TaskCreateRaw(Task, u32);
+extern CameraViewTask *TaskCreate(Task, u32);
+extern FrontEndMenuCtx *TaskCreateRaw(Task, u32);
 extern void RacerObjsResetDefault(void);
 extern void FrameCountersReset(void);
 extern void LinkStubDropped(void);
@@ -57,7 +58,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    6 return to menu, 7 time trial) and ends itself. */
 void GameModeStartTask(void)
 {
-    u32 *task;
+    FrontEndMenuCtx *task;
 
     GfxPlaceListBuffers(9);
     gPrimColorR = 255;
@@ -97,7 +98,7 @@ void GameModeStartTask(void)
         gLinkSlotMask = gLinkSlotMaskInit;
         gMusicEnabled = gMusicOnDefault;
         gEffectsEnabled = gEffectsOnDefault;
-        TaskCreate(CameraTask, 0xC000)[5] = 0;
+        TaskCreate(CameraTask, 0xC000)->view = 0;
         if (gNewRecordRank != -1 && gNumPlayers == 1) {
             gNewRecordTime = gFinishTime;
             gNewRecordTruck = gRacers[gPlayerRacers[0]].truck;
@@ -116,7 +117,7 @@ void GameModeStartTask(void)
         gCarriedDifficulty = gTrackDifficulty[0];
         while (gSoundStopPending != 0) {
         }
-        goto race;
+        goto race; /* joins case 0 after its link check (a fall-through would run the check) */
     case 2:
         FrameCountersReset();
         if (gLinkDisabled & 2) {
@@ -132,11 +133,11 @@ void GameModeStartTask(void)
         gEffectsEnabled = gEffectsOnDefault;
         RacerObjsResetDefault();
         gCameraMode[0] = 8;
-        TaskCreate(CameraTask, 0xC000)[5] = 0;
+        TaskCreate(CameraTask, 0xC000)->view = 0;
         D_8012C218 = 0;
         task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-        task[5] = (u32)gFrontEndMainMenu;
-        task[6] = 1;
+        task->menu = gFrontEndMainMenu;
+        task->flag = 1;
         while (gSoundStopPending != 0) {
         }
         break;
@@ -154,8 +155,8 @@ void GameModeStartTask(void)
         if (gFirstBoot == 1) {
             D_8012C218 = gFirstBoot;
             task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            task[5] = (u32)func_8031FB20;
-            task[6] = 0;
+            task->menu = func_8031FB20;
+            task->flag = 0;
             break;
         }
         TaskCreate(CreditsPromptTask, 0xC000);
@@ -172,9 +173,9 @@ void GameModeStartTask(void)
         TaskCreate(CreditsStartWatchTask, 0xC000);
         gCameraMode[0] = 8;
         gRecordTrack = gAttractTrack;
-        TaskCreate(CameraTask, 0xC000)[5] = 0;
+        TaskCreate(CameraTask, 0xC000)->view = 0;
         TaskCreateRaw(FrontEndStateTask, 0xC000);
         break;
     }
-    TaskSetNext(gCurrentTask[1], -1);
+    TaskSetNext(gCurrentTask->callback, -1);
 }

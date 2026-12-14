@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_object.h"
 
 extern u32 gObjFlagActive, gObjFlagPersistent;
 
@@ -8,77 +8,79 @@ extern u32 gObjFlagActive, gObjFlagPersistent;
    an inactive node is replaced by its 16-bit index (when the record's
    gObjFlagPersistent bit allows it). The record is then linked into the first active
    node's chain and marked active, or marked inactive. When both nodes are
-   active, the one nearer on axis comes first. */
-void ObjListRelink(u32 skip_mask, u32 *record, s32 axis)
+   active, the one nearer on axis comes first.
+   The labelled blocks follow retail's block order (shared link/deactivate
+   tails reached from several tests). */
+void ObjListRelink(u32 skip_mask, SceneObject *record, s32 axis)
 {
     u32 value;
-    u32 *first;
-    u32 *second;
+    SceneObject *first;
+    SceneObject *second;
     u32 flags;
     u32 active_mask;
     u32 mask;
     s32 secondKey;
 
 again:
-    value = record[1];
+    value = (u32)record->listNext;
     if (!value) return;
-    record = (u32 *)(unsigned long)value;
-    flags = record[5];
+    record = (SceneObject *)value;
+    flags = record->flags;
     if (flags & skip_mask) goto again;
-    value = record[2];
+    value = record->slot;
     if (!(value & 0x80000000)) goto only_second;
-    first = (u32 *)(unsigned long)value;
-    value = first[5];
+    first = (SceneObject *)value;
+    value = first->flags;
     active_mask = gObjFlagActive;
     if (value & active_mask) goto first_active;
-    value = first[6] >> 16;
-    if (flags & gObjFlagPersistent) record[2] = value;
-    value = record[4];
+    value = first->tag >> 16;
+    if (flags & gObjFlagPersistent) record->slot = value;
+    value = record->prevSlot;
     if (!(value & 0x80000000)) goto deactivate;
-    first = (u32 *)(unsigned long)value;
-    value = first[5];
+    first = (SceneObject *)value;
+    value = first->flags;
     if (value & gObjFlagActive) goto link_first;
-    value = first[6] >> 16;
-    if (record[5] & gObjFlagPersistent) record[4] = value;
+    value = first->tag >> 16;
+    if (record->flags & gObjFlagPersistent) record->prevSlot = value;
 deactivate:
     mask = gObjFlagActive;
-    value = record[5];
+    value = record->flags;
     value &= ~mask;
-    record[5] = value;
+    record->flags = value;
     goto again;
 first_active:
-    value = record[4];
+    value = record->prevSlot;
     if (!(value & 0x80000000)) goto link_first;
-    second = (u32 *)(unsigned long)value;
-    value = second[5];
+    second = (SceneObject *)value;
+    value = second->flags;
     if (value & active_mask) goto choose;
-    value = second[6] >> 16;
-    if (flags & gObjFlagPersistent) record[4] = value;
+    value = second->tag >> 16;
+    if (flags & gObjFlagPersistent) record->prevSlot = value;
 link_first:
     mask = gObjFlagActive;
-    value = first[0];
-    record[0] = value;
-    first[0] = (u32)(unsigned long)record;
-    value = record[5];
+    value = (u32)first->next;
+    record->next = (SceneObject *)value;
+    first->next = record;
+    value = record->flags;
     value |= mask;
-    record[5] = value;
+    record->flags = value;
     goto again;
 only_second:
-    value = record[4];
+    value = record->prevSlot;
     if (!(value & 0x80000000)) goto deactivate;
-    first = (u32 *)(unsigned long)value;
-    value = first[5];
+    first = (SceneObject *)value;
+    value = first->flags;
     if (value & gObjFlagActive) goto link_first;
     if (!(flags & gObjFlagPersistent)) goto deactivate;
-    value = first[6] >> 16;
-    record[4] = value;
+    value = first->tag >> 16;
+    record->prevSlot = value;
     goto deactivate;
 choose:
-    value = first[10 + axis];
-    secondKey = second[10 + axis];
+    value = first->viewDepth[axis];
+    secondKey = second->viewDepth[axis];
     if (secondKey >= (s32)value) goto link_first;
-    record[4] = (u32)(unsigned long)first;
+    record->prevSlot = (s32)first;
     first = second;
-    record[2] = (u32)(unsigned long)first;
+    record->slot = (s32)first;
     goto link_first;
 }

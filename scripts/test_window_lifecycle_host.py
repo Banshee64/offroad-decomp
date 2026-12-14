@@ -18,14 +18,14 @@ u8 D_80105DA8[256];
 u32 D_800CF60C[4], D_8012C368[4], D_8010389C[4];
 s32 D_801001BC[4], D_801001AC[4];
 TrackSection *D_8009713C[4], *D_80103AD8[4];
-u32 *D_80103AFC;
+TrackSection *D_80103AFC;
 static TrackSection records[256];
 static unsigned next_call, calls;
 static int activation;
-void func_800493CC(u32 payload, u32 id) {
+void func_800493CC(TrackSectionData *payload, s32 id) {
     while ((next_call & 3) != 2) next_call++;
     assert(activation && next_call < 256);
-    assert(payload == (u32)records[next_call].data && id == (u32)records[next_call].id);
+    assert(payload == records[next_call].data && id == records[next_call].id);
     assert(D_80105DA8[next_call] == next_call);
     D_80105DA8[next_call] |= 1;
     next_call++; calls++;
@@ -87,7 +87,7 @@ int main(void) {
         }
         cases++;
     }
-    D_80103AFC = (u32 *)records;
+    D_80103AFC = records;
     for (activation = 0; activation <= 1; activation++) {
         for (i = 0; i < 256; i++) D_80105DA8[i] = i;
         next_call = calls = 0;
@@ -153,12 +153,12 @@ void func_80044C14(u32 value, s32 axis) {
     assert(step++ == 6 && value == 0x80001234 && axis == 0);
 }
 void func_80045124(s32 axis) { assert(step++ == 7 && axis == 0); }
-u32 *func_80044510(u32 *description) {
+SceneObject *func_80044510(u32 *description) {
     assert(description == view);
     D_801001D8 = 0x80112233;
     D_8012C200 = 0x80223344;
     D_80090430 = 0x80334455;
-    return object;
+    return (SceneObject *)object;
 }
 int main(void) {
     int selector, count, j;
@@ -188,7 +188,7 @@ int main(void) {
     for (mask = 0; mask < 256; mask++) {
         for (i = 0; i < 24; i++) object[i] = original[i] = 0xface0000 + i;
         original[5] = object[5] = (mask << 24) | 0x00abcdef;
-        assert(func_80049568(view) == object);
+        assert(func_80049568(view) == (SceneObject *)object);
         for (i = 0; i < 24; i++) {
             u32 expected = i == 5 ? (original[i] & 0xdcffffff) :
                            i == 18 ? 0x80223344 : i == 19 ? 0x80334455 :

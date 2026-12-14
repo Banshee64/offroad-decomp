@@ -45,6 +45,6 @@ loop:
         next = item->next;
         item->next = 0;
         item = next;
-        if (item) goto loop;
+        if (item) goto loop; /* not do-while: a loop construct compiles 11 words shorter (loop.c) */
     gDrawAlpha = savedState;
 }

@@ -2,6 +2,7 @@
 #define OFFROAD_CAMERA_H
 
 #include "offroad_scene.h"
+#include "offroad_object.h"
 
 /*
  * Camera controllers and followers. The view's Camera (0x48: angles, matrix,
@@ -44,5 +45,13 @@ typedef struct CameraKeyTrack {
     /* 0x08 */ s32 *times;
     /* 0x0C */ s32 *durations;
 } CameraKeyTrack; /* 0x10 bytes */
+
+/* The per-view camera tasks: CameraTask and the CameraPickMode0/1/2 tasks
+ * keep the view they serve (the player slot in two-player races) in the
+ * first task word. */
+typedef struct CameraViewTask {
+    GAME_TASK_HEAD
+    /* 0x14 */ s32 view;
+} CameraViewTask;
 
 #endif

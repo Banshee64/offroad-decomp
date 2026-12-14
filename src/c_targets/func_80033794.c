@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_race.h"
 
-extern s32 *gCurrentTask; /* current scheduler context */
+extern ContinueCtx *gCurrentTask; /* current scheduler context */
 extern s32 *gCoinSettings;
 extern s32 gCredits, gExtraCredits, gCoins;
 extern s32 gCreditsAvail, gCreditsNeeded, gCoinsNeeded;
@@ -29,7 +29,7 @@ extern void ArcadeStubSet(s32, s32);
 extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Continue screen step: refresh the credit and coin counts, blink the
-   prompt (task word 6 counts down by gFrameTicks and wraps from -20 to 20;
+   prompt (blinkTimer counts down by gFrameTicks and wraps from -20 to 20;
    shown while >= 0), draw the continue texts and bonus, and call the empty
    stub CreditsAuxDrawStub. Continue (arcade counters, add gContinueBonus to the
    player's cash, set gContinuing, end the task) when a credit arrived since
@@ -41,12 +41,12 @@ void ContinueStep(void)
     gCoinsNeeded = (gCreditsNeeded - gCreditsAvail) * gCoinSettings[5] - gCoins;
     TextSetFont(0);
     gTextFlags |= 4;
-    gCurrentTask[6] -= gFrameTicks;
-    if (gCurrentTask[6] < -20) {
-        gCurrentTask[6] = 20;
+    gCurrentTask->blinkTimer -= gFrameTicks;
+    if (gCurrentTask->blinkTimer < -20) {
+        gCurrentTask->blinkTimer = 20;
     }
     gCabinetLamps &= ~1;
-    if (gCurrentTask[6] >= 0) {
+    if (gCurrentTask->blinkTimer >= 0) {
         if (gFreePlay != 0 || gCreditsAvail >= gCreditsNeeded) {
             TextDraw(gCreditsTextX, gCreditsTextY, gTextPressA);
             gCabinetLamps |= 1;
@@ -70,8 +70,8 @@ void ContinueStep(void)
     gTextFlags |= 4;
     TextDraw(gCreditsTextX, gCreditsTextY + 75, gTextPressBToExit);
     TextSetFont(0);
-    if (gFreePlay == 0 && gCurrentTask[5] < gCreditsAvail && CreditsSpend()) {
-        goto finish;
+    if (gFreePlay == 0 && gCurrentTask->creditsAtStart < gCreditsAvail && CreditsSpend()) {
+        goto finish; /* shared tail: retail has one copy of the continue block */
     }
     if ((gNumPlayers == 2
          && ((gContinuePlayer == 0 && (gPadInputPressed[0] & 0x20)) || (gContinuePlayer == 1 && (gPadInputPressed[1] & 0x20))))
@@ -88,9 +88,9 @@ void ContinueStep(void)
             ArcadeStubSet(174, 1);
             gPlayerCash[gContinuePlayer] += gContinueBonus;
             gContinuing = 1;
-            TaskSetNext(gCurrentTask[1], -1);
+            TaskSetNext(gCurrentTask->callback, -1);
             return;
         }
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

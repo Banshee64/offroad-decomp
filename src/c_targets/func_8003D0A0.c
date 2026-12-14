@@ -16,7 +16,11 @@
  * - `dz = x; h = z;` before the radius tests are retail's f12/f0 argument
  *   copies; nrm/pnt are set at each call, so loop.c does not reduce them.
  * - Block-scoped `dist` goes through local-alloc first and takes f0.
- * - gCollFaceOut is volatile: retail loads it twice before loopR. */
+ * - gCollFaceOut is volatile: retail loads it twice before loopR.
+ * - The labelled loops and gotos are retail's block layout; `goto next`
+ *   leaves the inner do-while and the wheel's step at once (a `continue`
+ *   there would bind to the do-while). The s32 temporaries that hold
+ *   pointers stay integers because they are the shared registers above. */
 #include "offroad_collision.h"
 
 extern TrackSection *gStepSection;

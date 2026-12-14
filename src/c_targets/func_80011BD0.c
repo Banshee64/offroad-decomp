@@ -7,6 +7,9 @@
  *   it; retail's j lands on the nop.
  * - The object loop and the outer sort loop are written with labels, so
  *   loop.c does not see them (retail hoists nothing out of either).
+ * - The other gotos keep retail's block order (out-of-line arms such as
+ *   test10/test2000/mul and shared tails); an if/else form of the
+ *   mode-0x2008 arm changes about 800 words.
  * - One counter `i` serves every loop (transform, common call, faces,
  *   27-entry transform, sort inner, final draw loop). Because it is also
  *   the final loop's counter it outlives k, so CSE keeps i (not k) in the

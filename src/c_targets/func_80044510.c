@@ -7,7 +7,9 @@ extern u32 *gObjAllocTemplate;
 extern u32 *gObjLastAlloc;
 extern u32 gObjAllocFailures;
 
-/* Allocate a smaller model object from its dedicated free list. */
+/* Allocate a smaller model object from its dedicated free list. Written with
+ * word indexes: as SceneObject field stores (in-struct memory) GCC moves the
+ * global stores past them, unlike retail. */
 u32 *ObjAlloc(u32 *template)
 {
     u32 *object = gObjFreeList;

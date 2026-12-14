@@ -43,18 +43,18 @@ s32 func_80046814(s32 bound) {
     model[4] = 0;
     return choice;
 }
-u32 *func_80044510(u32 *source) {
+ParticleSprite *func_80044510(u32 *source) {
     assert(source == want_template && allocation_calls++ == 0);
-    return failed ? 0 : object;
+    return failed ? 0 : (ParticleSprite *)object;
 }
-u32 *func_8003BDAC(u32 *created, u32 *parent, u32 flags) {
-    assert(stage++ == 0 && parent == owner && flags == input_flags);
+Particle *func_8003BDAC(ParticleSprite *created, RacerBody *parent, u32 flags) {
+    assert(stage++ == 0 && (u32 *)parent == owner && flags == input_flags);
     if (kind == 4 && failed) {
         assert(created == 0); longjmp(failure_boundary, 1);
     }
-    assert(created == object);
+    assert((u32 *)created == object);
     object[6] = want_object[6] = flags | 0x1000;
-    return entry;
+    return (Particle *)entry;
 }
 static void expected_fields(void) {
     u32 *part = model + (slot * 26 + 70);
@@ -77,8 +77,8 @@ static void expected_fields(void) {
     if (attached) want_object[6] |= 4;
     else want_object[4] = (u32)(uintptr_t)owner + slot * 20 + 128;
 }
-void func_800448E8(u32 *created) {
-    assert(created == object && stage == 1 && (attached || kind == 4));
+void func_800448E8(ParticleSprite *created) {
+    assert((u32 *)created == object && stage == 1 && (attached || kind == 4));
     expected_fields(); check(); motion_calls++;
     model[62] = 0x71234567;
     if (kind == 4) velocity[1] = -10.0f;
@@ -128,11 +128,11 @@ static void run(int trial) {
         assert(!memcmp(object, want_object, sizeof object)); cases++; return;
     }
     switch (kind) {
-    case 0: result = func_8003BE78(object, model, owner, slot, input_flags); break;
-    case 1: result = func_8003C080(object, model, owner, slot, input_flags); break;
-    case 2: result = func_8003BD1C(model, owner, slot, want_template); break;
-    case 3: func_8003BC50(model, slot); break;
-    case 4: result = func_8003C1D4(owner, velocity); break;
+    case 0: result = (u32 *)func_8003BE78((ParticleSprite *)object, (Racer *)model, (RacerBody *)owner, slot, input_flags); break;
+    case 1: result = (u32 *)func_8003C080((ParticleSprite *)object, (Racer *)model, (RacerBody *)owner, slot, input_flags); break;
+    case 2: result = (u32 *)func_8003BD1C((Racer *)model, (RacerBody *)owner, slot, want_template); break;
+    case 3: func_8003BC50((Racer *)model, slot); break;
+    case 4: result = (u32 *)func_8003C1D4((RacerBody *)owner, (RacerVec3 *)velocity); break;
     }
     assert(!(kind == 4 && allowed && failed));
     if (!allowed || (kind >= 2 && failed)) {
@@ -172,8 +172,8 @@ def main():
         source, binary = Path(tmp) / "test.c", Path(tmp) / "test"
         variants = [("baseline", HARNESS)]
         mutations = [
-            ("func_8003C080", "slot * 26 + 70", "slot * 24 + 70"),
-            ("func_8003BE78", "if (object[6] & 1)", "if (object[6] & 2)"),
+            ("func_8003C080", "wheel = &racer->wheel[slot];", "wheel = &racer->wheel[slot ^ 1];"),
+            ("func_8003BE78", "if (object->tag & 1)", "if (object->tag & 2)"),
             ("func_8003C1D4", "object = ObjAlloc(template);",
              "object = func_80044510(template); if (!object) return 0;"),
         ]
@@ -185,7 +185,9 @@ def main():
                 '#include "src/c_targets/' + name + '.c"', text.replace(before, after))))
         for name, harness in variants:
             source.write_text(harness)
-            subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+            # -m32: the particle records (Racer, RacerBody, ParticleSprite,
+            # Particle) hold pointers, laid over the harness word arrays.
+            subprocess.run(["cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-no-pie", "-fno-strict-aliasing", "-ffp-contract=off",
                         "-fsanitize=undefined", "-fno-sanitize-recover=all",
                         "-I", str(ROOT), "-I", str(ROOT / "include"),

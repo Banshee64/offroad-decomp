@@ -41,6 +41,16 @@ enum OffroadDmaRequestFlags {
     OFFROAD_DMA_DONE = 0x8000,
 };
 
+/* One entry of the asset ROM table (gAssetTable, set by AssetTableSet;
+ * AssetLoad and AssetLoadPart DMA [romStart, romEnd) to ram or the
+ * caller's destination). */
+typedef struct AssetEntry {
+    /* 0x00 */ u32 romStart;
+    /* 0x04 */ u32 romEnd;
+    /* 0x08 */ u32 ram; /* default destination */
+    /* 0x0C */ u32 flags; /* bit 0: not loadable (AssetLoad returns 1) */
+} AssetEntry; /* 0x10 bytes */
+
 typedef struct OffroadOSTask {
     /* 0x00 */ u32 type;
     /* 0x04 */ u32 flags;

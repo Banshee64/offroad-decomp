@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_track.h"
 
 extern void AnimInitPool(void), TaskKillClass(s32, s32);
 extern void ObjPoolInit(void), TrackClearSectionFlags(void);
@@ -16,10 +16,10 @@ extern u32 gWindowAheadEndId[], gWindowBackEnd[], gWindowAheadEnd[], gPlayerSect
 extern u32 gPropKnockedBits[], gSectionObjCountBuf[];
 
 /* TrackObjectsInit for a restart at section sectionId: also frees the anim
-   pool and the 0xA00 task class, takes the section table from state word 3,
+   pool and the 0xA00 task class, takes the section table from the descriptor desc,
    resets both players' windows to sectionId, clears the knocked-prop bits and
    reloads the per-section object counts. */
-void TrackObjectsRestart(u32 *state, s32 sectionId)
+void TrackObjectsRestart(TrackDesc *desc, s32 sectionId)
 {
     s32 i, j;
     u32 sections, sectionAddr;
@@ -29,7 +29,7 @@ void TrackObjectsRestart(u32 *state, s32 sectionId)
     ObjPoolInit();
     TrackClearSectionFlags();
     MtxEulerTransInv(gCamera, gCamera + 0x3C, gCamera + 0xC);
-    sections = state[3];
+    sections = desc->sections;
     sectionAddr = sections + ((u32)sectionId << 4);
     gTrackSections = sections;
     for (i = 0; i < 2; i++) {

@@ -14,7 +14,10 @@
  *   used for f, fz and rz); the run-path dot products are split per line
  *   (retail's -g nops) with the f and CF(11) stores ahead of the node loads.
  * - The fall block's 0.1 and 35791396 constants sit in block-local
- *   variables (retail f20/f22). */
+ *   variables (retail f20/f22).
+ * - wait/run/done are goto loops and exits: a for (;;) wait loop lets
+ *   loop.c see it and about 600 words change. The task words stay raw
+ *   (no task type yet; the float words need the CF cast form above). */
 /* kmc-flags: -g */
 #include "offroad_track.h"
 

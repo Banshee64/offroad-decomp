@@ -4,8 +4,8 @@
    (stopping its anim and task and leaving its double list), or through
    ObjFreeFromList for the 0x800 linked/unlinked lists, pickups (0x400), the
    0x1000 list or the 0x4000 list. */
-void ObjFree(OffroadListObject *object) {
-    OffroadListObject *node, *previous, *selected;
+void ObjFree(SceneObject *object) {
+    SceneObject *node, *previous, *selected;
     if (object->flags & gObjFlagActive) {
         node = gObjActiveSentinel;
     }
@@ -15,7 +15,7 @@ void ObjFree(OffroadListObject *object) {
             do {
                 previous = node;
                 node = node->next;
-                if (!node) goto done;
+                if (!node) return;
             } while (node != object);
             if (object->flags & gObjFlagHasAnim) AnimStop(object);
             if (object->flags & gObjFlagHasTask) ObjKillTask(object);
@@ -36,5 +36,4 @@ void ObjFree(OffroadListObject *object) {
         ObjFreeFromList(object, selected);
     }
     else ObjFreeFromList(object, gObjList4000Ptr);
-done:
 }

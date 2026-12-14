@@ -61,7 +61,7 @@ s32 RacerCollideEdge(Racer *racer, RacerVec3 *pos)
     }
     gCollTmp1 = -(gEdgeNormal.x * racer->vel.x + gEdgeNormal.z * racer->vel.z);
     if (gCollTmp1 < 0.0f) {
-        goto clear;
+        goto clear; /* shared tail: separate copies do not match */
     }
     ang = AngleAtan2Lerp(gEdgeDir.x, gEdgeDir.z);
     gCollTmp0 = gEdgeDir.x * gCollYawSin + gEdgeDir.z * gCollYawCos;
@@ -97,7 +97,7 @@ s32 RacerCollideEdge(Racer *racer, RacerVec3 *pos)
         }
     }
     if (n == 0) {
-        goto clear;
+        goto clear; /* shared tail: separate copies do not match */
     }
     if (racer->wheel[best].terrainFlags != 0 || (gTrackSections[racer->section].flags & 2)) {
         if (gCollTmp1 > 46.933334f) {

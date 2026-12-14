@@ -3,7 +3,9 @@
 
 #include "offroad_types.h"
 
-/* Keep the ROM's unscheduled return; host tests exercise only the C behavior. */
+/* Only the superseded drafts in src/nonmatching use these (the matched
+ * c_targets reproduce the return with -g line layout instead). Keep the ROM's
+ * unscheduled return; host tests exercise only the C behavior. */
 #ifdef OFFROAD_HOST_TEST
 #define SCHEDULER_RESULT(type, name) type name
 #define SCHEDULER_RETURN_BARRIER(value) ((void)0)

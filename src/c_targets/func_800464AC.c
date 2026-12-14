@@ -6,7 +6,7 @@
    start the RewardDisplayTask banner, or extend a running one for the same kind. */
 void RewardGive(Racer *entity, int kind, int amount) {
     int slot;
-    OffroadSchedulerItem *task;
+    RewardTask *task;
     if (kind == REWARD_CASH) amount *= 4;
     gRewardFuncs[kind](entity, amount);
     if (entity->flags & 2) {
@@ -16,16 +16,16 @@ void RewardGive(Racer *entity, int kind, int amount) {
         if (!gRewardShowing[slot]) {
             task = TaskCreateAfter(RewardDisplayTask, 0x2800);
             if (task != 0) {
-                task->unk18 = 120;
-                task->unk14 = kind;
-                task->unk1C = slot;
+                task->timer = 120;
+                task->kind = kind;
+                task->slot = slot;
                 gRewardShowing[slot] = 1;
                 gRewardTask[slot] = task;
             }
         } else {
             task = gRewardTask[slot];
-            if (task != 0 && kind == task->unk14 && (int)task->unk18 < 60)
-                task->unk18 = 60;
+            if (task != 0 && kind == task->kind && (int)task->timer < 60)
+                task->timer = 60;
         }
     }
 }

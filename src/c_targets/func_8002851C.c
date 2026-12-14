@@ -1,27 +1,29 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_object.h"
 
 extern u32 gObjFlagHasTask;
-extern u32 gObjSoundZones[], gObjBehaviorTasks[];
-extern u32 *gObjSoundZoneTask;
-extern s32 SoundZoneTaskFind(u32);
+extern u32 gObjBehaviorTasks[];
+extern SoundZone *gObjSoundZones[];
+extern SoundZoneCtx *gObjSoundZoneTask;
+extern s32 SoundZoneTaskFind(SoundZone *);
 extern void ObjSoundZoneTask(void);
-extern u32 *TaskCreate(u32, u32);
-extern u32 *TaskCreateRaw(u32, u32);
+extern void *TaskCreate(u32, u32);
+extern void *TaskCreateRaw(u32, u32);
 
 /* Create missing companion work and attach the optional child task. */
-u32 *ObjStartThreadSoundZone(u32 *object, u32 slot, u32 group)
+SoundZoneCtx *ObjStartThreadSoundZone(SceneObject *object, u32 slot, u32 group)
 {
     u32 index = slot;
     u32 packed;
-    u32 *task;
-    u32 *child;
+    SoundZoneCtx *task;
+    SceneTask *child;
+    SoundZoneCtx *zoneTask;
     u32 code;
     u32 token;
     s32 present;
-    u32 identity;
+    SoundZone *identity;
 
-    object[5] &= ~gObjFlagHasTask;
+    object->flags &= ~gObjFlagHasTask;
     packed = (group << 16) | 0xA00;
     present = SoundZoneTaskFind(gObjSoundZones[index]);
     task = 0;
@@ -37,24 +39,24 @@ failed:
     if (code) {
         child = TaskCreateRaw(code, packed);
         if (!child) {
-            goto failed;
+            goto failed; /* retail shares one return-0 block */
         }
-        child[5] = (u32)(unsigned long)object;
-        child[24] = 2;
-        object[22] = (u32)(unsigned long)child;
-        object[5] |= gObjFlagHasTask;
-        token = child[3];
+        child->obj = object;
+        child->startKind = 2;
+        object->task = child;
+        object->flags |= gObjFlagHasTask;
+        token = child->classMask;
     } else {
         token = 0;
     }
     /* The child allocator may replace the published companion pointer. */
-    child = gObjSoundZoneTask;
-    if (child) {
-        child[6] = token;
-        child[5] = (u32)(unsigned long)object;
+    zoneTask = gObjSoundZoneTask;
+    if (zoneTask) {
+        zoneTask->d.wait = token;
+        zoneTask->d.obj = object;
         identity = gObjSoundZones[index];
-        child[24] = 1;
-        child[7] = identity;
+        zoneTask->startKind = 1;
+        zoneTask->d.zones = identity;
     }
     return gObjSoundZoneTask;
 }

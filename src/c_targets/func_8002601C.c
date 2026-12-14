@@ -603,7 +603,7 @@ void RacerCrashPhysics(Racer *racer)
                 }
                 SoundPlayAtRacer(gCrashImpactSounds[k], racer, 0xFF);
                 if (gAvgWheelNormal.x * gCurRacerMtx->m[0][1] + gAvgWheelNormal.y * gCurRacerMtx->m[1][1] + gAvgWheelNormal.z * gCurRacerMtx->m[2][1] > 0.0f) {
-                    goto crash;
+                    goto crash; /* retail has one copy of the crash block (a copy here does not match) */
                 }
                 if (!(gTrackSections[racer->section].flags & 2)) {
                     racer->vel.y = 24.750002f;

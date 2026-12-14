@@ -3,7 +3,7 @@
 #include "offroad_racer.h"
 #include "offroad_race.h"
 
-extern u32 *gCurrentTask; /* current scheduler context */
+extern RaceCountdownTask *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern s32 gFinishCountdown;
 extern s32 gNumPlayers;
@@ -19,17 +19,17 @@ extern s32 gGameMode;
 extern void ClockStop(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Count context word 5 down (mirrored in gFinishCountdown); when done, stop the
+/* Count the task timer down (mirrored in gFinishCountdown); when done, stop the
    sounds, snapshot the clock for the single-player case and switch to
    state 4. */
 void RaceFinishCountdownTask(void)
 {
-    if ((s32)gCurrentTask[5] > 0) {
-        s32 remaining = gCurrentTask[5] - gFrameTicks;
+    if (gCurrentTask->timer > 0) {
+        s32 remaining = gCurrentTask->timer - gFrameTicks;
 
-        gCurrentTask[5] = remaining;
+        gCurrentTask->timer = remaining;
         gFinishCountdown = remaining;
-        TaskSetNext(gCurrentTask[1], 1);
+        TaskSetNext(gCurrentTask->callback, 1);
         return;
     }
     ClockStop();
@@ -51,5 +51,5 @@ void RaceFinishCountdownTask(void)
     }
     gRaceEndedByTimeout = 0;
     gGameMode = 4;
-    TaskSetNext(gCurrentTask[1], -1);
+    TaskSetNext(gCurrentTask->callback, -1);
 }

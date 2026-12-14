@@ -1,41 +1,40 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern u32 *gCurrentTask; /* current scheduler context */
+#include "offroad_object.h"
+extern ObjSlideCtx *gCurrentTask; /* current scheduler context */
 extern s32 gFrameTicks;
 extern s32 gObjGroundNormalPtr;
 extern s32 gCollHitCellIndex;
-extern float CollGroundHeightSkip(float, float, u32 *, s32, u32 *, u32 *);
+extern float CollGroundHeightSkip(float, float, s32 *, s32, s32 *, s32 *);
 extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
 extern void TaskSetNext(u32 callback, s32 delay);
 extern void ObjSlideLoopReset(void);
 
-/* Slide the object along its velocity until the run distance (word 9) reaches the
-   limit (word 16), then ObjSlideLoopReset; on ground keep a pointer slot found in
+/* Slide the object along its velocity until the run distance (dist) reaches the
+   limit (runDist), then ObjSlideLoopReset; on ground keep a pointer slot found in
    the section, else fall back to the previous slot. */
 void ObjSlideLoopStep(void)
 {
-    u32 *context = gCurrentTask;
-    float *fields = (float *)context;
+    ObjSlideCtx *context = gCurrentTask;
     float ticks;
 
-    if (fields[9] >= fields[16]) {
+    if (context->dist >= context->runDist) {
         TaskSetNext((u32)ObjSlideLoopReset, 0);
         return;
     }
     /* One source line: with -g a line break here would add a nop. */
-    ticks = (float)gFrameTicks; ((float *)context[5])[12] += fields[17] * ticks;
-    ((float *)context[5])[14] += fields[19] * ticks;
-    fields[9] += fields[18] * ticks;
-    if (CollGroundHeightSkip(((float *)context[5])[12], ((float *)context[5])[14], &context[10], gObjGroundNormalPtr,
-                      &context[12], &context[14]) != 1.17549421e-38f) {
-        s32 slot = ObjFindTaggedInList(gCurrentTask[12], gCollHitCellIndex, gCurrentTask[10], ((u32 *)gCurrentTask[5])[2]);
+    ticks = (float)gFrameTicks; context->obj->pos.x += context->velX * ticks;
+    context->obj->pos.z += context->velZ * ticks;
+    context->dist += context->speed * ticks;
+    if (CollGroundHeightSkip(context->obj->pos.x, context->obj->pos.z, &context->cell, gObjGroundNormalPtr,
+                      &context->groundHit, &context->groundKey) != 1.17549421e-38f) {
+        s32 slot = ObjFindTaggedInList(gCurrentTask->groundHit, gCollHitCellIndex, gCurrentTask->cell, gCurrentTask->obj->slot);
 
         if (slot < 0) {
-            ((u32 *)gCurrentTask[5])[2] = slot;
+            gCurrentTask->obj->slot = slot;
         } else {
-            ((u32 *)gCurrentTask[5])[2] = gCurrentTask[13];
+            gCurrentTask->obj->slot = gCurrentTask->curSlot;
         }
-        gCurrentTask[13] = ((u32 *)gCurrentTask[5])[2];
+        gCurrentTask->curSlot = gCurrentTask->obj->slot;
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

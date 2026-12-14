@@ -1,34 +1,36 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern u32 *gObjActiveSentinel, *gObjDormantSentinel;
+#include "offroad_object.h"
+extern SceneObject *gObjActiveSentinel, *gObjDormantSentinel;
 extern s32 gObjDeactivateFar, gObjDeactivateNear;
 extern u32 gObjFlagActive;
 
-/* Walk the active list and move every object whose coordinate on axis
-   (word 10 + axis), widened by its radius (word 21 points at a float), lies
-   outside gObjDeactivateNear..gObjDeactivateFar to the dormant list, clearing
-   gObjFlagActive (the previous node gets the link in words 0 and 3). */
+/* Walk the active list and move every object whose view depth for view axis
+   (viewDepth[axis]), widened by its model's radius, lies outside
+   gObjDeactivateNear..gObjDeactivateFar to the dormant list, clearing
+   gObjFlagActive (the previous node gets the link in next and link).
+   Labels as in ObjActivateInside: visit is entered both from the restart
+   and after each move, with the list test kept in both places. */
 void ObjDeactivateOutside(s32 axis)
 {
-    u32 *previous = gObjActiveSentinel;
-    u32 *destination = gObjDormantSentinel;
+    SceneObject *previous = gObjActiveSentinel;
+    SceneObject *destination = gObjDormantSentinel;
     s32 high = gObjDeactivateFar;
-    u32 *record;
+    SceneObject *record;
     u32 value;
     s32 radius;
-    float *radius_data;
+    SceneModel *model;
     u32 temporary;
-    u32 *key;
-    u32 next;
+    s32 *key;
+    SceneObject *next;
 again:
-    value = previous[0];
-    if (!value) goto done;
+    value = (u32)previous->next;
+    if (!value) return;
 visit:
-    record = (u32 *)(unsigned long)value;
-    radius_data = (float *)(unsigned long)record[21];
-    key = (u32 *)((unsigned long)((u32)axis << 2) + (unsigned long)record);
-    radius = (s32)*radius_data;
-    value = key[10];
+    record = (SceneObject *)value;
+    model = record->model;
+    key = &record->viewDepth[axis];
+    radius = (s32)model->radius;
+    value = *key;
     if ((s32)value >= 0) {
         value -= (u32)radius;
         temporary = high < (s32)value;
@@ -43,15 +45,14 @@ visit:
     }
 remove:
     temporary = gObjFlagActive;
-    value = record[5];
-    next = destination[0];
+    value = record->flags;
+    next = destination->next;
     value &= ~temporary;
-    record[5] = value;
-    value = record[0];
-    previous[3] = value;
-    previous[0] = value;
-    record[0] = next;
-    destination[0] = (u32)(unsigned long)record;
+    record->flags = value;
+    value = (u32)record->next;
+    previous->link = (SceneObject *)value;
+    previous->next = (SceneObject *)value;
+    record->next = next;
+    destination->next = record;
     if (value) goto visit;
-done:
 }

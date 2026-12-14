@@ -42,7 +42,7 @@ void ObjDropTask(void)
     ctx->surface = -1;
     h = ctx->vel[1];
     ctx->bounce.factor = h;
-    goto step;
+    goto step; /* goto-entered loop: retail block order */
 loop:
     TaskWait(0, 1);
     v = obj->alpha;

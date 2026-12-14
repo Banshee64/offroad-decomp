@@ -16,10 +16,10 @@ const char *D_80080038[4] = {" NITRO", "0K CASH", " SUPERNITRO", " ANTI-CRUSH HE
 int D_80102218[2][4], D_800D5310[2], D_80097168[2];
 signed char D_800959A0[2];
 Racer D_80103BF0[2];
-OffroadSchedulerItem *D_80101F84[2], *currentSchedulerItem;
+RewardTask *D_80101F84[2], *currentSchedulerItem;
 int D_8006DA10, D_8006D0A0, D_800969AC, D_801033E0;
 u32 D_80100130;
-static OffroadSchedulerItem task;
+static RewardTask task;
 static int slot, fail, allocations, sounds, draws, toggles, delay, drawnY, drawnAmount;
 static const char *drawnLabel;
 
@@ -29,7 +29,7 @@ s32 func_800475FC(u32 id, u8 volume, float pitch, s32 owner) {
     sounds++;
     return 0;
 }
-OffroadSchedulerItem *func_80043E6C(OffroadSchedulerCallback callback, u32 mask) {
+RewardTask *func_80043E6C(OffroadSchedulerCallback callback, u32 mask) {
     assert(callback == func_800462F8 && mask == 0x2800);
     allocations++;
     if (fail) return 0;
@@ -76,29 +76,29 @@ int main(void) {
     assert(e->nitroCount == 99 && D_80102218[0][0] == 105 && sounds == 1);
     assert(!D_800959A0[0] && !D_80101F84[0]);
     fail = 0; func_800464AC(e, REWARD_CASH, 2);
-    assert(D_80102218[0][1] == 8 && task.unk14 == 1 && task.unk18 == 120);
-    assert(task.unk1C == 0 && D_800959A0[0] == 1 && D_80101F84[0] == &task);
-    task.unk18 = 59; func_800464AC(e, REWARD_CASH, 1); assert(task.unk18 == 60);
-    task.unk18 = 75; func_800464AC(e, REWARD_CASH, 1); assert(task.unk18 == 75);
-    task.unk18 = 10; func_800464AC(e, REWARD_HELMET, 1); assert(task.unk18 == 10);
+    assert(D_80102218[0][1] == 8 && task.kind == 1 && task.timer == 120);
+    assert(task.slot == 0 && D_800959A0[0] == 1 && D_80101F84[0] == &task);
+    task.timer = 59; func_800464AC(e, REWARD_CASH, 1); assert(task.timer == 60);
+    task.timer = 75; func_800464AC(e, REWARD_CASH, 1); assert(task.timer == 75);
+    task.timer = 10; func_800464AC(e, REWARD_HELMET, 1); assert(task.timer == 10);
     D_80101F84[0] = 0; func_800464AC(e, REWARD_NITRO, 1); assert(allocations == 2);
 
     reset(); slot = 1; e = &D_80103BF0[1]; e->flags = 2;
     func_800464AC(e, REWARD_HELMET, 2);
     D_80102218[1][REWARD_CASH] = 8; D_8006DA10 = 1;
-    task.unk18 = 1; func_800462F8();
-    assert(task.unk18 == 0 && task.unk14 == REWARD_HELMET && delay == 1);
+    task.timer = 1; func_800462F8();
+    assert(task.timer == 0 && task.kind == REWARD_HELMET && delay == 1);
     assert(draws == 1 && toggles == 2 && drawnY == 352 && drawnAmount == 2);
     assert(drawnLabel == D_80080038[3] && D_80100130 == 0x84 && D_801033E0 == 32);
     D_800969AC = 5; func_800462F8();
-    assert(task.unk14 == REWARD_CASH && task.unk18 == 115 && D_80102218[1][3] == 0);
+    assert(task.kind == REWARD_CASH && task.timer == 115 && D_80102218[1][3] == 0);
     D_8006DA10 = 0; D_8006D0A0 = 0; func_800462F8(); assert(drawnY == 262);
-    D_8006D0A0 = 1; draws = toggles = 0; task.unk18 = 0; func_800462F8();
+    D_8006D0A0 = 1; draws = toggles = 0; task.timer = 0; func_800462F8();
     assert(draws == 0 && toggles == 0 && delay == -1);
     assert(!D_800959A0[1] && !D_80101F84[1] && D_80102218[1][1] == 0);
     for (first = 0; first < 4; first++) {
         for (pending = 0; pending < 4; pending++) {
-            reset(); task.unk14 = first; task.unk18 = 0;
+            reset(); task.kind = first; task.timer = 0;
             D_80102218[0][first] = 2; D_80102218[0][pending] = 3;
             D_800959A0[0] = 1; D_80101F84[0] = &task;
             D_800969AC = 125; func_800462F8();
@@ -106,8 +106,8 @@ int main(void) {
             if (first == pending) {
                 assert(delay == -1 && !D_800959A0[0] && !D_80101F84[0]);
             } else {
-                assert(delay == 1 && task.unk14 == (u32)pending);
-                assert((s32)task.unk18 == -5 && D_800959A0[0]);
+                assert(delay == 1 && task.kind == (u32)pending);
+                assert((s32)task.timer == -5 && D_800959A0[0]);
             }
         }
     }

@@ -1,15 +1,15 @@
 /* kmc-flags: -g */
-/* Search an inclusive candidate range; record the winning offset. */
-#include "offroad_types.h"
+/* Search the model's faces (0..lastFace) for the point; record the winning face offset. */
+#include "offroad_scene.h"
 extern u32 gCollFaceStride, gCollHitFaceOffset;
-extern s32 CollPointInFace(u32, u32, float);
-s32 CollFindFace(u32 *object)
+extern s32 CollPointInFace(u8 *, float *, float);
+s32 CollFindFace(SceneModel *model)
 {
-    s32 remaining = object[10];
-    u32 base = object[11];
+    s32 remaining = model->lastFace;
+    u8 *base = model->faces;
     u32 offset = 0;
     do {
-        if (CollPointInFace(base + offset, object[8], -1.0f) == 1) {
+        if (CollPointInFace(base + offset, model->verts, -1.0f) == 1) {
             gCollHitFaceOffset = offset;
             return 1;
         }

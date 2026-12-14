@@ -1,38 +1,39 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_draw.h"
 
-extern u32 gFullScreenQuad[], gMinRetraces, gScreenBlanked, gLinkDisabled;
-extern void GfxDrawSprite(u32 *), LinkSendStub(void);
+extern DrawBlit gFullScreenQuad;
+extern u32 gMinRetraces, gScreenBlanked, gLinkDisabled;
+extern void GfxDrawSprite(DrawBlit *), LinkSendStub(void);
 
 /* Clear the full 512x400 screen rectangle (twice, around the optional
-   LinkSendStub step) and raise the two done flags. The blit command is
-   words 0-1, the four corners words 2-9. */
+   LinkSendStub step) as a flat quad of colour 0 from palette address 0, and
+   raise the two done flags. */
 s32 GfxFullScreenQuad(void)
 {
     gMinRetraces = 1;
-    gFullScreenQuad[2] = 0;
-    gFullScreenQuad[3] = 0;
-    gFullScreenQuad[4] = 511;
-    gFullScreenQuad[5] = 0;
-    gFullScreenQuad[6] = 511;
-    gFullScreenQuad[7] = 399;
-    gFullScreenQuad[8] = 0;
-    gFullScreenQuad[9] = 399;
-    gFullScreenQuad[0] = 0;
-    gFullScreenQuad[1] = 0;
-    GfxDrawSprite(gFullScreenQuad);
+    gFullScreenQuad.x0 = 0;
+    gFullScreenQuad.y0 = 0;
+    gFullScreenQuad.x1 = 511;
+    gFullScreenQuad.y1 = 0;
+    gFullScreenQuad.x2 = 511;
+    gFullScreenQuad.y2 = 399;
+    gFullScreenQuad.x3 = 0;
+    gFullScreenQuad.y3 = 399;
+    gFullScreenQuad.flags = 0;
+    gFullScreenQuad.palette = 0;
+    GfxDrawSprite(&gFullScreenQuad);
     if (!gLinkDisabled) LinkSendStub();
-    gFullScreenQuad[2] = 0;
-    gFullScreenQuad[3] = 0;
-    gFullScreenQuad[4] = 511;
-    gFullScreenQuad[5] = 0;
-    gFullScreenQuad[6] = 511;
-    gFullScreenQuad[7] = 399;
-    gFullScreenQuad[8] = 0;
-    gFullScreenQuad[9] = 399;
-    gFullScreenQuad[0] = 0;
-    gFullScreenQuad[1] = 0;
-    GfxDrawSprite(gFullScreenQuad);
+    gFullScreenQuad.x0 = 0;
+    gFullScreenQuad.y0 = 0;
+    gFullScreenQuad.x1 = 511;
+    gFullScreenQuad.y1 = 0;
+    gFullScreenQuad.x2 = 511;
+    gFullScreenQuad.y2 = 399;
+    gFullScreenQuad.x3 = 0;
+    gFullScreenQuad.y3 = 399;
+    gFullScreenQuad.flags = 0;
+    gFullScreenQuad.palette = 0;
+    GfxDrawSprite(&gFullScreenQuad);
     gScreenBlanked = 1;
     return 0;
 }

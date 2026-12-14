@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-/* Start a frame's display list: claim the first free list buffer if none is selected (-1 if none is free), record the frame parity and point gDisplayListHead at the buffer. */
+/* Start a frame's display list: claim the first free list buffer if none is selected (-1 if none is free), record the frame parity and point gDisplayListHead at the buffer. The gotos keep retail's block order (selected-buffer block before the search loop); if/loop forms put the search first. */
 #include "offroad_dma_matching.h"
 extern volatile s32 gGfxBufferIndex;
 extern u32 D_800971D0,D_80096374,gFrameParity,gDisplayListHead; /* D_80096374 = D_800971D0 is their only use */

@@ -34,7 +34,7 @@ extern s32 gTrackStartCamPos[];
 extern s32 gIdleRpmWobbleIndex;
 extern s32 gNumRacers;
 extern Racer gRacers[];
-extern s32 gTrackDescs[];
+extern TrackDesc *gTrackDescs[];
 extern s32 gGameMode, gRaceWinner;
 extern s16 gNumFinished;
 extern s32 gObjDrawExtraPart;
@@ -59,7 +59,7 @@ extern void TrackObjectsInit(void);
 extern void RacerInitAll(void);
 extern void RacerInitDemoControls(void);
 extern void RacerPlaceOnGrid(s32 *);
-extern void TrackObjectsRestart(s32, s32);
+extern void TrackObjectsRestart(TrackDesc *, s32);
 extern void RacerResetAll(void);
 extern void RacerUpdateWheels(void);
 extern void RacerSaveCallbacks(void);
@@ -141,8 +141,7 @@ void DemoRaceStartTask(void)
         n = gTrack;
         gCamera->eye.x = gRacers[gDemoRacer].pos.x;
         gCamera->eye.z = gRacers[gDemoRacer].pos.z;
-        n = gTrackDescs[n];
-        TrackObjectsRestart(n, gRacers[gDemoRacer].section);
+        TrackObjectsRestart(gTrackDescs[n], gRacers[gDemoRacer].section);
         RacerResetAll();
     }
     RacerUpdateWheels();

@@ -1,16 +1,16 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
-#include "offroad_types.h"
+#include "offroad_object.h"
 extern u32 gObjFlagHasTask;
-extern void ObjFree(u32 *);
+extern void ObjFree(SceneObject *);
 extern void TaskExit(void);
 
 /* Detach the object from its task (clear gObjFlagHasTask and the task link), free
    it and end the calling task. */
-void ObjFreeAndExit(u32 *object)
+void ObjFreeAndExit(SceneObject *object)
 {
-    object[5] &= ~gObjFlagHasTask;
-    object[22] = 0;
+    object->flags &= ~gObjFlagHasTask;
+    object->task = 0;
     ObjFree(object);
     TaskExit();
 }

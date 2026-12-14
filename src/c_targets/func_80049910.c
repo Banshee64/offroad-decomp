@@ -65,7 +65,7 @@ loop:
     obj->angle[2] = bit;
     if (!(swept >= 90.0f)) {
         TaskWait(0, 1);
-        goto loop;
+        goto loop; /* as a C loop, loop optimisation changes the code */
     }
     if (obj->flags & gObjFlagHasAnim) {
         AnimStop(obj);

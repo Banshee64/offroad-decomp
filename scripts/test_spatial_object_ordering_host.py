@@ -10,37 +10,29 @@ SPATIAL = r'''
 #include <stdio.h>
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80048F2C.c"
-#include "src/c_targets/func_80048CF8.c"
 s32 D_8006DA10, D_80105978[4];
 float *D_80105F18[4];
-u32 *D_80096A48[4], *D_8015E5CC, *D_80103AFC;
-static u32 records[4][32];
+TrackSection *D_80096A48[4], *D_8015E5CC;
+static TrackSection records[4][8];
 static float positions[4][2][16];
-static int steps[4], calls[4], phase, marks, active, shrink, wrapper;
-static s32 wrapper_x, wrapper_z;
-static u32 *wrapper_record;
-s32 func_8004904C(u32 *record, s32 x, s32 z) {
+static int steps[4], calls[4], phase, marks, active, shrink;
+s32 func_8004904C(TrackSection *record, s32 x, s32 z) {
     int i = active;
-    if (wrapper) {
-        assert(record == wrapper_record && x == wrapper_x && z == wrapper_z);
-        D_8015E5CC = &records[0][4];
-        return -1;
-    }
     assert(phase == 0 && i < D_8006DA10);
-    assert(record == &records[i][calls[i] * 4]);
+    assert(record == &records[i][calls[i]]);
     assert(x == (s32)positions[i][calls[i] & 1][12]);
     assert(z == (s32)positions[i][calls[i] & 1][14]);
     calls[i]++;
-    D_8015E5CC = &records[i][calls[i] * 4];
+    D_8015E5CC = &records[i][calls[i]];
     D_80105F18[i] = positions[i][calls[i] & 1];
     if (shrink && i == 0) D_8006DA10 = 2;
     if (calls[i] > steps[i]) { active++; return 0; }
     return calls[i] & 1 ? 1 : -1;
 }
-void func_80048A50(u32 *record, s32 slot, s32 mode) {
+void func_80048A50(TrackSection *record, s32 slot, s32 mode) {
     assert(phase < 2 && slot == marks && active == D_8006DA10);
     phase = 1;
-    assert(record == &records[slot][(steps[slot] + 1) * 4]);
+    assert(record == &records[slot][steps[slot] + 1]);
     assert(mode == (slot ? 100 + slot : -7));
     if (slot < 3) D_80105978[slot + 1] = 101 + slot;
     marks++;
@@ -67,19 +59,43 @@ int main(void) {
         assert(phase == 3 && marks == (D_8006DA10 > 0 ? D_8006DA10 : 0));
         for (i = 0; i < 4; i++) {
             assert(calls[i] == (i < D_8006DA10 ? steps[i] + 1 : 0));
-            assert(D_80096A48[i] == &records[i][calls[i] * 4]);
+            assert(D_80096A48[i] == &records[i][calls[i]]);
         }
         cases++;
     }
-    wrapper = 1; D_80103AFC = records[0]; records[0][5] = 0x1234abcd;
+    printf("spatial: %d lifecycle cases passed\n", cases);
+    return 0;
+}
+'''
+
+# func_80048CF8 types its records (TrackSection, SceneObject): built alone,
+# -m32.
+SPATIAL_WRAPPER = r'''
+#include <assert.h>
+#include <stdio.h>
+#define OFFROAD_HOST_TEST
+#include "src/c_targets/func_80048CF8.c"
+TrackSection *D_8015E5CC, *D_80103AFC;
+static u32 records[4][32];
+static float object[24];
+static s32 wrapper_x, wrapper_z;
+static TrackSection *wrapper_record;
+s32 func_8004904C(TrackSection *record, s32 x, s32 z) {
+    assert(record == wrapper_record && x == wrapper_x && z == wrapper_z);
+    D_8015E5CC = (TrackSection *)&records[0][4];
+    return -1;
+}
+int main(void) {
+    int i, j;
+    D_80103AFC = (TrackSection *)records[0]; records[0][5] = 0x1234abcd;
     for (i = 0; i < 8; i++) for (j = -100; j <= 100; j++) {
-        wrapper_record = &records[0][i * 4];
-        positions[0][0][12] = j * 1.25f;
-        positions[0][0][14] = j * -0.75f;
-        wrapper_x = (s32)positions[0][0][12]; wrapper_z = (s32)positions[0][0][14];
-        assert(func_80048CF8(positions[0][0], i) == 0x1234abcd);
+        wrapper_record = (TrackSection *)&records[0][i * 4];
+        object[12] = j * 1.25f;
+        object[14] = j * -0.75f;
+        wrapper_x = (s32)object[12]; wrapper_z = (s32)object[14];
+        assert(func_80048CF8((SceneObject *)object, i) == 0x1234abcd);
     }
-    printf("spatial: %d lifecycle cases, 1608 ID-wrapper cases passed\n", cases);
+    printf("spatial: 1608 ID-wrapper cases passed\n");
     return 0;
 }
 '''
@@ -90,10 +106,11 @@ SORT = r'''
 #include <stdio.h>
 #include <string.h>
 #define OFFROAD_HOST_TEST
-/* func_800451D0 and func_80045124 walk the nodes as u32 words (next at word
-   0, backup at word 3, keys at word 10); this build is 32-bit (-m32) so
-   pointers fit a word. */
-#include "offroad_types.h"
+/* func_800451D0 and func_80045124 walk the nodes as SceneObjects (next at
+   0x00, link (backup) at 0x0C, keys viewDepth[axis] at 0x28); this build is
+   32-bit (-m32) so pointers fit a word, and drives axis 2 too, so UBSan's
+   array-bounds check is off (-fno-sanitize=bounds). */
+#include "offroad_object.h"
 typedef struct SortNode {
     struct SortNode *next;
     u32 words1_2[2];
@@ -103,14 +120,14 @@ typedef struct SortNode {
 } SortNode;
 #ifdef CALLER
 #include "src/c_targets/func_800451D0.c"
-u32 *D_8007F848;
+SceneObject *D_8007F848;
 u32 D_8007F830, D_8009599C, D_8015E5B4;
 u32 D_80095988[13], D_801067B8[13], D_800970B0[13];
 static int events, expected_axis;
-void func_80045344(u32 *unused0, u32 *unused1, u32 *list, s32 axis) {
+void func_80045344(SceneObject *unused0, SceneObject *unused1, SceneObject *list, s32 axis) {
     (void)unused0; (void)unused1;
     assert(axis == expected_axis && events < 2);
-    assert(list == (events ? D_800970B0 : (D_8009599C ? D_801067B8 : D_80095988)));
+    assert((u32 *)list == (events ? D_800970B0 : (D_8009599C ? D_801067B8 : D_80095988)));
     events++;
 }
 #define CALLBACK(name, event) void name(s32 axis) { \
@@ -124,7 +141,7 @@ CALLBACK(func_80045480, 7)
 #else
 #include "src/c_targets/func_80045124.c"
 #endif
-u32 *D_8012C270;
+SceneObject *D_8012C270;
 #define LIST_HEAD (*(SortNode **)(void *)&D_8012C270)
 static SortNode nodes[9];
 int main(void) {
@@ -151,7 +168,7 @@ int main(void) {
         }
         LIST_HEAD = nodes;
 #ifdef CALLER
-        D_8007F848 = (u32 *)(void *)&D_8012C270;
+        D_8007F848 = (SceneObject *)(void *)&D_8012C270;
         D_8007F830 = 0; D_8009599C = seed & 1; D_8015E5B4 = seed & 2;
         events = 0; expected_axis = axis;
         func_800451D0(axis);
@@ -178,9 +195,10 @@ PASS = r'''
 #include <stdio.h>
 #include <string.h>
 #define OFFROAD_HOST_TEST
-#include "offroad_types.h"
-/* func_80045344 walks the nodes as u32 words (link at word 1, flags at word
-   5, keys at word 10); this build is 32-bit (-m32) so pointers fit a word. */
+#include "offroad_object.h"
+/* func_80045344 walks the nodes as SceneObjects (listNext at 0x04, flags at
+   0x14, keys viewDepth[axis] at 0x28); this build is 32-bit (-m32) so
+   pointers fit a word, and drives axis 2 too (-fno-sanitize=bounds). */
 typedef struct SortNode {
     u32 first;
     struct SortNode *next;
@@ -211,7 +229,7 @@ int main(void) {
             }
         }
         head.next = count ? nodes : 0;
-        func_80045344((u32 *)0xdead, (u32 *)0xbeef, (u32 *)(void *)&head, axis);
+        func_80045344((SceneObject *)0xdead, (SceneObject *)0xbeef, (SceneObject *)(void *)&head, axis);
         cursor = head.next;
         for (i = 0; i < count; i++) {
             assert(cursor == &nodes[order[i]]); cursor = cursor->next;
@@ -296,8 +314,12 @@ int main(void) {
 def main():
     with tempfile.TemporaryDirectory(prefix="offroad-spatial-ordering-") as temp:
         for name, content, defines in [
-            ("spatial", SPATIAL, []), ("sort", SORT, ["-m32"]),
-            ("sort-caller", SORT, ["-DCALLER", "-m32"]), ("pass", PASS, ["-m32"]),
+            ("spatial", SPATIAL, []), ("spatial-wrapper", SPATIAL_WRAPPER, ["-m32"]),
+            # The sort reads the list-head word as a SceneObject sentinel's
+            # next field; GCC's array-bounds warning sizes the whole record.
+            ("sort", SORT, ["-m32", "-fno-sanitize=bounds", "-Wno-array-bounds"]),
+            ("sort-caller", SORT, ["-DCALLER", "-m32", "-fno-sanitize=bounds", "-Wno-array-bounds"]),
+            ("pass", PASS, ["-m32", "-fno-sanitize=bounds"]),
             ("registration", REGISTRATION, []),
         ]:
             source = Path(temp) / (name + ".c")

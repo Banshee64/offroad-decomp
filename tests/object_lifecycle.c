@@ -3,26 +3,26 @@
 #include <string.h>
 #include "offroad_object_lifecycle.h"
 
-OffroadListObject *func_8004C468(OffroadListObject *);
-void func_8004C4AC(OffroadListObject *);
-void func_8004C658(OffroadListObject *);
-void func_8004C7BC(OffroadListObject *);
-OffroadListObject *D_8007F834, *D_8007F838, *D_8007F848, *D_8007F84C;
-OffroadListObject *D_8007F864, *D_8007F868, *D_8007F86C;
-OffroadListObject *D_8007F870, *D_8007F874, *D_8007F878;
+SceneObject *func_8004C468(SceneObject *);
+void func_8004C4AC(SceneObject *);
+void func_8004C658(SceneObject *);
+void func_8004C7BC(SceneObject *);
+SceneObject *D_8007F834, *D_8007F838, *D_8007F848, *D_8007F84C;
+SceneObject *D_8007F864, *D_8007F868, *D_8007F86C;
+SceneObject *D_8007F870, *D_8007F874, *D_8007F878;
 u32 D_8007F95C, D_8007F96C, D_8007F970;
 int *D_80082784, D_800D52D0;
-static OffroadListObject heads[8], object, before, after, oldFree, oldSpecial;
+static SceneObject heads[8], object, before, after, oldFree, oldSpecial;
 static int counts[256], calls[3], order, mutate;
 
-void func_80004278(OffroadListObject *o) {
+void func_80004278(SceneObject *o) {
     assert(o == &object); calls[0]++; order = order * 10 + 1;
     if (mutate) o->flags &= ~D_8007F96C;
 }
-void func_800284F0(OffroadListObject *o) {
+void func_800284F0(SceneObject *o) {
     assert(o == &object); calls[1]++; order = order * 10 + 2;
 }
-void func_8004CC7C(OffroadListObject *o) {
+void func_8004CC7C(SceneObject *o) {
     assert(o == &object); calls[2]++; order = order * 10 + 3;
 }
 static void reset(void) {
@@ -39,19 +39,19 @@ static void reset(void) {
     /* Distinct fixture masks: the routines load these globals, not constants. */
     D_8007F95C = 1; D_8007F970 = 0x10000; D_8007F96C = 0x20000;
 }
-static void secondary(OffroadListObject *head) {
-    head->nextSecondary = &before; before.nextSecondary = &object;
-    object.nextSecondary = &after;
+static void secondary(SceneObject *head) {
+    head->listNext = &before; before.listNext = &object;
+    object.listNext = &after;
 }
 int main(void) {
     unsigned mask;
     int i;
-    reset(); secondary(D_8007F86C); D_8007F868->nextSecondary = &oldSpecial;
+    reset(); secondary(D_8007F86C); D_8007F868->listNext = &oldSpecial;
     func_8004C468(&object);
-    assert(before.nextSecondary == &after && D_8007F868->nextSecondary == &object);
-    assert(object.nextSecondary == &oldSpecial && D_8007F834 == &oldFree);
-    func_8004C468(&object); assert(D_8007F868->nextSecondary == &object);
-    reset(); func_8004C468(&object); assert(!D_8007F868->nextSecondary);
+    assert(before.listNext == &after && D_8007F868->listNext == &object);
+    assert(object.listNext == &oldSpecial && D_8007F834 == &oldFree);
+    func_8004C468(&object); assert(D_8007F868->listNext == &object);
+    reset(); func_8004C468(&object); assert(!D_8007F868->listNext);
 
     for (mask = 0; mask < 4; mask++) {
         reset(); object.flags = ((mask & 1) ? D_8007F970 : 0) |
@@ -65,12 +65,12 @@ int main(void) {
 
     /* All combinations of counter, special-pool and ordinary-counter flags. */
     for (mask = 0; mask < 8; mask++) {
-        reset(); secondary(&heads[0]); object.counterIndex = 255;
+        reset(); secondary(&heads[0]); OBJ_SECTION(&object) = 255;
         object.flags = 1 | D_8007F970 | D_8007F96C |
             ((mask & 1) ? 0x1000 : 0) | ((mask & 2) ? 0x2000 : 0) |
             ((mask & 4) ? 0x400 : 0);
         func_8004C524(&object, &heads[0]);
-        assert(before.nextSecondary == &after && object.nextSecondary == &after);
+        assert(before.listNext == &after && object.listNext == &after);
         assert(counts[255] == 10 - !!(mask & 1) && counts[254] == 10);
         if (mask & 2) {
             assert(D_8007F838 == &object && object.next == &oldSpecial);
@@ -88,7 +88,7 @@ int main(void) {
     assert(D_800D52D0 == 20 && counts[0] == 10 && D_8007F834 == &oldFree);
     reset(); secondary(&heads[0]); object.flags = 1 | D_8007F970 | D_8007F96C;
     mutate = 1; func_8004C524(&object, &heads[0]);
-    assert(order == 1 && !(object.flags & 1) && before.nextSecondary == &after);
+    assert(order == 1 && !(object.flags & 1) && before.listNext == &after);
 
     for (i = 0; i < 2; i++) {
         reset(); object.flags = i | 0x300 | D_8007F970 | D_8007F96C;
@@ -107,12 +107,12 @@ int main(void) {
             ((mask & 8) ? 0x800 : 0);
         selected = (mask & 1) ? 2 : (mask & 2) ? 5 : (mask & 4) ? 7 : 3;
         secondary(&heads[selected]); func_8004C658(&object);
-        assert(before.nextSecondary == &after && D_8007F834 == &object);
+        assert(before.listNext == &after && D_8007F834 == &object);
     }
     reset(); object.flags = 0x800; secondary(D_8007F86C); func_8004C658(&object);
-    assert(before.nextSecondary == &after && D_8007F834 == &object);
+    assert(before.listNext == &after && D_8007F834 == &object);
     reset(); secondary(D_8007F874); func_8004C7BC(&object);
-    assert(before.nextSecondary == &after && D_8007F834 == &object);
+    assert(before.listNext == &after && D_8007F834 == &object);
     reset(); D_8007F95C = 0x80000000; D_8007F970 = 0x04000000; D_8007F96C = 0x08000000;
     object.flags = 0x8C000300; D_8007F848->next = &object; object.next = &after;
     func_8004C658(&object);

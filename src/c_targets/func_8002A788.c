@@ -12,7 +12,9 @@
  * - The flag negations go through scale (dead by then): `scale = -dx; if
  *   (flags & 1) dx = scale;` gives retail's neg.s before the branch and
  *   mov.s in it, and its f8.
- * - The third angle is wrapped using the second angle's test, as in retail. */
+ * - The third angle is wrapped using the second angle's test, as in retail.
+ * - The angle wraps are goto loops: as C loops (while, or for with break)
+ *   GCC's loop notes let jump.c copy the exit tests (11 words more). */
 /* kmc-flags: -g */
 #include "offroad_object.h"
 

@@ -1,55 +1,56 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern u32 gObjFreeList, gObjFlagPersistent, gObjFlagHasAnim, gObjFlagHasTask, gObjFlagActive;
+#include "offroad_scene.h"
+extern SceneObject *gObjFreeList;
+extern u32 gObjFlagPersistent, gObjFlagHasAnim, gObjFlagHasTask, gObjFlagActive;
 extern u32 *gSectionObjCounts;
-extern void AnimStop(u32 *), ObjKillTask(u32 *);
+extern void AnimStop(SceneObject *), ObjKillTask(SceneObject *);
 
 /* Free the objects on the secondary list after current whose tag & mask == id;
- * gObjFlagPersistent ones only go inactive, with link words 2 and 4 turned back into ids. */
-void ObjSubListFreeTagged(u32 *current, u32 id, u32 mask)
+ * gObjFlagPersistent ones only go inactive, with slot and prevSlot pointers turned back into ids. */
+void ObjSubListFreeTagged(SceneObject *current, u32 id, u32 mask)
 {
-    u32 *previous;
-    u32 *retired;
+    SceneObject *previous;
+    SceneObject *retired;
     u32 flags;
-    u32 link;
+    SceneObject *link;
 
     for (;;) {
         previous = current;
-        current = (u32 *)(unsigned long)current[1];
+        current = current->listNext;
 check:
         if (!current) {
             return;
         }
         retired = current;
-        if ((retired[6] & mask) != id) {
+        if ((retired->tag & mask) != id) {
             continue;
         }
-        flags = retired[5];
+        flags = retired->flags;
         if (flags & gObjFlagPersistent) {
-            retired[5] = flags & ~gObjFlagActive;
-            if (retired[2] & 0x80000000) {
-                retired[2] = ((u32 *)(unsigned long)retired[2])[6] >> 16;
+            retired->flags = flags & ~gObjFlagActive;
+            if (retired->slot & 0x80000000) {
+                retired->slot = ((SceneObject *)(unsigned long)retired->slot)->tag >> 16;
             }
-            if (retired[4] & 0x80000000) {
-                retired[4] = ((u32 *)(unsigned long)retired[4])[6] >> 16;
+            if (retired->prevSlot & 0x80000000) {
+                retired->prevSlot = ((SceneObject *)(unsigned long)retired->prevSlot)->tag >> 16;
             }
             continue;
         }
         if (flags & 0x1000) {
-            gSectionObjCounts[((s32)retired[6] >> 16) & 0xFF]--;
+            gSectionObjCounts[((s32)retired->tag >> 16) & 0xFF]--;
         }
-        if (retired[5] & gObjFlagHasAnim) {
+        if (retired->flags & gObjFlagHasAnim) {
             AnimStop(retired);
         }
-        if (retired[5] & gObjFlagHasTask) {
+        if (retired->flags & gObjFlagHasTask) {
             ObjKillTask(retired);
         }
-        current[5] &= ~gObjFlagActive;
-        current = (u32 *)(unsigned long)current[1];
+        current->flags &= ~gObjFlagActive;
+        current = current->listNext;
         link = gObjFreeList;
-        gObjFreeList = (u32)(unsigned long)retired;
-        previous[1] = (u32)(unsigned long)current;
-        retired[0] = link;
-        goto check;
+        gObjFreeList = retired;
+        previous->listNext = current;
+        retired->next = link;
+        goto check; /* re-test without stepping; a nested loop changes 10 words */
     }
 }

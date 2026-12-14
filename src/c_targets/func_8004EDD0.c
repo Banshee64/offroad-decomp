@@ -14,15 +14,14 @@ void DmaThread(void *argument)
     OffroadDmaRequestQueue *normal = &gDmaQueue;
     (void)argument;
     for (;;) {
-        OffroadDmaRequestQueue *queue;
         osRecvMesg(gDmaMesgQueue, gDmaRecvMesg, 1);
         gDmaCurrent->flags |= OFFROAD_DMA_DONE;
-        if (high->head) queue = high;
-        else if (normal->head) queue = normal;
-        else goto empty;
-        DmaStart(DmaQueuePopFront(queue));
-        continue;
-empty:
-        gDmaCurrent = 0;
+        if (high->head) {
+            DmaStart(DmaQueuePopFront(high));
+        } else if (normal->head) {
+            DmaStart(DmaQueuePopFront(normal));
+        } else {
+            gDmaCurrent = 0;
+        }
     }
 }

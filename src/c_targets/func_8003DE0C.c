@@ -10,7 +10,9 @@
  *   la is scheduled early in the cached block as in retail).
  * - loop2's skip count: `count` keeps the count for the test while skip is
  *   turned into a byte offset in place (retail's s2 = (skip - 1) * 36).
- * - loop2 sums into its own `dist` (block-local, f0) while loop1 uses dz. */
+ * - loop2 sums into its own `dist` (block-local, f0) while loop1 uses dz.
+ * - loop1/loop2 are goto loops: a do-while loop1 is a loop.c loop and
+ *   nearly every word changes. */
 #include "offroad_collision.h"
 
 extern float CollContactHeight(float, float, TrackItem *, s32, s32 *);

@@ -42,7 +42,7 @@ void RacerCollectPickups(Racer *racer)
     }
     pickup = D_801067BC;
     ready = 0;
-    while (pickup != 0) {
+    for (; pickup != 0; pickup = next) {
         next = pickup->listNext;
         if (OBJ_SECTION(pickup) >= gRacersByPlace[gNumRacers - 1]->section - 1) {
             sectionGap = OBJ_SECTION(pickup);
@@ -125,7 +125,7 @@ void RacerCollectPickups(Racer *racer)
                             gCollTmp14 = (gCollTmp13 * gCollTmp4 - gCollTmp12 * gCollTmp5) * gCollTmp18;
                         }
                         if (gCollTmp15 < 0.0f || gCollTmp14 < 0.0f || gCollTmp15 > 1.0f || gCollTmp14 > 1.0f) {
-                            goto skip;
+                            continue;
                         }
                     }
                     RewardGive(racer, pickup->kind & gLow16Mask, 1);
@@ -135,7 +135,5 @@ void RacerCollectPickups(Racer *racer)
         } else {
             ObjFree(pickup);
         }
-    skip:
-        pickup = next;
     }
 }

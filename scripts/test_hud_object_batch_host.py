@@ -152,19 +152,19 @@ Racer D_80103BF0[4];
 u32 D_8007F974;
 _Static_assert(sizeof(Racer) == 189 * 4, "racer record size");
 static u32 *const racer_words = (u32 *)D_80103BF0;
-u32 *D_80096A50[4], *D_80106000;
+SceneObject *D_80096A50[4]; SurfaceSoundCtx *D_80106000;
 static u32 objects[4][24], allocated[4][16], context[16], original[4][24];
 static u32 expected[4 * 189];
 static int calls, cases, stop, grow;
 void func_8003B138(void) { assert(0); }
-u32 *func_80043E28(void (*callback)(void), u32 priority) {
+SurfaceSoundCtx *func_80043E28(void (*callback)(void), u32 priority) {
     assert(callback == func_8003B138 && priority == 0xc00 && calls < 4);
     if (!calls && stop) D_8006DA10 = 0;
     if (!calls && grow) D_8006DA10 = 4;
-    return allocated[calls++];
+    return (SurfaceSoundCtx *)allocated[calls++];
 }
-void func_80044894(u32 *object) {
-    assert(calls < 4 && object == objects[calls]);
+void func_80044894(SceneObject *object) {
+    assert(calls < 4 && object == (SceneObject *)objects[calls]);
     original[calls][2] = 0; original[calls][8] = 0;
     original[calls][5] &= ~D_8007F974;
     assert(!memcmp(original[calls], object, sizeof objects[0]));
@@ -184,7 +184,7 @@ int main(void) {
         stop = (trial & 8) != 0; grow = !stop && (trial & 16);
         int want = count <= 0 ? 0 : stop ? 1 : grow ? 4 : count;
         for (int i = 0; i < 4; i++) {
-            D_80096A50[i] = objects[i];
+            D_80096A50[i] = (SceneObject *)objects[i];
             for (int j = 0; j < 24; j++) original[i][j] = objects[i][j] = random32();
         }
         for (int i = 0; i < 4 * 189; i++) expected[i] = racer_words[i] = random32();
@@ -192,7 +192,7 @@ int main(void) {
         func_80031290(); assert(calls == want);
         assert(!memcmp(expected, D_80103BF0, sizeof expected)); cases++;
         memset(allocated, 0x5a, sizeof allocated); memset(context, 0x5a, sizeof context);
-        D_80106000 = context; D_8006DA10 = count; calls = 0;
+        D_80106000 = (SurfaceSoundCtx *)context; D_8006DA10 = count; calls = 0;
         func_8003B0AC(); assert(calls == want);
         for (int i = 0; i < 4; i++) for (int j = 0; j < 16; j++) {
             u32 want_word = 0x5a5a5a5a;
@@ -211,7 +211,7 @@ SEARCH = r'''
 #include "src/c_targets/func_8003E2C8.c"
 s32 D_8006DA10;
 u32 D_80102058, D_801001BC[4], D_801001AC[4], D_8010389C[4];
-u32 *D_8012C270;
+SceneObject *D_8012C270; /* -m32: nodes are u32 words */
 static u32 nodes[5][8];
 int main(void) {
     int cases = 0;
@@ -235,7 +235,7 @@ int main(void) {
             nodes[i][0] = i == 4 ? 0 : (u32)(uintptr_t)nodes[i+1];
             nodes[i][6] = ((id << 16) | 0x8000) ^ (i == match ? 0 : 1);
         }
-        D_8012C270 = (trial & 8) ? nodes[0] : 0;
+        D_8012C270 = (trial & 8) ? (SceneObject *)nodes[0] : 0;
         u32 want = eligible && D_8012C270 && match < 5 ? (u32)(uintptr_t)nodes[match] : id;
         assert(func_8003E2C8(id, now) == want); cases++;
     }
@@ -253,7 +253,7 @@ def main():
             if name == "hud":
                 separate = [Path(tmp) / "hud_separate.c"]
                 separate[0].write_text(HUD_SEPARATE)
-            flags = ["-m32"] if name == "reset" else []
+            flags = ["-m32"] if name in ("reset", "search") else []
             subprocess.run(["cc", *flags, "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-no-pie", "-fno-strict-aliasing", "-ffp-contract=off", "-fwrapv",
                             "-Wno-int-to-pointer-cast", "-Wno-pointer-to-int-cast",

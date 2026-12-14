@@ -14,7 +14,7 @@ ACTIVATION = r'''
 #include <sys/mman.h>
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80045650.c"
-u32 D_800970B0[4], D_8007F994 = 0x80, D_8007F95C = 0x20, D_8007F964 = 0x40;
+u32 D_800970B0[24] /* sentinel sized as a SceneObject */, D_8007F994 = 0x80, D_8007F95C = 0x20, D_8007F964 = 0x40;
 static u32 record[24], expected[24];
 static u32 pointer(void *p) { assert((uintptr_t)p <= UINT32_MAX); return (u32)(uintptr_t)p; }
 int main(void) {
@@ -83,8 +83,9 @@ SCANNERS = r'''
 #include "src/c_targets/func_8004C83C.c"
 #include "src/c_targets/func_8004CB80.c"
 #include "src/c_targets/func_8004C954.c"
-u32 *D_8007F848, *D_8007F84C, *D_80082784;
-u32 D_8007F834, D_8007F964 = 0x40, D_8007F970 = 4, D_8007F96C = 8, D_8007F95C = 0x20;
+SceneObject *D_8007F848, *D_8007F84C, *D_8007F834; /* typed sentinels and free list (-m32) */
+u32 *D_80082784;
+u32 D_8007F964 = 0x40, D_8007F970 = 4, D_8007F96C = 8, D_8007F95C = 0x20;
 static u32 nodes[6][24], expected[6][24], head[4], expected_head[4], counters[256], wanted_counters[256];
 static int actual_events[32], wanted_events[32], actual_n, wanted_n, mutation;
 static u32 pointer(void *p) { assert((uintptr_t)p <= UINT32_MAX); return (u32)(uintptr_t)p; }
@@ -103,11 +104,11 @@ static void callback(u32 *record, int event) {
     assert(i < 6 && actual_n < 32);
     actual_events[actual_n++] = i * 4 + event;
     record[5] = mutate(record[5], event);
-    if (mutation == 4 && event == 1) D_8007F834 = 0xabc00000U + (u32)i;
+    if (mutation == 4 && event == 1) D_8007F834 = (SceneObject *)(uintptr_t)(0xabc00000U + (u32)i);
 }
-void func_80004278(u32 *record) { callback(record, 1); }
-void func_800284F0(u32 *record) { callback(record, 2); }
-void func_8004CC7C(u32 *record) { callback(record, 3); }
+void func_80004278(SceneObject *record) { callback((u32 *)record, 1); }
+void func_800284F0(SceneObject *record) { callback((u32 *)record, 2); }
+void func_8004CC7C(SceneObject *record) { callback((u32 *)record, 3); }
 int main(void) {
     u32 (*refs)[24], values[4], id, mask, wanted_free;
     int mode, seed, count, i, j, link, previous, cases = 0;
@@ -116,7 +117,7 @@ int main(void) {
     assert(refs != MAP_FAILED && (uintptr_t)refs == 0x94000000UL);
     refs[0][6] = 0x12348000; refs[1][6] = 0xabcd8000;
     values[0] = 0; values[1] = 123; values[2] = pointer(refs[0]); values[3] = pointer(refs[1]);
-    D_8007F848 = D_8007F84C = head; D_80082784 = counters;
+    D_8007F848 = D_8007F84C = (SceneObject *)head; D_80082784 = counters;
     for (mode = 0; mode < 3; mode++) for (seed = 0; seed < 256; seed++)
     for (count = 0; count <= 6; count++) for (mutation = 0; mutation < 5; mutation++) {
         memset(nodes, 0, sizeof(nodes)); memset(head, 0, sizeof(head));
@@ -135,7 +136,7 @@ int main(void) {
         head[link] = count ? pointer(nodes) : 0; head[3] = 0x55555555;
         memcpy(expected, nodes, sizeof(nodes)); memcpy(expected_head, head, sizeof(head));
         for (i = 0; i < 256; i++) counters[i] = wanted_counters[i] = (seed + i) % 3;
-        D_8007F834 = wanted_free = 0x12345678; previous = -1; actual_n = wanted_n = 0;
+        wanted_free = 0x12345678; D_8007F834 = (SceneObject *)(uintptr_t)wanted_free; previous = -1; actual_n = wanted_n = 0;
         for (i = 0; i < count; i++) {
             u32 *p = expected[i];
             if ((p[6] & mask) != id) { previous = i; continue; }
@@ -169,11 +170,11 @@ int main(void) {
         }
         if (mode == 0) func_8004C83C(id, mask);
         else if (mode == 1) func_8004CB80(id, mask);
-        else func_8004C954(head, id, mask);
+        else func_8004C954((SceneObject *)head, id, mask);
         assert(!memcmp(nodes, expected, sizeof(nodes)));
         assert(!memcmp(head, expected_head, sizeof(head)));
         assert(!memcmp(counters, wanted_counters, sizeof(counters)));
-        assert(D_8007F834 == wanted_free && actual_n == wanted_n);
+        assert(pointer(D_8007F834) == wanted_free && actual_n == wanted_n);
         assert(!memcmp(actual_events, wanted_events, actual_n * sizeof(int))); cases++;
     }
     assert(!munmap(refs, 4096));
@@ -225,8 +226,12 @@ def main():
             executable = Path(temp) / name
             source.write_text(content)
             subprocess.run([
-                "cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+                # activation walks the shared SceneObject (32-bit layout) and
+                # reads viewDepth[axis] with the harness's axis 2 as well, so
+                # UBSan's array-bounds check is off for it.
+                "cc", *(["-m32"] if name in ("scanners", "activation") else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                 "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined", "-fno-sanitize-recover=all",
+                *(["-fno-sanitize=bounds"] if name == "activation" else []),
                 "-I", str(ROOT), "-I", str(ROOT / "include"),
                 str(source), "-o", str(executable),
             ], check=True)

@@ -1,14 +1,15 @@
 /* kmc-flags: -g */
-#include "offroad_dma_matching.h"
-extern u32 *gCurrentTask;
-extern void ObjAwaitApproach(u32 *, u32 *);
-/* Approach task for the object in task word 5: ObjAwaitApproach with range 6400
+#include "offroad_object.h"
+#include "offroad_sound.h"
+extern ObjApproachCtx *gCurrentTask;
+extern void ObjAwaitApproach(ObjApproachCtx *, SceneObject *);
+/* Approach task for the task's object: ObjAwaitApproach with range 6400
    and no sound. */
 void ObjApproachSilentTask(void)
 {
-    u32 *context = gCurrentTask;
-    u32 *object = (u32 *)(unsigned long)context[5];
-    context[6] = 6400;
-    context[7] = 0;
+    ObjApproachCtx *context = gCurrentTask;
+    SceneObject *object = context->obj;
+    context->range = 6400;
+    context->sound = 0;
     ObjAwaitApproach(context, object);
 }

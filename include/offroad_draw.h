@@ -54,6 +54,28 @@ typedef struct DrawSprite {
     /* 0x14 */ s32 row; /* image offset in 256-texel rows */
 } DrawSprite; /* 0x18 bytes */
 
+/* A texture sheet descriptor: (metadata, address) pairs for the palette and
+ * the image. AssetDescUnpack returns the palette address (AssetPaletteAddr)
+ * and stores the image address (AssetImageAddr); TextFontAdd does the same
+ * for a font's sheet. */
+typedef struct SheetDesc {
+    /* 0x00 */ u32 paletteMeta;
+    /* 0x04 */ u32 paletteAddr;
+    /* 0x08 */ u32 imageMeta;
+    /* 0x0C */ u32 imageAddr;
+} SheetDesc; /* 0x10 bytes */
+
+/* A font (gFontTable entry): its sheet, then the metrics TextSetFont copies
+ * into the text globals. */
+typedef struct FontDesc {
+    /* 0x00 */ SheetDesc *sheet; /* TextFontAdd loads it into a font slot */
+    /* 0x04 */ u32 unk04; /* -> D_8009617C */
+    /* 0x08 */ u32 glyphHeight;
+    /* 0x0C */ u32 cellWidth;
+    /* 0x10 */ u32 lineHeight;
+    /* 0x14 */ u32 glyphs; /* glyph table, 0 for none */
+} FontDesc; /* 0x18 bytes */
+
 /* A sprite placed in 3D (SpriteQuadDraw3D): four corners relative to an
  * origin on the 512x400 screen, rotated by the sprite view angles and
  * projected into gSpriteQuad's corners; SpriteQuadSetTexture fills the

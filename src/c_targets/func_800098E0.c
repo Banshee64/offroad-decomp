@@ -18,7 +18,7 @@ s32 RacerHitInline(Racer *racer, Racer *other)
     s32 n = 0;
 
     if (racer->helmetValue != 0) {
-        goto fail;
+        return 0;
     }
     gCollTmp8 = racer->speed - other->speed;
     gCollTmp4 = AngleSinCos(AngleAtan2(racer->pos.x - other->pos.x, racer->pos.z - other->pos.z), &gCollTmp5);
@@ -26,7 +26,6 @@ s32 RacerHitInline(Racer *racer, Racer *other)
     gCollTmp4 = gCollTmp4 * gCollTmp6 + gCollTmp5 * gCollTmp7;
     if (gCollTmp4 < 0.0f) {
         if ((gCollTmp8 = (gCollTmp8 < 0.0f) ? -gCollTmp8 : gCollTmp8) < 39.1111107f) {
-        fail:
             return 0;
         }
     }

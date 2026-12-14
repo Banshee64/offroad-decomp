@@ -32,7 +32,7 @@ s32 AngleAtan2Lerp(float x, float z)
     }
     if (x == zero) {
         octant = zq + xq;
-        goto on_z_axis;
+        goto on_z_axis; /* retail block order: axis cases after the main return */
     }
     if (zCopy == zero) {
         octant = xq + zq;

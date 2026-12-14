@@ -6,10 +6,10 @@ typedef void (*Task)(void);
 
 
 
-extern u32 *gCurrentTask; /* current scheduler context */
+extern GameTask *gCurrentTask; /* current scheduler context */
 extern Racer gRacers[];
 extern RaceLinkPacket *gLinkPackets;
-extern s32 gMarkers[];
+extern SceneObject *gMarkers[];
 extern s32 gPlayerRacers[];
 extern s32 gLinkDisabled, gLinkSlot;
 extern s32 gLocalRaceStarted, gRaceTimeUp;
@@ -23,8 +23,8 @@ extern void AiControl(Racer *);
 extern void PlayerUpdateInput(s32);
 extern void LinkSendStub(void);
 extern void ArcadeStubCount(s32);
-extern void ObjFree(s32);
-extern u32 *TaskCreate(Task, u32);
+extern void ObjFree(SceneObject *);
+extern RaceCountdownTask *TaskCreate(Task, u32);
 extern u32 *TaskCreateRaw(Task, u32);
 extern void RaceEndCountdownTask(void);
 extern void TaskSetNext(u32 callback, s32 delay);
@@ -50,7 +50,7 @@ void RaceInputTask(void)
     s32 header;
     Racer *racer;
     RaceLinkPacket *packet;
-    u32 *task;
+    RaceCountdownTask *task;
 
     if (gRaceTimeLeft != 0 && gTimeUpLocal != 0) {
         gTimeUpLocal = 0;
@@ -121,7 +121,7 @@ void RaceInputTask(void)
                         }
                     }
                 } else if (flags < 0) {
-                    packet = (RaceLinkPacket *)(slot * sizeof(RaceLinkPacket) + (u32)gLinkPackets);
+                    packet = (RaceLinkPacket *)(slot * sizeof(RaceLinkPacket) + (u32)gLinkPackets); /* retail adds the base after the scaled slot (&gLinkPackets[slot] differs) */
                     if ((packet->header & 0xF) == 3 && (gLinkSlotMask & bit)) {
                         if (best < slot) {
                             best = slot;
@@ -150,7 +150,7 @@ void RaceInputTask(void)
             gRaceStarted = ready == gLinkPlayerCount;
             gTimeUpAll = fast == gLinkPlayerCount;
             gRaceEndReady = done == gLinkPlayerCount;
-            goto end;
+            goto end; /* the scan ran the link racers' controls; a structured form needs a second test */
         }
     }
     for (i = 0; i < gNumPlayers; i++) {
@@ -168,10 +168,10 @@ end:
     if (gTimeUpAll != 0) {
         task = TaskCreate(RaceEndCountdownTask, 0x801);
         if (task != 0) {
-            task[5] = 180;
+            task->timer = 180;
             gTimeUpAll = 0;
             gTimeUpLocal = 0;
         }
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

@@ -1,14 +1,14 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_os.h"
 
 extern u32 osTvType;
 extern s32 gPakReady[];
 extern u8 gPakGameName[];
 extern u8 gPakExtName[];
-extern u8 gPakFs[][104];
+extern OSPfs gPakFs[];
 extern s32 PakInitPort(s32);
-extern s32 PakFindFile(void *, u32, u32, void *, void *, s32 *);
-extern s32 PakReadNote(void *, s32 *, u32 *);
+extern s32 PakFindFile(OSPfs *, u32, u32, void *, void *, s32 *);
+extern s32 PakReadNote(OSPfs *, s32 *, u32 *);
 extern u32 PakSaveChecksum(u32 *);
 extern void PakSaveClear(u32 *);
 
@@ -35,7 +35,7 @@ s32 PakLoadSave(s32 port, u32 *block)
     while (1) {
         switch (state) {
         case 0:
-            result = PakFindFile(gPakFs[port], 0x3544, game, gPakGameName, gPakExtName, &file);
+            result = PakFindFile(&gPakFs[port], 0x3544, game, gPakGameName, gPakExtName, &file);
             switch (result) {
             case 0:
                 state = 1;
@@ -55,7 +55,7 @@ s32 PakLoadSave(s32 port, u32 *block)
             }
             break;
         case 1:
-            result = PakReadNote(gPakFs[port], &file, block);
+            result = PakReadNote(&gPakFs[port], &file, block);
             switch (result) {
             case 0:
                 return (PakSaveChecksum(block) != block[2]) ? 4 : 0;

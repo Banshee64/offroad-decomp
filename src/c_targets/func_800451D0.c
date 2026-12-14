@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_object.h"
 
-extern u32 *gObjActiveList, *gObjActiveSentinel;
+extern SceneObject *gObjActiveList, *gObjActiveSentinel;
 extern u32 gObjSortEnabled, gFrameParity, gScreenBlanked;
 extern u32 gObjList2000[], gPickupList[], gObjChildLinked[];
-extern void ObjListBubblePass(u32 *, u32 *, u32 *, s32);
+extern void ObjListBubblePass(SceneObject *, SceneObject *, SceneObject *, s32);
 extern void ObjRelinkChildrenSel(s32), ObjRelinkList2000(s32), ObjRelinkList4000(s32);
 extern void ObjRelinkPickups(s32), ObjRelinkList1000(s32), ObjRelinkChildren(s32);
 
@@ -16,8 +16,8 @@ extern void ObjRelinkPickups(s32), ObjRelinkList1000(s32), ObjRelinkChildren(s32
    cursor values are passed through unchanged. */
 void ObjSortAll(s32 axis)
 {
-    u32 *previous;
-    u32 *current, *next, *head;
+    SceneObject *previous;
+    SceneObject *current, *next, *head;
     u32 value;
     s32 changed;
     s32 nextKey;
@@ -25,47 +25,47 @@ void ObjSortAll(s32 axis)
     gObjSortEnabled = 1;
 restart:
     previous = gObjActiveSentinel;
-    value = previous[0];
-    head = (u32 *)(unsigned long)value;
-    current = (u32 *)(unsigned long)value;
-    value = ((u32 *)(unsigned long)value)[0];
+    value = (u32)previous->next;
+    head = (SceneObject *)value;
+    current = (SceneObject *)value;
+    value = (u32)((SceneObject *)value)->next;
     changed = 0;
-    next = (u32 *)(unsigned long)value;
+    next = (SceneObject *)value;
     if (head == 0) return;
     if (value) {
 again:
-        value = current[10 + axis];
-        nextKey = next[10 + axis];
+        value = current->viewDepth[axis];
+        nextKey = next->viewDepth[axis];
         if (!gObjSortEnabled) goto sorted;
         if ((s32)value < nextKey) {
-            previous[0] = (u32)(unsigned long)next;
-            value = next[0];
+            previous->next = next;
+            value = (u32)next->next;
             changed = 1;
             previous = next;
-            next[0] = (u32)(unsigned long)current;
-            next = (u32 *)(unsigned long)value;
-            current[0] = value;
+            next->next = current;
+            next = (SceneObject *)value;
+            current->next = (SceneObject *)value;
             if (value) goto again;
             goto restart;
         }
         previous = current;
-        value = next[0];
+        value = (u32)next->next;
         current = next;
-        next = (u32 *)(unsigned long)value;
+        next = (SceneObject *)value;
         if (value) goto again;
         if (changed) goto restart;
     }
 sorted:
     previous = gObjActiveList;
     do {
-        value = previous[0];
-        previous[3] = value;
-        previous = (u32 *)(unsigned long)value;
+        value = (u32)previous->next;
+        previous->link = (SceneObject *)value;
+        previous = (SceneObject *)value;
     } while (value);
     value = gFrameParity;
-    previous = value ? gPickupList : gObjList2000;
+    previous = value ? (SceneObject *)gPickupList : (SceneObject *)gObjList2000;
     ObjListBubblePass(next, current, previous, axis);
-    ObjListBubblePass(next, current, gObjChildLinked, axis);
+    ObjListBubblePass(next, current, (SceneObject *)gObjChildLinked, axis);
     value = gScreenBlanked;
     if (!value) {
         ObjRelinkChildrenSel(axis);

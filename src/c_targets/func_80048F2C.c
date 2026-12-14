@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_track.h"
 extern s32 gNumPlayers;
 extern float *gCameraTargets[];
-extern u32 *gPlayerSection[], *gStepSection;
+extern TrackSection *gPlayerSection[], *gStepSection;
 extern s32 gWindowForward[];
-extern s32 TrackSectionStep(u32 *, s32, s32);
-extern void TrackMarkWindow(u32 *, s32, s32);
+extern s32 TrackSectionStep(TrackSection *, s32, s32);
+extern void TrackMarkWindow(TrackSection *, s32, s32);
 extern void TrackUnloadSections(void), TrackLoadSections(void);
 
 /* Step each player's section until it holds the player's camera target

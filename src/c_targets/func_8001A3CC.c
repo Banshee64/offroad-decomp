@@ -1,12 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
+#include "offroad_camera.h"
 
 extern s32 gCameraModeChoice[];
 extern s32 gPlayerRacers[];
 extern Racer gRacers[];
 extern u32 gPadEnableMask;
 extern s32 RacerPlayerIndex(void);
-extern u32 *TaskCreateRaw(void (*)(void), u32);
+extern CameraViewTask *TaskCreateRaw(void (*)(void), u32);
 extern void CameraForceMode4(s32);
 extern void CameraPickMode0Task(void);
 extern void CameraPickMode2Task(void);
@@ -17,23 +18,23 @@ extern void CameraPickMode1Task(void);
 void RacerRestoreCameraMode(void)
 {
     s32 slot = RacerPlayerIndex();
-    u32 *task;
+    CameraViewTask *task;
 
     switch (gCameraModeChoice[slot]) {
     case 0:
         task = TaskCreateRaw(CameraPickMode0Task, 0xC00);
-        task[5] = slot;
+        task->view = slot;
         break;
     case 2:
         task = TaskCreateRaw(CameraPickMode2Task, 0xC00);
-        task[5] = slot;
+        task->view = slot;
         break;
     case 4:
         CameraForceMode4(slot);
         break;
     default:
         task = TaskCreateRaw(CameraPickMode1Task, 0xC00);
-        task[5] = slot;
+        task->view = slot;
         break;
     }
     if (!(gRacers[gPlayerRacers[slot]].flags & 8)) {

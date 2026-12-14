@@ -2,6 +2,7 @@
 #define OFFROAD_RACE_H
 
 #include "offroad_track.h"
+#include "offroad_object.h"
 
 /*
  * Race flow, input and link-play records: the per-slot link packets, pad
@@ -100,5 +101,48 @@ typedef struct RaceTaskList {
     /* 0x00 */ s32 count;
     /* 0x04 */ void (**tasks)(void);
 } RaceTaskList;
+
+/* The race-end countdowns (RaceEndCountdownTask, started by RaceInputTask
+ * with 180; RaceFinishCountdownTask): frames left in the first task word. */
+typedef struct RaceCountdownTask {
+    GAME_TASK_HEAD
+    /* 0x14 */ s32 timer;
+} RaceCountdownTask;
+
+/* HudJoinNowStep's task (started by LinkWaitTask while a link slot waits):
+ * the JOIN/NOW blink timer and the player count drawn as "<n>-WAY". */
+typedef struct RaceJoinTask {
+    GAME_TASK_HEAD
+    /* 0x14 */ s32 blink; /* counts down; JOIN/NOW shown while >= 0, re-armed to 20 below -20 */
+    /* 0x18 */ s32 players;
+} RaceJoinTask;
+
+/* FrontEndMenuTask's task (overlay 5), as GameModeStartTask fills it: the
+ * menu table and a flag (1 for gFrontEndMainMenu, 0 for the Controller Pak
+ * menu at 8031FB20). */
+typedef struct FrontEndMenuCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ void (*menu)(void); /* data table (declared as code by its symbol) */
+    /* 0x18 */ s32 flag;
+} FrontEndMenuCtx;
+
+/* The announcer task (AnnouncerTask clears it, AnnouncerPickLine picks a
+ * line from gAnnouncerEvents, AnnouncerStartLine plays it). */
+typedef struct AnnouncerCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ s32 altIndex; /* next gAnnouncerAltLines entry (0/1) */
+    /* 0x18 */ s32 voice; /* sound slot of the line playing (0: none) */
+    /* 0x1C */ s32 line; /* sound id of the current line (0: none) */
+    /* 0x20 */ s32 lineTicks; /* ticks since the current line was picked; some events only speak when the last line took < 60 or 180 */
+    /* 0x24 */ s32 cooldown; /* counts down to 0; event 0x2000 waits for it */
+} AnnouncerCtx;
+
+/* The continue screen task: ContinueTask fills both words, ContinueStep
+ * runs it. */
+typedef struct ContinueCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ s32 creditsAtStart; /* gCredits + gExtraCredits when the task started */
+    /* 0x18 */ s32 blinkTimer; /* prompt shown while >= 0; wraps from -20 to 20 */
+} ContinueCtx;
 
 #endif

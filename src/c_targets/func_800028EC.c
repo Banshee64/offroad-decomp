@@ -97,7 +97,7 @@ void AiThrottle(Racer *racer)
             if (racer->grip[0] < 0.2f) {
                 racer->brake = 1.0f;
             }
-            goto done;
+            goto done; /* retail block order: the && if/else form is a word longer */
         }
     }
     {

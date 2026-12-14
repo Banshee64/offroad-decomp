@@ -73,6 +73,8 @@ struct SceneTask {
     /* 0x44 */ float ground;
     /* 0x48 */ float *pos;
     /* 0x4C */ s32 settleTicks; /* ObjSettleSpin spreads the settle angles over this many ticks (the fall threads keep a float bounce factor here) */
+    /* 0x50 */ u8 pad50[0x10];
+    /* 0x60 */ s32 startKind; /* 2: behaviour task started with a sound zone (ObjStartThreadSoundZone, ObjStartTaskSoundZone); no reader found */
 };
 typedef struct SceneTask SceneTask;
 
@@ -205,7 +207,9 @@ typedef struct ObjDriftCtx {
     /* 0x28 */ s32 vz;
 } ObjDriftCtx;
 
-/* Key-list followers (ObjFollowPoints, ObjFollowKeyframes). */
+/* The keyframe follower's view of its task (ObjFollowKeyframes): the
+ * ObjKeyPathCtx layout with the keys as a float list. Point-list followers
+ * (ObjFollowPoints) use ObjPointPathCtx. */
 typedef struct ObjKeyCtx {
     GAME_TASK_HEAD
     /* 0x14 */ struct SceneObject *obj;
@@ -213,6 +217,9 @@ typedef struct ObjKeyCtx {
     /* 0x1C */ float *keys;
     /* 0x20 */ s32 count;
     /* 0x24 */ s32 frame; /* current key */
+    /* 0x28 */ s32 cell; /* CollGroundHeightSkip's cell (starts as the tag's section byte) */
+    /* 0x2C */ s32 groundHit; /* ground shape hit; ObjFindTaggedInList's key */
+    /* 0x30 */ s32 groundKey; /* CollGroundHeightSkip's last-hit key, -1 at start */
 } ObjKeyCtx;
 
 /* ObjFlyPathStartTask / ObjFlyPathStep. */
@@ -248,6 +255,44 @@ typedef struct ObjKeyPathCtx {
     /* 0x30 */ s32 groundKey; /* CollGroundHeightSkip's last-hit key, -1 at start */
     /* 0x34 */ s32 sound;
 } ObjKeyPathCtx; /* 0x38 bytes */
+
+/* The path spawner's task (ObjPathSpawnerTask fills it, ObjPathSpawnerStep
+ * runs it): the key-path follower's words (ObjFollowKeyframes), then two
+ * timetables of key indexes (ObjPathSpawnerTask points them at
+ * gPathSpawnerSoundTimes and gPathSpawnerDropTimes) and the shedding flag. */
+typedef struct ObjPathSpawnerCtx {
+    ObjKeyPathCtx path; /* path.sound: slot of sound 84, 0 when it may start */
+    /* 0x38 */ s32 *soundTimes; /* next index that toggles path.sound */
+    /* 0x3C */ s32 shedding;
+    /* 0x40 */ s32 *dropTimes; /* next index that toggles shedding */
+} ObjPathSpawnerCtx;
+
+/* An object walking a list of points (12-byte positions, no rotation):
+ * ObjSpinPathTask fills it, ObjSpinPathStep runs it through ObjFollowPoints.
+ * The ObjKeyPathCtx layout with points in place of keyframes. */
+typedef struct ObjPointPathCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 timer; /* ticks into the current point */
+    /* 0x1C */ RacerVec3 *points; /* after the list's count word */
+    /* 0x20 */ s32 count;
+    /* 0x24 */ s32 idx; /* current point */
+    /* 0x28 */ s32 section; /* CollGroundHeightSkip's cell (starts as the tag's section byte) */
+    /* 0x2C */ TrackItem *groundHit; /* ground shape hit; ObjFindTaggedInList's key */
+    /* 0x30 */ s32 groundKey; /* CollGroundHeightSkip's last-hit key, -1 at start */
+} ObjPointPathCtx;
+
+/* ObjMoveForwardTask fills it once a player is near, ObjMoveForwardStep
+ * runs it: the object drives along its heading over the ground. */
+typedef struct ObjMoveForwardCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ s32 section; /* CollGroundHeight's cell (starts as the tag's section byte); ORed into the tag */
+    /* 0x20 */ s32 dist; /* distance moved, whole units */
+    /* 0x24 */ TrackItem *groundHit; /* ground shape hit; ObjFindTaggedInList's key */
+    /* 0x28 */ s32 groundKey; /* CollGroundHeight's last-hit key, -1 at start */
+} ObjMoveForwardCtx;
 
 /* ObjFlySoundTask / ObjFlySoundWait / ObjFlySoundStop. */
 typedef struct ObjFlySoundCtx {
@@ -289,16 +334,20 @@ typedef struct ObjSlideCtx {
     /* 0x4C */ float velZ;
 } ObjSlideCtx;
 
-/* ObjDelayedFlyTask / ObjDelayedFlyWait / ObjFlyStraightStep. */
+/* ObjDelayedFlyTask / ObjDelayedFlyWait / ObjFlyStraightStep, and the
+ * cell fliers (ObjCellFlyTask / ObjCellFlyWait / ObjFlyClimbStep). */
 typedef struct ObjDelayedFlyCtx {
     GAME_TASK_HEAD
     /* 0x14 */ struct SceneObject *obj;
     /* 0x18 */ float dist; /* distance flown; ends at 38400 */
-    /* 0x1C */ u32 sound; /* slot of sound 138 */
-    /* 0x20 */ u32 section;
+    /* 0x1C */ u32 sound; /* slot of sound 138 (141 for ObjFlyClimbStep) */
+    /* 0x20 */ u32 section; /* OBJ_SECTION of the object */
+    /* 0x24 */ s32 homeSlot; /* the object's slot, cleared while it waits and restored at the start */
+    /* 0x28 */ s32 timer; /* ObjDelayedFlyWait's 40-tick countdown */
 } ObjDelayedFlyCtx;
 
-/* ObjPathEndEmitterTask's steps (ObjEmitLaunchedPiece). */
+/* ObjPathEndEmitterTask's steps (ObjEmitLaunchedPiece); also the task of
+ * ObjPathEndHideTask and ObjPathEndAppearStep. */
 typedef struct ObjEmitterCtx {
     GAME_TASK_HEAD
     /* 0x14 */ struct SceneObject *obj;
@@ -323,7 +372,7 @@ typedef struct ObjToppleCtx {
 typedef struct ObjHoverCtx {
     GAME_TASK_HEAD
     /* 0x14 */ struct SceneObject *obj;
-    /* 0x18 */ u32 dist; /* distance run, read as a float by ObjHoverRunStep (the start task stores int 0) */
+    /* 0x18 */ float dist; /* distance run */
     /* 0x1C */ u32 sound; /* slot of sound 129 */
     /* 0x20 */ u32 section; /* cell passed to CollGroundHeightSkip */
     /* 0x24 */ u32 groundHit; /* ground shape hit */
@@ -366,6 +415,8 @@ typedef struct SoundZoneState {
 typedef struct SoundZoneCtx {
     GAME_TASK_HEAD
     /* 0x14 */ SoundZoneState d;
+    /* 0x38 */ u8 pad38[0x28];
+    /* 0x60 */ s32 startKind; /* 1, set by ObjStartThreadSoundZone / ObjStartTaskSoundZone (SceneTask.startKind) */
 } SoundZoneCtx;
 
 /* The knocked-prop fall threads (PropFallTask, PropFallAngledTask): the
@@ -438,6 +489,13 @@ typedef struct ObjBehaviorEntry {
     /* 0x00 */ u32 tag; /* 0xFFFF ends the map */
     /* 0x04 */ u32 starter; /* index into gObjBehaviorStarters */
 } ObjBehaviorEntry;
+
+/* An object template (ObjAlloc, ObjAllocClear, ObjAllocIndexed): the new
+ * object's flags and model. */
+typedef struct ObjTemplate {
+    /* 0x00 */ u32 flags;
+    /* 0x04 */ struct SceneModel *model;
+} ObjTemplate;
 
 /* gObjTemplates entry: the template is at base + offset. */
 typedef struct ObjTemplateEntry {

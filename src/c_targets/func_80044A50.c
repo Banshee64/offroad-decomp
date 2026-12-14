@@ -23,7 +23,7 @@ void ObjAddDormant(u32 *object)
     if (flags & 0x400) {
         gPickupCount++;
         ObjListPush(gPickupListPtr, object);
-        goto done;
+        return;
     } else if (flags & 0x800) {
         flags = object[2];
         list = gObjOrphanList;
@@ -38,10 +38,10 @@ void ObjAddDormant(u32 *object)
     } else if (flags & 0x4000) {
         list = gObjList4000;
     } else {
-        goto ordinary;
+        goto ordinary; /* retail block order: the dormant-list code comes last */
     }
     ObjListPush(list, object);
-    goto done;
+    return;
 ordinary:
     {
         u32 mask;
@@ -50,14 +50,13 @@ ordinary:
         object[0] = list[0];
         list[0] = (u32)(unsigned long)object;
         if (mask) {
-            if (!(flags & gObjDoubleListMask)) goto done;
+            if (!(flags & gObjDoubleListMask)) return;
             list = gObjPersistentList;
         } else if (flags & 0x100) {
             list = gObjList100;
         } else if (flags & 0x200) {
             list = gObjList200;
-        } else goto done;
+        } else return;
         ObjListPushDouble(list, object);
     }
-done:
 }

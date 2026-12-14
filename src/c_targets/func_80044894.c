@@ -1,15 +1,16 @@
 /* kmc-flags: -g */
-#include "offroad_dma_matching.h"
+#include "offroad_object.h"
 extern u32 gObjFlagHasAnim;
-extern u32 AnimStart(u32 *, u32);
-extern void ObjLink(u32 *);
+extern AnimState *AnimStart(SceneObject *, s32 *);
+extern void ObjLink(SceneObject *);
 /* Add an object to the scene: start its animation when it has one (flags &
- * gObjFlagHasAnim), then link it into the lists for its flags (ObjLink). */
-void ObjAdd(u32 *object)
+ * gObjFlagHasAnim; the model word then holds the animation script), then
+ * link it into the lists for its flags (ObjLink). */
+void ObjAdd(SceneObject *object)
 {
-    if (object[5] & gObjFlagHasAnim) {
-        u32 model = object[21];
-        object[22] = AnimStart(object, model);
+    if (object->flags & gObjFlagHasAnim) {
+        s32 *script = (s32 *)object->model;
+        object->task = (SceneTask *)AnimStart(object, script);
     }
     ObjLink(object);
 }

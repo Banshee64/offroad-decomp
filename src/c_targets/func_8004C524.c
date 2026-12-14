@@ -4,26 +4,25 @@
    objects (flag 0x2000) go to gVehObjFreeList; others stop their anim and task,
    go to gObjFreeList and lose gObjFlagActive (pickups, flag 0x400, also lower
    gPickupCount). Flag 0x1000 objects lower their section's object count. */
-void ObjFreeFromList(OffroadListObject *object, OffroadListObject *node) {
-    OffroadListObject *previous;
+void ObjFreeFromList(SceneObject *object, SceneObject *node) {
+    SceneObject *previous;
     do {
         previous = node;
-        node = node->nextSecondary;
-        if (!node) goto done;
+        node = node->listNext;
+        if (!node) return;
     } while (node != object);
-    if (object->flags & 0x1000) gSectionObjCounts[object->counterIndex]--;
+    if (object->flags & 0x1000) gSectionObjCounts[OBJ_SECTION(object)]--;
     if (object->flags & 0x2000) {
-        previous->nextSecondary = object->nextSecondary;
+        previous->listNext = object->listNext;
         object->next = gVehObjFreeList;
         gVehObjFreeList = object;
     } else {
         if (object->flags & 0x400) gPickupCount--;
         if (object->flags & gObjFlagHasAnim) AnimStop(object);
         if (object->flags & gObjFlagHasTask) ObjKillTask(object);
-        previous->nextSecondary = object->nextSecondary;
+        previous->listNext = object->listNext;
         object->next = gObjFreeList;
         gObjFreeList = object;
         object->flags &= ~gObjFlagActive;
     }
-done:
 }

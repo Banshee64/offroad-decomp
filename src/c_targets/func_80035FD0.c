@@ -3,7 +3,7 @@
 #include "offroad_racer.h"
 #include "offroad_race.h"
 
-extern s32 *gCurrentTask; /* current scheduler context */
+extern RaceCountdownTask *gCurrentTask; /* current scheduler context */
 extern s32 gRaceTimeLeft;
 extern s32 gPlayerFinished;
 extern s32 gNumRacers;
@@ -24,7 +24,7 @@ extern s32 gRaceEndedByTimeout;
 extern void ArcadeStubCount(s32);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Race-end countdown task (context word 5). While counting: aborts
+/* Race-end countdown task (timer in the task). While counting: aborts
    (clearing flag 0x200 on every record) if gRaceTimeLeft or gPlayerFinished is
    set, sets flag 0x200 on all records at 180, and ends early once all
    gNumHumanRacers finishers have float 0xF0 below 1. When it runs out: silences
@@ -35,15 +35,15 @@ void RaceEndCountdownTask(void)
     s32 i;
     s32 n;
 
-    if (gCurrentTask[5] > 0) {
+    if (gCurrentTask->timer > 0) {
         if (gRaceTimeLeft != 0 || gPlayerFinished != 0) {
             for (i = 0; i < gNumRacers; i++) {
                 gRacers[i].flags &= ~0x200;
             }
-            TaskSetNext(gCurrentTask[1], -1);
+            TaskSetNext(gCurrentTask->callback, -1);
             return;
         }
-        if (gCurrentTask[5] == 180) {
+        if (gCurrentTask->timer == 180) {
             for (i = 0; i < gNumRacers; i++) {
                 gRacers[i].flags |= 0x200;
             }
@@ -55,10 +55,10 @@ void RaceEndCountdownTask(void)
             }
         }
         if (n == gNumHumanRacers) {
-            gCurrentTask[5] = 0;
+            gCurrentTask->timer = 0;
         }
-        gCurrentTask[5] -= gFrameTicks;
-        TaskSetNext(gCurrentTask[1], 1);
+        gCurrentTask->timer -= gFrameTicks;
+        TaskSetNext(gCurrentTask->callback, 1);
         return;
     }
     for (i = 0; i < gNumPlayers; i++) {
@@ -83,5 +83,5 @@ void RaceEndCountdownTask(void)
     MusicPlay(6);
     gGameMode = 4;
     gRaceEndedByTimeout = 1;
-    TaskSetNext(gCurrentTask[1], -1);
+    TaskSetNext(gCurrentTask->callback, -1);
 }

@@ -12,7 +12,7 @@ HARNESS = r'''
 #include <string.h>
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_8004904C.c"
-u32 *D_80103AFC, *D_8015E5CC;
+TrackSection *D_80103AFC, *D_8015E5CC; /* -m32: 16-byte sections */
 static u32 records[5][4];
 static s32 stream[40], saved[40];
 static const s32 edges[][4] = {
@@ -36,7 +36,7 @@ int main(void) {
     int expected;
     u32 *selected;
     assert((uintptr_t)stream <= UINT32_MAX);
-    D_80103AFC = records[0];
+    D_80103AFC = (TrackSection *)records[0];
     records[2][3] = (u32)(uintptr_t)stream;
     for (n = 0; n <= 3; n++) for (m = 0; m <= 3; m++)
     for (pattern = 0; pattern < 8; pattern++) for (flags = 0; flags < 4; flags++) {
@@ -57,16 +57,16 @@ int main(void) {
             if (expected == 1) selected = (flags & 2) ? records[0] : records[3];
             if (expected == -1) selected = (flags & 1) ? records[0] : records[1];
             D_8015E5CC = 0;
-            assert(func_8004904C(records[2], x, z) == expected);
-            assert(D_8015E5CC == selected);
+            assert(func_8004904C((TrackSection *)records[2], x, z) == expected);
+            assert(D_8015E5CC == (TrackSection *)selected);
             assert(memcmp(saved, stream, sizeof stream) == 0);
             cases++;
         }
     }
     stream[0] = -1; stream[1] = 0;
-    assert(func_8004904C(records[2], 0, 0) == 0 && D_8015E5CC == records[2]);
+    assert(func_8004904C((TrackSection *)records[2], 0, 0) == 0 && D_8015E5CC == (TrackSection *)records[2]);
     stream[0] = 0; stream[1] = -1;
-    assert(func_8004904C(records[2], 0, 0) == 0 && D_8015E5CC == records[2]);
+    assert(func_8004904C((TrackSection *)records[2], 0, 0) == 0 && D_8015E5CC == (TrackSection *)records[2]);
     printf("spatial selection: %u oracle cases plus negative-count guards passed\n", cases);
     return 0;
 }
@@ -79,7 +79,7 @@ def main():
         output = Path(temp) / "test"
         source.write_text(HARNESS)
         subprocess.run([
-            "cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+            "cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
             # Retail subtracts edge coordinates with subu, which wraps; the
             # source uses plain s32 subtraction, so give C the same semantics.
             "-ffp-contract=off", "-fwrapv", "-fsanitize=undefined", "-fno-sanitize-recover=all",

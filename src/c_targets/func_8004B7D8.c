@@ -77,7 +77,7 @@ wait:
         n = 0x8980;
         if (!RaceAnyPlayerBetween(obj->progress - n, obj->progress + 0x1130)) {
             TaskWait(0, 1);
-            goto wait;
+            goto wait; /* a C loop does not match */
         }
 fall:
             dt = gFrameTicks;

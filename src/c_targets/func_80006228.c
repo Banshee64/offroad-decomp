@@ -15,6 +15,8 @@
  *   give retail's f22/f20, and with only two refs reach is the register
  *   reload spills (f30 spill, reach in s5) instead of y1.
  * - The final 0.2/0.5 scale has its own local sc (f2), not lane (f12).
+ * - goto near/far: retail has one copy of each lane clamp tail, entered
+ *   from both arms (writing the tails out in each arm does not match).
  * - Statement order of the probe set-up block and the declaration order
  *   (pseudo numbers, allocation ties) come from dependency-checked
  *   searches; a host differential test (2,000 seeds) shows the same

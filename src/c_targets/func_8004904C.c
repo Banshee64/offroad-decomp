@@ -1,16 +1,19 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern u32 *gTrackSections, *gStepSection;
+#include "offroad_track.h"
+extern TrackSection *gTrackSections, *gStepSection;
 
-/* The record's edge list is {count, count x {x0, z0, x1, z1}} for the
+/* The section data's edge list is {count, count x {x0, z0, x1, z1}} for the
    forward edges, then the same for the backward edges.  If (x, z) is on the
-   inner side of an edge, gStepSection moves to the neighbouring 16-byte record
-   (or the wrap record gTrackSections when the record's flag says so) and the
-   direction is returned; otherwise gStepSection = record and 0 is returned. */
-s32 TrackSectionStep(u32 *record, s32 x, s32 z)
+   inner side of an edge, gStepSection moves to the neighbouring section
+   (or the wrap section gTrackSections when the section's flag says so) and the
+   direction is returned; otherwise gStepSection = record and 0 is returned.
+   The gotos keep retail's block order: the exits sit after the main return
+   and share the wrap/found tails (structured guards and if/else exits do
+   not match). */
+s32 TrackSectionStep(TrackSection *record, s32 x, s32 z)
 {
     s32 *cursor;
-    u32 *selected;
+    TrackSection *selected;
     s32 x0, z0;
     s32 remaining;
     s32 delta;
@@ -19,7 +22,7 @@ s32 TrackSectionStep(u32 *record, s32 x, s32 z)
     float zero;
     s32 count;
 
-    cursor = (s32 *)(unsigned long)record[3];
+    cursor = (s32 *)record->data;
     x0 = *cursor++;
     remaining = x0 - 1;
     count = x0;
@@ -86,13 +89,13 @@ backward_edges:
 
 backward:
     x0 = -1;
-    if (record[0] & 1) goto wrap;
-    selected = record - 4;
+    if (record->flags & 1) goto wrap;
+    selected = record - 1;
     goto found;
 forward:
     x0 = 1;
-    if ((s32)record[0] < 0) goto wrap;
-    selected = record + 4;
+    if ((s32)record->flags < 0) goto wrap;
+    selected = record + 1;
     goto found;
 wrap:
     selected = gTrackSections;

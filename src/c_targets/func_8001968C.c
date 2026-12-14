@@ -4,7 +4,7 @@
 typedef void (*Task)(void);
 
 
-extern u32 *gCurrentTask; /* current scheduler context */
+extern GameTask *gCurrentTask; /* current scheduler context */
 extern s32 gLinkDisabled, gLinkSlot;
 extern RaceLinkPacket *gLinkPackets;
 extern s32 gLocalRaceStarted, gRaceTimeUp;
@@ -17,9 +17,9 @@ extern u32 gLinkInitMask, gRacerInitMask;
 extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
 extern u32 gFrameFunc, gFrameFuncDefault;
 extern void LinkSendStub(void);
-extern u32 *TaskFind(Task);
-extern void TaskKill(u32 *);
-extern u32 *TaskCreate(Task, u32);
+extern void *TaskFind(Task);
+extern void TaskKill(void *);
+extern void *TaskCreate(Task, u32);
 extern u32 *TaskCreateRaw(Task, u32);
 extern void TaskKillClass(s32, s32);
 extern void ClockStop(void);
@@ -42,10 +42,10 @@ void LinkWaitTask(void)
     s32 i;
     s32 mask;
     u32 state;
-    u32 *task;
+    RaceJoinTask *task;
 
     if (gLinkDisabled != 0) {
-        TaskSetNext(gCurrentTask[1], -1);
+        TaskSetNext(gCurrentTask->callback, -1);
         return;
     }
     cur = gLinkSlot;
@@ -84,7 +84,15 @@ void LinkWaitTask(void)
                 gLinkPlayerCount--;
             }
             if (state == 5) {
-                goto quit;
+                TaskKillClass(2048, 2048);
+                TaskKillClass(2560, 2560);
+                TaskCreateRaw(LinkStubTask, 17);
+                ClockStop();
+                GfxFullScreenQuad();
+                D_800CF620 = 8;
+                gFrameFunc = gFrameFuncDefault;
+                TaskSetNext(gCurrentTask->callback, -1);
+                return;
             }
         }
         waiting += state < 2;
@@ -96,34 +104,19 @@ void LinkWaitTask(void)
     if (task != 0) {
         if (waiting == 0) {
             TaskKill(task);
-            goto end;
+        } else {
+            task->players = waiting + gLinkPlayerCount;
         }
-        goto set;
-    }
-    goto spawn;
-quit:
-    TaskKillClass(2048, 2048);
-    TaskKillClass(2560, 2560);
-    TaskCreateRaw(LinkStubTask, 17);
-    ClockStop();
-    GfxFullScreenQuad();
-    D_800CF620 = 8;
-    gFrameFunc = gFrameFuncDefault;
-    TaskSetNext(gCurrentTask[1], -1);
-    return;
-spawn:
-    if (waiting != 0) {
+    } else if (waiting != 0) {
         task = TaskFind(DemoExitTask);
         if (task != 0) {
             TaskKill(task);
         }
         task = TaskCreate(HudJoinNowStep, 0x8800);
         if (task != 0) {
-            task[5] = 20;
+            task->blink = 20;
         }
-    set:
-        task[6] = waiting + gLinkPlayerCount;
+        task->players = waiting + gLinkPlayerCount;
     }
-end:
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(gCurrentTask->callback, 1);
 }

@@ -51,7 +51,7 @@ void ObjSpinWithChildTask(void)
     state = 3;
     ctx->state = state;
     obj->angle[1] += 0xBE93E93E;
-loop:
+loop: /* goto loop: retail block order (the add block follows it) */
     TaskWait(0, 1);
     timer = ctx->timer;
     if (timer > 0) {
@@ -106,7 +106,7 @@ loop:
     step = f;
     if (state & 1) {
         if (state == 3) {
-            goto add;
+            goto add; /* retail places this block after the loop */
         }
         step = obj->angle[1] - step;
         obj->angle[1] = step;

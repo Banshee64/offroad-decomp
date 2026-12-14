@@ -17,18 +17,19 @@ TEXT = r'''
 #include "src/c_targets/func_8002FCD4.c"
 s32 D_8006D9A0, D_8006D9A4, D_800D52E0, D_80100130;
 s32 D_801033E0, D_8010220C, D_80096410, D_80096340[8];
-u32 D_800907C0, D_80096A2C[8], D_800920B8[8], D_801A9E00[3][6];
+u32 D_800907C0, D_80096A2C[8], D_800920B8[8];
+FontDesc D_801A9E00[3];
 u32 D_80102114, D_8012C228, D_8009617C, D_8012C48C, D_80105FA0;
 u32 D_80096A90, D_801037B8;
 float D_8006D9A8;
 u8 D_801A9DC0[16];
-static u32 descriptors[4][4];
+static SheetDesc descriptors[4];
 static int phase, mutate;
 u32 func_80040E44(u32 value) {
     assert(phase++ == 0 && value == 0x1234);
     if (mutate) {
         D_8006D9A0 = 2;
-        D_801A9E00[1][0] = (u32)(uintptr_t)descriptors[3];
+        D_801A9E00[1].sheet = &descriptors[3];
     }
     return value;
 }
@@ -46,7 +47,6 @@ int main(int argc, char **argv) {
     char expected[11];
     (void)argv;
     if (argc > 1) { D_8006D9A0 = 0; func_8002FB10(0); return 1; }
-    assert((uintptr_t)descriptors <= UINT32_MAX);
     D_800907C0 = 0xFFFFFFFF;
     D_8006D9A0 = D_8006D9A4 = D_800D52E0 = D_80100130 = 99;
     D_801033E0 = D_8010220C = D_80096410 = 99; D_8006D9A8 = -12;
@@ -55,17 +55,19 @@ int main(int argc, char **argv) {
     assert(!D_8006D9A0 && !D_8006D9A4 && !D_800D52E0 && D_80100130 == 1);
     assert(!D_801033E0 && !D_8010220C && !D_80096410);
     for (i = 0; i < 3; i++) {
-        descriptors[i][1] = 0x1234; descriptors[i][2] = 0x8765;
-        descriptors[i][3] = 0x5678;
-        for (j = 1; j < 6; j++) D_801A9E00[i][j] = i * 100 + j;
+        descriptors[i].paletteAddr = 0x1234; descriptors[i].imageMeta = 0x8765;
+        descriptors[i].imageAddr = 0x5678;
+        D_801A9E00[i].unk04 = i * 100 + 1; D_801A9E00[i].glyphHeight = i * 100 + 2;
+        D_801A9E00[i].cellWidth = i * 100 + 3; D_801A9E00[i].lineHeight = i * 100 + 4;
+        D_801A9E00[i].glyphs = i * 100 + 5;
     }
-    descriptors[3][2] = 0xAAAA; descriptors[3][3] = 0x9999;
+    descriptors[3].imageMeta = 0xAAAA; descriptors[3].imageAddr = 0x9999;
     for (supplied = 0; supplied < 2; supplied++) for (change = 0; change < 2; change++) {
-        for (i = 0; i < 3; i++) D_801A9E00[i][0] = (u32)(uintptr_t)descriptors[i];
+        for (i = 0; i < 3; i++) D_801A9E00[i].sheet = &descriptors[i];
         for (i = 0; i < 8; i++) D_80096A2C[i] = D_800920B8[i] = 0xDEADBEEF;
         for (i = 0; i < 8; i++) D_80096340[i] = -1;
         D_8006D9A0 = 1; mutate = change; phase = supplied;
-        if (supplied && mutate) D_801A9E00[1][0] = (u32)(uintptr_t)descriptors[3];
+        if (supplied && mutate) D_801A9E00[1].sheet = &descriptors[3];
         if (supplied) func_8002FA7C(1, 0xABCD);
         else func_8002F9C8(1);
         assert(phase == 2);
@@ -83,12 +85,12 @@ int main(int argc, char **argv) {
         D_80096340[i] = 2 - i; D_80096A2C[i] = i + 10; D_800920B8[i] = i + 20;
     }
     for (i = 0; i < 3; i++) for (j = 0; j < 2; j++) {
-        u32 *row = D_801A9E00[2 - i]; row[5] = j ? 0xFFFFFFFF : 0;
+        FontDesc *row = &D_801A9E00[2 - i]; row->glyphs = j ? 0xFFFFFFFF : 0;
         D_801033E0 = D_8010220C = D_80096410 = 42; D_8006D9A8 = 8;
         func_8002FB10(i);
         assert(D_8006D9A4 == i && D_8012C228 == (u32)i + 10 && D_80102114 == (u32)i + 20);
-        assert(D_8009617C == row[1] && D_8012C48C == row[2] && D_80105FA0 == row[3]);
-        assert(D_80096A90 == row[4] && D_801037B8 == row[5] && D_80100130 == j);
+        assert(D_8009617C == row->unk04 && D_8012C48C == row->glyphHeight && D_80105FA0 == row->cellWidth);
+        assert(D_80096A90 == row->lineHeight && D_801037B8 == row->glyphs && D_80100130 == j);
         assert(D_800907C0 == 0x10800 && D_8006D9A8 == 1);
         assert(!D_801033E0 && !D_8010220C && !D_80096410);
     }
@@ -126,12 +128,12 @@ RECORDS = r'''
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80044EF0.c"
 #include "src/c_targets/func_8004FEC4.c"
-u32 D_800970B0[8], D_8010223C[8];
+u32 D_800970B0[24], D_8010223C[24]; /* list sentinels, sized as SceneObjects */
 u32 D_80105EB0[3][5], D_800971A8[2][2];
 volatile s32 D_8012C220;
 u8 rspbootTextEnd[1], rspbootTextStart[1], D_800849E0[1];
 OffroadOSTask D_80084A08;
-static u32 records[5][8], saved[5][8], commands[3][6], tasks[3][5];
+static u32 records[5][24], saved[5][24], commands[3][6], tasks[3][5];
 static u32 addr(void *p) { assert((uintptr_t)p <= UINT32_MAX); return (u32)(uintptr_t)p; }
 int main(void) {
     int mask, i, j, current, slot, head;
@@ -155,11 +157,11 @@ int main(void) {
             } else {
                 assert(records[i][1] == addr(records[head])); head = i;
             }
-            for (j = 0; j < 8; j++) if (j != 1) assert(records[i][j] == saved[i][j]);
+            for (j = 0; j < 24; j++) if (j != 1) assert(records[i][j] == saved[i][j]);
         }
         assert(cursor == 0 && D_8010223C[1] == addr(records[head]));
         assert(!memcmp(records[4], saved[4], sizeof(records[4])));
-        for (j = 0; j < 8; j++) if (j != 1) {
+        for (j = 0; j < 24; j++) if (j != 1) {
             assert(D_800970B0[j] == 0x66666666 && D_8010223C[j] == 0x77777777);
         }
     }
@@ -265,7 +267,10 @@ def main():
             harness = Path(temporary) / (name + ".c")
             executable = Path(temporary) / name
             harness.write_text(source)
-            subprocess.run(["gcc", "-std=c99", "-O2", "-Wall", "-Werror", "-no-pie",
+            # records: ObjChildrenUnresolve walks the shared SceneObject over
+            # u32 words (32-bit layout), so it is built with -m32.
+            subprocess.run(["gcc", *(["-m32"] if name == "records" else []),
+                            "-std=c99", "-O2", "-Wall", "-Werror", "-no-pie",
                             "-fsanitize=undefined", "-fno-sanitize-recover=all",
                             "-I", str(ROOT), "-I", str(ROOT / "include"), str(harness),
                             "-o", str(executable)], check=True)

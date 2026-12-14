@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern u32 gFontTable[][6];
+#include "offroad_draw.h"
+extern FontDesc gFontTable[];
 extern s32 gTextFontCount;
 extern u32 gFontSlotPalettes[], gFontSlotTexels[];
 extern s32 gFontSlotIds[];
@@ -11,10 +12,10 @@ extern u32 TextFontPaletteAddr(u32), AssetImageAddr(u32, u32);
    same with a palette address the caller already has. */
 void TextFontAdd(s32 index)
 {
-    u32 handle = TextFontPaletteAddr(((u32 *)(unsigned long)gFontTable[index][0])[1]);
+    u32 handle = TextFontPaletteAddr(gFontTable[index].sheet->paletteAddr);
     gFontSlotPalettes[gTextFontCount] = handle;
-    handle = AssetImageAddr(((u32 *)(unsigned long)gFontTable[index][0])[3],
-                         ((u32 *)(unsigned long)gFontTable[index][0])[2]);
+    handle = AssetImageAddr(gFontTable[index].sheet->imageAddr,
+                         gFontTable[index].sheet->imageMeta);
     gFontSlotTexels[gTextFontCount] = handle;
     gFontSlotIds[gTextFontCount++] = index;
 }
@@ -22,8 +23,8 @@ void TextFontAdd(s32 index)
 void TextFontAddLoaded(s32 index, u32 handle)
 {
     gFontSlotPalettes[gTextFontCount] = handle;
-    handle = AssetImageAddr(((u32 *)(unsigned long)gFontTable[index][0])[3],
-                         ((u32 *)(unsigned long)gFontTable[index][0])[2]);
+    handle = AssetImageAddr(gFontTable[index].sheet->imageAddr,
+                         gFontTable[index].sheet->imageMeta);
     gFontSlotTexels[gTextFontCount] = handle;
     gFontSlotIds[gTextFontCount++] = index;
 }

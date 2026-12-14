@@ -106,7 +106,7 @@ STATE = r'''
 s32 D_80102210, D_8015E5B4, D_8006EC20, D_80102278;
 volatile u32 D_800903BC[2];
 ObjTemplateEntry D_8007F9C0[3];
-u32 *D_8012C334;
+SceneObject *D_8012C334;
 volatile u32 D_8012C270;
 u32 D_8007F970, D_8007F95C;
 s32 D_8008183C, D_80081844, D_80103AF4;
@@ -116,9 +116,9 @@ static int calls, expectedIndex;
 static u32 *allocation;
 void func_8004DB7C(s32 input) { assert(calls++ == input); }
 void func_80053AC4(s32 a, s32 b) { assert(calls++ == 2 && a == 1 && b == 3); }
-u32 *func_80044510(void *template) {
+SceneObject *func_80044510(ObjTemplate *template) {
     assert((uintptr_t)template == (u32)(D_8007F9C0[expectedIndex].base + D_8007F9C0[expectedIndex].offset));
-    calls++; return allocation;
+    calls++; return (SceneObject *)allocation;
 }
 u32 func_800041AC(volatile u32 *object, u32 template) {
     assert(template == 0x12345678);
@@ -152,8 +152,8 @@ int main(void) {
         for (success = 0; success < 2; success++) {
             memset(object, 0xA5, sizeof(object));
             allocation = success ? object : 0; expectedIndex = i; calls = 0;
-            D_8012C334 = previous;
-            assert(func_800447C0(i) == allocation && D_8012C334 == allocation && calls == 1);
+            D_8012C334 = (SceneObject *)previous;
+            assert((u32 *)func_800447C0(i) == allocation && (u32 *)D_8012C334 == allocation && calls == 1);
             assert(object[5] == (success ? 0x10000U : 0xA5A5A5A5U));
         }
     }
@@ -184,7 +184,10 @@ with tempfile.TemporaryDirectory() as temporary:
         harness = Path(temporary) / (name + ".c")
         executable = Path(temporary) / name
         harness.write_text(source)
-        subprocess.run(["gcc", "-std=c99", "-O2", "-Wall", "-Werror", "-no-pie",
+        # The object half uses the shared SceneObject over u32 words
+        # (32-bit layout), so it is built with -m32.
+        subprocess.run(["gcc", *(["-m32"] if name == "selection_object_levels" else []),
+                        "-std=c99", "-O2", "-Wall", "-Werror", "-no-pie",
                         "-I", str(ROOT), "-I", str(ROOT / "include"), str(harness),
                         "-o", str(executable)], check=True)
         subprocess.run([str(executable)], check=True, timeout=10)

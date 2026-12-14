@@ -23,7 +23,8 @@ STATE = r'''
 #include "src/c_targets/func_800313CC.c"
 #include "src/c_targets/func_80040A78.c"
 #include "src/c_targets/func_80044894.c"
-u32 *D_80096A50[8], D_800876B4[8], D_80096378[8];
+RacerBody *D_80096A50[8];
+u32 D_800876B4[8], D_80096378[8];
 s32 D_80101B1C;
 Racer D_80103BF0[8], record_expected[8];
 RacerFunc D_80090440[8], D_80101F30[8];
@@ -33,7 +34,8 @@ static Racer model, model_expected;
 static struct SceneObject *detached, *replacement_obj;
 static u32 replacement;
 static int calls, phase;
-void func_8004471C(u32 *object) {
+void func_8004471C(RacerBody *body) {
+    u32 *object = (u32 *)body;
     assert(calls < 8 && object == objects[calls]);
     object[9] ^= 0x12345678;
     D_800876B4[calls] ^= 0xABCDEF;
@@ -45,13 +47,15 @@ void func_8004C4AC(struct SceneObject *id) {
     model.wheel[1].groundObj = detached;
     calls++;
 }
-u32 func_800041AC(u32 *object, u32 value) {
-    assert(object == objects[0] && value == expected[0][21]);
+AnimState *func_800041AC(SceneObject *obj, s32 *value) {
+    u32 *object = (u32 *)obj;
+    assert(object == objects[0] && (u32)(uintptr_t)value == expected[0][21]);
     assert(phase == 0); phase = 1;
     object[21] ^= 0x1234;
-    return replacement;
+    return (AnimState *)(uintptr_t)replacement;
 }
-void func_800448E8(u32 *object) {
+void func_800448E8(SceneObject *obj) {
+    u32 *object = (u32 *)obj;
     assert(object == objects[0]);
     assert(phase == ((expected[0][5] & D_8007F970) != 0));
     assert(object[22] == ((phase == 1) ? replacement : expected[0][22]));
@@ -61,7 +65,7 @@ void func_800448E8(u32 *object) {
 int main(void) {
     for (int trial=0; trial<4096; trial++) {
         for (int i=0;i<8;i++) {
-            D_80096A50[i]=objects[i]; D_800876B4[i]=random32();
+            D_80096A50[i]=(RacerBody *)objects[i]; D_800876B4[i]=random32();
             for(int j=0;j<24;j++) objects[i][j]=random32();
             memcpy(expected[i],objects[i],sizeof objects[i]);
             expected[i][9]^=0x12345678;
@@ -101,7 +105,7 @@ int main(void) {
         assert(!memcmp(&model,&model_expected,sizeof model));
         memcpy(expected[0],objects[0],sizeof objects[0]);
         D_8007F970=(trial&1)?UINT_MAX:0; replacement=random32(); phase=0;
-        func_80044894(objects[0]); assert(phase==2);
+        func_80044894((SceneObject *)objects[0]); assert(phase==2);
         if(expected[0][5]&D_8007F970) {
             expected[0][21]^=0x1234; expected[0][22]=replacement;
         }
@@ -153,9 +157,8 @@ int main(void) {
 POOL = r'''
 #include "src/c_targets/func_80038040.c"
 u32 D_801DF530[4],D_801E3180[4],D_80103B78,D_80105FA4;
-u32 D_80097088,D_80096970,D_80096A34,D_80106720;
-u32 D_800D4330[1000],*D_800928E4;
-__asm__(".globl D_800D52A8\n.set D_800D52A8,D_800D4330+3960");
+u32 D_80097088,D_80096970,D_80096A34;
+Particle D_800D4330[100],*D_800928E4,*D_80106720;
 static int calls;
 static u32 a,b,p,q,expected[1000];
 u32 func_80040DE8(u32 *asset,u32 *output) {
@@ -164,20 +167,20 @@ u32 func_80040DE8(u32 *asset,u32 *output) {
     }
     assert(calls==2 && asset==D_801E3180 && output==&D_80105FA4);
     assert(D_80097088==a); *output=q;
-    D_80096A34=17; D_80106720=99; return b;
+    D_80096A34=17; D_80106720=(Particle *)99; return b;
 }
 int main(void) {
     for(int trial=0;trial<4096;trial++) {
         a=random32();b=random32();p=random32();q=random32();calls=0;
-        for(int i=0;i<1000;i++) expected[i]=D_800D4330[i]=random32();
-        for(int i=0;i<99;i++) expected[i*10]=(u32)(uintptr_t)&D_800D4330[(i+1)*10];
+        for(int i=0;i<1000;i++) expected[i]=((u32 *)D_800D4330)[i]=random32();
+        for(int i=0;i<99;i++) expected[i*10]=(u32)(uintptr_t)&D_800D4330[i+1];
         expected[990]=0;
         func_80038040();
         assert(calls==2 && D_80097088==a && D_80096970==b);
         assert(D_80103B78==p && D_80105FA4==q && !D_80096A34 && !D_80106720);
         assert(D_800928E4==D_800D4330 && !memcmp(expected,D_800D4330,sizeof expected));
-        u32 *node=D_800928E4;
-        for(int i=0;i<100;i++) { assert(node==&D_800D4330[i*10]); node=(u32 *)(uintptr_t)*node; }
+        Particle *node=D_800928E4;
+        for(int i=0;i<100;i++) { assert(node==&D_800D4330[i]); node=node->next; }
         assert(!node);
     }
     puts("Asset pool initialization: 4096 cases passed");
@@ -193,8 +196,9 @@ DRAW = r'''
 volatile u32 D_800903BC[2];
 u32 D_80102334,D_8012C1F0,D_800D5920;
 u8 D_80094960;
-u32 D_800D67F8[12],D_8015E5B0,D_8015E5B4,D_80082750;
-u32 D_800D52E0,D_800CF630[16*15],*D_80106000,D_8010227C[8],D_801067C4[8];
+DrawBlit D_800D67F8, D_800CF630[16];
+u32 D_8015E5B0,D_8015E5B4,D_80082750;
+u32 D_800D52E0,*D_80106000,D_8010227C[8],D_801067C4[8];
 static int mode,calls,alternate,limit,change;
 static u32 mask_a,mask_b,selected,context[8],snapshot[16*15];
 static s32 handle,id;
@@ -202,15 +206,16 @@ void func_80040DC0(void) { assert(calls++==0 && D_800903BC[0]==mask_a && D_80090
 void func_80006C50(void) { assert(calls++==1 && !D_80094960); }
 void func_80004160(void) { assert(calls++==2); }
 void func_800078D4(void) { assert(calls++==3); D_80102334=selected; }
-void func_80015160(u32 *cmd) {
+void func_80015160(DrawBlit *blit) {
+    u32 *cmd = (u32 *)blit;
     if(mode==1) {
         static const u32 expected[10]={0,0,0,0,511,0,511,399,0,399};
-        assert(cmd==D_800D67F8 && !memcmp(cmd,expected,sizeof expected));
+        assert(blit==&D_800D67F8 && !memcmp(cmd,expected,sizeof expected));
         assert(D_8015E5B0==1);
         if(calls==1) assert(alternate==(!D_80082750));
         for(int i=0;i<10;i++) cmd[i]=0xDEAD;
     } else {
-        assert(mode==2 && cmd==&D_800CF630[calls*15]);
+        assert(mode==2 && blit==&D_800CF630[calls]);
         assert(cmd[0]==(snapshot[calls*15]|0x200));
         for(int i=1;i<15;i++) assert(cmd[i]==snapshot[calls*15+i]);
         if(change && calls==0) D_800D52E0=limit-1;
@@ -231,15 +236,16 @@ int main(void) {
         selected=random32(); calls=0; func_80030FD0();
         assert(calls==4 && !D_8012C1F0 && D_800D5920==(selected&2));
         mode=1;calls=alternate=0;D_80082750=trial&1;D_8015E5B0=D_8015E5B4=0;
-        for(int i=0;i<12;i++) D_800D67F8[i]=random32();
-        u32 guard0=D_800D67F8[10],guard1=D_800D67F8[11];
+        u32 *quad=(u32 *)&D_800D67F8;
+        for(int i=0;i<12;i++) quad[i]=random32();
+        u32 guard0=quad[10],guard1=quad[11];
         assert(func_80046C68()==0 && calls==2 && D_8015E5B4==1);
-        assert(D_800D67F8[10]==guard0 && D_800D67F8[11]==guard1);
+        assert(quad[10]==guard0 && quad[11]==guard1);
         mode=2;calls=0;change=trial&1;limit=2+trial%12;
         D_800D52E0=trial%16;
         if(change) D_800D52E0=2;
         int expected_calls=change?limit:(int)D_800D52E0;
-        for(int i=0;i<16*15;i++) snapshot[i]=D_800CF630[i]=random32();
+        for(int i=0;i<16*15;i++) snapshot[i]=((u32 *)D_800CF630)[i]=random32();
         func_80030C50(); assert(calls==expected_calls && !D_800D52E0);
         for(int i=0;i<expected_calls;i++) snapshot[i*15]|=0x200;
         assert(!memcmp(snapshot,D_800CF630,sizeof snapshot));
@@ -302,7 +308,9 @@ def main():
         def compile_harness(name, harness):
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             source.write_text(PRELUDE + harness)
-            subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+            # ObjAdd and ParticleInit take the shared SceneObject/AnimState/Particle
+            # records, laid over u32 words as on the target: build those with -m32.
+            subprocess.run(["cc", *(["-m32"] if name in ("state", "pool", "pool_link") else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-no-pie", "-fno-strict-aliasing", "-ffp-contract=off",
                             "-fsanitize=undefined", "-fno-sanitize-recover=all",
                             "-I", str(ROOT), "-I", str(ROOT / "include"),
@@ -318,7 +326,7 @@ def main():
 
         mutations = (
             ("ground_key", STATE, "80040A78", "racer->wheel[i].groundKey = -1;", "racer->wheel[i].groundKey = 0;"),
-            ("pool_link", POOL, "80038040", "+ 0xF78;", "+ 0xF50;"),
+            ("pool_link", POOL, "80038040", "next = pool + 99;", "next = pool + 98;"),
             ("queue_reread", DRAW, "80030C50", "while (--gTextQuadCount != (u32)-1) {",
              "u32 cached = D_800D52E0;\n    while ((D_800D52E0 = --cached) != (u32)-1) {"),
         )

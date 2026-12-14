@@ -1,21 +1,21 @@
 /* kmc-flags: -g */
-#include "offroad_dma_matching.h"
+#include "offroad_sound.h"
 extern s32 gNumPlayers;
-extern u32 *gCurrentTask;
+extern SurfaceSoundCtx *gCurrentTask;
 extern void RacerSurfaceSoundTask(void);
-extern u32 *TaskCreate(void (*)(void), u32);
-/* Start one RacerSurfaceSoundTask per player (word 5 = player, the rest
- * cleared). The two 255 stores go to the calling task's words 9 and 12, not
- * the new tasks'. */
+extern SurfaceSoundCtx *TaskCreate(void (*)(void), u32);
+/* Start one RacerSurfaceSoundTask per player (player set, timer to vol2
+ * cleared: retail loops over the seven words after player). The two 255
+ * stores go to the calling task's vol1 and vol2, not the new tasks'. */
 void SurfaceSoundStart(void)
 {
     s32 i;
     for (i = 0; i < gNumPlayers; i++) {
-        u32 *object = TaskCreate(RacerSurfaceSoundTask, 0xC00);
+        SurfaceSoundCtx *task = TaskCreate(RacerSurfaceSoundTask, 0xC00);
         s32 j;
-        object[5] = i;
-        for (j = 1; j < 8; j++) object[j + 5] = 0;
+        task->player = i;
+        for (j = 1; j < 8; j++) (&task->player)[j] = 0;
     }
-    gCurrentTask[9] = 255;
-    gCurrentTask[12] = 255;
+    gCurrentTask->vol1 = 255;
+    gCurrentTask->vol2 = 255;
 }

@@ -8,6 +8,21 @@ extern OffroadDmaRequest *func_8004E9E0(OffroadDmaRequestQueue *, OffroadDmaRequ
 extern OffroadDmaRequest *func_8004EA88(OffroadDmaRequestQueue *);
 extern OffroadDmaRequest *func_8004ECF8(OffroadDmaRequest *);
 extern void func_8004EE74(volatile OffroadDmaRequest *);
+/* ObjReleaseATask / ObjReleaseBTask: they detach the object, leave a delay
+ * (128 or 256) and the object's progress here and end through ObjReleaseEnd,
+ * which reads neither. The head is GAME_TASK_HEAD (offroad_object.h),
+ * written out so this header stays standalone. */
+typedef struct ObjReleaseCtx {
+    /* 0x00 */ struct GameTask *next;
+    /* 0x04 */ u32 callback;
+    /* 0x08 */ u32 entry;
+    /* 0x0C */ u32 classMask;
+    /* 0x10 */ s32 delay;
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ s32 wait; /* 128 or 256 */
+    /* 0x1C */ s32 progress; /* the object's progress */
+} ObjReleaseCtx;
+/* Only the superseded drafts in src/nonmatching use these. */
 #ifdef OFFROAD_HOST_TEST
 #define DMA_LOCAL(type, name, reg) type name
 #define DMA_KEEP(value) ((void)0)

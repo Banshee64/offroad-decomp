@@ -64,7 +64,7 @@ wait:
     v = 0x8980;
     node = obj->progress;
     if (RaceAnyPlayerBetween(node - v, node + 0x1130) == 0) {
-        goto wait;
+        goto wait; /* a do-while loop does not match */
     }
 loop:
     {

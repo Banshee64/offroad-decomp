@@ -1,20 +1,20 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern u32 *gFullScreenSprite;
-extern void GfxDrawSprite(u32 *);
+#include "offroad_draw.h"
+extern DrawBlit *gFullScreenSprite;
+extern void GfxDrawSprite(DrawBlit *);
 /* Draw gFullScreenSprite over the whole 512x400 screen. */
 void SpriteDrawFullScreen(void)
 {
-    u32 *state = gFullScreenSprite;
-    state[6] = 0x1ff;
-    state[4] = 0x1ff;
-    state[2] = 0;
-    state[3] = 0;
-    state[5] = 0;
-    state[8] = 0;
-    state[1] = 0;
-    state[9] = 0x18f;
-    state[7] = 0x18f;
-    state[0] = 0;
+    DrawBlit *state = gFullScreenSprite;
+    state->x2 = 0x1ff;
+    state->x1 = 0x1ff;
+    state->x0 = 0;
+    state->y0 = 0;
+    state->y1 = 0;
+    state->x3 = 0;
+    state->palette = 0;
+    state->y3 = 0x18f;
+    state->y2 = 0x18f;
+    state->flags = 0;
     GfxDrawSprite(state);
 }

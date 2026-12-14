@@ -14,16 +14,14 @@ extern void TextSetFont(s32), TextDraw(s32, s32, const char *);
 void PauseMenuDraw(s32 mode)
 {
     s32 pause = gPausePlayer;
-    if ((pause == 0) | (pause < 0)) goto done;
+    if ((pause == 0) | (pause < 0)) return;
     TextSetFont(0);
     {
         u32 flags = gTextFlags;
         gTextPalette = 0;
         gTextFlags = flags | 4;
     }
-    if (mode) {
-        if (gViewIndex == gPausePlayer - 1) goto done;
-    }
+    if (mode && gViewIndex == gPausePlayer - 1) return;
     switch (gPauseSelection) {
     case 0:
         TextDraw(256, 170, gTextPaused);
@@ -54,5 +52,4 @@ void PauseMenuDraw(s32 mode)
         TextDraw(256, 230, gTextYes);
         break;
     }
-done:
 }

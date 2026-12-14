@@ -134,4 +134,27 @@ typedef struct TrackObjKey {
     /* 0x0C */ RacerVec3 rot;
 } TrackObjKey; /* 0x18 bytes */
 
+/* A track's descriptor (gTrackDescs[track]); TrackLoad copies it into the
+ * track globals; TrackObjectsRestart takes the section table from it. */
+typedef struct TrackDesc {
+    /* 0x00 */ u32 unk00;
+    /* 0x04 */ u32 *sheets; /* two counted lists of texture sheet descriptors */
+    /* 0x08 */ u32 paletteTable; /* -> gTrackObjPaletteTable */
+    /* 0x0C */ u32 sections; /* -> gTrackSections (16-byte records) */
+    /* 0x10 */ u32 placements;
+    /* 0x14 */ u32 behaviorMap;
+    /* 0x18 */ u32 sectionCount;
+    /* 0x1C */ u32 timeLimit;
+    /* 0x20 */ s32 length; /* -> gPathWrapLength; half and negated copies */
+    /* 0x24 */ u32 numPaths;
+    /* 0x28 */ u32 paths;
+    /* 0x2C */ u32 startSection;
+    /* 0x30 */ u32 startLineDist;
+    /* 0x34 */ u32 startCamPos[2];
+    /* 0x3C */ u32 finishSection;
+    /* 0x40 */ u32 finishLinePos;
+    /* 0x44 */ s32 knockedBitCount; /* -> gPropKnockedBitCount */
+    /* 0x48 */ u32 sectionInit[1]; /* one word per section (gTrackSectionInit, gSectionObjCountBuf) */
+} TrackDesc;
+
 #endif

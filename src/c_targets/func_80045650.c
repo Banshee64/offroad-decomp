@@ -1,84 +1,86 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_object.h"
 
 extern u32 gObjChildLinked[], gObjRelinkSkipMask, gObjFlagActive, gObjFlagPersistent;
 
 /* Twin of ObjListRelink over the gObjChildLinked list, visiting only records with
    a gObjRelinkSkipMask bit. When both nodes are active and the second is nearer on
-   axis, retail links the record into its own chain (unlike the twin). */
+   axis, retail links the record into its own chain (unlike the twin).
+   The labelled blocks follow retail's block order (shared link/deactivate
+   tails reached from several tests). */
 void ObjRelinkChildrenSel(s32 axis)
 {
-    u32 *record = gObjChildLinked;
+    SceneObject *record = (SceneObject *)gObjChildLinked;
     u32 select_mask = gObjRelinkSkipMask;
     u32 value;
-    u32 *first;
-    u32 *second;
+    SceneObject *first;
+    SceneObject *second;
     u32 bits;
     u32 mask;
     s32 secondKey;
 
 again:
-    value = record[1];
+    value = (u32)record->listNext;
     if (!value) return;
-    record = (u32 *)(unsigned long)value;
-    if (!(select_mask & record[5])) goto again;
-    value = record[2];
+    record = (SceneObject *)value;
+    if (!(select_mask & record->flags)) goto again;
+    value = record->slot;
     if (!(value & 0x80000000)) goto only_second;
-    first = (u32 *)(unsigned long)value;
-    value = first[5];
+    first = (SceneObject *)value;
+    value = first->flags;
     bits = gObjFlagActive;
     if (value & bits) goto first_active;
-    value = first[6] >> 16;
-    if (record[5] & gObjFlagPersistent) record[2] = value;
-    value = record[4];
+    value = first->tag >> 16;
+    if (record->flags & gObjFlagPersistent) record->slot = value;
+    value = record->prevSlot;
     if (!(value & 0x80000000)) goto deactivate;
-    first = (u32 *)(unsigned long)value;
-    value = first[5];
+    first = (SceneObject *)value;
+    value = first->flags;
     if (value & gObjFlagActive) goto link_first;
-    bits = record[5];
-    value = first[6] >> 16;
-    if (bits & gObjFlagPersistent) record[4] = value;
+    bits = record->flags;
+    value = first->tag >> 16;
+    if (bits & gObjFlagPersistent) record->prevSlot = value;
 deactivate:
     mask = gObjFlagActive;
-    value = record[5];
+    value = record->flags;
     value &= ~mask;
-    record[5] = value;
+    record->flags = value;
     goto again;
 first_active:
-    value = record[4];
+    value = record->prevSlot;
     if (!(value & 0x80000000)) goto link_first;
-    second = (u32 *)(unsigned long)value;
-    value = second[5];
+    second = (SceneObject *)value;
+    value = second->flags;
     if (value & bits) goto choose;
-    bits = record[5];
-    value = second[6] >> 16;
-    if (bits & gObjFlagPersistent) record[4] = value;
+    bits = record->flags;
+    value = second->tag >> 16;
+    if (bits & gObjFlagPersistent) record->prevSlot = value;
 link_first:
     mask = gObjFlagActive;
-    value = first[0];
-    record[0] = value;
-    first[0] = (u32)(unsigned long)record;
-    value = record[5];
+    value = (u32)first->next;
+    record->next = (SceneObject *)value;
+    first->next = record;
+    value = record->flags;
     value |= mask;
-    record[5] = value;
+    record->flags = value;
     goto again;
 choose:
-    value = first[10 + axis];
-    secondKey = second[10 + axis];
+    value = first->viewDepth[axis];
+    secondKey = second->viewDepth[axis];
     if (secondKey >= (s32)value) goto link_first;
-    record[4] = (u32)(unsigned long)first;
+    record->prevSlot = (s32)first;
     first = record;
-    record[2] = (u32)(unsigned long)second;
+    record->slot = (s32)second;
     goto link_first;
 only_second:
-    value = record[4];
+    value = record->prevSlot;
     if (!(value & 0x80000000)) goto deactivate;
-    first = (u32 *)(unsigned long)value;
-    value = first[5];
+    first = (SceneObject *)value;
+    value = first->flags;
     if (value & gObjFlagActive) goto link_first;
-    value = record[5];
+    value = record->flags;
     if (!(value & gObjFlagPersistent)) goto deactivate;
-    value = first[6] >> 16;
-    record[4] = value;
+    value = first->tag >> 16;
+    record->prevSlot = value;
     goto deactivate;
 }

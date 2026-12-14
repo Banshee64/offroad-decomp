@@ -1,21 +1,22 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern s32 *gCurPath;
+#include "offroad_track.h"
+#include "offroad_racer.h"
+extern TrackPath *gCurPath;
 extern s32 gPathDirection;
-extern s32 gPathEdgeA;
-extern s32 gPathEdgeB;
+extern RacerVec3 *gPathEdgeA;
+extern RacerVec3 *gPathEdgeB;
 
-/* Select the record at +0x38 and copy its words 2/3 (swapped in mode 1). */
-void PathSelectCurrent(u8 *object)
+/* Make the racer's path current and select its left/right edges (swapped unless gPathDirection is 1). */
+void PathSelectCurrent(Racer *racer)
 {
-    s32 *record = *(s32 **)(object + 0x38);
+    TrackPath *path = racer->path;
 
-    gCurPath = record;
+    gCurPath = path;
     if (gPathDirection == 1) {
-        gPathEdgeA = record[2];
-        gPathEdgeB = record[3];
+        gPathEdgeA = path->left;
+        gPathEdgeB = path->right;
     } else {
-        gPathEdgeA = record[3];
-        gPathEdgeB = record[2];
+        gPathEdgeA = path->right;
+        gPathEdgeB = path->left;
     }
 }

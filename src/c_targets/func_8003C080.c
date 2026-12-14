@@ -1,40 +1,39 @@
 /* kmc-flags: -g */
-#include "offroad_dma_matching.h"
+#include "offroad_object.h"
 extern u32 gParticle2PaletteTable[], gParticle2ImageBase, gParticle2PaletteBase, gSurfaceParticleAltPaletteOffs[], gParticleDetachFlag;
-extern u32 *ParticleAlloc(u32 *, u32 *, u32);
-extern void ObjLink(u32 *);
+extern Particle *ParticleAlloc(ParticleSprite *, RacerBody *, u32);
+extern void ObjLink(ParticleSprite *);
 extern float AngleSinCosLerp(s32, float *);
 /* Alternate wheel particle setup: like ParticleInitWheel but with the second
  * particle sheet and its surface palette offsets, no mode word, and a flat
- * velocity of -28.8 along the model's heading. */
-u32 *ParticleInitWheelAlt(u32 *object, u32 *model, u32 *owner, s32 slot, u32 flags)
+ * velocity of -28.8 along the racer's heading. */
+Particle *ParticleInitWheelAlt(ParticleSprite *object, Racer *racer, RacerBody *owner, s32 slot, u32 flags)
 {
-    u32 * part;
-    u32 *entry;
+    RacerWheel *wheel;
+    Particle *entry;
     float sine;
-    part = model + (slot * 26 + 70);
+    wheel = &racer->wheel[slot];
     entry = ParticleAlloc(object, owner, flags);
-    object[18] = (u32)(unsigned long)gParticle2PaletteTable;
+    object->paletteTable = (s32)gParticle2PaletteTable;
     {
-        u32 index = part[18];
+        u32 index = wheel->surface;
         u32 image = gParticle2ImageBase;
         u32 palette = gParticle2PaletteBase;
         u32 offset = gSurfaceParticleAltPaletteOffs[index];
-        object[20] = image;
-        object[19] = palette + offset;
+        object->imageBase = image;
+        object->paletteBase = palette + offset;
     }
-    entry[2] = (u32)(unsigned long)part;
-    entry[3] = 0; entry[4] = 0; entry[5] = 0; entry[9] = 0;
-    if (owner[5] & gParticleDetachFlag) {
-        object[6] |= 4;
+    entry->wheel = wheel;
+    entry->x = 0; entry->y = 0; entry->z = 0; entry->age = 0;
+    if (owner->flags & gParticleDetachFlag) {
+        object->tag |= 4;
         ObjLink(object);
     } else {
-        u32 offset = slot * 20 + 128;
-        object[4] = (u32)(unsigned long)owner + offset;
+        object->wheel = &owner->wheel[slot];
     }
-    sine = AngleSinCosLerp(model[62], &((float *)entry)[8]);
-    entry[7] = 0;
-    ((float *)entry)[6] = sine * -28.8f;
-    ((float *)entry)[8] *= -28.8f;
+    sine = AngleSinCosLerp(racer->heading, &entry->vz);
+    entry->vy = 0;
+    entry->vx = sine * -28.8f;
+    entry->vz *= -28.8f;
     return entry;
 }

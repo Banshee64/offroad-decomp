@@ -47,8 +47,8 @@ int main(void){
 POOL = r'''
 #include "src/c_targets/func_80004160.c"
 #include "src/c_targets/func_800041AC.c"
-u8 D_80102340[4000] __attribute__((aligned(4))),D_801032CC[20] __attribute__((aligned(4)));
-u32 D_8012C338,D_80105EAC;
+AnimState D_80102340[200],D_801032CC[1];
+AnimState *D_8012C338,*D_80105EAC;
 static u32 object[32],entry[8],descriptor[8];
 int main(void){
     assert((uintptr_t)object<=UINT32_MAX && (uintptr_t)entry<=UINT32_MAX && (uintptr_t)descriptor<=UINT32_MAX);
@@ -56,7 +56,7 @@ int main(void){
         u32 before[1000],last[5];
         for(int i=0;i<1000;i++)before[i]=((u32 *)D_80102340)[i]=random32();
         for(int i=0;i<5;i++)last[i]=((u32 *)D_801032CC)[i]=random32();
-        D_8012C338=D_80105EAC=123;func_80004160();
+        D_8012C338=D_80105EAC=(AnimState *)123;func_80004160();
         for(int i=0;i<1000;i++){
             u32 want=before[i];
             if(i%5==0 && i<=990)want=(u32)(uintptr_t)D_801032CC-(198-i/5)*20;
@@ -64,12 +64,13 @@ int main(void){
         }
         assert(!((u32 *)D_801032CC)[0]);
         for(int i=1;i<5;i++)assert(((u32 *)D_801032CC)[i]==last[i]);
-        assert(D_8012C338==(u32)(uintptr_t)D_80102340 && !D_80105EAC);
+        assert(D_8012C338==D_80102340 && !D_80105EAC);
         u32 eo[32],ee[8],ed[8];
         for(int i=0;i<32;i++)eo[i]=object[i]=random32();
         for(int i=0;i<8;i++){ee[i]=entry[i]=random32();ed[i]=descriptor[i]=random32();}
         ed[1]=descriptor[1]=(descriptor[1]&~0x10000000u)|((t&1)?0x10000000u:0);
-        u32 head=D_80105EAC=random32(),free_head=D_8012C338=(t&2)?(u32)(uintptr_t)entry:0;
+        u32 head=random32(),free_head=(t&2)?(u32)(uintptr_t)entry:0;
+        D_80105EAC=(AnimState *)(uintptr_t)head;D_8012C338=(AnimState *)(uintptr_t)free_head;
         u32 result=0;
         if(free_head){
             result=free_head;free_head=ee[0];ee[0]=head;head=result;
@@ -77,7 +78,7 @@ int main(void){
             eo[21]=ed[2];
             if(t&1){eo[23]=ed[2]|0x60000000;ee[3]=1;ee[2]=ed[3];eo[21]=ed[4];}
         }
-        assert(func_800041AC(object,descriptor)==result && D_8012C338==free_head && D_80105EAC==head);
+        assert((u32)(uintptr_t)func_800041AC((SceneObject *)object,(s32 *)descriptor)==result && (u32)(uintptr_t)D_8012C338==free_head && (u32)(uintptr_t)D_80105EAC==head);
         assert(!memcmp(object,eo,sizeof eo) && !memcmp(entry,ee,sizeof ee) && !memcmp(descriptor,ed,sizeof ed));
     }
     puts("Free-list initialization/allocation: 4096 cases");
@@ -97,7 +98,7 @@ static s32 external(u32 a,u32 b,float mode){
     if(mode==0.0f)object[10]=2;
     return calls++==hit?1:phase;
 }
-s32 func_80040648(u32 a,u32 b,float mode){return external(a,b,mode);}
+s32 func_80040648(u8 *a,float *b,float mode){return external((u32)(uintptr_t)a,(u32)(uintptr_t)b,mode);}
 static int reference(int variant,int count){
     u32 base=object[11],offset=0;
     if(variant)for(int i=0;i<count;i++){
@@ -122,7 +123,7 @@ int main(void){
         int want=reference(variant,count),n=calls;u32 winner=D_8012C4FC,stride=D_8009714C;
         memcpy(expected,object,sizeof object);memcpy(events,trace,sizeof trace);
         memcpy(object,initial,sizeof object);D_8012C4FC=oldwinner;D_8009714C=oldstride;calls=0;
-        int actual=variant?func_80040554(object,count):func_800404C4(object);
+        int actual=variant?func_80040554((SceneModel *)object,count):func_800404C4((SceneModel *)object);
         assert(actual==want && calls==n && winner==D_8012C4FC && stride==D_8009714C);
         assert(!memcmp(object,expected,sizeof object));
         for(int i=0;i<n;i++)assert(trace[i].address==events[i].address && trace[i].argument==events[i].argument && trace[i].mode==events[i].mode);
@@ -156,33 +157,46 @@ int main(void){
 
 COMPANION = r'''
 #include "src/c_targets/func_8002F42C.c"
-#include "src/c_targets/func_8002F4A4.c"
-#include "src/c_targets/func_8002F508.c"
-s16 *D_80081830;s32 D_800D5924;u32 *D_80106000,D_8007F96C;
-static u32 contexts[2][32],object[32];static int calls,cleanup,adjust,change;static u32 callback;static s32 delay,value;
+s16 *D_80081830;s32 D_800D5924;u32 *D_80106000;
+static u32 contexts[2][32];static int calls,adjust,change;static u32 callback;static s32 delay,value;
 void func_80043EBC(u32 a,s32 b){assert(a==callback && b==delay);calls++;}
 void func_80046EE0(s32 handle,s32 v){assert(!handle && v==value && !calls);adjust++;if(change)D_80106000=contexts[1];}
-void func_8004C658(u32 *p){assert(p==object && !p[22] && !(p[5]&D_8007F96C) && !calls);cleanup++;if(change)D_80106000=contexts[1];}
 int main(void){
     static const s32 limits[]={-2147483647-1,-32769,-32768,-1,0,1,32767,32768,2147483647};
     for(int t=0;t<4096;t++){
         s16 table[1]={(s16)(random32()>>16)};D_80081830=table;D_800D5924=limits[t%9];
         for(int k=0;k<2;k++)for(int i=0;i<32;i++)contexts[k][i]=random32();
-        D_80106000=contexts[0];change=!!(t&1);calls=adjust=cleanup=0;
+        D_80106000=contexts[0];change=!!(t&1);calls=adjust=0;
         int want=table[0]<D_800D5924;
         value=table[0]+4;if(value>D_800D5924)value=D_800D5924;
         callback=contexts[want&&change][1];delay=want?1:-1;func_8002F42C();
-        assert(calls==1 && adjust==want && !cleanup && D_80106000==contexts[want&&change]);
+        assert(calls==1 && adjust==want && D_80106000==contexts[want&&change]);
+    }
+    puts("Companion ramp/live-context callback: 4096 cases");
+}
+'''
+
+DETACH = r'''
+#include "src/c_targets/func_8002F4A4.c"
+#include "src/c_targets/func_8002F508.c"
+SceneTask *D_80106000;u32 D_8007F96C;
+static u32 contexts[2][32],object[32];static int calls,cleanup,change;static u32 callback;static s32 delay;
+void func_80043EBC(u32 a,s32 b){assert(a==callback && b==delay);calls++;}
+void func_8004C658(SceneObject *o){u32 *p=(u32 *)o;assert(p==object && !p[22] && !(p[5]&D_8007F96C) && !calls);cleanup++;if(change)D_80106000=(SceneTask *)contexts[1];}
+int main(void){
+    for(int t=0;t<4096;t++){
+        for(int k=0;k<2;k++)for(int i=0;i<32;i++)contexts[k][i]=random32();
+        change=!!(t&1);
         for(int variant=0;variant<2;variant++){
             u32 expected[32];for(int i=0;i<32;i++)expected[i]=object[i]=random32();
-            contexts[0][5]=(u32)(uintptr_t)object;D_80106000=contexts[0];D_8007F96C=random32();
-            expected[5]&=~D_8007F96C;expected[22]=0;calls=cleanup=adjust=0;
+            contexts[0][5]=(u32)(uintptr_t)object;D_80106000=(SceneTask *)contexts[0];D_8007F96C=random32();
+            expected[5]&=~D_8007F96C;expected[22]=0;calls=cleanup=0;
             callback=contexts[variant==0 && change][1];delay=-1;
             if(variant)func_8002F508();else func_8002F4A4();
-            assert(calls==1 && cleanup==!variant && !adjust && !memcmp(expected,object,sizeof object));
+            assert(calls==1 && cleanup==!variant && !memcmp(expected,object,sizeof object));
         }
     }
-    puts("Companion ramp and detach/live-context callbacks: 12288 cases");
+    puts("Companion detach/live-context callbacks: 8192 cases");
 }
 '''
 
@@ -314,8 +328,10 @@ def main():
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
             source.write_text(PRELUDE + harness)
             # func_80028460 takes the shared SceneObject, laid over u32 words
-            # as on the target, so its harness is built with -m32.
-            subprocess.run(["cc", *(["-m32"] if name in ("dispatch", "failure_mask") else []),
+            # as on the target, so its harness is built with -m32; so do the
+            # anim pool (AnimState), the detach tasks (SceneTask) and the
+            # face searches (SceneModel).
+            subprocess.run(["cc", *(["-m32"] if name in ("dispatch", "failure_mask", "pool", "pool_flag", "detach", "search", "search_count", "search_base") else []),
                             "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
                             # Sources keep 32-bit pointer words as on the target; the
@@ -329,14 +345,14 @@ def main():
             else:
                 result.check_returncode()
         for name, harness in (("order", ORDER), ("pool", POOL), ("search", SEARCH), ("dispatch", DISPATCH),
-                              ("companion", COMPANION), ("lookup", LOOKUP), ("wrappers", WRAPPERS),
+                              ("companion", COMPANION), ("detach", DETACH), ("lookup", LOOKUP), ("wrappers", WRAPPERS),
                               ("buffer", BUFFER), ("timed", TIMED), ("float_helper", FLOAT_HELPER)):
             run(name, harness)
         run("search_count", SEARCH, ("800404C4", "--remaining >= 0", "--remaining > 0"))
-        run("search_base", SEARCH, ("80040554", "base + offset", "((void)base,object[11]+offset)"))
+        run("search_base", SEARCH, ("80040554", "base + offset", "((void)base,(u8 *)model->faces+offset)"))
         run("failure_mask", DISPATCH, ("80028460", "object->flags&=gObjFlagHasTask", "object->flags&=~gObjFlagHasTask"))
         run("ramp_step", COMPANION, ("8002F42C", "current + 4", "current + 3"))
-        run("pool_flag", POOL, ("800041AC", "entry[2]&0x10000000", "entry[2]&0x20000000"))
+        run("pool_flag", POOL, ("800041AC", "entry->timer&0x10000000", "entry->timer&0x20000000"))
         run("threshold", WRAPPERS, ("8004719C", ">= 15", "> 15"))
         run("pending", BUFFER, ("8004F538", "gGfxLists[index][3]=0;", "gGfxLists[index][3]=1;"))
         run("duration", TIMED, ("80019FBC", "else racer->nitroTimer = 180;", "else racer->nitroTimer = 181;"))

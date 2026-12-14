@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
-#include "offroad_dma_matching.h"
-extern s32 RacerFindPlayer(u32 *);
+#include "offroad_racer.h"
+extern s32 RacerFindPlayer(Racer *);
 extern void RumbleStart(s32, s32, s32, s32, s32, s32, s32, s32, s32);
 
 /* If racer is a player's, rumble that pad: RumbleStart priority value, duration value / 3. */
-void RumbleRacerNitro(u32 *racer, s32 value)
+void RumbleRacerNitro(Racer *racer, s32 value)
 {
     s32 port = RacerFindPlayer(racer);
     if (port != -1) {

@@ -17,7 +17,7 @@ REFERENCES = r'''
 #include "src/c_targets/func_80044DE0.c"
 u32 D_8007F95C = 0x20, D_8012C270;
 s32 D_80102058 = 16, D_8010389C[4];
-static u32 records[3][24], expected[3][24], head[4], dest[4];
+static u32 records[3][24], expected[3][24], head[24], dest[24]; /* sentinels sized as SceneObjects */
 static u32 pointer(void *p) { assert((uintptr_t)p <= UINT32_MAX); return (u32)(uintptr_t)p; }
 int main(void) {
     u32 (*pool)[24], options[12], original[3][24], expected_head, expected_dest;
@@ -80,13 +80,13 @@ int main(void) {
                 expected[i][1] = expected_dest; expected_dest = pointer(records[i]);
             } else previous = i;
         }
-        func_80044DE0(head, dest, count, 0x12345678);
+        func_80044DE0((SceneObject *)head, (SceneObject *)dest, count, 0x12345678);
         assert(!memcmp(records, expected, sizeof(records)));
         assert(head[1] == expected_head && dest[1] == expected_dest); de_cases++;
     }
     head[1] = 0;
     func_80044CE0((SceneObject *)head, 0, 0, -1);
-    func_80044DE0(head, dest, 0, 0);
+    func_80044DE0((SceneObject *)head, (SceneObject *)dest, 0, 0);
     assert(!munmap(pool, 4096));
     printf("references: %d window-gated cases, %d transfer cases, empty guards passed\n", ce_cases, de_cases);
     return 0;
@@ -103,7 +103,7 @@ ACTIVATION = r'''
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_800454B4.c"
 u32 D_8007F95C = 0x20, D_8007F964 = 0x40;
-static u32 record[24], expected[24], head[4];
+static u32 record[24], expected[24], head[24]; /* sentinel sized as a SceneObject */
 static u32 pointer(void *p) { assert((uintptr_t)p <= UINT32_MAX); return (u32)(uintptr_t)p; }
 int main(void) {
     u32 (*pool)[24], saved[2][24], options[4];
@@ -143,12 +143,12 @@ int main(void) {
             if (selected < 0) expected[5] &= ~D_8007F95C;
             else { expected[0] = pool[selected][0]; expected[5] |= D_8007F95C; }
         }
-        func_800454B4(0x80, head, axis);
+        func_800454B4(0x80, (SceneObject *)head, axis);
         assert(!memcmp(record, expected, sizeof(record)));
         if (selected >= 0) saved[selected][0] = pointer(record);
         assert(!memcmp(pool, saved, sizeof(saved))); cases++;
     }
-    head[1] = 0; func_800454B4(0, head, -1);
+    head[1] = 0; func_800454B4(0, (SceneObject *)head, -1);
     assert(!munmap(pool, 4096));
     printf("activation: %d flag/reference/ordering cases and empty guard passed\n", cases);
     return 0;
@@ -163,16 +163,16 @@ BOUNDS = r'''
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80044F68.c"
 #include "src/c_targets/func_80045020.c"
-u32 *D_8007F848, *D_8007F84C;
+SceneObject *D_8007F848, *D_8007F84C;
 s32 D_8007F88C, D_8007F890, D_8007F898, D_8007F894;
 u32 D_8007F95C = 0x20, D_801020B0, D_8012C270;
-static u32 nodes[6][24], expected[6][24], head[4], dest[4];
+static u32 nodes[6][24], expected[6][24], head[24], dest[24]; /* sentinels sized as SceneObjects */
 static float radii[6];
 static int calls, expected_axis;
 static u32 pointer(void *p) { assert((uintptr_t)p <= UINT32_MAX); return (u32)(uintptr_t)p; }
-s32 func_8004CCA4(u32 *record, s32 axis) {
-    assert(axis == expected_axis && record == nodes[calls]);
-    calls++; return (s32)record[10 + axis];
+s32 func_8004CCA4(SceneObject *record, s32 axis) {
+    assert(axis == expected_axis && (u32 *)record == nodes[calls]);
+    calls++; return (s32)((u32 *)record)[10 + axis];
 }
 int main(void) {
     int mode, seed, count, axis, i, previous, moved, cases = 0;
@@ -217,7 +217,7 @@ int main(void) {
             assert(D_801020B0 == wanted_head && D_8012C270 == wanted_dest);
         } else {
             head[0] = count ? pointer(nodes) : 0; dest[0] = 0x13579bdf;
-            D_8007F848 = head; D_8007F84C = dest;
+            D_8007F848 = (SceneObject *)head; D_8007F84C = (SceneObject *)dest;
             func_80044F68(axis);
             assert(head[0] == wanted_head && dest[0] == wanted_dest && head[3] == first);
         }
@@ -269,13 +269,20 @@ def main():
             source = Path(temp) / (name + ".c")
             executable = Path(temp) / name
             source.write_text(content)
-            # func_80044CE0 walks the shared SceneObject over u32 records
-            # (32-bit layout), so that harness is built with -m32.
+            # The list walkers use the shared SceneObject over u32 records
+            # (32-bit layout), so those harnesses are built with -m32. They
+            # read the key as viewDepth[axis] (two views) and the harness
+            # also drives axis 2, so UBSan's array-bounds check is off there.
             subprocess.run([
-                "cc", *(["-m32"] if name == "references" else []),
+                "cc", *(["-m32"] if name in ("references", "activation", "bounds") else []),
                 "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                 "-no-pie", "-fno-strict-aliasing", "-ffp-contract=off",
                 "-fsanitize=undefined", "-fno-sanitize-recover=all",
+                *(["-fno-sanitize=bounds"] if name in ("activation", "bounds") else []),
+                # The list heads are u32 words read as the next field of a
+                # SceneObject sentinel; GCC's array-bounds warning sizes the
+                # whole record.
+                *(["-Wno-array-bounds"] if name == "bounds" else []),
                 "-I", str(ROOT), "-I", str(ROOT / "include"),
                 str(source), "-o", str(executable),
             ], check=True)

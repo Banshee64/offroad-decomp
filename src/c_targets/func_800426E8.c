@@ -27,7 +27,7 @@ s32 AngleAtan2(float x, float z)
     }
     octant = zq + xq;
     if (x == zero) {
-        goto on_z_axis;
+        goto on_z_axis; /* retail block order: axis cases after the main return */
     }
     step = (x < zero) ? -x : x;
     x = step;
