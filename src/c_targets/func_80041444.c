@@ -17,6 +17,9 @@ extern void ObjDrawAll(void), ObjDeactivateOutside(s32), ObjChildrenUnresolve(vo
 extern void HudDrawRace1P(u32), TextFlushBatch(void);
 extern void GfxEndList(void), FrameEndStub(void);
 
+/* First two-player frame: run the tasks once with 2 ticks, draw both views
+ * back to back (each with its camera, objects, sky and HUD), then switch the
+ * frame function to FrameTwoPlayer. */
 void FrameTwoPlayerStart(void)
 {
     s32 count;

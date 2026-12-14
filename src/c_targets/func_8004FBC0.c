@@ -3,6 +3,7 @@
 
 extern int gTickCallback;
 
-void VideoSetTickCallback(int value) {
-    gTickCallback = value;
+/* Set the callback the retrace (or PAL timer) handler calls each tick. */
+void VideoSetTickCallback(int callback) {
+    gTickCallback = callback;
 }

@@ -1,15 +1,21 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
+#include "offroad_audio.h"
 extern unsigned char __osPfsPifRam[64];
-extern unsigned char D_80102110;
+extern unsigned char D_80102110; /* __osContLastCmd */
 extern void __osSiGetAccess(void);
 extern void __osSiRelAccess(void);
 extern void __osPackRamReadData(int channel, unsigned short address);
 extern int __osSiRawStartDma(int direction, void *address);
-extern int func_800623F0(void *queue, void *message, int flags);
+extern int osRecvMesg(void *queue, void *message, int flags);
 extern unsigned char __osContDataCrc(unsigned char *data);
 extern int __osPfsGetStatus(void *queue, int channel);
-int __osContRamRead(void *queue, int channel, unsigned short address,
+/*
+ * __osContRamRead: reads the 32-byte Controller Pak block at address on channel
+ * into buffer, retrying up to three times on a data CRC mismatch (a changed or
+ * removed pak returns __osPfsGetStatus's error).
+ */
+int __osContRamRead(void *mq, int channel, unsigned short address,
                   unsigned char *buffer) {
     int result;
     int i;
@@ -23,10 +29,10 @@ int __osContRamRead(void *queue, int channel, unsigned short address,
     D_80102110 = 2;
     __osPackRamReadData(channel, address);
     result = __osSiRawStartDma(1, __osPfsPifRam);
-    func_800623F0(queue, 0, 1);
+    osRecvMesg(mq, 0, 1);
     do {
         result = __osSiRawStartDma(0, __osPfsPifRam);
-        func_800623F0(queue, 0, 1);
+        osRecvMesg(mq, 0, 1);
         ptr = __osPfsPifRam;
         if (channel != 0) {
             for (i = 0; i < channel; i++) ptr++;
@@ -36,7 +42,7 @@ int __osContRamRead(void *queue, int channel, unsigned short address,
         if (result == 0) {
             unsigned char crc = __osContDataCrc(packet.data);
             if (crc != packet.datacrc) {
-                result = __osPfsGetStatus(queue, channel);
+                result = __osPfsGetStatus(mq, channel);
                 if (result != 0) {
                     __osSiRelAccess();
                     return result;

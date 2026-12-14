@@ -40,14 +40,14 @@ void GfxDrawFaceFixedAlpha(SceneObject *owner, DrawFace *face, s32 *verts)
     DrawVertex *p3;
     s32 n;
     s32 shade;
-    s32 o;
+    s32 extremes;
     s32 i;
     s32 minT;
     s32 minS;
     s32 maxT;
     s32 maxS;
-    s16 t;
-    u16 us;
+    s16 texT;
+    u16 texS;
     u8 *tex;
     u8 *pal;
 
@@ -72,46 +72,46 @@ void GfxDrawFaceFixedAlpha(SceneObject *owner, DrawFace *face, s32 *verts)
     if (n == 4) {
         SET_VTX(&gVtxHead[3], p3->x, p3->y, p3->z, ((face->uv23 >> 16) & 0xFF) << 5, ((face->uv23 >> 24) & 0xFF) << 5, shade);
     }
-    o = FACE_UV_EXTREMES(face) & 0xFF;
-    if (o == 0) {
+    extremes = FACE_UV_EXTREMES(face) & 0xFF;
+    if (extremes == 0) {
         minT = 0x2000;
         minS = 0x2000;
         maxT = 0;
         i = 0;
         maxS = 0;
         for (; i < n; i++) {
-            t = gVtxHead[i].v.tc[1];
-            us = gVtxHead[i].v.tc[0];
-            if (t < minT) {
-                minT = t;
-                o &= ~0xC0;
-                o |= i << 6;
+            texT = gVtxHead[i].v.tc[1];
+            texS = gVtxHead[i].v.tc[0];
+            if (texT < minT) {
+                minT = texT;
+                extremes &= ~0xC0;
+                extremes |= i << 6;
             }
-            if (maxT < t) {
-                maxT = t;
-                o &= ~0xC;
-                o |= i << 2;
+            if (maxT < texT) {
+                maxT = texT;
+                extremes &= ~0xC;
+                extremes |= i << 2;
             }
-            if ((s16)us < minS) {
-                minS = (s16)us;
-                o &= ~0x30;
-                o |= i << 4;
+            if ((s16)texS < minS) {
+                minS = (s16)texS;
+                extremes &= ~0x30;
+                extremes |= i << 4;
             }
-            if (maxS < (s16)us) {
-                maxS = (s16)us;
-                o &= ~3;
-                o |= i;
+            if (maxS < (s16)texS) {
+                maxS = (s16)texS;
+                extremes &= ~3;
+                extremes |= i;
             }
         }
-        face->flags |= o << 24;
+        face->flags |= extremes << 24;
     } else {
-        maxS = gVtxHead[o & 3].v.tc[0];
-        o >>= 2;
-        maxT = gVtxHead[o & 3].v.tc[1];
-        o >>= 2;
-        minS = gVtxHead[o & 3].v.tc[0];
-        o >>= 2;
-        minT = gVtxHead[o & 3].v.tc[1];
+        maxS = gVtxHead[extremes & 3].v.tc[0];
+        extremes >>= 2;
+        maxT = gVtxHead[extremes & 3].v.tc[1];
+        extremes >>= 2;
+        minS = gVtxHead[extremes & 3].v.tc[0];
+        extremes >>= 2;
+        minT = gVtxHead[extremes & 3].v.tc[1];
     }
     tex = (u8 *)owner->imageBase;
     pal = (u8 *)owner->paletteBase;

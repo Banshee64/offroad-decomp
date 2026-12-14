@@ -2,6 +2,10 @@
 #include "offroad_types.h"
 extern u32 gObjActiveList;
 
+/* Walk the records after previous (link in word 1) and resolve the packed IDs
+   in words 2 and 4 to active objects (searching count of them). Records whose
+   word 2 now holds a pointer (bit 31 set) move to destination's list. The
+   window span is unused. */
 void ObjChildrenResolve(u32 *previous, u32 *destination, s32 count, s32 unused_span)
 {
     u32 *record;

@@ -13,6 +13,10 @@ extern void GameModeStartTask(void);
 extern void TaskCreate(void (*callback)(void), u32 mask);
 extern void TaskSetNext(u32 callback, s32 delay);
 
+/* Attract-demo race end: once the race end is ready, pick the next game mode
+ * (7 unless attract mode 2; demo segment wraps after 3), stop sound, draw
+ * a full-screen quad, kill the race task classes, advance gDemoRacer (0..3), restore
+ * the frame function and start GameModeStartTask. Ends itself. */
 void DemoRaceEnd(void)
 {
     if (gRaceEndReady == 0) {

@@ -1,5 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
+#include "offroad_audio.h"
 
 extern int SMALLROOM_PARAMS[], BIGROOM_PARAMS[], ECHO_PARAMS[];
 extern int CHORUS_PARAMS[], FLANGE_PARAMS[], NULL_PARAMS[];
@@ -7,7 +8,7 @@ extern void alFilterNew(void *, void *, void *, int);
 extern int alFxParam(void *, int, void *);
 extern int alFxParamHdl(void *, int, void *);
 extern Acmd *alFxPull(void *, short *, int, int, Acmd *);
-extern void *func_8005C3C0(void *, int, void *, int, int);
+extern void *alHeapDBAlloc(void *, int, void *, int, int);
 
 /* KMC inlines the coefficient initializer into this constructor. */
 static __inline__ void init_low_pass(ALLowPass *lp)
@@ -29,6 +30,11 @@ static __inline__ void init_low_pass(ALLowPass *lp)
     }
 }
 
+/*
+ * alFxNew: reverb filter for c->fxType: reads the section count, delay length and
+ * per-section taps from the preset table, allocates the delay line, chorus
+ * resamplers and low-pass filters from the heap.
+ */
 void alFxNew(ALFx *r, ALSynConfig *c, ALHeap *heap)
 {
     unsigned short i, j, k;
@@ -50,8 +56,8 @@ void alFxNew(ALFx *r, ALSynConfig *c, ALHeap *heap)
     j = 0;
     r->section_count = param[j++];
     r->length = param[j++];
-    r->delay = func_8005C3C0(0, 0, heap, r->section_count, sizeof(ALDelay));
-    r->base = func_8005C3C0(0, 0, heap, r->length, sizeof(short));
+    r->delay = alHeapDBAlloc(0, 0, heap, r->section_count, sizeof(ALDelay));
+    r->base = alHeapDBAlloc(0, 0, heap, r->length, sizeof(short));
     r->input = r->base;
     for (k = 0; k < r->length; k++)
         r->base[k] = 0;
@@ -67,8 +73,8 @@ void alFxNew(ALFx *r, ALSynConfig *c, ALHeap *heap)
             d->rsgain = (((float)param[j++]) / 173123.404906676) * (d->output - d->input);
             d->rsval = 1.0;
             d->rsdelta = 0.0;
-            d->rs = func_8005C3C0(0, 0, heap, 1, sizeof(ALResampler));
-            d->rs->state = func_8005C3C0(0, 0, heap, 1, 0x20);
+            d->rs = alHeapDBAlloc(0, 0, heap, 1, sizeof(ALResampler));
+            d->rs->state = alHeapDBAlloc(0, 0, heap, 1, 0x20);
             d->rs->delta = 0.0;
             d->rs->first = 1;
         } else {
@@ -77,8 +83,8 @@ void alFxNew(ALFx *r, ALSynConfig *c, ALHeap *heap)
             j++;
         }
         if (param[j]) {
-            d->lp = func_8005C3C0(0, 0, heap, 1, sizeof(ALLowPass));
-            d->lp->fstate = func_8005C3C0(0, 0, heap, 1, 8);
+            d->lp = alHeapDBAlloc(0, 0, heap, 1, sizeof(ALLowPass));
+            d->lp->fstate = alHeapDBAlloc(0, 0, heap, 1, 8);
             d->lp->fc = param[j++];
             init_low_pass(d->lp);
         } else {

@@ -7,19 +7,22 @@ extern float AngleSinCosLerp(s32, float *);
 extern void ObjSlideLoopReset(void);
 
 /* Same as ObjSlideLoopFastTask with different speed/limit constants. */
+/* Sliding-loop object setup, slow kind: section and item from the tag, home slot,
+   velocity 27.4 along its heading, trigger window 0x7D00 and run 8960; then
+   ObjSlideLoopReset. */
 void ObjSlideLoopSlowTask(void)
 {
     ObjSlideCtx *context = gCurrentTask;
-    TrackSectionData *data;
+    TrackSectionData *sectionData;
     s32 base;
     s32 count;
 
     context->section = OBJ_SECTION(context->obj);
     base = OBJ_TAG_INDEX(context->obj);
     context->idx = base;
-    data = gTrackSections[context->section].data;
-    count = data->itemCount - base - 1;
-    context->points = data->items;
+    sectionData = gTrackSections[context->section].data;
+    count = sectionData->itemCount - base - 1;
+    context->points = sectionData->items;
     context->idx = count;
     context->homeSlot = context->obj->slot;
     context->speed = 27.377777f;

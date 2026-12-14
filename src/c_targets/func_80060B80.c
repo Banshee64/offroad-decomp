@@ -1,7 +1,10 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
+#include "offroad_audio.h"
 extern OSPiHandle *__osCurrentHandle[2];
-extern unsigned int func_80062D10(void *address);
+extern unsigned int osVirtualToPhysical(void *address);
+/* osEPiRawStartDma: wait for the PI, load the handle's domain timings if
+ * they changed, then start a DMA in the given direction. */
 int osEPiRawStartDma(
     OSPiHandle *handle, int direction, unsigned int device_address,
     void *dram_address, unsigned int size
@@ -36,7 +39,7 @@ int osEPiRawStartDma(
         }
         __osCurrentHandle[domain] = handle;
     }
-    *(volatile unsigned int *)0xA4600000 = func_80062D10(dram_address);
+    *(volatile unsigned int *)0xA4600000 = osVirtualToPhysical(dram_address);
     *(volatile unsigned int *)0xA4600004 =
         (handle->baseAddress | device_address) & 0x1FFFFFFF;
     switch (direction) {

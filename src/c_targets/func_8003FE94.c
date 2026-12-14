@@ -34,13 +34,13 @@ extern void CollFindFace28Cached(float *);
 extern float FloatRecipSafe(float);
 
 /* Sibling of CollObjMeshHeight for bodies flagged 8 (see CollObjContactHeight). */
-float CollObjHeightYaw(float x, float z, SceneObject *body, s32 key, s32 arg4, s32 flags)
+float CollObjHeightYaw(float x, float z, SceneObject *body, s32 key, s32 pointOut, s32 flags)
 {
     s32 outside;
     s32 n;
     float *level;
     float *m;
-    float *r;
+    float *mtx;
     float *cam;
     float *out;
     float *p;
@@ -156,27 +156,27 @@ float CollObjHeightYaw(float x, float z, SceneObject *body, s32 key, s32 arg4, s
                         z = m[0];
                         dx = m[1];
                         base = m[2];
-                        r = gScratchMtx;
-                        a = z * *r++;
-                        b = dx * *r++;
+                        mtx = gScratchMtx;
+                        a = z * *mtx++;
+                        b = dx * *mtx++;
                         *p = a;
-                        a = base * *r;
-                        r += 2;
+                        a = base * *mtx;
+                        mtx += 2;
                         x = b + *p;
                         *p = a;
-                        a = z * *r++;
-                        b = dx * *r++;
+                        a = z * *mtx++;
+                        b = dx * *mtx++;
                         x += *p;
                         *p = x;
-                        x = base * *r;
+                        x = base * *mtx;
                         p++;
-                        r += 2;
-                        z *= *r++;
+                        mtx += 2;
+                        z *= *mtx++;
                         *p = a;
-                        a = dx * *r;
+                        a = dx * *mtx;
                         x += *p;
                         *p = x;
-                        x = base * r[1];
+                        x = base * mtx[1];
                         p[1] = a;
                         x += a;
                         b += *p;

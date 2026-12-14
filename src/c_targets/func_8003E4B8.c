@@ -9,22 +9,22 @@ extern void CollShapeHeightRot(float, float, TrackItem *, s32, TrackItem *);
 extern void CollShapeHeightLocal(float, float, TrackItem *, s32, TrackItem *, SceneModel *);
 
 /* As CollShapeHeight, but flag 8 records go to CollShapeHeightMesh first. */
-void CollShapeHeightAny(float x, float y, TrackItem *record, s32 d)
+void CollShapeHeightAny(float x, float z, TrackItem *record, s32 normalOut)
 {
     s32 flags = record->flags;
-    SceneModel *n;
+    SceneModel *model;
 
-    gCollNormalOut = d;
+    gCollNormalOut = normalOut;
     if (flags & 8) {
-        CollShapeHeightMesh(x, y, record, d, flags & 1);
+        CollShapeHeightMesh(x, z, record, normalOut, flags & 1);
         return;
     }
     gCollProbeX = x;
-    gCollProbeZ = y;
+    gCollProbeZ = z;
     if (flags & 1) {
-        n = record->model;
-        CollShapeHeightLocal(record->pos.x - x, record->pos.z - y, record, d, record, n);
+        model = record->model;
+        CollShapeHeightLocal(record->pos.x - x, record->pos.z - z, record, normalOut, record, model);
     } else {
-        CollShapeHeightRot(x, y, record, d, record);
+        CollShapeHeightRot(x, z, record, normalOut, record);
     }
 }

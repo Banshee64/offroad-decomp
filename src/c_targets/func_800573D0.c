@@ -4,6 +4,8 @@
 
 extern s32 AudioReadRom(s32, void *, s32);
 
+/* Read len bytes from the file position into dst (waits for the DMA) and
+ * advance the position. */
 s32 RomFileRead(void *dst, s32 len, RomFile *file)
 {
     AudioReadRom(file->pos, dst, len);

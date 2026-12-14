@@ -1,6 +1,8 @@
 /* kmc-flags: -g */
-/* Retain a referenced companion while an associated slot is active; otherwise
- * release it and clear all matching slot references. */
+/* Wheel-object upkeep: while a wheel standing on the racer's wheel object
+ * has flags bit 31 set, copy the parent's position and angles to it;
+ * otherwise clear the attached flag, release it and clear the wheels'
+ * references to it. */
 #include "offroad_scene.h"
 
 extern void ObjRelease(SceneObject *);

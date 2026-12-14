@@ -2,6 +2,8 @@
 #include "offroad_os.h"
 extern int __osClearPage(OSPfs *pfs, int page_number,
                         unsigned char *data, unsigned char bank);
+/* __osPfsDeclearPage: claim up to the wanted number of free pages in one
+ * bank's inode, chaining and clearing them; returns the first and last page. */
 int __osPfsDeclearPage(OSPfs *pfs, __OSInode *inode,
                   int file_size_in_pages, int *first_page,
                   unsigned char bank, int *decleared, int *last_page) {

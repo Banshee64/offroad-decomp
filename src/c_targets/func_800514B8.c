@@ -6,6 +6,8 @@ extern void SeqStopTimer(void);
 extern void SeqClose(void);
 extern void SeqSystemExit(void);
 
+/* Shut the sequencer down: close the open file and stop the timer when
+ * stopTimer is set or gSeqTimerStarted is nonzero. */
 void SeqExit(s32 stopTimer)
 {
     if (SeqIsInitialized() != 0) {

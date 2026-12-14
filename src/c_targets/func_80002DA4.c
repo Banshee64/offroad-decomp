@@ -6,11 +6,12 @@ extern void AiPickLane(u8 *);
 extern void AiUpdatePlaceBits(u8 *);
 extern void AiThrottle(u8 *);
 
-void AiControl(u8 *arg0)
+/* Per-frame AI driving: gears, steering, lane choice, place bits, throttle. */
+void AiControl(u8 *racer)
 {
-    AiAutoShift(arg0, arg0 + 0x20);
-    AiSteer(arg0);
-    AiPickLane(arg0);
-    AiUpdatePlaceBits(arg0);
-    AiThrottle(arg0);
+    AiAutoShift(racer, racer + 0x20);
+    AiSteer(racer);
+    AiPickLane(racer);
+    AiUpdatePlaceBits(racer);
+    AiThrottle(racer);
 }

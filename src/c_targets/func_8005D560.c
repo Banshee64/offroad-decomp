@@ -1,4 +1,5 @@
 #include "offroad_names.h"
+/* guMtxIdentF: fill a float matrix with the identity. */
 void guMtxIdentF(float m[4][4]) {
     int row;
 

@@ -29,7 +29,7 @@ void RaceChooseAiTrucks(void)
     s32 j;
     s32 k;
     s32 n;
-    float r;
+    float roll;
     u8 car;
     s32 *slots;
 
@@ -44,9 +44,9 @@ void RaceChooseAiTrucks(void)
     n = 0;
     for (i = 0; i < 4; i++) {
         if (!((used >> i) & 1)) {
-            r = RandAbs();
+            roll = RandAbs();
             j = 0;
-            while (gAiTruckChances[gTrack][i][j].chance < r) {
+            while (gAiTruckChances[gTrack][i][j].chance < roll) {
                 j++;
             }
             picks[n++] = gAiTruckChances[gTrack][i][j].truck;

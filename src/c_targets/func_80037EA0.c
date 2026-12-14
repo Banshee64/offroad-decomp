@@ -9,7 +9,9 @@ extern u32 gNitroIconFrame,gLeadLampTimer,gTachLevel,D_8006E774,gHudSpeed;
 extern u16 gObjSerial;
 extern u32 AssetDescUnpack(u32 *,u32 *);
 extern void ParticleInit(void);
-/* Load paired asset outputs, then reset runtime lists, counters, and serial. */
+/* Race HUD init: unpack the HUD and digit sheets (and the marker sheet in
+   link play), init the particles, and reset the HUD timers, counters,
+   markers and object serial. */
 void HudRaceInit(void)
 {
     s32 i;

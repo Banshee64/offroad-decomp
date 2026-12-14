@@ -1,4 +1,8 @@
 /* kmc-flags: -g */
+/* Thread for a tumbling object: it spins and falls (1.5x gravity) onto the
+   collision grid, bounces with a sound (0.7 of its speed, spin reversed
+   when it lands steeply tilted) and, once a bounce is weak, rocks itself
+   flat on the ground over seven settle rounds. */
 /* Object-thread template plus a tilt test (a three-term dot product of
  * gObjGroundNormal with column 1 of gObjRotMtx) and a settle loop.
  * Forms with retail evidence:
@@ -39,14 +43,14 @@ extern RacerVec3 gObjGroundNormal;
 void ObjTumbleTask(void)
 {
     ObjTumbleCtx *self;
-    SceneObject *o;
+    SceneObject *obj;
     float f;
     float x;
     float z;
     float dt;
     float d;
     float *pos;
-    float *g;
+    float *groundPtr;
     float *bounce;
     float *p;
     float *q;
@@ -56,13 +60,13 @@ void ObjTumbleTask(void)
     s32 n;
     s32 k;
     float w;
-    float a;
+    float accel;
 
     self = gCurrentTask;
-    o = self->obj;
-    id = *(u16 *)&o->tag;
-    o->task = (SceneTask *)self;
-    o->flags |= 0x20000;
+    obj = self->obj;
+    id = *(u16 *)&obj->tag;
+    obj->task = (SceneTask *)self;
+    obj->flags |= 0x20000;
     hi = id;
     id &= 0xFF;
     self->cell = id;
@@ -80,30 +84,30 @@ void ObjTumbleTask(void)
 fall:
     dt = gFrameTicks;
     f = dt * self->spin[0];
-    o->angle[0] += MathAngleFromFloat(&f);
+    obj->angle[0] += MathAngleFromFloat(&f);
     f = dt * self->spin[1];
-    o->angle[1] += MathAngleFromFloat(&f);
+    obj->angle[1] += MathAngleFromFloat(&f);
     f = dt * self->spin[2];
-    o->angle[2] += MathAngleFromFloat(&f);
+    obj->angle[2] += MathAngleFromFloat(&f);
     w = dt * self->vel[0];
-    o->pos.x += w;
+    obj->pos.x += w;
     f = dt * self->vel[1];
-    o->pos.y += f;
-    a = -gGravity;
-    a *= 1.5f;
-    f = dt * a;
+    obj->pos.y += f;
+    accel = -gGravity;
+    accel *= 1.5f;
+    f = dt * accel;
     self->vel[1] += f;
     dt *= self->vel[2];
-    o->pos.z += dt;
-    self->u48.pos = pos = ObjBoxLowestCorner(o);
+    obj->pos.z += dt;
+    self->u48.pos = pos = ObjBoxLowestCorner(obj);
     gObjLowCorner.x = pos[0];
     gObjLowCorner.y = pos[1];
     gObjLowCorner.z = pos[2];
     gSectionObjCounts[self->cell]--;
-    f = CollGroundHeightSkip(o->pos.x, o->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
+    f = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        o->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->slot);
+        obj->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, obj->slot);
     } else {
         self->tri = 0;
         self->surface = -1;
@@ -113,16 +117,16 @@ fall:
     id |= hi;
     id <<= 16;
     id |= 0x8000;
-    o->tag = id;
+    obj->tag = id;
     n = (s32)self->tri;
     if (n < 0) {
-        o->progress = ((TrackItem *)n)->progress;
+        obj->progress = ((TrackItem *)n)->progress;
     }
     if (self->ground == 1.1754942e-38f) {
         self->ground = 1e-05f;
     }
     f = self->ground;
-    d = gObjLowCorner.y + o->pos.y;
+    d = gObjLowCorner.y + obj->pos.y;
     w = f - d;
     f = w;
     if (!(w >= 0.0f)) {
@@ -134,10 +138,10 @@ next:
         TaskWait(0, 1);
         goto fall;
     }
-    f = w + o->pos.y;
-    o->pos.y = f;
+    f = w + obj->pos.y;
+    obj->pos.y = f;
     if (self->sound > 0) {
-        SoundPlayAtObject(self->sound, o, self->volume);
+        SoundPlayAtObject(self->sound, obj, self->volume);
     }
     self->volume -= 16;
     if (self->volume < 32) {
@@ -196,7 +200,7 @@ settle:
             n = 10;
         }
         self->u54.count = n;
-        ObjGroundTiltAngles(o, self, &x, &z);
+        ObjGroundTiltAngles(obj, self, &x, &z);
         x *= 4.656613e-10f;
         z *= 4.656613e-10f;
         q = &x;
@@ -234,22 +238,22 @@ spin:
         f = self->spin[1] * 0.9f;
         z = gFrameTicks;
         self->spin[1] = f;
-        o->angle[0] += MathAngleFromFloat(&self->spin[0]);
+        obj->angle[0] += MathAngleFromFloat(&self->spin[0]);
         z = z * self->spin[1];
-        o->angle[1] += MathAngleFromFloat(&z);
-        o->angle[2] += MathAngleFromFloat(&self->spin[2]);
+        obj->angle[1] += MathAngleFromFloat(&z);
+        obj->angle[2] += MathAngleFromFloat(&self->spin[2]);
         f = self->spin[0];
         f = f + self->u48.dspinx;
         self->spin[0] = f;
         f = self->spin[2];
         f = f + self->dspinz;
         self->spin[2] = f;
-        f = ObjBoxLowestCorner(o)[1];
-        f = f + o->pos.y;
-        g = &self->ground;
-        f = *g - f;
-        f = f + o->pos.y;
-        o->pos.y = f;
+        f = ObjBoxLowestCorner(obj)[1];
+        f = f + obj->pos.y;
+        groundPtr = &self->ground;
+        f = *groundPtr - f;
+        f = f + obj->pos.y;
+        obj->pos.y = f;
         n = self->u54.count;
         n--;
         if (n > 0) {
@@ -258,8 +262,8 @@ spin:
         }
         goto settle;
     }
-    o->task = 0;
-    o->flags &= ~0x20000;
-    o->flags &= ~gObjFlagHasTask;
+    obj->task = 0;
+    obj->flags &= ~0x20000;
+    obj->flags &= ~gObjFlagHasTask;
     TaskExit();
 }

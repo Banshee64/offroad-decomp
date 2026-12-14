@@ -16,6 +16,9 @@ extern int __osPfsDeclearPage(OSPfs *pfs,
                         unsigned char bank, int *decleared, int *last_page);
 extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
+/* osPfsAllocateFile: create a Controller Pak file: find a free directory
+ * entry, chain free pages across banks into its inode list and write the
+ * directory entry. */
 int osPfsAllocateFile(OSPfs *pfs, unsigned short company_code,
                   unsigned int game_code, unsigned char *game_name,
                   unsigned char *ext_name, int file_size_in_bytes,

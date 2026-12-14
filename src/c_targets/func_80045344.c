@@ -12,7 +12,7 @@ extern u32 gObjFlagActive;
 void ObjListBubblePass(u32 *current, u32 *next, u32 *previous, s32 axis)
 {
     u32 value;
-    s32 a, b;
+    s32 key, nextKey;
 
     value = previous[1];
     if (value == 0) return;
@@ -20,10 +20,10 @@ void ObjListBubblePass(u32 *current, u32 *next, u32 *previous, s32 axis)
     next = (u32 *)(unsigned long)current[1];
     if (next == 0) return;
 again:
-    a = current[10 + axis];
-    b = next[10 + axis];
+    key = current[10 + axis];
+    nextKey = next[10 + axis];
     value = current[5];
-    if (b < a && (value & gObjFlagActive)) {
+    if (nextKey < key && (value & gObjFlagActive)) {
         previous[1] = (u32)(unsigned long)next;
         value = next[1];
         previous = next;

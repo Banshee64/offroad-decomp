@@ -7,10 +7,10 @@ extern int SoundZoneTaskMatch(OffroadSchedulerItem *item);
 extern OffroadSchedulerItem *TaskFindIf(OffroadSchedulerCallback entry,
                                            OffroadSchedulerPredicate predicate);
 
-/* Store the argument in gSoundZoneFindKey, then look up scheduler items for
+/* Store key in gSoundZoneFindKey, then look up scheduler items for
    ObjSoundZoneTask with predicate SoundZoneTaskMatch. */
-void SoundZoneTaskFind(s32 value)
+void SoundZoneTaskFind(s32 key)
 {
-    gSoundZoneFindKey = value;
+    gSoundZoneFindKey = key;
     TaskFindIf(ObjSoundZoneTask, SoundZoneTaskMatch);
 }

@@ -5,6 +5,9 @@ extern u32 *gRandomParticleTemplates[];
 extern s32 RandUpToA(s32);
 extern u32 *ObjAlloc(u32 *);
 extern u32 *ParticleInitWheelAlt(u32 *, u32 *, u32 *, s32, u32);
+/* If the object's wheel part `slot` has either top flag bit set and fewer
+ * than 90 particles exist, spawn one of four random particle templates there
+ * (ParticleInitWheelAlt). */
 void ParticleSpawnRandom(u32 *object, s32 slot)
 {
     if (object[slot * 26 + 70] & 0xC0000000) {

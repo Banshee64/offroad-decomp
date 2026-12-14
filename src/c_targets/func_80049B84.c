@@ -38,7 +38,7 @@ extern RacerVec3 gObjGroundNormal;
 void ObjBounceRun(s32 mode)
 {
     ObjBounceCtx *self;
-    SceneObject *o;
+    SceneObject *obj;
     float f;
     float dt;
     float d;
@@ -47,24 +47,24 @@ void ObjBounceRun(s32 mode)
     float z;
     float t;
     float *pos;
-    float *g;
+    float *groundPtr;
     float *bounce;
     s32 hi;
     s32 id;
     s32 n;
     s32 k;
-    s32 c;
-    s32 m;
+    s32 cell;
+    s32 slot;
 
     scale = 0.75f;
     if (mode == 0) {
         scale = 0.5f;
     }
     self = gCurrentTask;
-    o = self->obj;
-    hi = *(u16 *)&o->tag;
-    o->task = (SceneTask *)self;
-    o->flags |= 0x20000;
+    obj = self->obj;
+    hi = *(u16 *)&obj->tag;
+    obj->task = (SceneTask *)self;
+    obj->flags |= 0x20000;
     id = hi & 0xFF;
     self->cell = id;
     hi &= 0xFF00;
@@ -78,37 +78,37 @@ void ObjBounceRun(s32 mode)
 fall:
     dt = gFrameTicks;
     f = dt * self->spin[0];
-    o->angle[0] += MathAngleFromFloat(&f);
+    obj->angle[0] += MathAngleFromFloat(&f);
     f = dt * self->spin[1];
-    o->angle[1] += MathAngleFromFloat(&f);
+    obj->angle[1] += MathAngleFromFloat(&f);
     f = dt * self->spin[2];
-    o->angle[2] += MathAngleFromFloat(&f);
-    o->pos.x += dt * self->vel[0];
-    o->pos.y += dt * self->vel[1];
+    obj->angle[2] += MathAngleFromFloat(&f);
+    obj->pos.x += dt * self->vel[0];
+    obj->pos.y += dt * self->vel[1];
     self->vel[1] += dt * -gGravity;
     dt *= self->vel[2];
-    o->pos.z += dt;
-    self->pos = pos = ObjBoxLowestCorner(o);
+    obj->pos.z += dt;
+    self->pos = pos = ObjBoxLowestCorner(obj);
     gObjLowCorner.x = pos[0];
     gObjLowCorner.y = pos[1];
     gObjLowCorner.z = pos[2];
     gSectionObjCounts[self->cell]--;
-    f = CollGroundHeight(o->pos.x, o->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
+    f = CollGroundHeight(obj->pos.x, obj->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
     k = gCollHitCellIndex[0];
-    m = o->slot;
-    c = self->cell;
+    slot = obj->slot;
+    cell = self->cell;
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        o->slot = ObjFindTaggedInList(self->tri, k, c, m);
+        obj->slot = ObjFindTaggedInList(self->tri, k, cell, slot);
     } else {
         k = (s32)self->tri;
         self->tri = 0;
         self->surface = -1;
         if (k != 0) {
-            ObjRailBounce((TrackItem *)k, o, self);
+            ObjRailBounce((TrackItem *)k, obj, self);
             if (((gTrackSections[self->cell].flags >> 1) & 1) & (mode == 0)) {
                 if (self->sound > 0) {
-                    SoundPlayAtObject(self->sound, o, self->volume);
+                    SoundPlayAtObject(self->sound, obj, self->volume);
                 }
             }
         }
@@ -118,20 +118,20 @@ fall:
     id |= hi;
     id <<= 16;
     id |= 0x8000;
-    o->tag = id;
+    obj->tag = id;
     if (self->tri != 0) {
-        o->progress = self->tri->progress;
+        obj->progress = self->tri->progress;
     }
     if (self->ground == 1.1754942e-38f) {
         self->ground = 1e-05f;
     }
     f = self->ground;
-    d = gObjLowCorner.y + o->pos.y;
+    d = gObjLowCorner.y + obj->pos.y;
     f = f - d;
     if (!(f >= 0.0f)) {
-        f = f + o->pos.y;
-        g = &self->ground;
-        t = *g;
+        f = f + obj->pos.y;
+        groundPtr = &self->ground;
+        t = *groundPtr;
         f = f - t;
         d = f;
         if (gTrackSections[self->cell].flags & 2) {
@@ -139,19 +139,19 @@ fall:
             self->prevDepth = f;
             self->depthDelta = d;
             if (!(d < 0.0f)) {
-                f = CollSectionItemsHeight(o->pos.x, o->pos.z, &self->cell, &gBounceGroundNormal, &D_800959A8);
+                f = CollSectionItemsHeight(obj->pos.x, obj->pos.z, &self->cell, &gBounceGroundNormal, &D_800959A8);
                 if (f != 1.1754942e-38f) {
-                    t = ObjBoxTopY() + o->pos.y;
+                    t = ObjBoxTopY() + obj->pos.y;
                     if (!(t < f)) {
                         f = gBounceGroundNormal.y;
                         f = f * self->vel[1];
                         self->vel[1] = f;
                         d = gFrameTicks;
                         f = f * d;
-                        f = f + o->pos.y;
-                        o->pos.y = f;
+                        f = f + obj->pos.y;
+                        obj->pos.y = f;
                         if (self->sound > 0) {
-                            SoundPlayAtObject(self->sound, o, self->volume);
+                            SoundPlayAtObject(self->sound, obj, self->volume);
                         }
                     }
                 }
@@ -161,14 +161,14 @@ next:
         TaskWait(0, 1);
         goto fall;
     }
-    f = f + o->pos.y;
-    o->pos.y = f;
+    f = f + obj->pos.y;
+    obj->pos.y = f;
     d = self->vel[1];
     if (d >= 0.0f) {
         goto next;
     }
     if (self->sound > 0) {
-        SoundPlayAtObject(self->sound, o, self->volume);
+        SoundPlayAtObject(self->sound, obj, self->volume);
     }
     self->volume -= 16;
     if (self->volume < 32) {
@@ -196,7 +196,7 @@ next:
         self->vel[0] = gObjGroundNormal.x;
         self->vel[1] = gObjGroundNormal.y;
         self->vel[2] = gObjGroundNormal.z;
-        n = ObjSettleSpin(o, self);
+        n = ObjSettleSpin(obj, self);
         do {
             TaskWait(0, 1);
             dt = gFrameTicks;
@@ -205,21 +205,21 @@ next:
                 dt += n;
             }
             f = dt * self->spin[0];
-            o->angle[0] += MathAngleFromFloat(&f);
+            obj->angle[0] += MathAngleFromFloat(&f);
             f = dt * self->spin[1];
-            o->angle[1] += MathAngleFromFloat(&f);
+            obj->angle[1] += MathAngleFromFloat(&f);
             f = dt * self->spin[2];
-            o->angle[2] += MathAngleFromFloat(&f);
-            f = ObjBoxLowestCorner(o)[1];
-            f = f + o->pos.y;
-            g = &self->ground;
-            f = *g - f;
-            f = f + o->pos.y;
-            o->pos.y = f;
+            obj->angle[2] += MathAngleFromFloat(&f);
+            f = ObjBoxLowestCorner(obj)[1];
+            f = f + obj->pos.y;
+            groundPtr = &self->ground;
+            f = *groundPtr - f;
+            f = f + obj->pos.y;
+            obj->pos.y = f;
         } while (n > 0);
     }
-    o->task = 0;
-    o->flags &= ~0x20000;
-    o->flags &= ~gObjFlagHasTask;
+    obj->task = 0;
+    obj->flags &= ~0x20000;
+    obj->flags &= ~gObjFlagHasTask;
     TaskExit();
 }

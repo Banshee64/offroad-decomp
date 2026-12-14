@@ -15,7 +15,7 @@ extern s32 *gCameraModePitchAdj[];
 void CameraLoadParams(CameraParams *src, s32 withPitchYaw)
 {
     s32 *table;
-    float c;
+    float dist;
     s32 pitch;
 
     gCameraTarget[gCameraView].height = src->height;
@@ -26,10 +26,10 @@ void CameraLoadParams(CameraParams *src, s32 withPitchYaw)
     gCameraTarget[gCameraView].followRate[0] = src->followRate[0];
     gCameraTarget[gCameraView].followRate[1] = src->followRate[1];
     gCameraTarget[gCameraView].followRate[2] = src->followRate[2];
-    gCameraTarget[gCameraView].dist = c = src->dist;
+    gCameraTarget[gCameraView].dist = dist = src->dist;
     table = gCameraModeDistAdj[gCameraMode[gCameraView]];
     if (table != 0) {
-        gCameraTarget[gCameraView].dist = c + (float)table[gCameraTargets[gCameraView]->kind];
+        gCameraTarget[gCameraView].dist = dist + (float)table[gCameraTargets[gCameraView]->kind];
     }
     if (withPitchYaw) {
         gCameraTarget[gCameraView].yaw = src->yaw;

@@ -13,7 +13,7 @@ void ObjSortActive(s32 axis)
     u32 *current, *next, *head;
     u32 value;
     s32 changed;
-    s32 b;
+    s32 nextKey;
 
 restart:
     previous = (u32 *)&gObjActiveList;
@@ -27,8 +27,8 @@ restart:
     if (value) {
 again:
         value = current[10 + axis];
-        b = next[10 + axis];
-        if ((s32)value < b) {
+        nextKey = next[10 + axis];
+        if ((s32)value < nextKey) {
             previous[0] = (u32)(unsigned long)next;
             value = next[0];
             changed = 1;

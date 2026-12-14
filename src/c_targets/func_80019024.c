@@ -21,7 +21,7 @@ extern u32 gLow16Mask;
 extern s32 gRaceStarted, gRaceEndReady, gTimeUpAll;
 extern void AiControl(Racer *);
 extern void PlayerUpdateInput(s32);
-extern void func_80048330(void);
+extern void LinkSendStub(void);
 extern void ArcadeStubCount(s32);
 extern void ObjFree(s32);
 extern u32 *TaskCreate(Task, u32);
@@ -47,10 +47,10 @@ void RaceInputTask(void)
     s32 flags;
     s32 slot;
     s32 bit;
-    s32 v;
-    Racer *p;
-    RaceLinkPacket *e;
-    u32 *t;
+    s32 header;
+    Racer *racer;
+    RaceLinkPacket *packet;
+    u32 *task;
 
     if (gRaceTimeLeft != 0 && gTimeUpLocal != 0) {
         gTimeUpLocal = 0;
@@ -61,7 +61,7 @@ void RaceInputTask(void)
     if (gLinkDisabled == 0) {
         best = gLinkSlot;
         gLinkSyncTimeLeft = gRaceTimeLeft;
-        func_80048330();
+        LinkSendStub();
         gLinkHeaderFlags &= ~0x400;
     }
     if (gLinkSession != 0) {
@@ -71,37 +71,37 @@ void RaceInputTask(void)
             gNumHumanRacers = 1;
             gHudRacerCount = gNumRacers;
             for (i = 0; i < gNumRacers; i++) {
-                p = &gRacers[i];
-                if ((p->flags & 3) == 1) {
+                racer = &gRacers[i];
+                if ((racer->flags & 3) == 1) {
                     ArcadeStubCount(134);
-                    p->flags &= 0x3FFFFFFE; p->controlFunc = p->defaultControlFunc = AiControl;
-                    if (gMarkers[p->slot] != 0) {
-                        ObjFree(gMarkers[p->slot]);
-                        gMarkers[p->slot] = 0;
+                    racer->flags &= 0x3FFFFFFE; racer->controlFunc = racer->defaultControlFunc = AiControl;
+                    if (gMarkers[racer->slot] != 0) {
+                        ObjFree(gMarkers[racer->slot]);
+                        gMarkers[racer->slot] = 0;
                     }
                 }
-                p->flags &= ~4;
+                racer->flags &= ~4;
             }
             gRaceStarted = gLocalRaceStarted;
             gRaceEndReady = gRaceTimeUp;
         } else {
             for (i = 0; i < gNumRacers; i++) {
-                p = &gRacers[i];
-                flags = p->flags;
+                racer = &gRacers[i];
+                flags = racer->flags;
                 if (!(flags & 1)) {
                     continue;
                 }
-                slot = p->slot;
+                slot = racer->slot;
                 bit = 1 << slot;
                 if (!(gLinkPresentMask & bit)) {
                     if (gLinkSlotMask & bit) {
                         gLinkSlotMask &= ~bit;
                         gLinkPlayerCount--;
                         ArcadeStubCount(134);
-                        p->flags &= 0x3FFFFFFE; p->controlFunc = p->defaultControlFunc = AiControl;
-                        if (gMarkers[p->slot] != 0) {
-                            ObjFree(gMarkers[p->slot]);
-                            gMarkers[p->slot] = 0;
+                        racer->flags &= 0x3FFFFFFE; racer->controlFunc = racer->defaultControlFunc = AiControl;
+                        if (gMarkers[racer->slot] != 0) {
+                            ObjFree(gMarkers[racer->slot]);
+                            gMarkers[racer->slot] = 0;
                         }
                         if (!(gLinkPresentMask & ~bit)) {
                             gLinkDisabled |= 2;
@@ -115,35 +115,35 @@ void RaceInputTask(void)
                             gRaceStarted = gLocalRaceStarted;
                             gRaceEndReady = gRaceTimeUp;
                             for (j = 0; j < gNumRacers; j++) {
-                                p = &gRacers[j];
-                                p->flags &= ~4;
+                                racer = &gRacers[j];
+                                racer->flags &= ~4;
                             }
                         }
                     }
                 } else if (flags < 0) {
-                    e = (RaceLinkPacket *)(slot * sizeof(RaceLinkPacket) + (u32)gLinkPackets);
-                    if ((e->header & 0xF) == 3 && (gLinkSlotMask & bit)) {
+                    packet = (RaceLinkPacket *)(slot * sizeof(RaceLinkPacket) + (u32)gLinkPackets);
+                    if ((packet->header & 0xF) == 3 && (gLinkSlotMask & bit)) {
                         if (best < slot) {
                             best = slot;
-                            gRandIndex = e->timeRand & gLow16Mask;
-                            gRaceTimeLeft = e->timeRand >> 16;
-                            gGameMode = (e->header & 0xF0) >> 4;
+                            gRandIndex = packet->timeRand & gLow16Mask;
+                            gRaceTimeLeft = packet->timeRand >> 16;
+                            gGameMode = (packet->header & 0xF0) >> 4;
                         }
-                        if (!(p->flags & 2) && (gLinkPackets[p->slot].header & 0x400)) {
+                        if (!(racer->flags & 2) && (gLinkPackets[racer->slot].header & 0x400)) {
                             TaskCreateRaw(RadioNextTask, 0x2800);
                         }
-                        v = gLinkPackets[p->slot].header;
-                        ready += (v & 0x100) > 0;
-                        fast += (v & 0x800) > 0;
-                        done += (v & 0x200) > 0;
+                        header = gLinkPackets[racer->slot].header;
+                        ready += (header & 0x100) > 0;
+                        fast += (header & 0x800) > 0;
+                        done += (header & 0x200) > 0;
                     }
-                    if (p->flags & 0x40000000) {
-                        if (p->controlFunc != 0) {
-                            p->controlFunc(p);
+                    if (racer->flags & 0x40000000) {
+                        if (racer->controlFunc != 0) {
+                            racer->controlFunc(racer);
                         }
                     }
-                    if (p->flags & 0x200) {
-                        p->throttle = 0;
+                    if (racer->flags & 0x200) {
+                        racer->throttle = 0;
                     }
                 }
             }
@@ -154,21 +154,21 @@ void RaceInputTask(void)
         }
     }
     for (i = 0; i < gNumPlayers; i++) {
-        p = &gRacers[gPlayerRacers[i]];
-        if (p->flags & 0x40000000) {
-            if (p->controlFunc != 0) {
-                p->controlFunc(p);
+        racer = &gRacers[gPlayerRacers[i]];
+        if (racer->flags & 0x40000000) {
+            if (racer->controlFunc != 0) {
+                racer->controlFunc(racer);
             }
         }
-        if (p->flags & 0x200) {
-            p->throttle = 0;
+        if (racer->flags & 0x200) {
+            racer->throttle = 0;
         }
     }
 end:
     if (gTimeUpAll != 0) {
-        t = TaskCreate(RaceEndCountdownTask, 0x801);
-        if (t != 0) {
-            t[5] = 180;
+        task = TaskCreate(RaceEndCountdownTask, 0x801);
+        if (task != 0) {
+            task[5] = 180;
             gTimeUpAll = 0;
             gTimeUpLocal = 0;
         }

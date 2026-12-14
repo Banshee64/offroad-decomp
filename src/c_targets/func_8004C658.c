@@ -1,5 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_object_lifecycle.h"
+/* Free an object from whichever list holds it: the active or dormant list
+   (stopping its anim and task and leaving its double list), or through
+   ObjFreeFromList for the 0x800 linked/unlinked lists, pickups (0x400), the
+   0x1000 list or the 0x4000 list. */
 void ObjFree(OffroadListObject *object) {
     OffroadListObject *node, *previous, *selected;
     if (object->flags & gObjFlagActive) {

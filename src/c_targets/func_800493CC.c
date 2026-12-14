@@ -13,8 +13,8 @@ extern void ObjAddDormant(SceneObject *), PropApplyKnocked(SceneObject *), ObjSt
 extern u8 gSectionFlags[];
 extern u32 gObjFlagPersistent, gLow16Mask, gObjFlagKnockable, gObjFlagHasTask;
 
-/* Spawns the objects of a placement description (nine words per entry): marks the
-   description used, then creates, links and registers each enabled entry. */
+/* Spawn a section's objects (nine-word items): mark section id loaded (flag 1),
+   then create, link and register each item not marked gObjFlagPersistent. */
 void TrackSpawnSection(TrackSectionData *description, u32 id)
 {
     TrackItem *entry;

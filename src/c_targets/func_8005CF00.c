@@ -1,11 +1,12 @@
 #include "offroad_libaudio.h"
+#include "offroad_audio.h"
 
 extern ALParam *__allocParam(void);
 
 /* alSynSetPitch: enqueue a pitch update for an allocated physical voice. */
-void func_8005CF00(ALSynth *drvr, ALVoice *voice, float pitch);
+void alSynSetPitch(ALSynth *drvr, ALVoice *voice, float pitch);
 
-void func_8005CF00(drvr, voice, pitch)
+void alSynSetPitch(drvr, voice, pitch)
 ALSynth *drvr;
 ALVoice *voice;
 float pitch;

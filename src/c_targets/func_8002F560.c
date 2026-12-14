@@ -6,6 +6,8 @@ extern void TaskSetNext(u32 callback, s32 delay);
 extern float RandSigned(void);
 extern void ObjHoverRunWait(void);
 
+/* Hover-run setup: run distance 0, section from the tag, speed -46.9 * (1.25 +- 0.5
+   random), no ground hit or sound; then ObjHoverRunWait. */
 void ObjHoverRunTask(void)
 {
     gCurrentTask->dist = 0;

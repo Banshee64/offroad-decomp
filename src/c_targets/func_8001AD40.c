@@ -1,12 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-/* Set flag 0x01000000 in word 0 when the floats at 0x20/0x24/0x28 all exceed 0.95. */
-void RacerCheckFullInput(u32 *record)
+/* Set racer flag 0x01000000 when steer, throttle and brake (words 0x20/0x24/0x28 of
+   the Racer) are all above 0.95. */
+void RacerCheckFullInput(u32 *racer)
 {
-    float *value = (float *)record;
+    float *floats = (float *)racer;
 
-    if (value[8] > 0.95f && value[9] > 0.95f && value[10] > 0.95f) {
-        record[0] |= 0x01000000;
+    if (floats[8] > 0.95f && floats[9] > 0.95f && floats[10] > 0.95f) {
+        racer[0] |= 0x01000000;
     }
 }

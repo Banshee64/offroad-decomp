@@ -28,11 +28,11 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void ObjHoverRunStep(void)
 {
     float step;
-    float t;
-    float h;
+    float dist;
+    float height;
 
-    t = CTXF[6];
-    if (t >= 32000.0f) {
+    dist = CTXF[6];
+    if (dist >= 32000.0f) {
         OBJ[5] &= ~gObjFlagHasTask;
         OBJ[22] = 0;
         ObjFree(OBJ);
@@ -40,7 +40,7 @@ void ObjHoverRunStep(void)
         return;
     }
     step = CTXF[11] * (float)gFrameTicks;
-    CTXF[6] = t + step;
+    CTXF[6] = dist + step;
     MtxEuler(OBJ + 15, gScratchMtx);
     OBJF[12] += gScratchMtx[2] * step;
     OBJF[14] += gScratchMtx[10] * step;
@@ -49,14 +49,14 @@ void ObjHoverRunStep(void)
     if (step != 1.17549421e-38f) {
         OBJ[2] = ObjFindTaggedInList(CTX[9], gCollHitCellIndex, CTX[8], OBJ[2]);
         OBJ[8] = ((u32 *)CTX[9])[2];
-        h = OBJF[13];
-        step = h - step - 96.0f;
+        height = OBJF[13];
+        step = height - step - 96.0f;
         if (step < -32.0f) {
-            OBJF[13] = h + 32.0f;
+            OBJF[13] = height + 32.0f;
         } else if (step > 32.0f) {
-            OBJF[13] = h - 32.0f;
+            OBJF[13] = height - 32.0f;
         } else {
-            OBJF[13] = h - step;
+            OBJF[13] = height - step;
         }
     }
     OBJ[6] &= 0xFF00FFFF;

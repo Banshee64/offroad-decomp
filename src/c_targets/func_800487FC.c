@@ -15,28 +15,32 @@ extern u32 gWindowBackCount[], gWindowAheadCount[], gPlayerSectionId[], gWindowB
 extern u32 gWindowAheadEndId[], gWindowBackEnd[], gWindowAheadEnd[], gPlayerSection[];
 extern u32 gPropKnockedBits[], gSectionObjCountBuf[];
 
-void TrackObjectsRestart(u32 *state, s32 slot)
+/* TrackObjectsInit for a restart at section sectionId: also frees the anim
+   pool and the 0xA00 task class, takes the section table from state word 3,
+   resets both players' windows to sectionId, clears the knocked-prop bits and
+   reloads the per-section object counts. */
+void TrackObjectsRestart(u32 *state, s32 sectionId)
 {
     s32 i, j;
-    u32 base, value;
+    u32 sections, sectionAddr;
 
     AnimInitPool();
     TaskKillClass(0xA00, 0xA00);
     ObjPoolInit();
     TrackClearSectionFlags();
     MtxEulerTransInv(gCamera, gCamera + 0x3C, gCamera + 0xC);
-    base = state[3];
-    value = base + ((u32)slot << 4);
-    gTrackSections = base;
+    sections = state[3];
+    sectionAddr = sections + ((u32)sectionId << 4);
+    gTrackSections = sections;
     for (i = 0; i < 2; i++) {
         gWindowBackCount[i] = 0;
         gWindowAheadCount[i] = 0;
-        gPlayerSectionId[i] = slot;
-        gWindowBackEndId[i] = slot;
-        gWindowAheadEndId[i] = slot;
-        gWindowBackEnd[i] = value;
-        gWindowAheadEnd[i] = value;
-        gPlayerSection[i] = value;
+        gPlayerSectionId[i] = sectionId;
+        gWindowBackEndId[i] = sectionId;
+        gWindowAheadEndId[i] = sectionId;
+        gWindowBackEnd[i] = sectionAddr;
+        gWindowAheadEnd[i] = sectionAddr;
+        gPlayerSection[i] = sectionAddr;
     }
     for (j = 0; j < gPropKnockedBitCount >> 5; j++)
         gPropKnockedBits[j] = 0;

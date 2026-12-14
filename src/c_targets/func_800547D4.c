@@ -2,6 +2,8 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
+/* Stop every track of the stop-pending instances started with tag through its
+ * driver, with a temporary voice release time when useRelease is set. */
 void SeqDoStopTag(s32 tag, s32 useRelease, s32 release)
 {
     u8 i;
@@ -9,7 +11,7 @@ void SeqDoStopTag(s32 tag, s32 useRelease, s32 release)
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     SeqTrack *track;
     s32 saved;
 
@@ -29,8 +31,8 @@ void SeqDoStopTag(s32 tag, s32 useRelease, s32 release)
                         left = inst->numTracks;
                         inst->stopPending = 0;
                         id = inst->tracks;
-                        m = gSeqPlayer->tracksPerInstance;
-                        while (m--) {
+                        slots = gSeqPlayer->tracksPerInstance;
+                        while (slots--) {
                             if (*id != SEQ_NO_TRACK) {
                                 track = &gSeqPlayer->tracks[*id];
                                 gSeqDrivers[track->driver][SEQ_OP_STOP](track);

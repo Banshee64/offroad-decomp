@@ -11,32 +11,32 @@ extern s32 AngleAtan2Lerp(float, float);
    from->to: returns its offset from outerLeft as a fraction of the gap to
    outerRight, stores the gap width in *width and the heading of the segment
    (average of both edges, via AngleAtan2Lerp) in *angle. */
-float PathRoadFractionEx(Racer *o, float *width, s32 *angle)
+float PathRoadFractionEx(Racer *racer, float *width, s32 *angle)
 {
     Vec3f seg;
     Vec3f rel;
     float len;
-    float t;
+    float fraction;
     float ref;
     float scale;
-    TrackXZ *a = o->path->outerLeft;
-    s32 to = o->pathPoint;
-    s32 from = o->prevPathPoint;
-    TrackXZ *b = o->path->outerRight;
+    TrackXZ *left = racer->path->outerLeft;
+    s32 to = racer->pathPoint;
+    s32 from = racer->prevPathPoint;
+    TrackXZ *right = racer->path->outerRight;
 
-    seg.x = a[to].x - a[from].x;
-    seg.z = a[to].z - a[from].z;
-    rel.x = o->pos.x - a[from].x;
-    rel.z = o->pos.z - a[from].z;
-    t = rel.z * seg.x - rel.x * seg.z;
+    seg.x = left[to].x - left[from].x;
+    seg.z = left[to].z - left[from].z;
+    rel.x = racer->pos.x - left[from].x;
+    rel.z = racer->pos.z - left[from].z;
+    fraction = rel.z * seg.x - rel.x * seg.z;
     len = sqrtf(seg.x * seg.x + seg.z * seg.z);
-    rel.x = b[from].x - a[from].x;
-    rel.z = b[from].z - a[from].z;
+    rel.x = right[from].x - left[from].x;
+    rel.z = right[from].z - left[from].z;
     ref = rel.z * seg.x - rel.x * seg.z;
     scale = FloatRecipSafe(len * ref);
-    t = t * len * scale;
-    rel.x = b[to].x - b[from].x;
-    rel.z = b[to].z - b[from].z;
+    fraction = fraction * len * scale;
+    rel.x = right[to].x - right[from].x;
+    rel.z = right[to].z - right[from].z;
     *angle = AngleAtan2Lerp((rel.x + seg.x) * 0.5f, (rel.z + seg.z) * 0.5f);
     scale = FloatRecipSafe(len);
     if (ref < 0.0f) {
@@ -44,5 +44,5 @@ float PathRoadFractionEx(Racer *o, float *width, s32 *angle)
     } else {
         *width = ref * scale;
     }
-    return t;
+    return fraction;
 }

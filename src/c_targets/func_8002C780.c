@@ -9,6 +9,9 @@ extern void ObjListMoveToLinked(u32 *);
 extern void TaskSetNext(u32 callback, s32 delay);
 extern void ObjEmitLaunchedPiece(void);
 
+/* Wait for the path leader to finish; then put the object at gPathLeaderEndPos with
+   its saved slot and word 4, move it to the linked list when its slot is not a plain
+   index, keep its yaw in task word 9, set task flag 1 and start ObjEmitLaunchedPiece. */
 void ObjPathEndEmitterWait(void)
 {
     if (gPathLeaderDone != 0) {

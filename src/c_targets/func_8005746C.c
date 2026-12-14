@@ -8,6 +8,9 @@ extern char gSeqDebugTrackStr[128];
 extern char gSeqDebugVoiceStr[128];
 extern char gSeqDebugReleasingStr[128];
 
+/* Empty: ROM files need no closing. The unnamed stubs after it have no
+ * callers; the SeqDebug functions fill strings with one 0/1 character per
+ * instance, track or voice. */
 void RomFileClose(RomFile *file)
 {
 }

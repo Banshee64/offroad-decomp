@@ -7,6 +7,11 @@ extern int osSendMesg(void *queue, void *message, int flags);
 extern void __osSetTimerIntr(unsigned long long time);
 extern unsigned long long __osInsertTimer(OSTimer *timer);
 extern void __osSetCompare(unsigned int count);
+/*
+ * __osTimerInterrupt: on a COUNTER interrupt, expires the timers at the head of the
+ * __osTimerList ring (sends their message, re-inserts repeating ones) and
+ * programs the compare register for the next one.
+ */
 void __osTimerInterrupt(void) {
     OSTimer *timer;
     unsigned int count;

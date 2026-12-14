@@ -7,10 +7,12 @@ extern s32 gFrameTicks;
 extern s32 ObjFindTagged(s32, s32);
 extern void ObjRiseReset(void);
 
+/* Raise the object by speed per tick until the timer runs out (then ObjRiseReset),
+   keeping its ground slot looked up in its section. */
 void ObjRiseStep(void)
 {
     s32 remaining = gCurrentTask->timer - gFrameTicks;
-    s32 value;
+    s32 slot;
 
     gCurrentTask->timer = remaining;
     if (remaining <= 0) {
@@ -18,9 +20,9 @@ void ObjRiseStep(void)
         return;
     }
     gCurrentTask->obj->pos.y += (float)gFrameTicks * gCurrentTask->speed;
-    value = gCurrentTask->obj->slot;
-    if (value >= 0) {
-        gCurrentTask->obj->slot = ObjFindTagged(value, gCurrentTask->section);
+    slot = gCurrentTask->obj->slot;
+    if (slot >= 0) {
+        gCurrentTask->obj->slot = ObjFindTagged(slot, gCurrentTask->section);
     }
     TaskSetNext(gCurrentTask->callback, 1);
 }

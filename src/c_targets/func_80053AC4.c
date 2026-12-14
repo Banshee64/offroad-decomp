@@ -4,6 +4,7 @@
 
 extern void SeqDoPauseAll(s32, s32);
 
+/* Mark every active instance pause-pending and queue a pause-all command. */
 void SeqRequestPauseAll(s32 silence, s32 saveFlags)
 {
     s32 count;

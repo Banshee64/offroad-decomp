@@ -9,6 +9,8 @@ extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
+/* osMotorInit (below) probes the Rumble Pak at 0x400 and prebuilds the
+ * start/stop PIF write commands; this helper builds one of them. */
 static __inline void semantic_make_motor_data(
         int channel, unsigned short address, unsigned char *buffer,
         OSPifRam *motor_data) {

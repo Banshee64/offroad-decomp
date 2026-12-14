@@ -167,12 +167,12 @@ void SynthInit(SeqPlayer *player)
     }
 }
 
-void SynthExit(s32 arg0)
+void SynthExit(s32 player)
 {
 }
 
 /* Free voices whose release is over and end attacks that have run out. */
-void SynthUpdate(s32 arg0)
+void SynthUpdate(s32 tracks)
 {
     static s32 count;
     static s32 i;

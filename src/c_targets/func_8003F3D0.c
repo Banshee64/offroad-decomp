@@ -11,19 +11,19 @@ extern void CollObjHeightRotated(float, float, SceneObject *, s32, s32, SceneObj
 /* Like CollContactHeightNoMesh for the model-backed shapes: store the probe point,
  * then either sample the shape's own surface (flag 1, relative to the
  * shape position) or the world surface through CollObjHeightRotated. */
-void CollObjHeightNoYaw(float x, float y, SceneObject *obj, s32 d, s32 e)
+void CollObjHeightNoYaw(float x, float z, SceneObject *obj, s32 normalOut, s32 pointOut)
 {
     s32 flags = obj->flags;
 
-    gCollNormalOut = d;
+    gCollNormalOut = normalOut;
     gCollProbeX = x;
-    gCollProbeZ = y;
-    gCollPointOut = e;
+    gCollProbeZ = z;
+    gCollPointOut = pointOut;
     if (flags & 1) {
-        s32 n = (s32)obj->model;
+        s32 model = (s32)obj->model;
 
-        CollObjMeshHeight(obj->pos.x - x, obj->pos.z - y, obj, d, e, obj, n);
+        CollObjMeshHeight(obj->pos.x - x, obj->pos.z - z, obj, normalOut, pointOut, obj, model);
     } else {
-        CollObjHeightRotated(x, y, obj, d, e, obj, flags);
+        CollObjHeightRotated(x, z, obj, normalOut, pointOut, obj, flags);
     }
 }

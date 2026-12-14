@@ -8,6 +8,9 @@ extern float gTrackSpriteY;
 extern s32 gTrackSprite;
 extern void HudDrawSpriteScaled(s32, float, float);
 
+/* Slide the track sprite in: step through the eight gTrackSpriteSlideY keys
+ * every 10 ticks, interpolating gTrackSpriteY, then draw it with
+ * HudDrawSpriteScaled. */
 void HudDrawTrackSprite(void)
 {
     u32 index = gTrackSpriteKey;

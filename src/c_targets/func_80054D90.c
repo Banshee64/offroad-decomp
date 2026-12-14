@@ -6,14 +6,14 @@ extern s32 SeqStart(void *, s32, s32, s32, s32);
 extern SeqInstance *SeqGetInstance(s32);
 
 /* Track `index` of a held handle, or 0. */
-SeqTrack *SeqGetTrack(s32 n, s32 index)
+SeqTrack *SeqGetTrack(s32 handle, s32 index)
 {
     SeqInstance *inst;
     u8 id;
     SeqTrack *track;
 
-    if (n > 0 && (u32)n <= gSeqMaxInstances) {
-        inst = &gSeqPlayer->instances[(n - 1) & 0xFF];
+    if (handle > 0 && (u32)handle <= gSeqMaxInstances) {
+        inst = &gSeqPlayer->instances[(handle - 1) & 0xFF];
         if (inst->held) {
             id = inst->tracks[index];
             if (id != SEQ_NO_TRACK) {
@@ -61,7 +61,7 @@ void SeqCloseHandle(s32 handle)
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     SeqTrack *track;
 
     if (SeqIsOpen() != 0) {
@@ -69,9 +69,9 @@ void SeqCloseHandle(s32 handle)
         inst = SeqGetInstance(handle);
         if (inst != 0) {
             left = inst->numTracks;
-            m = gSeqPlayer->tracksPerInstance;
+            slots = gSeqPlayer->tracksPerInstance;
             id = inst->tracks;
-            while (m--) {
+            while (slots--) {
                 if (*id != SEQ_NO_TRACK) {
                     track = &gSeqPlayer->tracks[*id];
                     track->held = 0;

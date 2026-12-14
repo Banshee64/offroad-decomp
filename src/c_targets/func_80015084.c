@@ -1,7 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-/* Low-word arithmetic preserves the MIPS determinant's wraparound behavior. */
+/* Back-face test on four projected vertices (words 3/4 screen x/y): 0 when any
+   vertex has word 2 negative, else 1 when both corner cross products (at b and at
+   d) show the quad wound away from the viewer. Unsigned arithmetic keeps retail's
+   wraparound. */
 int GfxQuadBackfacing(int *a, int *b, int *c, int *d) {
     unsigned int ax, bx, by, cx, cy, ay, dx, dy;
     unsigned int first, second, delta;

@@ -9,12 +9,12 @@ extern void SeqPlayTagged(s32, s32);
 /* Start a sequence on the first free instance and return its handle, or 0.
  * With `hold` the tracks are set up stopped, for use through the handle.
  * Matching notes (IDO 5.3): the free-track test is written on
- * `gSeqPlayer->tracks + j` before `t` is assigned (retail computes the
+ * `gSeqPlayer->tracks + j` before `track` is assigned (retail computes the
  * address into v0 and copies it to s0); `if (count)` keeps count in one
  * register; declaration order sets the stack homes. */
 s32 SeqStart(SeqEntry *entry, s32 seqId, s32 tag, s32 hold, SeqTrackParams *params)
 {
-    SeqTrack *t;
+    SeqTrack *track;
     u8 n;
     s16 left;
     SeqTrackData *data;
@@ -47,17 +47,17 @@ s32 SeqStart(SeqEntry *entry, s32 seqId, s32 tag, s32 hold, SeqTrackParams *para
         if ((gSeqPlayer->tracks + j)->active) {
             continue;
         }
-        t = gSeqPlayer->tracks + j;
+        track = gSeqPlayer->tracks + j;
         data = &entry->tracks[count];
-        t->instance = i;
-        SeqInitTrack(t, data, params);
-        SeqAttachTrackData(t, data);
+        track->instance = i;
+        SeqInitTrack(track, data, params);
+        SeqAttachTrackData(track, data);
         if (hold) {
-            t->held = 1;
-            t->stopped = 1;
+            track->held = 1;
+            track->stopped = 1;
         } else {
-            t->held = 0;
-            t->stopped = 0;
+            track->held = 0;
+            track->stopped = 0;
             inst->numPlaying++;
         }
         inst->numTracks++;

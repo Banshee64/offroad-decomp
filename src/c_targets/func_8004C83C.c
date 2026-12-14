@@ -4,7 +4,7 @@ extern u32 *gObjActiveSentinel;
 extern u32 gObjFreeList, gObjFlagPersistent, gObjFlagHasAnim, gObjFlagHasTask, gObjFlagActive;
 extern void AnimStop(u32 *), ObjKillTask(u32 *), ObjDListUnlink(u32 *);
 
-/* Release every listed object whose masked id matches, unless it is pinned. */
+/* Free every active object whose tag & mask == id, unless it is gObjFlagPersistent. */
 void ObjFreeTaggedActive(u32 id, u32 mask)
 {
     u32 *current = gObjActiveSentinel;

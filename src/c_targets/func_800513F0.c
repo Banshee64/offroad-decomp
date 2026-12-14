@@ -2,10 +2,12 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 
-extern s32 D_80084A7C; /* set once here, never read */
+extern s32 gSeqStartedFlag; /* set once here, never read */
 
+/* No callers: sets gSeqStartedFlag (next to gSeqInitialized and gSeqOpened, never
+ * read) to 1 once. */
 void func_800513F0(void) {
-    if (D_80084A7C == 0) {
-        D_80084A7C = 1;
+    if (gSeqStartedFlag == 0) {
+        gSeqStartedFlag = 1;
     }
 }

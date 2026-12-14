@@ -4,13 +4,13 @@
 extern s32 RacerFindPlayer(u32 *);
 extern void RumbleStart(s32, s32, s32, s32, s32, s32, s32, s32, s32);
 
-/* Resolve the object's handle; unless absent (-1), request with level
- * (s32)(scale * 6) + 5. The level is computed before the handle check. */
-void RumbleRacerCollide(u32 *object, float scale)
+/* If racer is a player's, rumble that pad with duration (s32)(scale * 6) + 5.
+ * The duration is computed before the player check. */
+void RumbleRacerCollide(u32 *racer, float scale)
 {
-    s32 handle = RacerFindPlayer(object);
+    s32 port = RacerFindPlayer(racer);
     s32 level = (s32)(scale * 6.0f) + 5;
-    if (handle != -1) {
-        RumbleStart(handle, 70, (s16)level, 4, 1, 1, 1, 4, 4);
+    if (port != -1) {
+        RumbleStart(port, 70, (s16)level, 4, 1, 1, 1, 4, 4);
     }
 }

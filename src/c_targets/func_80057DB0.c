@@ -24,6 +24,8 @@ extern SeqPlayer *gSeqOpPlayer;
 #define CMD(t) ((SeqCmd *)(t)->cmd)
 #define CMD16(p, i) ((p)[(i) + 1] << 8 | (p)[i])
 
+/* No callers: three request stubs whose bodies only check SeqIsLoaded or
+ * SeqIsOpen, then the VLQ helpers and the null driver. */
 void func_80057DB0(s32 handle, s32 arg1, s32 arg2)
 {
     SeqIsLoaded(handle);
@@ -42,74 +44,74 @@ void func_80057DF8(s32 handle, s32 arg1, s32 arg2)
 }
 
 /* Read a MIDI-style variable-length quantity. */
-u8 *SeqReadVarLen(u8 *p, s32 *out)
+u8 *SeqReadVarLen(u8 *src, s32 *out)
 {
     static s32 value;
-    static u8 c;
+    static u8 byte;
 
-    value = *p++;
+    value = *src++;
     if (value & 0x80) {
         value &= 0x7F;
         do {
-            c = *p;
-            value = (c & 0x7F) + (value << 7);
-            p++;
-        } while (c & 0x80);
+            byte = *src;
+            value = (byte & 0x7F) + (value << 7);
+            src++;
+        } while (byte & 0x80);
     }
     *out = value;
-    return p;
+    return src;
 }
 
 /* Write a variable-length quantity. */
-u8 *SeqWriteVarLen(u8 *p, u32 value)
+u8 *SeqWriteVarLen(u8 *dst, u32 value)
 {
-    u8 *q;
+    u8 *digit;
     u8 buf[8];
 
     buf[0] = value & 0x7F;
-    q = &buf[1];
+    digit = &buf[1];
     value >>= 7;
     while (value != 0) {
-        *q = (value & 0x7F) | 0x80; value >>= 7;
-        q++;
+        *digit = (value & 0x7F) | 0x80; value >>= 7;
+        digit++;
     }
-    q--;
+    digit--;
     for (;;) {
-        *p++ = *q;
-        if (!(*q & 0x80)) {
+        *dst++ = *digit;
+        if (!(*digit & 0x80)) {
             break;
         }
-        q--;
+        digit--;
     }
-    return p;
+    return dst;
 }
 
 /* Length of a value written as a variable-length quantity. */
 u8 SeqVarLenSize(u32 value)
 {
-    u8 *p;
-    u8 *q;
+    u8 *dst;
+    u8 *digit;
     u8 buf[4];
     u8 out[16];
 
-    p = out;
+    dst = out;
 
     buf[0] = value & 0x7F;
-    q = &buf[1];
+    digit = &buf[1];
     value >>= 7;
     while (value != 0) {
-        *q = (value & 0x7F) | 0x80; value >>= 7;
-        q++;
+        *digit = (value & 0x7F) | 0x80; value >>= 7;
+        digit++;
     }
-    q--;
+    digit--;
     for (;;) {
-        *p++ = *q;
-        if (!(*q & 0x80)) {
+        *dst++ = *digit;
+        if (!(*digit & 0x80)) {
             break;
         }
-        q--;
+        digit--;
     }
-    return p - out;
+    return dst - out;
 }
 
 void SeqNullInit(SeqPlayer *player)
@@ -120,11 +122,11 @@ void SeqNullInit(SeqPlayer *player)
     sNumTracks = gSeqMaxTracks;
 }
 
-void SeqNullExit(s32 arg0)
+void SeqNullExit(s32 player)
 {
 }
 
-void SeqNullUpdate(s32 arg0)
+void SeqNullUpdate(s32 tracks)
 {
 }
 
@@ -589,7 +591,7 @@ void SeqUpdateTracks(void)
     static SeqTrack *track;
     static u8 left;
     static s32 i;
-    static s32 c;
+    static s32 op;
     u32 frac;
 
     if ((left = sPlayer->numActiveTracks) != 0) {
@@ -608,14 +610,14 @@ void SeqUpdateTracks(void)
                 } else {
                     while ((u32)track->ticks >= (u32)track->delta && track->active && !track->stopped) {
                         track->ticks -= track->delta;
-                        c = *track->cmd;
-                        if (c >= SEQ_OP_PROGRAM && c < SEQ_OP_CALLBACK) {
-                            gSeqDrivers[track->driver][c](track);
-                            track->cmd = SeqReadVarLen(track->cmd += gSeqOpLengths[c], &track->delta);
-                        } else if (c >= SEQ_OP_CALLBACK && c < SEQ_OP_END) {
-                            gSeqControlOps[c - SEQ_OP_CALLBACK](track);
+                        op = *track->cmd;
+                        if (op >= SEQ_OP_PROGRAM && op < SEQ_OP_CALLBACK) {
+                            gSeqDrivers[track->driver][op](track);
+                            track->cmd = SeqReadVarLen(track->cmd += gSeqOpLengths[op], &track->delta);
+                        } else if (op >= SEQ_OP_CALLBACK && op < SEQ_OP_END) {
+                            gSeqControlOps[op - SEQ_OP_CALLBACK](track);
                             if (track->active && !track->jumped) {
-                                track->cmd = SeqReadVarLen(track->cmd += gSeqOpLengths[c], &track->delta);
+                                track->cmd = SeqReadVarLen(track->cmd += gSeqOpLengths[op], &track->delta);
                             } else {
                                 track->jumped = 0;
                             }

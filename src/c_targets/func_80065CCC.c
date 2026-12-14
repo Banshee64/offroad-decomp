@@ -3,6 +3,10 @@
 
 extern unsigned int osVirtualToPhysical(void *);
 
+/*
+ * _saveBuffer: stores count samples from DMEM buff into the circular delay line at
+ * currPtr, in two pieces when it wraps past the end.
+ */
 Acmd *_saveBuffer(
     ALFx *r, short *currPtr, int buff, int count, Acmd *p
 ) {

@@ -9,6 +9,9 @@ extern u8 gGfxTask[];
 extern s32 osSpTaskYielded(void *);
 extern void RspStartTask(void *), VideoKick(void);
 
+/* SP task done. After an audio task: clear it and kick the next task. After
+   a graphics task: free its list slot unless it only yielded, then start the
+   pending audio task, if any, or kick the next task. */
 void VideoOnSpDone(void)
 {
     if (gAudioTaskActive) {

@@ -30,7 +30,7 @@ extern s32 gObjGroundNormal;
 void ObjHopTask(void)
 {
     ObjHopCtx *self;
-    SceneObject *o;
+    SceneObject *obj;
     float f;
     float speed;
     float dt;
@@ -39,17 +39,17 @@ void ObjHopTask(void)
     s32 hi;
     s32 id;
     s32 n;
-    s32 k;
+    s32 itemCount;
     float *bounce;
 
     self = gCurrentTask;
-    o = self->obj;
-    o->task = (SceneTask *)self;
+    obj = self->obj;
+    obj->task = (SceneTask *)self;
     f = (RandSigned() * 0.5f + 1.0f) * 24.9f;
     speed = f;
-    f = AngleCos(o->angle[1]) * speed;
+    f = AngleCos(obj->angle[1]) * speed;
     self->vel[0] = f;
-    f = AngleSin(-o->angle[1]) * speed;
+    f = AngleSin(-obj->angle[1]) * speed;
     self->vel[2] = f;
     f = (RandSigned() * 0.5f + 1.0f) * 8.0f;
     self->spin[1] = 0.0f;
@@ -59,9 +59,9 @@ void ObjHopTask(void)
     self->vel[1] = f;
     f = 71582792.0f;
     self->spin[0] = RandSigned() * speed;
-    id = *(u16 *)&o->tag;
+    id = *(u16 *)&obj->tag;
     f = self->spin[0];
-    o->flags |= 0x20000;
+    obj->flags |= 0x20000;
     f = self->vel[1];
     hi = id;
     id &= 0xFF;
@@ -75,34 +75,34 @@ reset:
         self->ground = 1.1754942e-38f;
 wait:
         n = 0x8980;
-        if (!RaceAnyPlayerBetween(o->progress - n, o->progress + 0x1130)) {
+        if (!RaceAnyPlayerBetween(obj->progress - n, obj->progress + 0x1130)) {
             TaskWait(0, 1);
             goto wait;
         }
 fall:
             dt = gFrameTicks;
             f = dt * self->spin[0];
-            o->angle[0] += MathAngleFromFloat(&f);
+            obj->angle[0] += MathAngleFromFloat(&f);
             f = dt * self->spin[1];
-            o->angle[1] += MathAngleFromFloat(&f);
+            obj->angle[1] += MathAngleFromFloat(&f);
             f = dt * self->spin[2];
-            o->angle[2] += MathAngleFromFloat(&f);
-            o->pos.x += dt * self->vel[0];
+            obj->angle[2] += MathAngleFromFloat(&f);
+            obj->pos.x += dt * self->vel[0];
             f = dt * self->vel[1];
-            o->pos.y += f;
+            obj->pos.y += f;
             f = -gGravity;
             f = dt * (f * 0.8f);
             self->vel[1] += f;
-            o->pos.z += dt * self->vel[2];
-            self->pos = pos = ObjBoxLowestCorner(o);
+            obj->pos.z += dt * self->vel[2];
+            self->pos = pos = ObjBoxLowestCorner(obj);
             gObjLowCorner.x = pos[0];
             gObjLowCorner.y = pos[1];
             gObjLowCorner.z = pos[2];
             gSectionObjCounts[self->cell]--;
-            f = CollGroundHeightSkip(o->pos.x, o->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
+            f = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
             if (f != 1.1754942e-38f) {
                 self->ground = f;
-                o->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->slot);
+                obj->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, obj->slot);
             } else {
                 self->tri = 0;
                 self->surface = -1;
@@ -112,19 +112,19 @@ fall:
             id |= hi;
             id <<= 16;
             id |= 0x8000;
-            o->tag = id;
+            obj->tag = id;
             n = (s32)self->tri;
             if (n < 0) {
-                o->progress = ((TrackItem *)n)->progress;
+                obj->progress = ((TrackItem *)n)->progress;
             }
             if (self->ground == 1.1754942e-38f) {
                 self->ground = 1e-05f;
             }
             f = self->ground;
-            f = f - (gObjLowCorner.y + o->pos.y);
+            f = f - (gObjLowCorner.y + obj->pos.y);
             if (f >= 0.0f) {
-                f = f + o->pos.y;
-                o->pos.y = f;
+                f = f + obj->pos.y;
+                obj->pos.y = f;
                 if (!(self->vel[1] >= 0.0f)) {
                     bounce = &self->bounce;
                     f = RandSigned() * 0.5f + 1.0f;
@@ -145,22 +145,22 @@ land:
         id |= hi;
         id <<= 16;
         id |= 0x8000;
-        o->tag = id;
+        obj->tag = id;
         p = (s32 *)gTrackSections[self->cell].data;
         n = *p++;
         p += n * 4;
         n = *p++;
         p += n * 4;
         p += 6;
-        k = *p++;
+        itemCount = *p++;
         n = (u32)id >> 24;
-        n = k - n;
+        n = itemCount - n;
         n--;
         n *= 36;
         p = (s32 *)((u8 *)p + n);
-        o->pos.x = ((TrackItem *)p)->pos.x;
-        o->pos.y = ((TrackItem *)p)->pos.y;
-        o->pos.z = ((TrackItem *)p)->pos.z;
+        obj->pos.x = ((TrackItem *)p)->pos.x;
+        obj->pos.y = ((TrackItem *)p)->pos.y;
+        obj->pos.z = ((TrackItem *)p)->pos.z;
         TaskWait(0, 1);
         goto reset;
 }

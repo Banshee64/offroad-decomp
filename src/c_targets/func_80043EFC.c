@@ -8,6 +8,9 @@ extern u32 gTaskScratch[16];
 extern u32 D_8012C25C;
 extern void TaskSwitchContext(OffroadSchedulerContext *, OffroadSchedulerContext *);
 
+/* Run one scheduler pass: for each active task whose delay counts down to 0,
+ * clear D_8012C25C and the 16 scratch words and switch to its context; the
+ * task switches back when it waits or ends. */
 void TaskRunAll(void) {
     int i;
 

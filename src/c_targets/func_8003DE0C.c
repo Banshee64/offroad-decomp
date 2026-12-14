@@ -6,7 +6,7 @@
  * Matching notes (pass 44, evidence from retail's registers):
  * - The triangle-cache parameter `t` is reused as the scratch integer (hit
  *   word, cell offset/quotient/index, gCollHitFaceOffset copies, -1), all in v1.
- * - `e` carries &gCollPointScratch into all three calls (set more than once, so the
+ * - `pointOut` carries &gCollPointScratch into all three calls (set more than once, so the
  *   la is scheduled early in the cached block as in retail).
  * - loop2's skip count: `count` keeps the count for the test while skip is
  *   turned into a byte offset in place (retail's s2 = (skip - 1) * 36).
@@ -31,10 +31,10 @@ extern s32 gCollFaceCacheCount;
 
 #define T ((TrackItem *)p)
 
-float CollGroundHeightSkip(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
+float CollGroundHeightSkip(float ax, float az, s32 cell, s32 normalOut, s32 t, s32 out)
 {
     s32 saved;
-    TrackItem *c;
+    TrackItem *cachedItem;
     s32 *p;
     s32 n;
     s32 skip;
@@ -49,22 +49,22 @@ float CollGroundHeightSkip(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
     float dist;
     s32 h;
     s32 count;
-    s32 *e;
+    s32 *pointOut;
 
     x = ax;
     z = az;
     saved = gStepSection;
     gCollSectionOut = cell;
-    gCollNormalOut = d;
+    gCollNormalOut = normalOut;
     gCollLastItem = (TrackItem **)t;
-    c = *(TrackItem **)t;
+    cachedItem = *(TrackItem **)t;
     gCollFaceOut = out;
-    if ((s32)c < 0) {
-        ax -= c->pos.x;
+    if ((s32)cachedItem < 0) {
+        ax -= cachedItem->pos.x;
         ax *= ax;
-        az -= c->pos.z;
+        az -= cachedItem->pos.z;
         az *= az;
-        h = (s32)c->model;
+        h = (s32)cachedItem->model;
         r = ((SceneModel *)h)->radius;
         r *= r;
         h = out;
@@ -83,14 +83,14 @@ float CollGroundHeightSkip(float ax, float az, s32 cell, s32 d, s32 t, s32 out)
             n += gTrackSections;
             n = (s32)((TrackSection *)n)->data;
             n += 0x44;
-            t = (s32)c - n;
+            t = (s32)cachedItem - n;
             if (t >= 0) {
                 t = (u32)t / sizeof(TrackItem);
                 t = ((s32 *)n)[-1] - t;
                 t--;
                 gCollHitCellIndex = t;
-                e = &gCollPointScratch;
-                res = CollContactHeight(x, z, c, d, e);
+                pointOut = &gCollPointScratch;
+                res = CollContactHeight(x, z, cachedItem, normalOut, pointOut);
                 t = gCollHitFaceOffset;
                 *(s32 *)gCollFaceOut = t;
                 if (res != 1.1754942e-38f) {
@@ -135,8 +135,8 @@ loop1:
         az = z;
         ax = x;
         if (!(r < dz)) {
-            e = &gCollPointScratch;
-            res = CollContactHeight(ax, az, T, gCollNormalOut, e);
+            pointOut = &gCollPointScratch;
+            res = CollContactHeight(ax, az, T, gCollNormalOut, pointOut);
             t = gCollHitFaceOffset;
             *(s32 *)gCollFaceOut = t;
             if (res != 1.1754942e-38f) {
@@ -170,8 +170,8 @@ loop2:
             az = z;
             ax = x;
             if (!(r < dist)) {
-                e = &gCollPointScratch;
-                res = CollContactHeight(ax, az, T, gCollNormalOut, e);
+                pointOut = &gCollPointScratch;
+                res = CollContactHeight(ax, az, T, gCollNormalOut, pointOut);
                 t = gCollHitFaceOffset;
                 *(s32 *)gCollFaceOut = t;
                 if (res != 1.1754942e-38f) {

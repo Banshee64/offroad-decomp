@@ -15,19 +15,26 @@ extern int __osPfsRWInode(OSPfs *pfs,
                         __OSInode *inode,
                         unsigned char flag, unsigned char bank);
 extern int __osPfsSelectBank(OSPfs *pfs);
+/*
+ * osPfsChecker: repairs a Controller Pak file system: clears directory entries whose
+ * page chains are broken or shared with another file (func_80067EE4, the SDK
+ * corrupted()), then rebuilds each bank's inode table keeping only the pages
+ * still reachable from a file (others become 3, free). Sets status bit 2 if
+ * any entry was cleared.
+ */
 int osPfsChecker(OSPfs *pfs) {
     int i;
     int result;
-    __OSInodeUnit next_page;
-    __OSInode checked_inode;
-    __OSInode temporary_inode;
-    __OSDir directory;
-    __OSInodeUnit file_next_node[16];
+    __OSInodeUnit nextPage;
+    __OSInode fixedInode;
+    __OSInode bankInode;
+    __OSDir dir;
+    __OSInodeUnit fileNextPage[16];
     __OSInodeCache cache;
     int fixed;
     unsigned char bank;
-    int current_corruption;
-    int previous_corruption;
+    int curCorrupted;
+    int prevCorrupted;
     int offset;
     fixed = 0;
     result = __osCheckId(pfs);
@@ -37,93 +44,93 @@ int osPfsChecker(OSPfs *pfs) {
     if (result != 0) return result;
     for (i = 0; i < pfs->dir_size; i++) {
         result = __osContRamRead(pfs->queue, pfs->channel,
-            pfs->dir_table + i, (unsigned char *)&directory);
+            pfs->dir_table + i, (unsigned char *)&dir);
         if (result != 0) return result;
-        if (directory.company_code != 0 && directory.game_code != 0) {
-            next_page = directory.start_page;
-            current_corruption = 0;
-            previous_corruption = 0;
+        if (dir.company_code != 0 && dir.game_code != 0) {
+            nextPage = dir.start_page;
+            curCorrupted = 0;
+            prevCorrupted = 0;
             bank = 0xff;
-            while (next_page.ipage >= pfs->inode_start_page &&
-                   next_page.inode_t.bank < pfs->banks &&
-                   next_page.inode_t.page > 0 &&
-                   next_page.inode_t.page < 128) {
-                if (bank != next_page.inode_t.bank) {
-                    bank = next_page.inode_t.bank;
-                    result = __osPfsRWInode(pfs, &temporary_inode, 0, bank);
+            while (nextPage.ipage >= pfs->inode_start_page &&
+                   nextPage.inode_t.bank < pfs->banks &&
+                   nextPage.inode_t.page > 0 &&
+                   nextPage.inode_t.page < 128) {
+                if (bank != nextPage.inode_t.bank) {
+                    bank = nextPage.inode_t.bank;
+                    result = __osPfsRWInode(pfs, &bankInode, 0, bank);
                     if (result != 0 && result != 3) return result;
                 }
-                current_corruption =
-                    func_80067EE4(pfs, next_page, &cache) -
-                    previous_corruption;
-                if (current_corruption != 0) break;
-                previous_corruption = 1;
-                next_page = temporary_inode.inode_page[next_page.inode_t.page];
+                curCorrupted =
+                    func_80067EE4(pfs, nextPage, &cache) -
+                    prevCorrupted;
+                if (curCorrupted != 0) break;
+                prevCorrupted = 1;
+                nextPage = bankInode.inode_page[nextPage.inode_t.page];
             }
-            if (current_corruption == 0 && next_page.ipage == 1) continue;
-            directory.company_code = 0;
-            directory.game_code = 0;
-            directory.start_page.ipage = 0;
-            directory.status = 0;
-            directory.data_sum = 0;
+            if (curCorrupted == 0 && nextPage.ipage == 1) continue;
+            dir.company_code = 0;
+            dir.game_code = 0;
+            dir.start_page.ipage = 0;
+            dir.status = 0;
+            dir.data_sum = 0;
             if (pfs->activebank != 0) {
                 pfs->activebank = 0;
                 result = __osPfsSelectBank(pfs);
                 if (result != 0) return result;
             }
             result = __osContRamWrite(pfs->queue, pfs->channel,
-                pfs->dir_table + i, (unsigned char *)&directory, 0);
+                pfs->dir_table + i, (unsigned char *)&dir, 0);
             if (result != 0) return result;
             fixed++;
         } else {
-            if (directory.company_code == 0 && directory.game_code == 0)
+            if (dir.company_code == 0 && dir.game_code == 0)
                 continue;
-            directory.company_code = 0;
-            directory.game_code = 0;
-            directory.start_page.ipage = 0;
-            directory.status = 0;
-            directory.data_sum = 0;
+            dir.company_code = 0;
+            dir.game_code = 0;
+            dir.start_page.ipage = 0;
+            dir.status = 0;
+            dir.data_sum = 0;
             if (pfs->activebank != 0) {
                 pfs->activebank = 0;
                 result = __osPfsSelectBank(pfs);
                 if (result != 0) return result;
             }
             result = __osContRamWrite(pfs->queue, pfs->channel,
-                pfs->dir_table + i, (unsigned char *)&directory, 0);
+                pfs->dir_table + i, (unsigned char *)&dir, 0);
             if (result != 0) return result;
             fixed++;
         }
     }
     for (i = 0; i < pfs->dir_size; i++) {
         result = __osContRamRead(pfs->queue, pfs->channel,
-            pfs->dir_table + i, (unsigned char *)&directory);
+            pfs->dir_table + i, (unsigned char *)&dir);
         if (result != 0) return result;
-        if (directory.company_code != 0 && directory.game_code != 0 &&
-            directory.start_page.ipage >=
+        if (dir.company_code != 0 && dir.game_code != 0 &&
+            dir.start_page.ipage >=
                 *(unsigned short *)((unsigned char *)&pfs->inode_start_page + 2)) {
-            file_next_node[i].ipage = directory.start_page.ipage;
+            fileNextPage[i].ipage = dir.start_page.ipage;
         } else {
-            file_next_node[i].ipage = 0;
+            fileNextPage[i].ipage = 0;
         }
     }
     for (bank = 0; bank < pfs->banks; bank++) {
-        result = __osPfsRWInode(pfs, &temporary_inode, 0, bank);
+        result = __osPfsRWInode(pfs, &bankInode, 0, bank);
         if (result != 0 && result != 3) return result;
         if (bank > 0) offset = 1;
         else offset = pfs->inode_start_page;
         for (i = 0; i < offset; i++)
-            checked_inode.inode_page[i].ipage = temporary_inode.inode_page[i].ipage;
-        for (; i < 128; i++) checked_inode.inode_page[i].ipage = 3;
+            fixedInode.inode_page[i].ipage = bankInode.inode_page[i].ipage;
+        for (; i < 128; i++) fixedInode.inode_page[i].ipage = 3;
         for (i = 0; i < pfs->dir_size; i++) {
-            while (file_next_node[i].inode_t.bank == bank &&
-                   file_next_node[i].ipage >=
+            while (fileNextPage[i].inode_t.bank == bank &&
+                   fileNextPage[i].ipage >=
                        *(unsigned short *)((unsigned char *)&pfs->inode_start_page + 2)) {
-                unsigned char page = file_next_node[i].inode_t.page;
-                file_next_node[i] = checked_inode.inode_page[page] =
-                    temporary_inode.inode_page[page];
+                unsigned char page = fileNextPage[i].inode_t.page;
+                fileNextPage[i] = fixedInode.inode_page[page] =
+                    bankInode.inode_page[page];
             }
         }
-        result = __osPfsRWInode(pfs, &checked_inode, 1, bank);
+        result = __osPfsRWInode(pfs, &fixedInode, 1, bank);
         if (result != 0) return result;
     }
     if (fixed) pfs->status |= 2;

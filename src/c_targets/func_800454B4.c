@@ -17,7 +17,7 @@ void ObjListRelink(u32 skip_mask, u32 *record, s32 axis)
     u32 flags;
     u32 active_mask;
     u32 mask;
-    s32 b;
+    s32 secondKey;
 
 again:
     value = record[1];
@@ -75,8 +75,8 @@ only_second:
     goto deactivate;
 choose:
     value = first[10 + axis];
-    b = second[10 + axis];
-    if (b >= (s32)value) goto link_first;
+    secondKey = second[10 + axis];
+    if (secondKey >= (s32)value) goto link_first;
     record[4] = (u32)(unsigned long)first;
     first = second;
     record[2] = (u32)(unsigned long)first;

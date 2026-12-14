@@ -10,11 +10,11 @@ extern char *gCreditsPromptSuffix;
 extern char gTextCreditsToStart[];
 extern s32 gFreePlay;
 extern s32 gPromptMsgEnabled;
-extern s32 D_80101D58; /* write-only: set to -1 here and in 8003371C, never read */
+extern s32 D_80101D58; /* write-only: set to -1 here and in ContinueTask, never read */
 extern volatile u32 gPadInputPressed[];
 extern s32 D_80097144; /* write-only: cleared when a credit starts a game, never read */
 extern s32 gContinuing;
-extern s32 D_8009577C; /* -1 at game-state init and here; 80032B7C starts func_80048360 when >= 0; no other writer */
+extern s32 D_8009577C; /* -1 at game-state init and here; DemoRaceStartTask starts DemoExitTask when >= 0; no other writer */
 extern s32 gGameMode;
 extern u32 gFrameFunc, gFrameFuncDefault;
 extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
@@ -33,23 +33,24 @@ extern void TaskCreate(void (*)(void), s32);
 extern void GameModeStartTask(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Race-state task: refresh the credit values (gCreditsAvail, gCreditsNeeded,
-   gCoinsNeeded) and flags, and when either gPadInputPressed word has bit 2 set,
-   ask CreditsSpend whether to finish: if so, stop sounds, reset state,
-   switch gGameMode to 2, record the result and start GameModeStartTask,
-   ending this task; otherwise just clear the bits. */
+/* Credit start watcher: refresh the credit values (gCreditsAvail,
+   gCreditsNeeded = coin setting 8, gCoinsNeeded) and the prompt flag; when
+   either pad presses bit 2 and CreditsSpend agrees, kill the demo race tasks
+   (game mode 1) or the front-end tasks, switch gGameMode to 2, write this
+   slot's link packet and start GameModeStartTask, ending this task;
+   otherwise just clear the bits. */
 void CreditsStartWatchTask(void)
 {
     s32 flag;
-    s32 a;
-    s32 b;
+    s32 available;
+    s32 needed;
 
-    a = gCredits + gExtraCredits;
-    b = gCoinSettings[8];
-    gCreditsAvail = a;
+    available = gCredits + gExtraCredits;
+    needed = gCoinSettings[8];
+    gCreditsAvail = available;
     gCreditsPromptSuffix = gTextCreditsToStart;
-    gCreditsNeeded = b;
-    gCoinsNeeded = (b - a) * gCoinSettings[5] - gCoins;
+    gCreditsNeeded = needed;
+    gCoinsNeeded = (needed - available) * gCoinSettings[5] - gCoins;
     flag = 0;
     if (gFreePlay == 0) {
         flag = ArcadeValueGet(26) != 0;

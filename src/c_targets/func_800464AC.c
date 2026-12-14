@@ -1,6 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_rewards.h"
 
+/* Give a racer amount of reward kind (cash counts four times) through
+   gRewardFuncs. For a player also play sound 0x43B, add to the shown total and
+   start the RewardDisplayTask banner, or extend a running one for the same kind. */
 void RewardGive(Racer *entity, int kind, int amount) {
     int slot;
     OffroadSchedulerItem *task;
@@ -8,7 +11,7 @@ void RewardGive(Racer *entity, int kind, int amount) {
     gRewardFuncs[kind](entity, amount);
     if (entity->flags & 2) {
         slot = RacerPlayerIndex(entity);
-        func_800475FC(0x43B, 255, 1.0f, slot);
+        SoundPlayScaledForPlayer(0x43B, 255, 1.0f, slot);
         gRewardShown[slot][kind] += amount;
         if (!gRewardShowing[slot]) {
             task = TaskCreateAfter(RewardDisplayTask, 0x2800);

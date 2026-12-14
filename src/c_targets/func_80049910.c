@@ -12,9 +12,12 @@ extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern void AnimStop(SceneObject *);
 
-/* The address-taken c and step are one-element arrays: as arrays their
+/* Task: like PropFallTask, records the knock, then tilts pitch and roll by
+   cos/sin of the hit angle against the prop's yaw through 90 degrees (9 per
+   tick) and exits.
+   The address-taken cosine and step are one-element arrays: as arrays their
    stack slots keep their order against the pointer loads, as in retail.
-   One int (`bit`) also carries the moved x/z results. */
+   One int (`bit`) also carries the moved pitch/roll results. */
 void PropFallAngledTask(void)
 {
     PropFallCtx *ctx = gCurrentTask;
@@ -22,19 +25,19 @@ void PropFallAngledTask(void)
     u32 id;
     s32 bit;
     u32 mask;
-    u32 t;
+    u32 clearMask;
     s32 diff;
     s32 angle;
-    s32 x, z;
-    float c[1];
-    float s;
+    s32 startPitch, startRoll;
+    float cosine[1];
+    float sine;
     float step[1];
-    float d;
+    float swept;
 
-    t = gPropFallStartClear;
+    clearMask = gPropFallStartClear;
     id = OBJ_KIND_HI(obj);
-    t = ~t;
-    obj->flags &= t;
+    clearMask = ~clearMask;
+    obj->flags &= clearMask;
     angle = ctx->u18.angle;
     gPropKnockedAngle[id] = angle;
     bit = id & 0x1F;
@@ -46,21 +49,21 @@ void PropFallAngledTask(void)
     }
     id >>= 5;
     gPropKnockedBits[id] |= mask;
-    s = AngleSinCosLerp(diff, c);
-    x = obj->angle[0];
-    z = obj->angle[2];
+    sine = AngleSinCosLerp(diff, cosine);
+    startPitch = obj->angle[0];
+    startRoll = obj->angle[2];
     gCurrentTask->u18.dist = 0;
 loop:
     step[0] = gFrameTicks;
     step[0] *= 9.0f;
-    d = gCurrentTask->u18.dist += step[0];
-    step[0] = c[0] * d * 11930465.0f;
-    bit = x - MathAngleFromFloat(step);
+    swept = gCurrentTask->u18.dist += step[0];
+    step[0] = cosine[0] * swept * 11930465.0f;
+    bit = startPitch - MathAngleFromFloat(step);
     obj->angle[0] = bit;
-    step[0] = s * d * 11930465.0f;
-    bit = z - MathAngleFromFloat(step);
+    step[0] = sine * swept * 11930465.0f;
+    bit = startRoll - MathAngleFromFloat(step);
     obj->angle[2] = bit;
-    if (!(d >= 90.0f)) {
+    if (!(swept >= 90.0f)) {
         TaskWait(0, 1);
         goto loop;
     }

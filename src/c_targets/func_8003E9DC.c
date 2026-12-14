@@ -24,13 +24,13 @@ extern float FloatRecipSafe(float);
    world coordinates and, unless `local` is set, first rotates them into the
    shape's frame with AngleSinCosLerp (sin returned, cos to gCollShapeCos), and
    calls CollFindFace28 to select the surface (hit flag in gObjLastAlloc). */
-float CollShapeHeightMesh(float x, float z, TrackItem *shape, s32 d, s32 local)
+float CollShapeHeightMesh(float x, float z, TrackItem *shape, s32 unusedNormalOut, s32 local)
 {
     s32 outside;
     s32 n;
     s8 *normal;
     float *p;
-    float *cam;
+    float *xformVert;
     float base;
     float c;
     float nx;
@@ -94,7 +94,7 @@ float CollShapeHeightMesh(float x, float z, TrackItem *shape, s32 d, s32 local)
                     normal += gCollNormalsOffset;
                     n = shape->flags;
                     p = gCollNormalOut;
-                    cam = gXformVertsPtr;
+                    xformVert = gXformVertsPtr;
                     if (n & 1) {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;
@@ -103,8 +103,8 @@ float CollShapeHeightMesh(float x, float z, TrackItem *shape, s32 d, s32 local)
                         p++;
                         p[0] = ny;
                         p[1] = nx;
-                        dx = cam[0];
-                        dz = cam[1];
+                        dx = xformVert[0];
+                        dz = xformVert[1];
                     } else {
                         p++;
                         nx = normal[3] * 0.0078125f;
@@ -121,9 +121,9 @@ float CollShapeHeightMesh(float x, float z, TrackItem *shape, s32 d, s32 local)
                         ny -= nx;
                         p[-1] = z;
                         p[1] = ny;
-                        nx = cam[0];
+                        nx = xformVert[0];
                         nx -= gCollLocalProbe[0];
-                        pz = cam[1];
+                        pz = xformVert[1];
                         pz -= gCollLocalProbe[2];
                         x = dx * nx;
                         z = dz * pz;

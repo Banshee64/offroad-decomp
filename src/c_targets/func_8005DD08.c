@@ -1,12 +1,13 @@
 #include "offroad_types.h"
 #include "offroad_os.h"
+#include "offroad_audio.h"
 
 extern u16 gViMgrRetrace;
 extern u32 __osViIntrCount;
 extern u32 D_80090438;
 extern unsigned long long D_80097160;
 extern __OSViContext *__osViGetCurrentContext(void);
-extern void func_800623F0(void *queue, void **message, s32 block);
+extern void osRecvMesg(void *queue, void **message, s32 block);
 extern void __osViSwapContext(void);
 extern void osSendMesg(void *queue, void *message, s32 block);
 extern u32 osGetCount(void);
@@ -31,7 +32,7 @@ void viMgrMain(void *argument)
         gViMgrRetrace = 1;
     manager = argument;
     while (1) {
-        func_800623F0(manager->evtQueue, (void **)&message, 1);
+        osRecvMesg(manager->evtQueue, (void **)&message, 1);
         switch (message->hdr.type) {
         case 13:
             __osViSwapContext();

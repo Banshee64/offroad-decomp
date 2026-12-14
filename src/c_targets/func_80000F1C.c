@@ -15,12 +15,12 @@ extern s32 AngleAtan2Lerp(float, float);
    along the path until the index settles, then set its heading from the
    path. The heading's second term pairs left[prev] with right[index], as in
    retail. */
-void PathSnapNearest(Racer *r)
+void PathSnapNearest(Racer *racer)
 {
     float best;
     float dx;
     float dz;
-    float d;
+    float distSq;
     s32 i;
     s32 j;
     s32 n;
@@ -30,44 +30,44 @@ void PathSnapNearest(Racer *r)
     best = 1e11f;
     n = gNumPaths;
     i = 0;
-    r->path = 0;
+    racer->path = 0;
     if (n > 0) {
         do {
             path = gPaths[i];
             for (j = 1; j < path->count - 2; j++) {
-                dx = r->pos.x - (path->left[j].x + path->right[j].x) * 0.5f;
-                dz = r->pos.z - (path->left[j].z + path->right[j].z) * 0.5f;
-                d = dx * dx + dz * dz;
-                if (d < best) {
-                    best = d;
-                    r->pathPoint = j;
-                    r->path = path;
+                dx = racer->pos.x - (path->left[j].x + path->right[j].x) * 0.5f;
+                dz = racer->pos.z - (path->left[j].z + path->right[j].z) * 0.5f;
+                distSq = dx * dx + dz * dz;
+                if (distSq < best) {
+                    best = distSq;
+                    racer->pathPoint = j;
+                    racer->path = path;
                 }
             }
             i++;
         } while (i < n);
     }
     if (gPathDirection == 1) {
-        TrackPath *p = r->path;
+        TrackPath *racerPath = racer->path;
 
-        r->prevPathPoint = r->pathPoint - 1;
-        if (r->pathPoint >= p->count - 10) {
-            r->pathBranch = gPathBranchCounter++ % p->nextCount;
+        racer->prevPathPoint = racer->pathPoint - 1;
+        if (racer->pathPoint >= racerPath->count - 10) {
+            racer->pathBranch = gPathBranchCounter++ % racerPath->nextCount;
         }
     } else {
-        r->prevPathPoint = r->pathPoint + 1;
-        if (r->pathPoint < 11) {
-            r->pathBranch = gPathBranchCounter++ % r->path->prevCount;
+        racer->prevPathPoint = racer->pathPoint + 1;
+        if (racer->pathPoint < 11) {
+            racer->pathBranch = gPathBranchCounter++ % racer->path->prevCount;
         }
     }
     i = -1;
-    while (i != r->pathPoint) {
-        i = r->pathPoint;
-        PathSelectCurrent(r);
-        r->pathDist = gCurPath->dist[r->prevPathPoint] + gCurPath->baseDist;
-        PathUpdateProgress(r);
+    while (i != racer->pathPoint) {
+        i = racer->pathPoint;
+        PathSelectCurrent(racer);
+        racer->pathDist = gCurPath->dist[racer->prevPathPoint] + gCurPath->baseDist;
+        PathUpdateProgress(racer);
     }
-    dx = ((r->path->left[r->pathPoint].x + r->path->right[r->pathPoint].x) - (r->path->left[r->prevPathPoint].x + r->path->right[r->pathPoint].x)) * 0.5f;
-    dz = ((r->path->left[r->pathPoint].z + r->path->right[r->pathPoint].z) - (r->path->left[r->prevPathPoint].z + r->path->right[r->pathPoint].z)) * 0.5f;
-    r->angle[1] = AngleAtan2Lerp(dx, dz);
+    dx = ((racer->path->left[racer->pathPoint].x + racer->path->right[racer->pathPoint].x) - (racer->path->left[racer->prevPathPoint].x + racer->path->right[racer->pathPoint].x)) * 0.5f;
+    dz = ((racer->path->left[racer->pathPoint].z + racer->path->right[racer->pathPoint].z) - (racer->path->left[racer->prevPathPoint].z + racer->path->right[racer->pathPoint].z)) * 0.5f;
+    racer->angle[1] = AngleAtan2Lerp(dx, dz);
 }

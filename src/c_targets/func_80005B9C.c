@@ -23,10 +23,10 @@ void CameraUpdateRoadClear(void)
     float inv = FloatRecipSafe((float)(dist[to] - dist[from]));
     float hFrom;
     float hTo;
-    float h;
+    float height;
 
     hFrom = gCameraFollower[gCameraView].roadPos * (gPathEdgeB[from].y - gPathEdgeA[from].y) + gPathEdgeA[from].y;
     hTo = gCameraFollower[gCameraView].roadPos * (gPathEdgeB[to].y - gPathEdgeA[to].y) + gPathEdgeA[to].y;
-    h = (float)(gCameraFollower[gCameraView].progress - gCameraFollower[gCameraView].pathDist) * inv * (hTo - hFrom) + hFrom;
-    gCameraRoadClearance[gCameraView] = gCameraRoadClearance[gCameraView] * 0.67f + (gCamera->eye.y - h) * 0.33f;
+    height = (float)(gCameraFollower[gCameraView].progress - gCameraFollower[gCameraView].pathDist) * inv * (hTo - hFrom) + hFrom;
+    gCameraRoadClearance[gCameraView] = gCameraRoadClearance[gCameraView] * 0.67f + (gCamera->eye.y - height) * 0.33f;
 }

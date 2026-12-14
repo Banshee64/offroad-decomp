@@ -17,10 +17,10 @@ extern s32 RumbleInit(void *, s32);
     __asm__ volatile("lw $8, %0\n\tsw $29, 0($8)\n\taddiu $8, $8, -8\n\taddu $29, $8, $0" : : "m"(top) : "$8", "memory")
 #define PAK_STACK_LEAVE() __asm__ volatile("addiu $29, $29, 8\n\tlw $29, 0($29)" : : : "memory")
 
-/* Initialise the Controller Pak on `port`. Status 10 (damaged file system)
-   is repaired once; status 2 retries. Returns 0 when the pak is ready, 1
-   after a repair or on other errors, 2 when the repair failed and 6 for
-   statuses 3/4. */
+/* Initialise the Controller Pak on `port`. On status 10 (PFS_ERR_ID_FATAL, as
+   a Rumble Pak answers) try osMotorInit: a Rumble Pak sets gRumblePresent and
+   returns 1. Status 2 retries. Returns 0 when the pak is ready, 6 for statuses
+   3/4, 2 for status 10 without a Rumble Pak, else 1. */
 s32 PakInitPort(s32 port)
 {
     u8 *top;
@@ -33,12 +33,12 @@ s32 PakInitPort(s32 port)
     result = PakInit(gPakFs[port], port);
     PAK_STACK_LEAVE();
     if (result == 10) {
-        s32 repaired;
+        s32 motorResult;
 
         PAK_STACK_ENTER(top);
-        repaired = RumbleInit(gRumbleFs[port], port);
+        motorResult = RumbleInit(gRumbleFs[port], port);
         PAK_STACK_LEAVE();
-        if (repaired == 0) {
+        if (motorResult == 0) {
             gRumblePresent[port] = 1;
             return 1;
         }

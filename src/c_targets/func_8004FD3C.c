@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 #include "offroad_os.h"
+#include "offroad_sequencer.h"
 /* Copy the TV-type-specific display words for NTSC (1), MPAL (2) or PAL, then reset and restart the boot-time subsystems. */
 
 extern s32 osTvType, gViUnblanked, gPausePlayer, gDmaStopped;
@@ -8,7 +9,6 @@ extern u32 gViSavedXScale, gViSavedHStart, gViSavedYScale, gViSavedVStart;
 extern OSViMode osViModeNtscLpn1, osViModePalLpn1, osViModeMpalLpn1;
 extern u32 gRumblePresent[];
 extern void osViBlack(s32);
-extern void func_80052B18(void);
 extern void RumbleStop(s32);
 
 void VideoOnPreNmi(void)
@@ -29,7 +29,7 @@ void VideoOnPreNmi(void)
     osViBlack(1);
     gPausePlayer = -1;
     gDmaStopped = 1;
-    func_80052B18();
+    SeqStopAll();
     RumbleStop(0);
     RumbleStop(0);
     RumbleStop(1);

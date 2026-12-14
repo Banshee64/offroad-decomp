@@ -9,12 +9,14 @@ extern s32 gSpriteViewAngleZ;
 extern s32 gSpriteViewAngleX;
 extern s32 gSpriteViewAngleY;
 
-void SpriteQuadSetView(s32 screenX, s32 screenY, s32 phaseOffset, s32 transformState,
-                   s32 originX, s32 originY) {
-    gSpriteViewX = screenX;
-    gSpriteQuadCenterY = screenY;
-    gSpriteQuadDepth = phaseOffset;
-    gSpriteViewAngleZ = transformState;
-    gSpriteViewAngleX = originX;
-    gSpriteViewAngleY = originY;
+/* Set the sprite-quad view: screen x, centre y, depth and the three view
+ * angles. */
+void SpriteQuadSetView(s32 viewX, s32 centerY, s32 depth, s32 angleZ,
+                   s32 angleX, s32 angleY) {
+    gSpriteViewX = viewX;
+    gSpriteQuadCenterY = centerY;
+    gSpriteQuadDepth = depth;
+    gSpriteViewAngleZ = angleZ;
+    gSpriteViewAngleX = angleX;
+    gSpriteViewAngleY = angleY;
 }

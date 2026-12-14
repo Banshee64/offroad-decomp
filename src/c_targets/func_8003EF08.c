@@ -11,20 +11,20 @@ extern void CollContactHeightRot(float, float, TrackItem *, s32, s32, TrackItem 
 /* Like CollContactHeight without the flag-8 case. Note: retail reads the
    flags through a pointer that is never initialised (it uses whatever is
    in v0 on entry); `unset` reproduces that. */
-void CollContactHeightNoMesh(float x, float z, TrackItem *shape, s32 key, s32 arg4)
+void CollContactHeightNoMesh(float x, float z, TrackItem *shape, s32 key, s32 pointOut)
 {
     TrackItem *unset;
     u32 flags = unset->flags;
-    SceneModel *n;
+    SceneModel *model;
 
     gCollNormalOut = key;
     gCollProbeX = x;
     gCollProbeZ = z;
-    gCollPointOut = arg4;
+    gCollPointOut = pointOut;
     if (flags & 1) {
-        n = shape->model;
-        CollContactHeightLocal(shape->pos.x - x, shape->pos.z - z, shape, key, arg4, shape, n);
+        model = shape->model;
+        CollContactHeightLocal(shape->pos.x - x, shape->pos.z - z, shape, key, pointOut, shape, model);
     } else {
-        CollContactHeightRot(x, z, shape, key, arg4, shape);
+        CollContactHeightRot(x, z, shape, key, pointOut, shape);
     }
 }

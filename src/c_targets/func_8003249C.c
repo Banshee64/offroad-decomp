@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
-/* Is any active racer's progress strictly between lower and upper (only the viewed racer in mode 1)? */
+/* Is any human racer's progress strictly between lower and upper (only the
+   first player's racer in game mode 1)? */
 
 extern s32 gGameMode, gPlayerRacers, gNumRacers;
 extern Racer gRacers[];

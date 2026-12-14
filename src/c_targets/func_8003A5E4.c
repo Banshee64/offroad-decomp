@@ -5,6 +5,8 @@ extern volatile u32 gTextFlags, gTextX;
 extern s32 gHudGlyphSprites[][6];
 extern void HudDrawSprite(void *, u32, u32, u32, u32);
 
+/* Draw value (negative as 0) in decimal with the HUD glyph sprites of glyph
+ * bank `bank` (gGlyphMap) at (x, y), centred on x when text flag 4 is set. */
 void HudDrawNumber(s32 value, u32 x, u32 y, u32 paletteBase, u32 imageBase, s32 bank)
 {
     signed char *cursor = &gTextNumBuf[15];

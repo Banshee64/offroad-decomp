@@ -5,7 +5,9 @@
 extern u32 *gObjFreeList, *gObjAllocObject, *gObjAllocTemplate, *gObjLastAlloc;
 extern u32 gObjAllocFailures;
 
-void func_80044450(void) {}
+/* Two empty stubs (GameMainStub is called once at boot by GameMain;
+ * func_80044458 has no C caller), then ObjAllocClear. */
+void GameMainStub(void) {}
 void func_80044458(void) {}
 
 /* Allocate and initialize a full model object, retaining reserved fields. */

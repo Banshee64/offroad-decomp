@@ -17,6 +17,10 @@ extern void HudDrawRace1P(u32), TextFlushBatch(void), PauseMenuDraw(s32);
 extern s32 GfxWaitIdle(s32);
 extern void GfxEndList(void), FrameEndStub(void);
 
+/* One-player frame: pads, pause check and tasks, then (unless a task changed
+ * the frame function) object activation on alternate frames, sky or full-
+ * screen sprite, objects, the race HUD, text and pause menu; wait for
+ * gMinRetraces retraces, end the list and flip the parity. */
 void FrameOnePlayer(void)
 {
     s32 elapsed = gRetraceCount;
@@ -63,9 +67,9 @@ void FrameOnePlayer(void)
         FrameEndStub();
         {
             u32 frames = gFrameCount;
-            u32 display = gFrameParity;
+            u32 parity = gFrameParity;
             gFrameCount = frames + 1;
-            gFrameParity = display ^ 1;
+            gFrameParity = parity ^ 1;
         }
     }
 }

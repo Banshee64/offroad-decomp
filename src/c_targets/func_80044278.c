@@ -3,6 +3,7 @@
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
 
+/* First active task started at entry for which predicate returns 1, or 0. */
 OffroadSchedulerItem *TaskFindIf(
     OffroadSchedulerCallback entry, OffroadSchedulerPredicate predicate
 ) {

@@ -14,59 +14,59 @@ extern float FloatRecipSafe(float);
  * prevPathPoint on the left or right edge (by roadPos), converts the heading
  * error to degrees, wraps it to +-180, scales by 1/steerRange and blends it into
  * the steering value. Also resets throttle/brake and handles the respawn flags. */
-void RacerAutoSteer(Racer *r)
+void RacerAutoSteer(Racer *racer)
 {
-    s32 id = RacerPlayerIndex(r);
+    s32 id = RacerPlayerIndex(racer);
     s32 i;
     s32 ang;
     float *pt;
-    u32 base; /* the edge as an address: a TrackXZ pointer swaps the addu operands */
-    float a;
-    float s;
+    u32 base; /* the edge as an address: headingErr TrackXZ pointer swaps the addu operands */
+    float headingErr;
+    float steer;
 
-    r->throttle = 1.0f;
-    r->brake = 0.0f;
-    r->gear = -1;
-    if (r->forwardSpeed > 0.0f || r->controlTimer < 10) {
-        r->brake = 0.4f;
-        if (r->controlTimer < 10) {
-            r->throttle = 0.0f;
+    racer->throttle = 1.0f;
+    racer->brake = 0.0f;
+    racer->gear = -1;
+    if (racer->forwardSpeed > 0.0f || racer->controlTimer < 10) {
+        racer->brake = 0.4f;
+        if (racer->controlTimer < 10) {
+            racer->throttle = 0.0f;
         }
     }
-    i = r->prevPathPoint - 3;
+    i = racer->prevPathPoint - 3;
     if (i < 0) {
         i = 0;
     }
-    r->grip[0] = 1.0f;
-    r->grip[1] = 1.0f;
-    if (r->roadPos < 0.5f) {
-        base = (u32)r->path->outerLeft;
+    racer->grip[0] = 1.0f;
+    racer->grip[1] = 1.0f;
+    if (racer->roadPos < 0.5f) {
+        base = (u32)racer->path->outerLeft;
     } else {
-        base = (u32)r->path->outerRight;
+        base = (u32)racer->path->outerRight;
     }
     pt = (float *)(i * 8 + base);
-    gBodyScratchVec.x = pt[0] - r->pos.x;
-    gBodyScratchVec.z = pt[1] - r->pos.z;
+    gBodyScratchVec.x = pt[0] - racer->pos.x;
+    gBodyScratchVec.z = pt[1] - racer->pos.z;
     ang = AngleAtan2Lerp(gBodyScratchVec.x, gBodyScratchVec.z) - 0x80000000;
-    a = r->body->angle[1] - ang;
-    a *= 8.38190317e-08f;
-    if (a > 180.0f) {
-        a -= 360.0f;
-    } else if (a < -180.0f) {
-        a += 360.0f;
+    headingErr = racer->body->angle[1] - ang;
+    headingErr *= 8.38190317e-08f;
+    if (headingErr > 180.0f) {
+        headingErr -= 360.0f;
+    } else if (headingErr < -180.0f) {
+        headingErr += 360.0f;
     }
-    a *= 11930465.0f;
-    s = a * FloatRecipSafe(r->params->steerRange);
-    if (s > 1.0f) {
-        s = 1.0f;
-    } else if (s < -1.0f) {
-        s = -1.0f;
+    headingErr *= 11930465.0f;
+    steer = headingErr * FloatRecipSafe(racer->params->steerRange);
+    if (steer > 1.0f) {
+        steer = 1.0f;
+    } else if (steer < -1.0f) {
+        steer = -1.0f;
     }
-    r->steer = r->steer * 0.8f + s * 0.2f;
-    if (r->controlTimer == 0 || (r->flags & 0x38)) {
-        r->controlFunc = r->defaultControlFunc;
-        r->flags |= (r->flags & 0x80000000) >> 1;
-        if (r->flags & 2) {
+    racer->steer = racer->steer * 0.8f + steer * 0.2f;
+    if (racer->controlTimer == 0 || (racer->flags & 0x38)) {
+        racer->controlFunc = racer->defaultControlFunc;
+        racer->flags |= (racer->flags & 0x80000000) >> 1;
+        if (racer->flags & 2) {
             gPadEnableMask |= 0x40000000;
             gPadInputPressed[id] &= ~0x40000000;
         }

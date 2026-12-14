@@ -5,6 +5,8 @@
 extern void SeqRequestStopTag(s32, s32, s32);
 extern void SeqDoStopTag(s32, s32, s32);
 
+/* Stop the instances started with tag (queued; SeqRunStopTag runs it from the
+ * command queue). */
 void SeqStopTag(s32 tag)
 {
     SeqRequestStopTag(tag, 0, 0);

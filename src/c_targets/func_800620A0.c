@@ -17,6 +17,11 @@ extern void __osSetFpcCsr(unsigned int value);
 extern void __osSetSR(unsigned int value);
 extern void osMapTLBRdb(void);
 extern int osPiRawReadIo(unsigned int address, unsigned int *value);
+/*
+ * osInitialize: boot-time OS setup. Enables the FPU registers, tells the PIF the
+ * game is running, installs the exception preamble at the four vectors,
+ * sets osClockRate (3/4 of the PI clock word) and osViClock for the TV type.
+ */
 void osInitialize(void) {
     unsigned int pifData;
     unsigned int clock = 0;

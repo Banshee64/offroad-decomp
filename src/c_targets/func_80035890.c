@@ -29,7 +29,7 @@ extern s32 gTextX;
 extern s32 gLinkSession;
 extern s32 gPlayerFinished;
 extern float gCountdownScale;
-extern s32 D_801067D0; /* only cleared (GameStateInit) and tested == 0 here and in 80002E64 */
+extern s32 D_801067D0; /* only cleared (GameStateInit) and tested == 0 here and in AiUpdateCatchUp */
 extern void RaceLeaveTask(void);
 extern void TextDraw(s32, s32, u8 *);
 extern void TextDrawOrdinal(s32, s32, s32);
@@ -39,7 +39,10 @@ extern void TaskKillClass(s32, s32);
 extern void RacerDecayTuning(s32);
 extern void TaskSetNext(void *, s32);
 
-/* Results-screen step: count down, show the finish labels, then reset when done. */
+/* Results step: while task word 8 counts down, fade the master volume,
+   play sound 0x456 once and draw the single player's place, prize and
+   overall link rank; then stop the sounds, kill the race tasks, decay the
+   players' tuning, carry the difficulty forward and go to RaceLeaveTask. */
 void RaceResultsStep(void)
 {
     s32 i;

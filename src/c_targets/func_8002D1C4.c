@@ -10,7 +10,7 @@ extern void ObjPathSpawnerStep(void);
 
 /* Path follower start: once RaceAnyPlayerPast accepts the object, point the
  * context at the gSpawnerPath path (count, then nodes), reset the timers,
- * store the object's surface byte and continue with ObjPathSpawnerStep. */
+ * store the object's section (tag byte 1) and continue with ObjPathSpawnerStep. */
 void ObjPathSpawnerTask(void)
 {
     if (RaceAnyPlayerPast(((s32 *)gCurrentTask[5])[8] - 0xE100) != 0) {

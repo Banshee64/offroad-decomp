@@ -1,6 +1,6 @@
 /* Object-thread task that cycles four states (two timed spins, a rise and
  * a fall with a spawned child that follows it) (752 bytes). Matching notes:
- * - The child position uses `AngleSinCos(r, &c)` (sine returned, cosine
+ * - The child position uses `AngleSinCos(yaw, &c)` (sine returned, cosine
  *   through c). The first read of c goes into x, which is then reassigned
  *   (`x = c; x *= K; x += ...`): CSE drops the c equivalence when x changes,
  *   so `c *= -20.761f` reloads c from the stack as retail does.
@@ -36,14 +36,14 @@ void ObjSpinWithChildTask(void)
     Ctx *ctx = gCurrentTask;
     SceneObject *obj = ctx->obj;
     s32 state;
-    s32 t;
+    s32 timer;
     s32 step;
     float f;
     float c;
     float x;
-    SceneObject *o;
+    SceneObject *child;
     SceneObject *n;
-    s32 r;
+    s32 yaw;
 
     obj->flags = (obj->flags & ~1) | 0x10;
     ctx->timer = 0;
@@ -53,11 +53,11 @@ void ObjSpinWithChildTask(void)
     obj->angle[1] += 0xBE93E93E;
 loop:
     TaskWait(0, 1);
-    t = ctx->timer;
-    if (t > 0) {
-        t -= gFrameTicks;
+    timer = ctx->timer;
+    if (timer > 0) {
+        timer -= gFrameTicks;
         f = gFrameTicks;
-        ctx->timer = t;
+        ctx->timer = timer;
     } else {
         state++;
         state &= 3;
@@ -78,22 +78,22 @@ loop:
                 n->angle[2] = 0;
                 ObjAdd(n);
             }
-            t += 30;
+            timer += 30;
             ctx->height = -2372;
-            ctx->timer = t;
+            ctx->timer = timer;
             break;
         case 1:
-            t += 60;
-            ctx->timer = t;
+            timer += 60;
+            ctx->timer = timer;
             break;
         case 2:
-            t += 30;
-            ctx->timer = t;
+            timer += 30;
+            ctx->timer = timer;
             break;
         default:
             n = ctx->child;
-            t += 60;
-            ctx->timer = t;
+            timer += 60;
+            ctx->timer = timer;
             if (n != 0) {
                 ctx->child = 0;
                 ObjFree(n);
@@ -120,25 +120,25 @@ loop:
         ctx->height = c;
     }
     f = ctx->height + 2168.0f;
-    o = ctx->child;
-    if (o == 0) {
+    child = ctx->child;
+    if (child == 0) {
         goto loop;
     }
     f += obj->pos.y;
-    o->pos.y = f;
-    r = obj->angle[1];
-    o->angle[1] = r;
-    f = AngleSinCos(r, &c);
+    child->pos.y = f;
+    yaw = obj->angle[1];
+    child->angle[1] = yaw;
+    f = AngleSinCos(yaw, &c);
     x = c;
     x *= 1474.29602f;
     x += obj->pos.x;
     x += f * -20.7609997f;
-    o->pos.x = x;
+    child->pos.x = x;
     f *= 1474.29602f;
     c *= -20.7609997f;
     f = obj->pos.z - f;
     f += c;
-    o->pos.z = f;
+    child->pos.z = f;
     goto loop;
 add:
     step += obj->angle[1];

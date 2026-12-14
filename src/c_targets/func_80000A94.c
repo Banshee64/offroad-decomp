@@ -28,7 +28,7 @@ extern s32 AngleAtan2Lerp(float, float);
    the racer passes the current one (firing the lap checks), and sets
    progress = base + distance along the segment, capped at the segment length.
    gPathScratchDir/gPathScratchOfs are scratch vectors; only x and z are used. */
-void PathUpdateProgress(Racer *r)
+void PathUpdateProgress(Racer *racer)
 {
     float len;
     s32 i;
@@ -36,58 +36,58 @@ void PathUpdateProgress(Racer *r)
     s32 cur;
     s32 prev;
 
-    i = r->pathPoint;
-    j = r->prevPathPoint;
+    i = racer->pathPoint;
+    j = racer->prevPathPoint;
     gPathScratchDir.x = gPathEdgeB[i].z - gPathEdgeA[i].z;
     gPathScratchDir.z = gPathEdgeA[i].x - gPathEdgeB[i].x;
     gPathCurPoint = i;
     gPathPrevPoint = j;
-    if (!(r->flags & 0x30)) {
-        gPathScratchOfs.x = AngleSinCosLerp(MathAngleFromFloat(&r->angle[1]), &gPathScratchOfs.z);
+    if (!(racer->flags & 0x30)) {
+        gPathScratchOfs.x = AngleSinCosLerp(MathAngleFromFloat(&racer->angle[1]), &gPathScratchOfs.z);
         if (VecDotXZ(&gPathScratchDir, &gPathScratchOfs) > 0.0f) {
-            r->flags |= 0x100;
+            racer->flags |= 0x100;
         } else {
-            r->flags &= ~0x100;
+            racer->flags &= ~0x100;
         }
     }
-    if (VecDotXZ(&gPathScratchDir, &r->vel) > 0.0f) {
+    if (VecDotXZ(&gPathScratchDir, &racer->vel) > 0.0f) {
         gPathScratchDir.x = gPathEdgeA[gPathPrevPoint].z - gPathEdgeB[gPathPrevPoint].z;
         gPathScratchDir.z = gPathEdgeB[gPathPrevPoint].x - gPathEdgeA[gPathPrevPoint].x;
-        gPathScratchOfs.x = r->pos.x - gPathEdgeB[gPathPrevPoint].x;
-        gPathScratchOfs.z = r->pos.z - gPathEdgeB[gPathPrevPoint].z;
-        r->flags |= 0x800;
+        gPathScratchOfs.x = racer->pos.x - gPathEdgeB[gPathPrevPoint].x;
+        gPathScratchOfs.z = racer->pos.z - gPathEdgeB[gPathPrevPoint].z;
+        racer->flags |= 0x800;
     } else {
-        gPathScratchOfs.x = r->pos.x - gPathEdgeA[gPathCurPoint].x;
-        gPathScratchOfs.z = r->pos.z - gPathEdgeA[gPathCurPoint].z;
-        r->flags &= ~0x800;
+        gPathScratchOfs.x = racer->pos.x - gPathEdgeA[gPathCurPoint].x;
+        gPathScratchOfs.z = racer->pos.z - gPathEdgeA[gPathCurPoint].z;
+        racer->flags &= ~0x800;
     }
     if ((gPathSegProgress = VecDotXZ(&gPathScratchDir, &gPathScratchOfs)) < 0.0f) {
-        PathStepPoint(r);
-        RacerCheckOvertake(r);
-        prev = r->prevPathPoint;
-        cur = r->pathPoint;
+        PathStepPoint(racer);
+        RacerCheckOvertake(racer);
+        prev = racer->prevPathPoint;
+        cur = racer->pathPoint;
         gPathCurPoint = cur;
         gPathPrevPoint = prev;
-        r->pathDist = gCurPath->dist[prev] + gCurPath->baseDist;
-        if (r->lap < 0) {
-            if (r->pathDist == gStartLineDist) {
-                RacerCountLap(r);
+        racer->pathDist = gCurPath->dist[prev] + gCurPath->baseDist;
+        if (racer->lap < 0) {
+            if (racer->pathDist == gStartLineDist) {
+                RacerCountLap(racer);
             }
-        } else if (r->pathDist == gFinishLinePos && RacerCountLap(r) != 0) {
-            RacerFinish(r);
+        } else if (racer->pathDist == gFinishLinePos && RacerCountLap(racer) != 0) {
+            RacerFinish(racer);
         }
     }
     gPathScratchOfs.x = gPathEdgeB[gPathPrevPoint].x + gPathEdgeA[gPathPrevPoint].x;
     gPathScratchOfs.z = gPathEdgeB[gPathPrevPoint].z + gPathEdgeA[gPathPrevPoint].z;
     gPathScratchDir.x = ((gPathEdgeB[gPathCurPoint].x + gPathEdgeA[gPathCurPoint].x) - gPathScratchOfs.x) * 0.5f;
     gPathScratchDir.z = ((gPathEdgeB[gPathCurPoint].z + gPathEdgeA[gPathCurPoint].z) - gPathScratchOfs.z) * 0.5f;
-    gPathScratchOfs.x = r->pos.x - gPathScratchOfs.x * 0.5f;
-    gPathScratchOfs.z = r->pos.z - gPathScratchOfs.z * 0.5f;
+    gPathScratchOfs.x = racer->pos.x - gPathScratchOfs.x * 0.5f;
+    gPathScratchOfs.z = racer->pos.z - gPathScratchOfs.z * 0.5f;
     gPathScratchDir.x = AngleSinCosLerp(AngleAtan2Lerp(gPathScratchDir.x, gPathScratchDir.z), &gPathScratchDir.z);
     gPathSegProgress = gPathScratchDir.x * gPathScratchOfs.x + gPathScratchDir.z * gPathScratchOfs.z;
     len = gCurPath->dist[gPathCurPoint] - gCurPath->dist[gPathPrevPoint];
     if (len < gPathSegProgress) {
         gPathSegProgress = len;
     }
-    r->progress = r->pathDist + gPathSegProgress;
+    racer->progress = racer->pathDist + gPathSegProgress;
 }

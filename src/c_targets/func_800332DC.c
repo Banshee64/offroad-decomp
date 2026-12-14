@@ -4,7 +4,9 @@ extern volatile u32 gCreditsTextFlags, gCreditsAuxX, gCreditsPromptSuffix, gCred
 /* D_800970A4: write-only, cleared here with the credits text words; never read */
 extern u32 gTextCreditsToStart[];
 
-/* QUESTIONABLE (judgement call): exact only with the three values held in
+/* Set the credits text layout: flags 4, text at (256, 352), count at
+   (256, 332), aux at (20, 352), prompt suffix gTextCreditsToStart.
+   QUESTIONABLE (judgement call): exact only with the three values held in
    single-member union locals. Retail materialises 4/256/352 at the top
    (li v0,4; li a0,256; li v1,352) ahead of their first stores. GCC 2.7.2's
    sched1 sinks any single-set pseudo to its first use (sched.c
@@ -16,10 +18,10 @@ typedef union { u32 v; } Word;
 
 void CreditsLayoutInit(void)
 {
-    Word m = {4};
+    Word textFlags = {4};
     Word x = {256};
     Word y = {352};
-    gCreditsTextFlags = m.v;
+    gCreditsTextFlags = textFlags.v;
     gCreditsAuxX = 20;
     gCreditsPromptSuffix = (u32)(unsigned long)gTextCreditsToStart;
     gCreditsTextX = x.v;

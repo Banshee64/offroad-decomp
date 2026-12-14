@@ -1,6 +1,8 @@
 #include "offroad_types.h"
 extern u8 gHexDigits[];
 
+/* Format value as "0X" plus eight hex digits (gHexDigits) into output, 11
+ * bytes with the terminator. */
 void TextFormatHex(s32 value, u8 *output)
 {
     output += 10;

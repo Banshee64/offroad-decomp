@@ -5,6 +5,8 @@ extern float RandSigned(void);
 extern s32 RandRange(s32);
 extern void ObjMoveStraight(u32, u32 *);
 
+/* Straight-mover task: start distance 32000 + random 0..2400, speed 22 +- 10%,
+   then ObjMoveStraight. */
 void ObjMoveStraightTask(void)
 {
     u32 *context = gCurrentTask;

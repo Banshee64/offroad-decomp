@@ -2,6 +2,8 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
+/* Set the music master volume and send each music track a volume command (its
+ * own volume, from a scratch buffer) so the driver applies it. */
 void SeqDoSetMusicVolume(u8 volume)
 {
     u8 n;
@@ -9,10 +11,10 @@ void SeqDoSetMusicVolume(u8 volume)
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     u8 buf[4];
     SeqTrack *track;
-    u8 *saved;
+    u8 *savedCmd;
 
     if (SeqIsOpen() != 0) {
         gSeqMusicVolume = volume;
@@ -24,19 +26,19 @@ void SeqDoSetMusicVolume(u8 volume)
             while (n--) {
                 if (inst->active) {
                     left = inst->numTracks;
-                    m = gSeqPlayer->tracksPerInstance;
+                    slots = gSeqPlayer->tracksPerInstance;
                     id = inst->tracks;
-                    while (m--) {
+                    while (slots--) {
                         if (*id != SEQ_NO_TRACK) {
                             track = &gSeqPlayer->tracks[*id];
                             if (track->soundClass == SEQ_CLASS_MUSIC) {
-                                saved = track->cmd;
+                                savedCmd = track->cmd;
                                 track->cmd = buf;
                                 buf[0] = SEQ_OP_VOLUME;
                                 track->cmd[1] = track->volume;
                                 track->volume = 0;
                                 gSeqDrivers[track->driver][SEQ_OP_VOLUME](track);
-                                track->cmd = saved;
+                                track->cmd = savedCmd;
                             }
                             if (--left == 0) {
                                 break;

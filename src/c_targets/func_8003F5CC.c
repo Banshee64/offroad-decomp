@@ -27,23 +27,23 @@ extern float FloatRecipSafe(float);
    As in CollShapeHeightLocal the retail source reuses a few float temporaries
    (and the level pointer as the matrix walker); the partial products are
    stored to the output rows and reloaded once their temporary is reused. */
-float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, SceneObject *body, float *p)
+float CollObjMeshHeight(float x, float z, s32 *unusedRecord, s32 unusedNormalOut, s32 unusedPointOut, SceneObject *body, float *p)
 {
     s32 outside;
     s32 n;
     s32 hit;
     float *level;
     s8 *normal;
-    float *cam;
+    float *xformVert;
     float *out;
     float base;
-    float c;
+    float invNy;
     float pz;
     float dx;
     float dz;
     float xlo;
     float a, b;
-    float *m;
+    float *mtx;
 
     outside = 0;
     xlo = x + p[1];
@@ -76,7 +76,7 @@ float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, SceneObject
                     n = body->flags;
                     p = gCollNormalOut;
                     out = gCollPointOut;
-                    cam = gXformVertsPtr;
+                    xformVert = gXformVertsPtr;
                     if (n & 1) {
                         base = level[1];
                         b = normal[2] * 0.0078125f;
@@ -87,53 +87,53 @@ float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, SceneObject
                         p++;
                         p[0] = b;
                         p[1] = a;
-                        dx = cam[0];
+                        dx = xformVert[0];
                         dx += gCollProbeX;
-                        dz = cam[1];
+                        dz = xformVert[1];
                         dz += gCollProbeZ;
                         out[1] = base;
                         out[0] = dx;
                         out[2] = dz;
-                        dx = cam[0];
-                        dz = cam[1];
+                        dx = xformVert[0];
+                        dz = xformVert[1];
                     } else {
                         z = normal[3] * 0.0078125f;
                         dx = normal[2] * 0.0078125f;
                         base = normal[1] * 0.0078125f;
-                        m = gScratchMtx;
-                        a = z * *m++;
-                        b = dx * *m++;
+                        mtx = gScratchMtx;
+                        a = z * *mtx++;
+                        b = dx * *mtx++;
                         *p = a;
-                        a = base * *m;
-                        m += 2;
+                        a = base * *mtx;
+                        mtx += 2;
                         x = b + *p;
                         *p = a;
-                        a = z * *m++;
-                        b = dx * *m++;
+                        a = z * *mtx++;
+                        b = dx * *mtx++;
                         x += *p;
                         *p = x;
-                        x = base * *m;
+                        x = base * *mtx;
                         p++;
-                        m += 2;
-                        z *= *m++;
+                        mtx += 2;
+                        z *= *mtx++;
                         *p = a;
-                        a = dx * *m;
+                        a = dx * *mtx;
                         x += *p;
                         *p = x;
-                        x = base * m[1];
+                        x = base * mtx[1];
                         p[1] = a;
                         x += a;
                         b += *p;
                         x += z;
                         p[1] = x;
                         *p = b;
-                        z = cam[0];
+                        z = xformVert[0];
                         dx = level[1];
                         level = gScratchMtx;
                         z -= gCollLocalProbe[0];
                         a = z * *level++;
                         b = dx * *level++;
-                        base = cam[1];
+                        base = xformVert[1];
                         base -= gCollLocalProbe[2];
                         *out = a;
                         a = base * *level;
@@ -167,11 +167,11 @@ float CollObjMeshHeight(float x, float z, s32 *record, s32 d, s32 e, SceneObject
                         dx -= gCollProbeX;
                         dz -= gCollProbeZ;
                     }
-                    c = FloatRecipSafe(p[0]);
+                    invNy = FloatRecipSafe(p[0]);
                     b = dx * p[-1];
                     x = dz * p[1];
                     x += b;
-                    a = c * x;
+                    a = invNy * x;
                     return a + base;
                 }
             }

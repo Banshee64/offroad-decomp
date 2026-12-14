@@ -47,7 +47,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 
 void ObjPathSpawnerStep(void)
 {
-    float d;
+    float dist;
 
     if (ObjFollowKeyframes(2, 0.5f, 0)) {
         OBJ[5] &= ~gObjFlagHasTask;
@@ -71,12 +71,12 @@ void ObjPathSpawnerStep(void)
     OBJ[6] &= 0xFF00FFFF;
     OBJ[6] |= CTX[10] << 16;
     gSectionObjCounts[CTX[10]]++;
-    d = CameraProgressDelta(OBJ[8]);
+    dist = CameraProgressDelta(OBJ[8]);
     if (CTX[13] == 0) {
-        d = (d < 0.0f) ? -d : d;
-        if (d < 25600.0f) {
-            d = d * 0.00625f + 95.0f;
-            CTX[13] = SoundPlayScaled(84, (s32)d, 1.0f);
+        dist = (dist < 0.0f) ? -dist : dist;
+        if (dist < 25600.0f) {
+            dist = dist * 0.00625f + 95.0f;
+            CTX[13] = SoundPlayScaled(84, (s32)dist, 1.0f);
             CTX[14] += 4;
         }
     }
@@ -86,13 +86,13 @@ void ObjPathSpawnerStep(void)
 
         if (object != 0 && (v = (float *)object[22]) != 0) {
             float up = -35.2000008f;
-            float s;
+            float yawSin;
             float f;
             float c;
 
             v[7] = up;
-            s = AngleSinCosLerp(OBJ[16], &v[6]);
-            OBJ_LAUNCH((float *)object, v, s, up, f, c);
+            yawSin = AngleSinCosLerp(OBJ[16], &v[6]);
+            OBJ_LAUNCH((float *)object, v, yawSin, up, f, c);
         }
     }
     TaskSetNext(CTX[1], 1);

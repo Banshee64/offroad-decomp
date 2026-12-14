@@ -15,8 +15,8 @@ extern void osCreateMesgQueue(void *, void **, s32);
 /* Start the audio driver from a game audio configuration. */
 void AudioInit(AudioConfig *cfg)
 {
-    ALSynConfig c;
-    s32 pad[9];
+    ALSynConfig synConfig;
+    s32 pad[9]; /* stack padding: retail frame size */
     s32 i;
     s32 j;
 
@@ -24,15 +24,15 @@ void AudioInit(AudioConfig *cfg)
     gAudioOutputIndex = 0;
     gAudioLastOutput = 0;
     SynthSetWaveBase(cfg->waveRom);
-    c.maxVVoices = gSynthMaxVoices;
-    c.maxPVoices = gSynthMaxVoices;
-    c.maxUpdates = gSynthMaxUpdates;
-    c.dmaproc = AudioDmaNew;
-    c.fxType = cfg->fxType;
+    synConfig.maxVVoices = gSynthMaxVoices;
+    synConfig.maxPVoices = gSynthMaxVoices;
+    synConfig.maxUpdates = gSynthMaxUpdates;
+    synConfig.dmaproc = AudioDmaNew;
+    synConfig.fxType = cfg->fxType;
     SynthSetOutputRate(cfg->outputRate);
-    c.outputRate = osAiSetFrequency(cfg->outputRate);
-    c.heap = cfg->heap;
-    if (c.fxType == AL_FX_CUSTOM) {
+    synConfig.outputRate = osAiSetFrequency(cfg->outputRate);
+    synConfig.heap = cfg->heap;
+    if (synConfig.fxType == AL_FX_CUSTOM) {
         /* Convert the total length and each section's input and output
            delays from milliseconds to samples. */
         cfg->fxParams[1] = AudioMsToSamples(cfg->fxParams[1], cfg->outputRate);
@@ -42,9 +42,9 @@ void AudioInit(AudioConfig *cfg)
             cfg->fxParams[j] = AudioMsToSamples(cfg->fxParams[j], cfg->outputRate);
             j += 7;
         }
-        c.params = cfg->fxParams;
+        synConfig.params = cfg->fxParams;
     }
-    AudioCreateManager(&c, cfg);
+    AudioCreateManager(&synConfig, cfg);
     AudioAddSeqPlayer();
     SeqInit();
     gAudioReady = 1;

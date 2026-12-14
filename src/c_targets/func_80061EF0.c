@@ -1,7 +1,10 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
+#include "offroad_audio.h"
 extern char __osThreadTail;
-void func_80061EF0(OSMesgQueue *queue, void *buffer, int count) {
+/* osCreateMesgQueue: empty message queue over a caller buffer of count
+ * messages, both thread queues at __osThreadTail. */
+void osCreateMesgQueue(OSMesgQueue *queue, void *buffer, int count) {
     queue->mtqueue = (OSThread *)&__osThreadTail;
     queue->fullqueue = (OSThread *)&__osThreadTail;
     queue->validCount = 0;

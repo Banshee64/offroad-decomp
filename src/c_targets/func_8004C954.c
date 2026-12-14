@@ -4,8 +4,8 @@ extern u32 gObjFreeList, gObjFlagPersistent, gObjFlagHasAnim, gObjFlagHasTask, g
 extern u32 *gSectionObjCounts;
 extern void AnimStop(u32 *), ObjKillTask(u32 *);
 
-/* Unlink matching objects onto the free list at gObjFreeList; flagged ones only
- * have pointer fields 2 and 4 turned back into ids and stay linked. */
+/* Free the objects on the secondary list after current whose tag & mask == id;
+ * gObjFlagPersistent ones only go inactive, with link words 2 and 4 turned back into ids. */
 void ObjSubListFreeTagged(u32 *current, u32 id, u32 mask)
 {
     u32 *previous;

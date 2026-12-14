@@ -45,7 +45,7 @@ extern s32 D_8009577C;
 extern s32 gStartTime;
 extern void LinkStubModeBegin(void);
 extern void RaceResetState(void);
-extern void func_80048380(void);
+extern void RaceStartStub(void);
 extern void AssetLoad(s32, s32);
 extern void RacerSpawnTruckObjs(u8 *, s32);
 extern s32 RandUpToA(s32);
@@ -65,7 +65,7 @@ extern void RacerUpdateWheels(void);
 extern void RacerSaveCallbacks(void);
 extern u32 *TaskCreate(Task, u32);
 extern u32 *TaskCreateRaw(Task, u32);
-extern void DemoRaceMusicTask(void), CreditsPromptTask(void), CreditsStartWatchTask(void), func_80048360(void);
+extern void DemoRaceMusicTask(void), CreditsPromptTask(void), CreditsStartWatchTask(void), DemoExitTask(void);
 extern void ParticleUpdateTask(void), AnimTask(void), TrackStreamTask(void), RacerPhysicsTask(void);
 extern void LinkWaitTask(void), RacerControlTask(void);
 extern void CameraStartDemo(void);
@@ -99,7 +99,7 @@ void DemoRaceStartTask(void)
     gMinRetraces = 2;
     gCabinetLamps &= 0x3F;
     gDifficulty = gTrackDifficulty[gTrack];
-    func_80048380();
+    RaceStartStub();
     gRoadFeelLevel = 127;
     gEffectsEnabled = 0;
     AssetLoad(36, 0);
@@ -159,7 +159,7 @@ void DemoRaceStartTask(void)
     TaskCreate(CreditsPromptTask, 0x8801);
     TaskCreate(CreditsStartWatchTask, 0x8801);
     if (D_8009577C >= 0) {
-        TaskCreateRaw(func_80048360, 0x8801);
+        TaskCreateRaw(DemoExitTask, 0x8801);
     }
     TaskCreate(ParticleUpdateTask, 3073);
     TaskCreateRaw(AnimTask, 0x8801);

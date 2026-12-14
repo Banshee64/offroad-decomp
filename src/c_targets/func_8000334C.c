@@ -2,21 +2,24 @@
 #include "offroad_types.h"
 extern void RacerStopControlStep(void);
 
-void RacerStopControl(s32 *object)
+/* Stop the racer (word view of Racer): first gear (flag 0x400 if it changes),
+   throttle 0, full brake, steer full toward the road centre from roadPos, then
+   140 frames later RacerStopControlStep straightens the wheel. */
+void RacerStopControl(s32 *racer)
 {
-    float *f = (float *)object;
+    float *floats = (float *)racer;
 
-    if (object[11] != 1) {
-        object[0] |= 0x400;
+    if (racer[11] != 1) {
+        racer[0] |= 0x400;
     }
-    object[11] = 1;
-    object[9] = 0;
-    f[10] = 1.0f;
-    if (f[23] < 0.5f) {
-        f[8] = 1.0f;
+    racer[11] = 1;
+    racer[9] = 0;
+    floats[10] = 1.0f;
+    if (floats[23] < 0.5f) {
+        floats[8] = 1.0f;
     } else {
-        f[8] = -1.0f;
+        floats[8] = -1.0f;
     }
-    object[12] = 140;
-    object[6] = (s32)RacerStopControlStep;
+    racer[12] = 140;
+    racer[6] = (s32)RacerStopControlStep;
 }

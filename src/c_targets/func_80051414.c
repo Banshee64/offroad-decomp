@@ -4,6 +4,7 @@
 
 extern void SeqTimerStart(void);
 
+/* Start the sequencer timer. */
 void SeqStartTimer(void)
 {
     SeqTimerStart();

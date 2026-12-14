@@ -81,20 +81,20 @@ extern s32 gRearContacts;
 extern RacerBody *gCurRacerBody;
 
 /* Rebuild the body angles and orientation matrices from the racer state. */
-static __inline__ void UpdateOrientation(Racer *r)
+static __inline__ void UpdateOrientation(Racer *racer)
 {
-    gCurRacerBody->angle[0] = MathAngleFromFloat(&r->angle[0]);
-    gCurRacerBody->angle[1] = MathAngleFromFloat(&r->angle[1]);
-    gCurRacerBody->angle[2] = MathAngleFromFloat(&r->angle[2]);
-    r->heading = AngleAtan2Lerp(r->vel.x, r->vel.z);
-    MtxEulerTransAndInv(gCurRacerBody->angle, &r->pos.x, gCurRacerMtx, gCurRacerInvMtx);
-    gRacerMtxPtrs[r->index] = gCurRacerMtx;
-    gRacerInvMtxPtrs[r->index] = gCurRacerInvMtx;
+    gCurRacerBody->angle[0] = MathAngleFromFloat(&racer->angle[0]);
+    gCurRacerBody->angle[1] = MathAngleFromFloat(&racer->angle[1]);
+    gCurRacerBody->angle[2] = MathAngleFromFloat(&racer->angle[2]);
+    racer->heading = AngleAtan2Lerp(racer->vel.x, racer->vel.z);
+    MtxEulerTransAndInv(gCurRacerBody->angle, &racer->pos.x, gCurRacerMtx, gCurRacerInvMtx);
+    gRacerMtxPtrs[racer->index] = gCurRacerMtx;
+    gRacerInvMtxPtrs[racer->index] = gCurRacerInvMtx;
 }
 
 /* Racer physics: gPhysicsSubsteps sub-steps of engine, wheel spin, suspension,
    integration, orientation and ground contact. */
-void RacerCrashPhysics(Racer *r)
+void RacerCrashPhysics(Racer *racer)
 {
     s32 hit;
     s32 k;
@@ -110,19 +110,19 @@ void RacerCrashPhysics(Racer *r)
     RacerVec3 *p;
 
     count = gPhysicsSubsteps;
-    gCurRacerParams = r->params;
-    gCurRacerBody = r->body;
-    gCurRacerMtx = &gRacerMatrices[r->index];
-    gCurRacerInvMtx = &gRacerInvMtx[r->index];
+    gCurRacerParams = racer->params;
+    gCurRacerBody = racer->body;
+    gCurRacerMtx = &gRacerMatrices[racer->index];
+    gCurRacerInvMtx = &gRacerInvMtx[racer->index];
     for (; count > 0; count--) {
-        gCrashAngleDelta = r->angle[0];
-        t = r->steer * gCurRacerParams->steerRange;
-        gPrevFrontContacts = gBitCount2[r->prevGroundedWheels & 3];
-        gRearWheelsDownPrev = gBitCount2[(r->prevGroundedWheels >> 2) & 3];
+        gCrashAngleDelta = racer->angle[0];
+        t = racer->steer * gCurRacerParams->steerRange;
+        gPrevFrontContacts = gBitCount2[racer->prevGroundedWheels & 3];
+        gRearWheelsDownPrev = gBitCount2[(racer->prevGroundedWheels >> 2) & 3];
         gPrevContacts = gPrevFrontContacts + gRearWheelsDownPrev;
-        gFrontWheelsDown = gBitCount2[r->groundedWheels & 3];
-        gRearContacts = gBitCount2[(r->groundedWheels >> 2) & 3];
-        r->steerAngle = t;
+        gFrontWheelsDown = gBitCount2[racer->groundedWheels & 3];
+        gRearContacts = gBitCount2[(racer->groundedWheels >> 2) & 3];
+        racer->steerAngle = t;
         gWheelsDown = gFrontWheelsDown + gRearContacts;
         if (gWheelsDown != 0) {
             gInvContacts = gReciprocals[gWheelsDown];
@@ -133,36 +133,36 @@ void RacerCrashPhysics(Racer *r)
             gInvFrontContacts = gFltMaxCrash;
             gRearWheelsDownRecip = gFltMaxCrash;
         }
-        if (r->brake >= 0.05f) {
-            a = r->brake * r->brake;
-            a *= r->brake;
+        if (racer->brake >= 0.05f) {
+            a = racer->brake * racer->brake;
+            a *= racer->brake;
             gCrashFrontBrake = a * 5500.0f;
             gCrashRearBrake = gCrashFrontBrake;
         } else {
             gCrashFrontBrake = 0.0f;
             gCrashRearBrake = 0.0f;
         }
-        gCurWheel = &r->wheel[2];
-        if (r->gear > 0) {
-            gCrashWheelRpm = r->forwardSpeed * FloatRecipSafe(gCurWheel->radius) * 572.95776f;
-            gCrashWheelRpm *= gCurRacerParams->gearRatio[r->gear - 1] * r->driveRatio;
+        gCurWheel = &racer->wheel[2];
+        if (racer->gear > 0) {
+            gCrashWheelRpm = racer->forwardSpeed * FloatRecipSafe(gCurWheel->radius) * 572.95776f;
+            gCrashWheelRpm *= gCurRacerParams->gearRatio[racer->gear - 1] * racer->driveRatio;
             if (gCrashWheelRpm < 0.0f) {
                 gCrashWheelRpm = -gCrashWheelRpm;
             }
-        } else if (r->gear == -1) {
-            gCrashWheelRpm = r->forwardSpeed * FloatRecipSafe(gCurWheel->radius) * 572.95776f;
-            gCrashWheelRpm *= gCurRacerParams->gearRatio[0] * -1.5f * r->driveRatio;
+        } else if (racer->gear == -1) {
+            gCrashWheelRpm = racer->forwardSpeed * FloatRecipSafe(gCurWheel->radius) * 572.95776f;
+            gCrashWheelRpm *= gCurRacerParams->gearRatio[0] * -1.5f * racer->driveRatio;
             if (gCrashWheelRpm < 0.0f) {
                 gCrashWheelRpm = -gCrashWheelRpm;
             }
         } else {
-            gCrashWheelRpm = r->throttle * 8000.0f;
+            gCrashWheelRpm = racer->throttle * 8000.0f;
         }
-        a = r->throttle * 8000.0f;
-        r->wheelRpm = r->wheelRpm * 0.75f + gCrashWheelRpm * 0.25f;
-        gCrashWheelRpm = r->wheelRpm;
+        a = racer->throttle * 8000.0f;
+        racer->wheelRpm = racer->wheelRpm * 0.75f + gCrashWheelRpm * 0.25f;
+        gCrashWheelRpm = racer->wheelRpm;
         d = a - gCrashWheelRpm;
-        if (r->gear == 1) {
+        if (racer->gear == 1) {
             if ((gCrashWheelRpm < 2500.0f) & (d > 0.0f)) {
                 if (d < 2000.0f) {
                     d = a;
@@ -190,18 +190,18 @@ void RacerCrashPhysics(Racer *r)
         g = d * 0.002f;
         k = g;
         d = g - k;
-        if (r->gear > 0) {
+        if (racer->gear > 0) {
             e = gEngineTorqueCurve[k] * (1.0f - d) + gEngineTorqueCurve[k + 1] * d;
-            r->flags &= ~0x400;
+            racer->flags &= ~0x400;
             gCrashEngineTorque = gCurRacerParams->engineTorque * e;
-            if (r->throttle < 0.05f) {
+            if (racer->throttle < 0.05f) {
                 gCrashEngineTorque *= 0.0f;
             }
-            a = gGearTorqueScale[r->gear] * gCurRacerParams->gearRatio[r->gear - 1];
-            gCrashDriveTorque = r->torqueScale * gCrashEngineTorque * a;
-            if (r->flags & 0x2000) {
+            a = gGearTorqueScale[racer->gear] * gCurRacerParams->gearRatio[racer->gear - 1];
+            gCrashDriveTorque = racer->torqueScale * gCrashEngineTorque * a;
+            if (racer->flags & 0x2000) {
                 gCrashWheelRpm = 750.0f;
-                r->rpm -= 1000.0f;
+                racer->rpm -= 1000.0f;
             }
         } else {
             gCrashDriveTorque = 0.0f;
@@ -220,34 +220,34 @@ void RacerCrashPhysics(Racer *r)
             }
         } else {
             if (gCrashWheelRpm < 750.0f) {
-                gCrashWheelRpm = r->throttle * 8000.0f;
+                gCrashWheelRpm = racer->throttle * 8000.0f;
             }
-            gCrashWheelRpm = (gCrashWheelRpm - r->rpm) * 0.125f;
+            gCrashWheelRpm = (gCrashWheelRpm - racer->rpm) * 0.125f;
         }
-        r->rpm += gCrashWheelRpm;
-        if (r->rpm > 8000.0f) {
-            r->rpm = 8000.0f;
-        } else if (r->rpm < gIdleRpm) {
-            r->rpm = gIdleRpm;
+        racer->rpm += gCrashWheelRpm;
+        if (racer->rpm > 8000.0f) {
+            racer->rpm = 8000.0f;
+        } else if (racer->rpm < gIdleRpm) {
+            racer->rpm = gIdleRpm;
         }
-        r->latAccel *= 0.4f;
-        if (r->vel.y < 0.0f && r->airTime >= 5 && r->vel.y < -273.77777f) {
-            r->vel.y = -273.77777f;
+        racer->latAccel *= 0.4f;
+        if (racer->vel.y < 0.0f && racer->airTime >= 5 && racer->vel.y < -273.77777f) {
+            racer->vel.y = -273.77777f;
         }
-        if (r->flags & 0x1000) {
-            r->flags &= ~0x1000;
+        if (racer->flags & 0x1000) {
+            racer->flags &= ~0x1000;
         }
 
-        gCurWheel = &r->wheel[0];
-        gCurWheelPair = &r->wheel[1];
+        gCurWheel = &racer->wheel[0];
+        gCurWheelPair = &racer->wheel[1];
         gCurWheel->flags &= ~0x3C;
         gCurWheelPair->flags &= ~0x3C;
-        if (r->grip[0] >= 0.95f) {
-            r->grip[0] = 1.0f;
+        if (racer->grip[0] >= 0.95f) {
+            racer->grip[0] = 1.0f;
         } else {
-            r->grip[0] = r->grip[0] * 0.98f + (1.0f - 0.98f);
-            if (r->grip[0] > 1.0f) {
-                r->grip[0] = 1.0f;
+            racer->grip[0] = racer->grip[0] * 0.98f + (1.0f - 0.98f);
+            if (racer->grip[0] > 1.0f) {
+                racer->grip[0] = 1.0f;
             }
         }
         gCurWheel->spin *= 0.98f;
@@ -271,16 +271,16 @@ void RacerCrashPhysics(Racer *r)
         gCurWheel->spin -= a * 0.3f;
         gCurWheelPair->spin = gCurWheel->spin;
 
-        gCurWheel = &r->wheel[2];
-        gCurWheelPair = &r->wheel[3];
+        gCurWheel = &racer->wheel[2];
+        gCurWheelPair = &racer->wheel[3];
         gCurWheel->flags &= ~0x3C;
         gCurWheelPair->flags &= ~0x3C;
-        if (r->grip[1] >= 0.95f) {
-            r->grip[1] = 1.0f;
+        if (racer->grip[1] >= 0.95f) {
+            racer->grip[1] = 1.0f;
         } else {
-            r->grip[1] = r->grip[1] * 0.98f + (1.0f - 0.98f);
-            if (r->grip[1] > 1.0f) {
-                r->grip[1] = 1.0f;
+            racer->grip[1] = racer->grip[1] * 0.98f + (1.0f - 0.98f);
+            if (racer->grip[1] > 1.0f) {
+                racer->grip[1] = 1.0f;
             }
         }
         gCurWheel->spin *= 0.98f;
@@ -315,17 +315,17 @@ void RacerCrashPhysics(Racer *r)
         gCurWheel->spin += a * 0.3f;
         gCurWheelPair->spin = gCurWheel->spin;
 
-        r->accel.x = 0.0f;
-        r->accel.y = -0.82500005f;
-        r->accel.z = 0.0f;
-        r->vel.x += gPhysicsStep * r->accel.x;
-        r->vel.y += gPhysicsStep * r->accel.y;
-        r->vel.z += gPhysicsStep * r->accel.z;
-        a = r->angVel.x;
-        d = r->angVel.z;
-        w = r->vel.x * gCurRacerInvMtx->m[1][0] + r->vel.y * gCurRacerInvMtx->m[1][1] + r->vel.z * gCurRacerInvMtx->m[1][2];
+        racer->accel.x = 0.0f;
+        racer->accel.y = -0.82500005f;
+        racer->accel.z = 0.0f;
+        racer->vel.x += gPhysicsStep * racer->accel.x;
+        racer->vel.y += gPhysicsStep * racer->accel.y;
+        racer->vel.z += gPhysicsStep * racer->accel.z;
+        a = racer->angVel.x;
+        d = racer->angVel.z;
+        w = racer->vel.x * gCurRacerInvMtx->m[1][0] + racer->vel.y * gCurRacerInvMtx->m[1][1] + racer->vel.z * gCurRacerInvMtx->m[1][2];
 
-        gCurWheel = &r->wheel[0];
+        gCurWheel = &racer->wheel[0];
         gCurWheel->flags &= ~2;
         if (!(gCurWheel->flags & 0x80000000)) {
             gPhysScratch = gCurWheel->suspLen * gCurRacerParams->frontSpring;
@@ -366,7 +366,7 @@ void RacerCrashPhysics(Racer *r)
         }
         gCurWheel->localY = gCurRacerParams->frontMountY - gCurWheel->suspLen;
 
-        gCurWheel = &r->wheel[1];
+        gCurWheel = &racer->wheel[1];
         gCurWheel->flags &= ~2;
         if (!(gCurWheel->flags & 0x80000000)) {
             gPhysScratch = gCurWheel->suspLen * gCurRacerParams->frontSpring;
@@ -407,7 +407,7 @@ void RacerCrashPhysics(Racer *r)
         }
         gCurWheel->localY = gCurRacerParams->frontMountY - gCurWheel->suspLen;
 
-        gCurWheel = &r->wheel[2];
+        gCurWheel = &racer->wheel[2];
         gCurWheel->flags &= ~2;
         if (!(gCurWheel->flags & 0x80000000)) {
             gPhysScratch = gCurWheel->suspLen * gCurRacerParams->rearSpring;
@@ -450,7 +450,7 @@ void RacerCrashPhysics(Racer *r)
         }
         gCurWheel->localY = gCurRacerParams->rearMountY - gCurWheel->suspLen;
 
-        gCurWheel = &r->wheel[3];
+        gCurWheel = &racer->wheel[3];
         gCurWheel->flags &= ~2;
         if (!(gCurWheel->flags & 0x80000000)) {
             gPhysScratch = gCurWheel->suspLen * gCurRacerParams->rearSpring;
@@ -491,29 +491,29 @@ void RacerCrashPhysics(Racer *r)
         }
         gCurWheel->localY = gCurRacerParams->rearMountY - gCurWheel->suspLen;
 
-        r->angle[0] += gPhysicsStep * r->angVel.x * 2.1474836e9f * 0.31830987f;
-        r->angle[1] += gPhysicsStep * r->angVel.y * 2.1474836e9f * 0.31830987f;
-        r->angle[2] += gPhysicsStep * r->angVel.z * 2.1474836e9f * 0.31830987f;
-        if (r->angle[0] < -2.1474836e9f) {
-            r->angle[0] += 4294967296.0f;
+        racer->angle[0] += gPhysicsStep * racer->angVel.x * 2.1474836e9f * 0.31830987f;
+        racer->angle[1] += gPhysicsStep * racer->angVel.y * 2.1474836e9f * 0.31830987f;
+        racer->angle[2] += gPhysicsStep * racer->angVel.z * 2.1474836e9f * 0.31830987f;
+        if (racer->angle[0] < -2.1474836e9f) {
+            racer->angle[0] += 4294967296.0f;
         }
-        if (r->angle[0] >= 2.1474836e9f) {
-            r->angle[0] -= 4294967296.0f;
+        if (racer->angle[0] >= 2.1474836e9f) {
+            racer->angle[0] -= 4294967296.0f;
         }
-        if (r->angle[1] < -2.1474836e9f) {
-            r->angle[1] += 4294967296.0f;
+        if (racer->angle[1] < -2.1474836e9f) {
+            racer->angle[1] += 4294967296.0f;
         }
-        if (r->angle[1] >= 2.1474836e9f) {
-            r->angle[1] -= 4294967296.0f;
+        if (racer->angle[1] >= 2.1474836e9f) {
+            racer->angle[1] -= 4294967296.0f;
         }
-        if (r->angle[2] < -2.1474836e9f) {
-            r->angle[2] += 4294967296.0f;
+        if (racer->angle[2] < -2.1474836e9f) {
+            racer->angle[2] += 4294967296.0f;
         }
-        if (r->angle[2] >= 2.1474836e9f) {
-            r->angle[2] -= 4294967296.0f;
+        if (racer->angle[2] >= 2.1474836e9f) {
+            racer->angle[2] -= 4294967296.0f;
         }
-        UpdateOrientation(r);
-        gCrashAngleDelta = r->angle[0] - gCrashAngleDelta;
+        UpdateOrientation(racer);
+        gCrashAngleDelta = racer->angle[0] - gCrashAngleDelta;
         if (gCrashAngleDelta < 0.0f && gCrashAngleDelta < -2.1474836e9f) {
             gCrashAngleDelta += 4294967296.0f;
         }
@@ -521,64 +521,64 @@ void RacerCrashPhysics(Racer *r)
             gCrashAngleDelta -= 4294967296.0f;
         }
         gCrashAngleDelta *= 8.381903e-8f;
-        r->spinAngle += gCrashAngleDelta < 0.0f ? -gCrashAngleDelta : gCrashAngleDelta;
-        if (r->spinAngle > 315.0f) {
-            r->angVel.x *= 0.95f;
-            r->angVel.z *= 0.95f;
+        racer->spinAngle += gCrashAngleDelta < 0.0f ? -gCrashAngleDelta : gCrashAngleDelta;
+        if (racer->spinAngle > 315.0f) {
+            racer->angVel.x *= 0.95f;
+            racer->angVel.z *= 0.95f;
         }
-        if (r->spinAngle > 337.5f) {
+        if (racer->spinAngle > 337.5f) {
         crash:
-            r->flags &= ~0x20;
-            r->spinAngle = 0.0f;
-            r->physicsFunc = RacerPhysicsDrive;
-            if (r->flags & 2) {
-                RacerRestoreCameraMode(r);
+            racer->flags &= ~0x20;
+            racer->spinAngle = 0.0f;
+            racer->physicsFunc = RacerPhysicsDrive;
+            if (racer->flags & 2) {
+                RacerRestoreCameraMode(racer);
             }
             break;
         }
-        if (RacerMoveCollideTrack(r) != 0) {
-            UpdateOrientation(r);
+        if (RacerMoveCollideTrack(racer) != 0) {
+            UpdateOrientation(racer);
         }
 
-        gCurWheel = &r->wheel[0];
-        gCurWheelPair = &r->wheel[1];
-        b = gCurRacerMtx->m[0][2] * gCurRacerBody->frontZ + r->pos.x;
+        gCurWheel = &racer->wheel[0];
+        gCurWheelPair = &racer->wheel[1];
+        b = gCurRacerMtx->m[0][2] * gCurRacerBody->frontZ + racer->pos.x;
         gCurWheel->worldPos.x = gCurRacerMtx->m[0][0] * gCurWheel->localX + gCurRacerMtx->m[0][1] * (gCurWheel->localY - gCurRacerBody->frontY) + b;
         gCurWheelPair->worldPos.x = gCurRacerMtx->m[0][0] * gCurWheelPair->localX + gCurRacerMtx->m[0][1] * (gCurWheelPair->localY - gCurRacerBody->frontY) + b;
-        b = gCurRacerMtx->m[1][2] * gCurRacerBody->frontZ + r->pos.y;
+        b = gCurRacerMtx->m[1][2] * gCurRacerBody->frontZ + racer->pos.y;
         gCurWheel->worldPos.y = gCurRacerMtx->m[1][0] * gCurWheel->localX + gCurRacerMtx->m[1][1] * (gCurWheel->localY - gCurRacerBody->frontY) + b;
         gCurWheelPair->worldPos.y = gCurRacerMtx->m[1][0] * gCurWheelPair->localX + gCurRacerMtx->m[1][1] * (gCurWheelPair->localY - gCurRacerBody->frontY) + b;
-        b = gCurRacerMtx->m[2][2] * gCurRacerBody->frontZ + r->pos.z;
+        b = gCurRacerMtx->m[2][2] * gCurRacerBody->frontZ + racer->pos.z;
         gCurWheel->worldPos.z = gCurRacerMtx->m[2][0] * gCurWheel->localX + gCurRacerMtx->m[2][1] * (gCurWheel->localY - gCurRacerBody->frontY) + b;
         gCurWheelPair->worldPos.z = gCurRacerMtx->m[2][0] * gCurWheelPair->localX + gCurRacerMtx->m[2][1] * (gCurWheelPair->localY - gCurRacerBody->frontY) + b;
-        gCurWheel = &r->wheel[2];
-        gCurWheelPair = &r->wheel[3];
-        b = gCurRacerMtx->m[0][2] * gCurRacerBody->rearZ + r->pos.x;
+        gCurWheel = &racer->wheel[2];
+        gCurWheelPair = &racer->wheel[3];
+        b = gCurRacerMtx->m[0][2] * gCurRacerBody->rearZ + racer->pos.x;
         gCurWheel->worldPos.x = gCurRacerMtx->m[0][0] * gCurWheel->localX + gCurRacerMtx->m[0][1] * (gCurWheel->localY - gCurRacerBody->rearY) + b;
         gCurWheelPair->worldPos.x = gCurRacerMtx->m[0][0] * gCurWheelPair->localX + gCurRacerMtx->m[0][1] * (gCurWheelPair->localY - gCurRacerBody->rearY) + b;
-        b = gCurRacerMtx->m[1][2] * gCurRacerBody->rearZ + r->pos.y;
+        b = gCurRacerMtx->m[1][2] * gCurRacerBody->rearZ + racer->pos.y;
         gCurWheel->worldPos.y = gCurRacerMtx->m[1][0] * gCurWheel->localX + gCurRacerMtx->m[1][1] * (gCurWheel->localY - gCurRacerBody->rearY) + b;
         gCurWheelPair->worldPos.y = gCurRacerMtx->m[1][0] * gCurWheelPair->localX + gCurRacerMtx->m[1][1] * (gCurWheelPair->localY - gCurRacerBody->rearY) + b;
-        b = gCurRacerMtx->m[2][2] * gCurRacerBody->rearZ + r->pos.z;
+        b = gCurRacerMtx->m[2][2] * gCurRacerBody->rearZ + racer->pos.z;
         gCurWheel->worldPos.z = gCurRacerMtx->m[2][0] * gCurWheel->localX + gCurRacerMtx->m[2][1] * (gCurWheel->localY - gCurRacerBody->rearY) + b;
         gCurWheelPair->worldPos.z = gCurRacerMtx->m[2][0] * gCurWheelPair->localX + gCurRacerMtx->m[2][1] * (gCurWheelPair->localY - gCurRacerBody->rearY) + b;
         if (!(count & 1)) {
-            if (r->flags & 0x02000000) {
-                RacerDetachWheelObj(r);
+            if (racer->flags & 0x02000000) {
+                RacerDetachWheelObj(racer);
             }
-            WheelFindGround(&r->wheel[0]);
+            WheelFindGround(&racer->wheel[0]);
         } else {
-            WheelReprojectPlane(&r->wheel[0]);
+            WheelReprojectPlane(&racer->wheel[0]);
         }
 
-        if (r->vel.y < 0.0f) {
-            gCurWheel = &r->wheel[0];
-            gCurWheelPair = &r->wheel[1];
+        if (racer->vel.y < 0.0f) {
+            gCurWheel = &racer->wheel[0];
+            gCurWheelPair = &racer->wheel[1];
             gAvgWheelNormal.x = gCurWheel->normal.x + gCurWheelPair->normal.x;
             gAvgWheelNormal.y = gCurWheel->normal.y + gCurWheelPair->normal.y;
             gAvgWheelNormal.z = gCurWheel->normal.z + gCurWheelPair->normal.z;
-            gCurWheel = &r->wheel[2];
-            gCurWheelPair = &r->wheel[3];
+            gCurWheel = &racer->wheel[2];
+            gCurWheelPair = &racer->wheel[3];
             gAvgWheelNormal.x += gCurWheel->normal.x + gCurWheelPair->normal.x;
             gAvgWheelNormal.y += gCurWheel->normal.y + gCurWheelPair->normal.y;
             gAvgWheelNormal.z += gCurWheel->normal.z + gCurWheelPair->normal.z;
@@ -586,12 +586,12 @@ void RacerCrashPhysics(Racer *r)
             gAvgWheelNormal.y *= 0.25f;
             gAvgWheelNormal.z *= 0.25f;
             p = BoxLowestCorner(gCurRacerBody->model, gCurRacerMtx);
-            w = p->y + r->pos.y;
+            w = p->y + racer->pos.y;
             hit = 0;
             k = -1;
-            if (w < CollGroundHeight(p->x + r->pos.x, p->z + r->pos.z, &r->section, &gRacerGroundNormal, &hit, &k)) {
-                if (r->vel.y < 0.0f) {
-                    a = -r->vel.y * 0.09625668f;
+            if (w < CollGroundHeight(p->x + racer->pos.x, p->z + racer->pos.z, &racer->section, &gRacerGroundNormal, &hit, &k)) {
+                if (racer->vel.y < 0.0f) {
+                    a = -racer->vel.y * 0.09625668f;
                     k = a + RandSigned() + 2.0f;
                     if (k >= 9) {
                         k = 8;
@@ -601,47 +601,47 @@ void RacerCrashPhysics(Racer *r)
                 } else {
                     k = 0;
                 }
-                SoundPlayAtRacer(gCrashImpactSounds[k], r, 0xFF);
+                SoundPlayAtRacer(gCrashImpactSounds[k], racer, 0xFF);
                 if (gAvgWheelNormal.x * gCurRacerMtx->m[0][1] + gAvgWheelNormal.y * gCurRacerMtx->m[1][1] + gAvgWheelNormal.z * gCurRacerMtx->m[2][1] > 0.0f) {
                     goto crash;
                 }
-                if (!(gTrackSections[r->section].flags & 2)) {
-                    r->vel.y = 24.750002f;
+                if (!(gTrackSections[racer->section].flags & 2)) {
+                    racer->vel.y = 24.750002f;
                 } else {
-                    r->vel.y = 16.5f;
+                    racer->vel.y = 16.5f;
                 }
-                r->vel.x = 0.0f;
-                r->vel.z = 0.0f;
-                RacerStartRoll(r, 1, 1);
-                r->airTime = 0;
+                racer->vel.x = 0.0f;
+                racer->vel.z = 0.0f;
+                RacerStartRoll(racer, 1, 1);
+                racer->airTime = 0;
             }
         }
 
-        r->airTime++;
-        gCurWheel = &r->wheel[0];
+        racer->airTime++;
+        gCurWheel = &racer->wheel[0];
         k = (gCurWheel->flags & 0x80000000) >> 1;
         gCurWheel->flags = (gCurWheel->flags & 0x3FFFFFFF) | k;
-        gCurWheel = &r->wheel[1];
+        gCurWheel = &racer->wheel[1];
         k = (gCurWheel->flags & 0x80000000) >> 1;
         gCurWheel->flags = (gCurWheel->flags & 0x3FFFFFFF) | k;
-        gCurWheel = &r->wheel[2];
+        gCurWheel = &racer->wheel[2];
         k = (gCurWheel->flags & 0x80000000) >> 1;
         gCurWheel->flags = (gCurWheel->flags & 0x3FFFFFFF) | k;
-        gCurWheel = &r->wheel[3];
+        gCurWheel = &racer->wheel[3];
         k = (gCurWheel->flags & 0x80000000) >> 1;
         gCurWheel->flags = (gCurWheel->flags & 0x3FFFFFFF) | k;
-        r->prevGroundedWheels = r->groundedWheels;
-        r->groundedWheels = 0;
-        r->forwardSpeed = r->vel.x * gCurRacerInvMtx->m[2][0] + r->vel.y * gCurRacerInvMtx->m[2][1] + r->vel.z * gCurRacerInvMtx->m[2][2];
-        r->sideSpeed = r->vel.x * gCurRacerInvMtx->m[0][0] + r->vel.y * gCurRacerInvMtx->m[0][1] + r->vel.z * gCurRacerInvMtx->m[0][2];
-        gPhysSin = AngleSinCos(r->heading, &gPhysCos);
-        r->speed = r->vel.x * gPhysSin + r->vel.z * gPhysCos;
-        if (r->gear != 0) {
-            r->wheelSpeed = r->rpm * FloatRecipSafe(gCurRacerParams->gearRatio[r->gear - 1] * r->driveRatio) * 0.0017453294f * r->wheel[2].radius;
+        racer->prevGroundedWheels = racer->groundedWheels;
+        racer->groundedWheels = 0;
+        racer->forwardSpeed = racer->vel.x * gCurRacerInvMtx->m[2][0] + racer->vel.y * gCurRacerInvMtx->m[2][1] + racer->vel.z * gCurRacerInvMtx->m[2][2];
+        racer->sideSpeed = racer->vel.x * gCurRacerInvMtx->m[0][0] + racer->vel.y * gCurRacerInvMtx->m[0][1] + racer->vel.z * gCurRacerInvMtx->m[0][2];
+        gPhysSin = AngleSinCos(racer->heading, &gPhysCos);
+        racer->speed = racer->vel.x * gPhysSin + racer->vel.z * gPhysCos;
+        if (racer->gear != 0) {
+            racer->wheelSpeed = racer->rpm * FloatRecipSafe(gCurRacerParams->gearRatio[racer->gear - 1] * racer->driveRatio) * 0.0017453294f * racer->wheel[2].radius;
         } else {
-            r->wheelSpeed = sqrtf(r->vel.x * r->vel.x + r->vel.z * r->vel.z);
+            racer->wheelSpeed = sqrtf(racer->vel.x * racer->vel.x + racer->vel.z * racer->vel.z);
         }
-        r->uphill *= 0.67f;
+        racer->uphill *= 0.67f;
     }
-    RacerSyncBody(r, gCurRacerBody);
+    RacerSyncBody(racer, gCurRacerBody);
 }

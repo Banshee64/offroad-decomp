@@ -2,6 +2,10 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_libaudio.h"
 
+/*
+ * alMainBusPull: clears the main output buffers, pulls every source and mixes each
+ * one's aux output into the main buffers.
+ */
 Acmd *alMainBusPull(
     void *filter, short *outp, int outCount, int sampleOffset, Acmd *commands
 ) {

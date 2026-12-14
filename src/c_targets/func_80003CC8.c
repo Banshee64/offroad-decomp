@@ -7,9 +7,12 @@ extern float RacerTrackHeadingDiff(Racer *);
 extern PlayerTask *TaskCreateRaw(void (*)(void), u32);
 extern void CameraMode1Task(void);
 
+/* Start a wrong-way turn: spin the racer round (spinAngle and yaw rate from its
+   heading against the track), reverse a quarter of the velocity when it was going
+   backwards, and for a player start the CameraMode1Task with some pad input off. */
 void RacerStartWrongWayTurn(Racer *racer)
 {
-    s32 value = RacerPlayerIndex();
+    s32 player = RacerPlayerIndex();
     float angle;
 
     racer->flags |= 0x10;
@@ -29,7 +32,7 @@ void RacerStartWrongWayTurn(Racer *racer)
     if (racer->flags & 2) {
         PlayerTask *task = TaskCreateRaw(CameraMode1Task, 0xC00);
 
-        task->player = value;
+        task->player = player;
         gPadEnableMask &= 0xBF8FFFFF;
     }
 }

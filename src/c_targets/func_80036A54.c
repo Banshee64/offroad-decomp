@@ -12,6 +12,9 @@ extern s32 RandUpTo(s32);
 extern void TaskSetNext(u32 callback, s32 delay);
 extern void CountdownShow2(void);
 
+/* Countdown, first step: wait until no player camera is in an intro mode (>=
+ * 3), then enable the race pad bits, pick a random 85-114 tick hold in task
+ * word 6, play sound 1182, show countdown sprite 1 and go to CountdownShow2. */
 void CountdownShow1(void)
 {
     if (gCameraMode[0] >= 3) {

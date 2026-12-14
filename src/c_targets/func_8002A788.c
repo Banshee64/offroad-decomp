@@ -1,11 +1,11 @@
 /* Keyframe interpolation (852 bytes): position and wrapped rotation of the
  * context object between keys frame and frame + 1. Matching notes:
  * - Timer loop: do-while entered by goto (retail j + bgezl).
- * - As in 8002A67C: the time scale goes through dx (`dx = c->timer;
- *   scale *= dx;`) and the key base through a (`a = c->keys; ... a = a +
+ * - As in 8002A67C: the time scale goes through dx (`dx = ctx->timer;
+ *   scale *= dx;`) and the key base through key (`key = ctx->keys; ... key = key +
  *   frame`), so sched1 does not hoist their loads as birthing insns;
  *   `frame *= 24` is a byte offset (frame's own register).
- * - Each difference loads the current key first (`dx = *a; dx = *b++ -
+ * - Each difference loads the current key first (`dx = *key; dx = *nextKey++ -
  *   dx;`), so the sums reload the keys as retail does.
  * - dx/dy/dz are reused for the angle differences, and the angles are
  *   scaled to binary angle units in place (`dx *= 11930465.0f`).
@@ -25,58 +25,58 @@ extern ObjKeyCtx *gCurrentTask;
    The third angle is wrapped using the second angle's test, as in retail. */
 s32 ObjFollowKeyframes(s32 period, float scale, s32 flags)
 {
-    ObjKeyCtx *c;
-    SceneObject *o;
-    s32 t;
+    ObjKeyCtx *ctx;
+    SceneObject *obj;
+    s32 time;
     s32 frame;
-    float *a;
-    float *b;
+    float *key;
+    float *nextKey;
     float dx;
     float dy;
     float dz;
     s32 n;
 
-    c = gCurrentTask;
-    frame = c->frame;
-    t = c->timer + gFrameTicks;
-    c->timer = t;
+    ctx = gCurrentTask;
+    frame = ctx->frame;
+    time = ctx->timer + gFrameTicks;
+    ctx->timer = time;
     goto next;
     do {
-        c->timer = t;
+        ctx->timer = time;
         frame++;
     next:;
-    } while ((t -= period) >= 0);
-    if (frame > c->count - 2) {
-        frame = c->count - 2;
+    } while ((time -= period) >= 0);
+    if (frame > ctx->count - 2) {
+        frame = ctx->count - 2;
     }
-    c->frame = frame;
-    a = c->keys;
-    dx = c->timer;
+    ctx->frame = frame;
+    key = ctx->keys;
+    dx = ctx->timer;
     scale *= dx;
     frame *= 24;
-    b = (float *)((u8 *)a + frame);
-    b += 6;
-    a = (float *)((u8 *)a + frame);
-    o = c->obj;
-    dx = *a;
-    dx = *b++ - dx;
-    a++;
+    nextKey = (float *)((u8 *)key + frame);
+    nextKey += 6;
+    key = (float *)((u8 *)key + frame);
+    obj = ctx->obj;
+    dx = *key;
+    dx = *nextKey++ - dx;
+    key++;
     dx *= scale;
-    dy = *a++;
-    dy = *b++ - dy;
+    dy = *key++;
+    dy = *nextKey++ - dy;
     dy *= scale;
-    dz = *a;
-    dz = *b++ - dz;
+    dz = *key;
+    dz = *nextKey++ - dz;
     dz *= scale;
-    dx += a[-2];
-    dy += a[-1];
-    o->pos.x = dx;
-    a++;
-    dx = *a;
-    dx = *b++ - dx;
-    dz += a[-1];
-    o->pos.y = dy;
-    o->pos.z = dz;
+    dx += key[-2];
+    dy += key[-1];
+    obj->pos.x = dx;
+    key++;
+    dx = *key;
+    dx = *nextKey++ - dx;
+    dz += key[-1];
+    obj->pos.y = dy;
+    obj->pos.z = dz;
     if (dx < 0.0f) {
         goto rx_neg;
     }
@@ -93,9 +93,9 @@ rx_neg:
     dx += 360.0f;
     goto rx_neg;
 rx_done:
-    a++;
-    dy = *a;
-    dy = *b++ - dy;
+    key++;
+    dy = *key;
+    dy = *nextKey++ - dy;
     if (dy < 0.0f) {
         goto ry_neg;
     }
@@ -112,8 +112,8 @@ ry_neg:
     dy += 360.0f;
     goto ry_neg;
 ry_done:
-    dz = a[1];
-    dz = *b - dz;
+    dz = key[1];
+    dz = *nextKey - dz;
     if (dz < 0.0f) {
         goto rz_neg;
     }
@@ -133,9 +133,9 @@ rz_done:
     dx *= scale;
     dy *= scale;
     dz *= scale;
-    dx += a[-1];
-    dy += a[0];
-    dz += a[1];
+    dx += key[-1];
+    dy += key[0];
+    dz += key[1];
     scale = -dx;
     if (flags & 1) {
         dx = scale;
@@ -151,9 +151,9 @@ rz_done:
     dx *= 11930465.0f;
     dy *= 11930465.0f;
     dz *= 11930465.0f;
-    o->angle[0] = dx;
-    o->angle[1] = dy;
-    o->angle[2] = dz;
-    n = c->frame - c->count + 2;
+    obj->angle[0] = dx;
+    obj->angle[1] = dy;
+    obj->angle[2] = dz;
+    n = ctx->frame - ctx->count + 2;
     return n < 0 ? 0 : n;
 }

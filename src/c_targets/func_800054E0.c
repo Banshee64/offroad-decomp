@@ -20,19 +20,19 @@ extern void CameraFollow(CameraParams *);
 extern void CameraUpdateFollower(void);
 
 /* Camera modes 10 and 11 for the current player: mode 10 aims at the
-   player's object and switches to mode 11 once the leader is more than
-   1280 ahead, seeding the gCameraKeyParams target; mode 11 eases towards the
+   player's object and switches to mode 11 once player 1's racer is more than
+   1280 ahead of the camera follower, seeding the gCameraKeyParams target; mode 11 eases towards the
    mode's preset. Then CameraUpdateFollower. */
 void CameraModeWaitChase(void)
 {
-    s32 d;
+    s32 gap;
 
     switch (gCameraMode[gCameraView]) {
     case 10:
         gCamera->angle[1] = AngleAtan2Lerp(gCameraTargets[gCameraView]->pos.x - gCamera->eye.x,
                                           gCameraTargets[gCameraView]->pos.z - gCamera->eye.z);
-        d = gRacers[gPlayerRacers[0]].progress - gCameraFollower[gCameraView].progress;
-        if (d <= 1280) {
+        gap = gRacers[gPlayerRacers[0]].progress - gCameraFollower[gCameraView].progress;
+        if (gap <= 1280) {
             break;
         }
         gCameraEasing[gCameraView] = 1;
@@ -41,7 +41,7 @@ void CameraModeWaitChase(void)
         gCameraKeyParams[gCameraView].yaw = gCameraTargets[gCameraView]->angle[1] - gCamera->angle[1];
         gCameraKeyParams[gCameraView].roll = 0;
         gCameraKeyParams[gCameraView].height = 0.0f;
-        gCameraKeyParams[gCameraView].dist = d;
+        gCameraKeyParams[gCameraView].dist = gap;
         gCameraKeyParams[gCameraView].blend[0] = gCameraPreset11.blend[0];
         gCameraKeyParams[gCameraView].blend[1] = gCameraPreset11.blend[1];
         gCameraKeyParams[gCameraView].blend[2] = gCameraPreset11.blend[2];

@@ -2,13 +2,14 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_libaudio.h"
 
-int alAuxBusParam(void *filter, int parameter_id, void *parameter) {
+/* alAuxBusParam: AL_FILTER_ADD_SOURCE appends a source filter to the bus. */
+int alAuxBusParam(void *filter, int paramID, void *param) {
     ALAuxBus *bus = (ALAuxBus *)filter;
     ALFilter **sources = bus->sources;
 
-    switch (parameter_id) {
+    switch (paramID) {
     case AL_FILTER_ADD_SOURCE:
-        sources[bus->sourceCount++] = (ALFilter *)parameter;
+        sources[bus->sourceCount++] = (ALFilter *)param;
         break;
     default:
         break;

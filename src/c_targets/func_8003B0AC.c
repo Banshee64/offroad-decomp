@@ -4,6 +4,9 @@ extern s32 gNumPlayers;
 extern u32 *gCurrentTask;
 extern void RacerSurfaceSoundTask(void);
 extern u32 *TaskCreate(void (*)(void), u32);
+/* Start one RacerSurfaceSoundTask per player (word 5 = player, the rest
+ * cleared). The two 255 stores go to the calling task's words 9 and 12, not
+ * the new tasks'. */
 void SurfaceSoundStart(void)
 {
     s32 i;

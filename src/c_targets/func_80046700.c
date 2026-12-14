@@ -4,10 +4,10 @@
 extern u32 gRandIndex;
 extern u32 gRandIndexA;
 
-/* Clamp the shared frame identifier to its ten-bit hardware range. */
-void RandSetIndex(u32 frame)
+/* Seed both random-table cursors (gRandIndex, gRandIndexA) with seed & 0x3FF. */
+void RandSetIndex(u32 seed)
 {
-    frame &= 0x3FF;
-    gRandIndex = frame;
-    gRandIndexA = frame;
+    seed &= 0x3FF;
+    gRandIndex = seed;
+    gRandIndexA = seed;
 }

@@ -31,7 +31,7 @@ void RacerInitAll(void)
     s32 count;
     s32 limit;
     s32 obj;
-    Racer *r;
+    Racer *racer;
     float gap;
     float scale;
 
@@ -45,13 +45,13 @@ void RacerInitAll(void)
         count = 0;
         for (i = 0; i < gNumRacers; i++) {
             if (gGridEntryFlags[i] & 0x80000000) {
-                u32 t;
+                u32 tuning;
 
                 limit = gGridEntryFlags[i] & 0xFFFF;
-                t = gPlayerTuning[limit].value[i];
+                tuning = gPlayerTuning[limit].value[i];
 
-                if (gAiTuningBase[i] < t) {
-                    gAiTuningBase[i] = t;
+                if (gAiTuningBase[i] < tuning) {
+                    gAiTuningBase[i] = tuning;
                 }
                 if (gGridEntryFlags[i] & 0x40000000) {
                     count++;
@@ -66,43 +66,43 @@ void RacerInitAll(void)
     limit = scale * (gNumRacers - gNumHumanRacers);
     for (i = 0; i < gNumRacers; i++) {
         obj = gRacerObjs[i];
-        r = &gRacers[i];
-        RacerInit(r, obj, i);
+        racer = &gRacers[i];
+        RacerInit(racer, obj, i);
         if (gGameMode == 3) {
             if (gGridEntryFlags[i] & 0x08000000) {
-                r->flags |= 4;
+                racer->flags |= 4;
             }
             if (gGridEntryFlags[i] & 0x10000000) {
-                r->flags |= 0xC0000000;
+                racer->flags |= 0xC0000000;
             }
             if ((s32)gGridEntryFlags[i] < 0) {
-                r->flags |= 1;
+                racer->flags |= 1;
             } else if (++n >= limit) {
-                r->flags |= 0x20000000;
+                racer->flags |= 0x20000000;
             }
             if (gGridEntryFlags[i] & 0x40000000) {
-                r->flags |= 0x20000000;
+                racer->flags |= 0x20000000;
             }
             if (gGridEntryFlags[i] & 0x20000000) {
-                r->flags |= 2;
+                racer->flags |= 2;
             }
-            r->slot = (u16)gGridEntryFlags[i];
-            if (r->flags & 1) {
-                RacerApplyTuning(r, &gPlayerTuning[r->slot]);
+            racer->slot = (u16)gGridEntryFlags[i];
+            if (racer->flags & 1) {
+                RacerApplyTuning(racer, &gPlayerTuning[racer->slot]);
             } else {
-                RacerTuneByDifficulty(r, gAiTuningBase, n * gap);
+                RacerTuneByDifficulty(racer, gAiTuningBase, n * gap);
             }
-            if (r->flags & 0x20000000) {
-                r->torqueScale += 0.1f;
-                r->baseDriveRatio = r->driveRatio = RacerDriveRatioAddTopSpeed(r, 3.9111111f);
+            if (racer->flags & 0x20000000) {
+                racer->torqueScale += 0.1f;
+                racer->baseDriveRatio = racer->driveRatio = RacerDriveRatioAddTopSpeed(racer, 3.9111111f);
             }
-            if (r->flags & 0x100000) {
-                r->boost += 0.17999999f; /* 0x3E3851EB */
-                r->droopRate += 0.255f;
-                r->gripScale -= 0.24f;
+            if (racer->flags & 0x100000) {
+                racer->boost += 0.17999999f; /* 0x3E3851EB */
+                racer->droopRate += 0.255f;
+                racer->gripScale -= 0.24f;
             }
-            if (gLinkSession != 0 && (r->flags & 3) == 1) {
-                MarkerCreate(r->slot, r);
+            if (gLinkSession != 0 && (racer->flags & 3) == 1) {
+                MarkerCreate(racer->slot, racer);
             }
         }
         ObjAdd(obj);

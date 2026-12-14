@@ -4,7 +4,7 @@
 extern u32 gRandIndex;
 extern float gRandTable[];
 
-/* Read one sample from the second 1024-entry ring and advance its cursor. */
+/* Next value of the 1024-entry random table gRandTable, cursor gRandIndex. */
 float RandSigned(void) {
     u32 index = gRandIndex;
     float sample = gRandTable[index];

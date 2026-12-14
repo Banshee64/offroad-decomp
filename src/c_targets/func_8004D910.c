@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
+#include "offroad_audio.h"
 
 /* Read both controllers, map the d-pad onto the stick and the stick onto the
  * d-pad bits, then translate buttons through gPadButtonRemap. */
@@ -7,13 +8,13 @@
 extern RacePad gContPads[];
 extern RaceButtonRemap gPadButtonRemap[];
 extern u8 gSiQueue[];
-extern int func_800623F0(void *, void *, int);
+extern int osRecvMesg(void *, void *, int);
 extern void osContGetReadData(void *);
 
 int PadRead(int *second) {
     int output[2];
     int i, j;
-    func_800623F0(gSiQueue, 0, 1);
+    osRecvMesg(gSiQueue, 0, 1);
     osContGetReadData(gContPads);
     for (i = 0; i < 2; i++) {
         output[i] = 0;

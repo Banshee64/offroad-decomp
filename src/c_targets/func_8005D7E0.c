@@ -1,8 +1,9 @@
 #include "offroad_types.h"
+#include "offroad_audio.h"
 
 extern u8 hdwrBugFlag;
 extern s32 __osAiDeviceBusy(void);
-extern u32 func_80062D10(u32 address);
+extern u32 osVirtualToPhysical(u32 address);
 
 #ifdef OFFROAD_HOST_TEST
 extern volatile u32 test_ai_dram_addr, test_ai_len;
@@ -15,7 +16,7 @@ extern volatile u32 test_ai_dram_addr, test_ai_len;
 
 /* osAiSetNextBuffer: queue a physical audio buffer when the AI is available.
  * The former 8005D830 label is this routine's shared success/return path. */
-s32 func_8005D7E0(void *buffer, u32 length)
+s32 osAiSetNextBuffer(void *buffer, u32 length)
 {
     void *dma_buffer = buffer;
 
@@ -27,7 +28,7 @@ s32 func_8005D7E0(void *buffer, u32 length)
         hdwrBugFlag = 0;
     if (__osAiDeviceBusy() != 0)
         return -1;
-    AI_DRAM_ADDR_REG = func_80062D10((u32)dma_buffer);
+    AI_DRAM_ADDR_REG = osVirtualToPhysical((u32)dma_buffer);
     AI_LEN_REG = length;
     return 0;
 }

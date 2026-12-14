@@ -1,5 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
+#include "offroad_audio.h"
 extern OSDevMgr D_80085A70; /* __osPiDevMgr */
 extern int __osPiAccessQueueEnabled;
 extern OSMesgQueue D_800D53F8; /* __osPiAccessQueue */
@@ -7,7 +8,7 @@ extern OSThread D_8008F1C0; /* piThread */
 extern char piThreadStack[0x1000];
 extern OSMesgQueue piEventQueue;
 extern OSMesg piEventBuf;
-extern void func_80061EF0(OSMesgQueue *queue, void *buffer, int count);
+extern void osCreateMesgQueue(OSMesgQueue *queue, void *buffer, int count);
 extern void __osPiCreateAccessQueue(void);
 extern void osSetEventMesg(int event, OSMesgQueue *queue, void *message);
 extern int osGetThreadPri(void *thread);
@@ -25,6 +26,8 @@ extern int osPiRawStartDma(int direction, unsigned int device_address,
 extern int osEPiRawStartDma(OSPiHandle *handle, int direction,
                         unsigned int device_address, void *dram_address,
                         unsigned int size);
+/* osCreatePiManager: once, set up the PI command/event queues and access
+ * queue, then start the PI device manager thread. */
 void osCreatePiManager(
     int priority, OSMesgQueue *command_queue,
     void *command_buffer, int command_count
@@ -33,8 +36,8 @@ void osCreatePiManager(
     int old_priority;
     int current_priority;
     if (!D_80085A70.active) {
-        func_80061EF0(command_queue, command_buffer, command_count);
-        func_80061EF0(&piEventQueue, &piEventBuf, 1);
+        osCreateMesgQueue(command_queue, command_buffer, command_count);
+        osCreateMesgQueue(&piEventQueue, &piEventBuf, 1);
         if (!__osPiAccessQueueEnabled) __osPiCreateAccessQueue();
         osSetEventMesg(8, &piEventQueue, (void *)0x22222222);
         old_priority = -1;

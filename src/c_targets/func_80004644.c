@@ -32,7 +32,7 @@ void CameraFollow(CameraParams *target)
     float dheight;
     float ddist;
     float back;
-    float tmp;
+    float angle;
     Racer *racer;
 
     base = gCameraEasing;
@@ -66,12 +66,12 @@ void CameraFollow(CameraParams *target)
         droll = ((gCameraSmoothed[gCameraView].roll + gCameraTargets[gCameraView]->angle[2]) - gCamera->angle[2]) * target->followRate[2];
         dyaw = ((gCameraSmoothed[gCameraView].yaw + gCameraTargets[gCameraView]->angle[1]) - gCamera->angle[1]) * target->followRate[1];
     }
-    tmp = (gCamera->angle[0] + dpitch) * target->blend[0] + (1.0f - target->blend[0]) * gCameraSmoothed[gCameraView].pitch;
-    gCamera->angle[0] = MathAngleFromFloat(&tmp);
-    tmp = (gCamera->angle[2] + droll) * target->blend[2] + (1.0f - target->blend[2]) * gCameraSmoothed[gCameraView].roll;
-    gCamera->angle[2] = MathAngleFromFloat(&tmp);
-    tmp = (gCamera->angle[1] + dyaw) * target->blend[1] + (1.0f - target->blend[1]) * gCameraSmoothed[gCameraView].yaw;
-    gCamera->angle[1] = MathAngleFromFloat(&tmp);
+    angle = (gCamera->angle[0] + dpitch) * target->blend[0] + (1.0f - target->blend[0]) * gCameraSmoothed[gCameraView].pitch;
+    gCamera->angle[0] = MathAngleFromFloat(&angle);
+    angle = (gCamera->angle[2] + droll) * target->blend[2] + (1.0f - target->blend[2]) * gCameraSmoothed[gCameraView].roll;
+    gCamera->angle[2] = MathAngleFromFloat(&angle);
+    angle = (gCamera->angle[1] + dyaw) * target->blend[1] + (1.0f - target->blend[1]) * gCameraSmoothed[gCameraView].yaw;
+    gCamera->angle[1] = MathAngleFromFloat(&angle);
     if (!(racer->flags & 0x30) && (u32)(gCameraMode[gCameraView] - 1) < 2 && gNumPlayers < 2) {
         if (gCamera->angle[0] > target->pitch) {
             gCamera->angle[0] = target->pitch;

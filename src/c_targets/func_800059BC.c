@@ -17,7 +17,7 @@ extern u32 gPlayerSectionId[];
    to gCamera's eye x/z and make it the current view's pathPoint, with
    prevPathPoint one step back (or forward when gPathDirection is not 1).
    Then set the view's pathDist from the path's table and copy it to
-   gCameraTrackDist. The follower is gCameraFollower (gCameraFollower). */
+   gCameraTrackDist. The record updated is the view's gCameraFollower entry. */
 void CameraSnapFollower(void)
 {
     float best = 99999997952.0f;
@@ -26,7 +26,7 @@ void CameraSnapFollower(void)
     s32 j;
     float dx;
     float dz;
-    float d;
+    float distSq;
     Path *path;
     s32 count = gNumPaths;
 
@@ -35,10 +35,10 @@ void CameraSnapFollower(void)
         for (j = 1; j < path->count - 2; j++) {
             dx = gCamera->eye.x - path->left[j].x;
             dz = gCamera->eye.z - path->left[j].z;
-            d = dx * dx + dz * dz;
-            if (d < best) {
+            distSq = dx * dx + dz * dz;
+            if (distSq < best) {
                 gCameraFollower[gCameraView].pathPoint = j;
-                best = d;
+                best = distSq;
                 bestPath = path;
             }
         }

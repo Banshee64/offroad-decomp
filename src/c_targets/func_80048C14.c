@@ -3,6 +3,8 @@
 extern u8 gSectionFlags[];
 extern u32 *gTrackSections;
 extern void TrackSpawnSection(u32, u32);
+/* Spawn the objects of every section that entered a window (flag 2 without
+   flag 1), and mark every windowed section loaded (flags = 1). */
 void TrackLoadSections(void)
 {
     s32 i;

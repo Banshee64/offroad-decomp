@@ -4,6 +4,7 @@
 
 extern volatile SoundSlot gSoundSlots[];
 
+/* Stop the sound in a slot and mark the slot empty. */
 void SoundStopSlot(s32 slot)
 {
     gSoundSlots[slot].id = -1;

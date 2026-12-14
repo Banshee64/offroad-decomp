@@ -22,16 +22,18 @@ extern float FloatRecipSafe(float);
    the bounds p[1..6], selects the surface normal into gCollNormalOut (rotated by
    the cached cos/sin when the shape is not axis-aligned) and returns the
    plane height above the level base, or 1.1754942e-38f (FLT_MIN) on a miss.
-   The retail source reuses a few float temporaries for every role; the
+   unusedRecord/unusedNormalOut are never read (CollShapeHeightRot passes
+   the yaw as the record). The retail source reuses a few float
+   temporaries (and p: bounds, then the normal) for every role; the
    register allocation depends on that reuse. */
-float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, TrackItem *shape, float *p)
+float CollShapeHeightLocal(float x, float z, s32 *unusedRecord, s32 unusedNormalOut, TrackItem *shape, float *p)
 {
     s32 outside;
     s32 n;
     s8 *normal;
-    float *cam;
+    float *xformVert;
     float base;
-    float c;
+    float invNy;
     float nx;
     float ny;
     float pz;
@@ -66,7 +68,7 @@ float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, TrackItem *shap
                     base = gCollHitVertex->y;
                     p = gCollNormalOut;
                     base += gCollItemBaseY;
-                    cam = gXformVertsPtr;
+                    xformVert = gXformVertsPtr;
                     normal += n * 4;
                     n = shape->flags;
                     normal += gCollNormalsOffset;
@@ -78,8 +80,8 @@ float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, TrackItem *shap
                         p++;
                         p[0] = ny;
                         p[1] = nx;
-                        dx = cam[0];
-                        dz = cam[1];
+                        dx = xformVert[0];
+                        dz = xformVert[1];
                     } else {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;
@@ -96,9 +98,9 @@ float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, TrackItem *shap
                         ny -= nx;
                         p[-1] = z;
                         p[1] = ny;
-                        nx = cam[0];
+                        nx = xformVert[0];
                         nx -= gCollLocalProbe[0];
-                        pz = cam[1];
+                        pz = xformVert[1];
                         pz -= gCollLocalProbe[2];
                         x = dx * nx;
                         z = dz * pz;
@@ -111,11 +113,11 @@ float CollShapeHeightLocal(float x, float z, s32 *record, s32 d, TrackItem *shap
                         dx -= gCollProbeX;
                         dz -= gCollProbeZ;
                     }
-                    c = FloatRecipSafe(p[0]);
+                    invNy = FloatRecipSafe(p[0]);
                     pz = p[-1] * dx;
                     x = p[1] * dz;
                     x += pz;
-                    nx = c * x;
+                    nx = invNy * x;
                     return nx + base;
                 }
             }

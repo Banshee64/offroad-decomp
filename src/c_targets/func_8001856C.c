@@ -42,40 +42,40 @@ void RacerUpdateCells(s32 slot)
 {
     s32 unset; /* passed uninitialized (retail never sets s6) */
     s32 i;
-    Racer *rec;
-    SceneObject *f;
+    Racer *racer;
+    SceneObject *body;
     float dx;
     float dz;
     struct SceneObject *cell;
     s32 key;
 
     for (i = 0; i < gNumRacers; i++) {
-        rec = &gRacers[i];
-        rec->section = TrackSectionAt(rec->pos.x, rec->pos.z, rec->section);
-        f = rec->body;
-        dx = gCamera->eye.x - f->pos.x;
-        dz = gCamera->eye.z - f->pos.z;
+        racer = &gRacers[i];
+        racer->section = TrackSectionAt(racer->pos.x, racer->pos.z, racer->section);
+        body = racer->body;
+        dx = gCamera->eye.x - body->pos.x;
+        dz = gCamera->eye.z - body->pos.z;
         if (dx > 0.0f) {
-            if (dx > f->model->minX * -0.8f) {
-                dx = f->model->minX * -0.8f;
+            if (dx > body->model->minX * -0.8f) {
+                dx = body->model->minX * -0.8f;
             }
-        } else if (dx < f->model->minX * 0.8f) {
-            dx = f->model->minX * 0.8f;
+        } else if (dx < body->model->minX * 0.8f) {
+            dx = body->model->minX * 0.8f;
         }
         if (dz > 0.0f) {
-            if (dz > f->model->minZ * -0.8f) {
-                dz = f->model->minZ * -0.8f;
+            if (dz > body->model->minZ * -0.8f) {
+                dz = body->model->minZ * -0.8f;
             }
-        } else if (dz < f->model->minZ * 0.8f) {
-            dz = f->model->minZ * 0.8f;
+        } else if (dz < body->model->minZ * 0.8f) {
+            dz = body->model->minZ * 0.8f;
         }
-        dx += f->pos.x;
-        dz += f->pos.z;
-        cell = f->cell;
-        key = rec->section;
-        ObjFindNearestAt(dx, dz, &key, &f->cell, unset, slot);
-        if (cell != f->cell) {
-            f->prevCell = cell;
+        dx += body->pos.x;
+        dz += body->pos.z;
+        cell = body->cell;
+        key = racer->section;
+        ObjFindNearestAt(dx, dz, &key, &body->cell, unset, slot);
+        if (cell != body->cell) {
+            body->prevCell = cell;
         }
     }
 }

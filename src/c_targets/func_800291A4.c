@@ -10,12 +10,15 @@ extern float RandAbs(void);
 extern s32 RandRange(s32);
 extern void ObjMoveStraight(u32 *, u32 *);
 
+/* Straight-mover task: start distance 22400 + random 0..4800; half the time (fresh
+   random seed from the clock) move the object gStraightFlipShift along its heading
+   and turn it round; speed 23.5 +- 25%, then ObjMoveStraight. */
 void ObjMoveStraightFlipTask(void)
 {
     u32 *context = gCurrentTask;
     u32 *object = (u32 *)context[5];
     float *position = (float *)object;
-    float other;
+    float yawCos;
     float x;
 
     context[6] = (s32)((float)RandRange(0x12C0) + 22400.0f);
@@ -23,12 +26,12 @@ void ObjMoveStraightFlipTask(void)
     if (!(RandAbs() < 0.5f)) {
         float z;
 
-        x = position[12] + gStraightFlipShift * AngleSinCosLerp(object[16], &other);
-        z = position[14] + gStraightFlipShift * other;
+        x = position[12] + gStraightFlipShift * AngleSinCosLerp(object[16], &yawCos);
+        z = position[14] + gStraightFlipShift * yawCos;
 
         object[16] -= 0x80000000;
         position[12] = x;
-        other = z;
+        yawCos = z;
         position[14] = z;
     }
     x = RandSigned() * 0.25f + 1.0f;

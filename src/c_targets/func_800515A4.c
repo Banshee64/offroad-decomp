@@ -7,6 +7,8 @@ extern void SeqStopAll(void);
 
 typedef void (*SeqPlayerFunc)(SeqPlayer *);
 
+/* Close the open file: stop every sequence, run both drivers' exit hooks and
+ * free the memory. */
 void SeqClose(void)
 {
     if (gSeqOpened != 0) {

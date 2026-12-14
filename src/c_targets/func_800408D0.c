@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
-/* Construct a companion and copy its initial position and orientation words. */
+/* Allocate a kind-6 object that copies the parent's position and angles,
+   takes its tag without bits 16-23 and keeps the parent in its slot word. */
 #include "offroad_dma_matching.h"
 #include "offroad_scene.h"
 

@@ -11,18 +11,18 @@ extern float FloatRecipSafe(float);
 /* Advance the current player's keyframe track: step to the next key when
    the clock passes its time (wrapping at `count`), then interpolate the
    gCameraKeyParams record between the current and next keys and advance the
-   clock by gFrameTicks. dist and height are interpolated through the s32 d as
+   clock by gFrameTicks. dist and height are interpolated through the s32 delta as
    well, so they step in whole units (as in retail). */
 void CameraKeyframeStep(CameraKeyTrack *track)
 {
     s32 *times = track->times;
     s32 *durations = track->durations;
-    s32 k;
+    s32 key;
     CameraParams *from;
     CameraParams *to;
     s32 elapsed;
-    float f;
-    s32 d;
+    float fraction;
+    s32 delta;
 
     if (gCameraKeyClock[gCameraView] >= times[gCameraKeyIndex[gCameraView]]) {
         gCameraKeyIndex[gCameraView]++;
@@ -31,24 +31,24 @@ void CameraKeyframeStep(CameraKeyTrack *track)
         gCameraKeyClock[gCameraView] -= times[gCameraKeyIndex[gCameraView] - 1];
         gCameraKeyIndex[gCameraView] = 0;
     }
-    k = gCameraKeyIndex[gCameraView];
-    from = track->keys[k];
-    to = track->keys[k + 1];
-    if (k > 0) {
-        elapsed = gCameraKeyClock[gCameraView] - times[k - 1];
+    key = gCameraKeyIndex[gCameraView];
+    from = track->keys[key];
+    to = track->keys[key + 1];
+    if (key > 0) {
+        elapsed = gCameraKeyClock[gCameraView] - times[key - 1];
     } else {
         elapsed = gCameraKeyClock[gCameraView];
     }
-    f = (float)elapsed * FloatRecipSafe((float)durations[gCameraKeyIndex[gCameraView]]);
-    d = (s32)((float)(to->pitch - from->pitch) * f);
-    gCameraKeyParams[gCameraView].pitch = from->pitch + d;
-    d = (s32)((float)(to->yaw - from->yaw) * f);
-    gCameraKeyParams[gCameraView].yaw = from->yaw + d;
-    d = (s32)((float)(to->roll - from->roll) * f);
-    gCameraKeyParams[gCameraView].roll = from->roll + d;
-    d = (s32)((to->dist - from->dist) * f);
-    gCameraKeyParams[gCameraView].dist = from->dist + d;
-    d = (s32)((to->height - from->height) * f);
-    gCameraKeyParams[gCameraView].height = from->height + d;
+    fraction = (float)elapsed * FloatRecipSafe((float)durations[gCameraKeyIndex[gCameraView]]);
+    delta = (s32)((float)(to->pitch - from->pitch) * fraction);
+    gCameraKeyParams[gCameraView].pitch = from->pitch + delta;
+    delta = (s32)((float)(to->yaw - from->yaw) * fraction);
+    gCameraKeyParams[gCameraView].yaw = from->yaw + delta;
+    delta = (s32)((float)(to->roll - from->roll) * fraction);
+    gCameraKeyParams[gCameraView].roll = from->roll + delta;
+    delta = (s32)((to->dist - from->dist) * fraction);
+    gCameraKeyParams[gCameraView].dist = from->dist + delta;
+    delta = (s32)((to->height - from->height) * fraction);
+    gCameraKeyParams[gCameraView].height = from->height + delta;
     gCameraKeyClock[gCameraView] += gFrameTicks;
 }

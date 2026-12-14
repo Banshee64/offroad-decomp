@@ -1,4 +1,5 @@
 #include "offroad_types.h"
+#include "offroad_audio.h"
 
 extern s32 osViClock;
 
@@ -14,7 +15,7 @@ extern volatile u32 test_ai_dacrate, test_ai_bitrate, test_ai_control;
 #endif
 
 /* osAiSetFrequency: choose the nearest supported DAC divisor and enable DMA. */
-s32 func_8005D6B0(u32 frequency)
+s32 osAiSetFrequency(u32 frequency)
 {
     register unsigned int dacRate;
     register unsigned char bitRate;

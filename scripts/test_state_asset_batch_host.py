@@ -317,7 +317,7 @@ def main():
             subprocess.run([str(binary)], cwd=tmp, check=True)
 
         mutations = (
-            ("ground_key", STATE, "80040A78", "object->wheel[i].groundKey = -1;", "object->wheel[i].groundKey = 0;"),
+            ("ground_key", STATE, "80040A78", "racer->wheel[i].groundKey = -1;", "racer->wheel[i].groundKey = 0;"),
             ("pool_link", POOL, "80038040", "+ 0xF78;", "+ 0xF50;"),
             ("queue_reread", DRAW, "80030C50", "while (--gTextQuadCount != (u32)-1) {",
              "u32 cached = D_800D52E0;\n    while ((D_800D52E0 = --cached) != (u32)-1) {"),

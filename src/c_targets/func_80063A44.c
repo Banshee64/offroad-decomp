@@ -1,99 +1,104 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
 
+/*
+ * alRaw16Pull: emits the commands that load outputCount raw 16-bit samples into DMEM
+ * at *output, wrapping around the sample loop and zero-filling past the end of
+ * the wave.
+ */
 Acmd *alRaw16Pull(
-    void *filter, short *output, int output_count, int sample_offset,
+    void *filter, short *output, int outputCount, int sampleOffset,
     Acmd *commands
 ) {
     Acmd *ptr = commands;
-    int byte_count;
-    int dram_location;
-    int dram_alignment;
-    int dmem_alignment;
+    int byteCount;
+    int dramLocation;
+    int dramAlignment;
+    int dmemAlignment;
     int overflow;
-    int zero_start;
-    int sample_count;
-    int operation;
+    int zeroStart;
+    int sampleCount;
+    int outPos;
     ALLoadFilter *decoder = (ALLoadFilter *)filter;
 
-    if (output_count == 0) return ptr;
-    if (output_count + decoder->sample > decoder->loop.end &&
+    if (outputCount == 0) return ptr;
+    if (outputCount + decoder->sample > decoder->loop.end &&
         decoder->loop.count != 0) {
-        sample_count = decoder->loop.end - decoder->sample;
-        byte_count = sample_count << 1;
-        if (sample_count > 0) {
-            dram_location = decoder->dma(decoder->memin, byte_count,
+        sampleCount = decoder->loop.end - decoder->sample;
+        byteCount = sampleCount << 1;
+        if (sampleCount > 0) {
+            dramLocation = decoder->dma(decoder->memin, byteCount,
                 decoder->dmaState);
-            dram_alignment = dram_location & 7;
-            byte_count += dram_alignment;
+            dramAlignment = dramLocation & 7;
+            byteCount += dramAlignment;
             aSetBuffer(ptr++, 0, *output, 0,
-                byte_count + 8 - (byte_count & 7));
-            aLoadBuffer(ptr++, dram_location - dram_alignment);
+                byteCount + 8 - (byteCount & 7));
+            aLoadBuffer(ptr++, dramLocation - dramAlignment);
         } else {
-            dram_alignment = 0;
+            dramAlignment = 0;
         }
-        *output += dram_alignment;
+        *output += dramAlignment;
         decoder->memin = (int)decoder->table->base +
             (decoder->loop.start << 1);
         decoder->sample = decoder->loop.start;
-        operation = *output;
-        while (output_count > sample_count) {
-            operation += sample_count << 1;
-            output_count -= sample_count;
+        outPos = *output;
+        while (outputCount > sampleCount) {
+            outPos += sampleCount << 1;
+            outputCount -= sampleCount;
             if (decoder->loop.count != -1 && decoder->loop.count != 0)
                 decoder->loop.count--;
-            sample_count = output_count <
+            sampleCount = outputCount <
                 decoder->loop.end - decoder->loop.start
-                ? output_count : decoder->loop.end - decoder->loop.start;
-            byte_count = sample_count << 1;
-            dram_location = decoder->dma(decoder->memin, byte_count,
+                ? outputCount : decoder->loop.end - decoder->loop.start;
+            byteCount = sampleCount << 1;
+            dramLocation = decoder->dma(decoder->memin, byteCount,
                 decoder->dmaState);
-            dram_alignment = dram_location & 7;
-            byte_count += dram_alignment;
-            if (operation & 7) dmem_alignment = 8 - (operation & 7);
-            else dmem_alignment = 0;
-            aSetBuffer(ptr++, 0, operation + dmem_alignment, 0,
-                byte_count + 8 - (byte_count & 7));
-            aLoadBuffer(ptr++, dram_location - dram_alignment);
-            if (dram_alignment || dmem_alignment) {
+            dramAlignment = dramLocation & 7;
+            byteCount += dramAlignment;
+            if (outPos & 7) dmemAlignment = 8 - (outPos & 7);
+            else dmemAlignment = 0;
+            aSetBuffer(ptr++, 0, outPos + dmemAlignment, 0,
+                byteCount + 8 - (byteCount & 7));
+            aLoadBuffer(ptr++, dramLocation - dramAlignment);
+            if (dramAlignment || dmemAlignment) {
                 aDMEMMove(ptr++,
-                    operation + dram_alignment + dmem_alignment,
-                    operation, sample_count << 1);
+                    outPos + dramAlignment + dmemAlignment,
+                    outPos, sampleCount << 1);
             }
         }
-        decoder->sample += output_count;
-        decoder->memin += output_count << 1;
+        decoder->sample += outputCount;
+        decoder->memin += outputCount << 1;
         return ptr;
     }
 
-    byte_count = output_count << 1;
-    overflow = decoder->memin + byte_count -
+    byteCount = outputCount << 1;
+    overflow = decoder->memin + byteCount -
         ((int)decoder->table->base + decoder->table->len);
     if (overflow < 0) overflow = 0;
-    if (overflow > byte_count) overflow = byte_count;
-    if (overflow < byte_count) {
-        if (output_count > 0) {
-            byte_count -= overflow;
-            dram_location = decoder->dma(decoder->memin, byte_count,
+    if (overflow > byteCount) overflow = byteCount;
+    if (overflow < byteCount) {
+        if (outputCount > 0) {
+            byteCount -= overflow;
+            dramLocation = decoder->dma(decoder->memin, byteCount,
                 decoder->dmaState);
-            dram_alignment = dram_location & 7;
-            byte_count += dram_alignment;
+            dramAlignment = dramLocation & 7;
+            byteCount += dramAlignment;
             aSetBuffer(ptr++, 0, *output, 0,
-                byte_count + 8 - (byte_count & 7));
-            aLoadBuffer(ptr++, dram_location - dram_alignment);
+                byteCount + 8 - (byteCount & 7));
+            aLoadBuffer(ptr++, dramLocation - dramAlignment);
         } else {
-            dram_alignment = 0;
+            dramAlignment = 0;
         }
-        *output += dram_alignment;
-        decoder->sample += output_count;
-        decoder->memin += output_count << 1;
+        *output += dramAlignment;
+        decoder->sample += outputCount;
+        decoder->memin += outputCount << 1;
     } else {
-        decoder->memin += output_count << 1;
+        decoder->memin += outputCount << 1;
     }
     if (overflow) {
-        zero_start = (output_count << 1) - overflow;
-        if (zero_start < 0) zero_start = 0;
-        aClearBuffer(ptr++, zero_start + *output, overflow);
+        zeroStart = (outputCount << 1) - overflow;
+        if (zeroStart < 0) zeroStart = 0;
+        aClearBuffer(ptr++, zeroStart + *output, overflow);
     }
     return ptr;
 }

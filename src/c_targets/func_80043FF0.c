@@ -7,6 +7,8 @@ extern OffroadSchedulerItem *freeSchedulerItemHead;
 
 extern OffroadSchedulerContext rootSchedulerContext;
 extern void TaskLoadContext(OffroadSchedulerContext *);
+/* End the current task: unlink it from the active list, return it to the
+ * free list and resume the scheduler's root context. */
 void TaskExit(void) {
     OffroadSchedulerItem *cursor = (OffroadSchedulerItem *)&activeSchedulerItemHead;
     OffroadSchedulerItem *previous = cursor;

@@ -2,6 +2,8 @@
 #include "offroad_dma_matching.h"
 extern u32 *gCurrentTask;
 extern void ObjAwaitApproach(u32 *, u32 *);
+/* Approach-sound task for the object in task word 5: ObjAwaitApproach with range
+   12800, sound 255 at volume 255. */
 void ObjApproachSound255Task(void)
 {
     u32 *context = gCurrentTask;

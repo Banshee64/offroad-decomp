@@ -9,20 +9,20 @@ extern void TextDraw(s32, s32, char *);
    StrCopy and its length from StrLen. */
 void TextDrawIntSpaceSuffix(s32 x, s32 y, s32 value, void *suffix)
 {
-    char *p = &gTextNumBuf[14] - StrLen(suffix);
+    char *cursor = &gTextNumBuf[14] - StrLen(suffix);
 
-    StrCopy(p, suffix);
-    *--p = ' ';
+    StrCopy(cursor, suffix);
+    *--cursor = ' ';
     if (value <= 0) {
-        *--p = '0';
+        *--cursor = '0';
     } else {
         do {
             s32 quotient = (s32)(value * 0.1f + 0.01f);
             s32 digit = value - quotient * 10;
 
             value = quotient;
-            *--p = digit + '0';
+            *--cursor = digit + '0';
         } while (value != 0);
     }
-    TextDraw(x, y, p);
+    TextDraw(x, y, cursor);
 }

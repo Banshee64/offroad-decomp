@@ -5,6 +5,8 @@
 extern void SeqExit(s32);
 extern void alClose(void *);
 
+/* Shut the audio driver down: exit the sequencer (stopping its timer) and
+ * close the synthesizer. */
 void AudioClose(void)
 {
     SeqExit(1);

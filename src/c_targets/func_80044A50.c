@@ -9,6 +9,10 @@ extern u32 gObjPersistentList[], gObjList100[], gObjList200[];
 extern u32 AnimStart(u32 *, u32);
 extern void ObjListPush(u32 *, u32 *), ObjListPushDouble(u32 *, u32 *);
 
+/* Add an object to the dormant lists: start its animation when it has one,
+ * then push it on the pickup, orphan/child, track, 0x2000 or 0x4000 list by
+ * its flags; other objects go on the dormant list and, when persistent (and
+ * double-listed) or flagged 0x100/0x200, also on that double list. */
 void ObjAddDormant(u32 *object)
 {
     /* Routing uses the flags captured before the optional callback. */

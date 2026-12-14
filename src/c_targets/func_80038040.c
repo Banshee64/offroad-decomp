@@ -4,6 +4,9 @@ extern u32 gParticleSheetDesc[], gParticleSheet2Desc[], gParticleImageBase, gPar
 extern u32 gParticlePaletteBase, gParticle2PaletteBase, gNumParticles, gParticleList;
 extern u32 gParticlePool[], *gParticleFree, D_800D52A8;
 extern u32 AssetDescUnpack(u32 *, u32 *);
+/* Unpack the two particle sheets (palette and image bases), clear the
+ * particle counters and thread the particle pool (0x28-byte entries) into
+ * the free list. */
 void ParticleInit(void)
 {
     u32 * asset = gParticleSheetDesc;

@@ -12,16 +12,16 @@ extern void __osLeoResume(void);
 void __osLeoAbnormalResume(void)
 {
     __OSTranxInfo *info;
-    u32 pi_status;
+    u32 piStatus;
 
     info = &D_800963C4->transferInfo;
-    pi_status = OFFROAD_PI_STATUS;
-    while (pi_status & 3)
-        pi_status = OFFROAD_PI_STATUS;
+    piStatus = OFFROAD_PI_STATUS;
+    while (piStatus & 3)
+        piStatus = OFFROAD_PI_STATUS;
     OFFROAD_LEO_BM_CONTROL = info->bmCtlShadow | 0x10000000;
-    pi_status = OFFROAD_PI_STATUS;
-    while (pi_status & 3)
-        pi_status = OFFROAD_PI_STATUS;
+    piStatus = OFFROAD_PI_STATUS;
+    while (piStatus & 3)
+        piStatus = OFFROAD_PI_STATUS;
     OFFROAD_LEO_BM_CONTROL = info->bmCtlShadow;
     __osLeoResume();
     OFFROAD_PI_STATUS = 2;

@@ -8,6 +8,8 @@ extern s32 gSeqErrorCallbackArg;
 #define sErrorCallback gSeqErrorCallback
 #define sErrorCallbackArg gSeqErrorCallbackArg
 
+/* Pass an error code to the callback set by SeqSetErrorCallback, if there is
+ * one. */
 void SeqReportError(s32 error)
 {
     if (sErrorCallback != 0) {

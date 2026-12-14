@@ -42,7 +42,7 @@ s32 SeqListPlaying(s32 *out)
     s32 count;
     SeqInstance *inst;
     u32 n;
-    s32 pad;
+    s32 pad; /* stack padding: retail frame size */
     s32 total;
     s32 found;
     s32 i;
@@ -120,7 +120,7 @@ s32 SeqListTags(s32 *out)
     s32 count;
     SeqInstance *inst;
     u32 n;
-    s32 pad;
+    s32 pad; /* stack padding: retail frame size */
     s32 total;
     s32 found;
     s32 i;

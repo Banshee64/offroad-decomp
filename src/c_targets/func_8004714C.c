@@ -1,6 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 
+/* Lower the master volume by 8 (not below gMasterVolumeMin), restart the
+   repeat timer and make the new volume the fade target. */
 void MasterVolumeDown(void)
 {
     s32 old = gMasterVolume;

@@ -6,6 +6,9 @@ extern s32 gRaceStarted;
 extern s32 RaceAnyPlayerAtSector(s32);
 extern void ObjFlyClimbStep(void);
 
+/* Wait until the race has started and a player is within two sectors of the
+   object's sector (task word 8); then restore its ground slot (word 9), clear the
+   sound handle and start ObjFlyClimbStep. */
 void ObjCellFlyWait(void)
 {
     if (gRaceStarted != 0 && RaceAnyPlayerAtSector(gCurrentTask[8] - 2) != 0) {

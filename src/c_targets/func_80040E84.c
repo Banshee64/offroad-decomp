@@ -5,27 +5,29 @@ extern s32 gTruckAssetLoaded[12];
 extern s32 gTruckAssetIds[];
 extern void AssetLoad(s32, s32);
 
-void TruckLoadAsset(s32 channel)
+/* Load truck's asset (gTruckAssetIds) and mark it loaded; the trucks sharing
+ * its memory group (1/5/8, 3/7/9, 2/6/10, 0/4/11) are marked unloaded first. */
+void TruckLoadAsset(s32 truck)
 {
-    if (channel == 1 || channel == 5 || channel == 8) {
+    if (truck == 1 || truck == 5 || truck == 8) {
         gTruckAssetLoaded[1] = 0;
         gTruckAssetLoaded[5] = 0;
         gTruckAssetLoaded[8] = 0;
-    } else if (channel == 3 || channel == 7 || channel == 9) {
+    } else if (truck == 3 || truck == 7 || truck == 9) {
         gTruckAssetLoaded[3] = 0;
         gTruckAssetLoaded[7] = 0;
         gTruckAssetLoaded[9] = 0;
-    } else if (channel == 2 || channel == 6 || channel == 10) {
+    } else if (truck == 2 || truck == 6 || truck == 10) {
         gTruckAssetLoaded[2] = 0;
         gTruckAssetLoaded[6] = 0;
         gTruckAssetLoaded[10] = 0;
-    } else if (channel == 0 || channel == 4 || channel == 11) {
+    } else if (truck == 0 || truck == 4 || truck == 11) {
         gTruckAssetLoaded[0] = 0;
         gTruckAssetLoaded[4] = 0;
         gTruckAssetLoaded[11] = 0;
     }
-    gTruckAssetLoaded[channel] = 1;
-    AssetLoad(gTruckAssetIds[channel], 0);
+    gTruckAssetLoaded[truck] = 1;
+    AssetLoad(gTruckAssetIds[truck], 0);
 }
 
 void AssetLoadFrontEndBankF(void)

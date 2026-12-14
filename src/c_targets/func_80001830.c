@@ -17,39 +17,39 @@ extern void AiSteer(Racer *);
    At timer 0 it seeds torqueScale/speedBonus from the course tables and hands over
    to AiControl; after 60 frames it nudges throttle (0..1.5) by 0.05 to
    keep its speed within 2% of the racer two places ahead (gRacersByPlace[slot - 2]). */
-void AiStartControl(Racer *r)
+void AiStartControl(Racer *racer)
 {
     s32 slot;
     s32 go;
 
-    r->brake = 0;
-    r->throttle = 1.5f;
-    AiAutoShift(r, (RacerControls *)&r->steer);
-    AiSteer(r);
-    slot = RACER_AI_PLACE_BYTE(r) & 0xF;
-    if (r->controlTimer == 0) {
+    racer->brake = 0;
+    racer->throttle = 1.5f;
+    AiAutoShift(racer, (RacerControls *)&racer->steer);
+    AiSteer(racer);
+    slot = RACER_AI_PLACE_BYTE(racer) & 0xF;
+    if (racer->controlTimer == 0) {
         if (gAiPacing != 0) {
-            r->torqueScale = gAiPaceTable[slot].torqueScale + gAiDifficultyPace[gAiDifficulty].bias;
+            racer->torqueScale = gAiPaceTable[slot].torqueScale + gAiDifficultyPace[gAiDifficulty].bias;
             if (gAiDifficultyPace[gAiDifficulty].count >= slot) {
-                if (r->torqueScale < D_80103EC8) {
-                    r->torqueScale = D_80103EC8 * 0.85f;
+                if (racer->torqueScale < D_80103EC8) {
+                    racer->torqueScale = D_80103EC8 * 0.85f;
                 }
-                if (r->speedBonus < D_80103ED4) {
-                    r->speedBonus = D_80103ED4 * 0.85f;
+                if (racer->speedBonus < D_80103ED4) {
+                    racer->speedBonus = D_80103ED4 * 0.85f;
                 }
-                if (gAiDifficulty >= 3 && r->place == 0) {
-                    r->speedBonus += -0.02f;
-                    r->torqueScale += -0.02f;
+                if (gAiDifficulty >= 3 && racer->place == 0) {
+                    racer->speedBonus += -0.02f;
+                    racer->torqueScale += -0.02f;
                 }
             }
         }
-        r->controlFunc = r->defaultControlFunc = AiControl;
+        racer->controlFunc = racer->defaultControlFunc = AiControl;
         return;
     }
     if ((gRacers & 0x400001) == 0x400001 && gAiPacing != 0) {
-        r->torqueScale = 2.0f * gAiPaceTable[slot].torqueScale + gAiDifficultyPace[gAiDifficulty].bias;
+        racer->torqueScale = 2.0f * gAiPaceTable[slot].torqueScale + gAiDifficultyPace[gAiDifficulty].bias;
     }
-    if (r->controlTimer >= 61) {
+    if (racer->controlTimer >= 61) {
         if (gAiPacing != 0) {
             go = gAiDifficultyPace[gAiDifficulty].count < slot;
         } else {
@@ -58,15 +58,15 @@ void AiStartControl(Racer *r)
         if (go) {
             Racer *ref = gRacersByPlace[slot - 2];
 
-            if (r->forwardSpeed < ref->forwardSpeed * 0.98f) {
-                r->throttle += 0.05f;
-                if (r->throttle > 1.5f) {
-                    r->throttle = 1.5f;
+            if (racer->forwardSpeed < ref->forwardSpeed * 0.98f) {
+                racer->throttle += 0.05f;
+                if (racer->throttle > 1.5f) {
+                    racer->throttle = 1.5f;
                 }
-            } else if (ref->forwardSpeed * 1.02f < r->forwardSpeed) {
-                r->throttle -= 0.05f;
-                if (r->throttle < 0.0f) {
-                    r->throttle = 0.0f;
+            } else if (ref->forwardSpeed * 1.02f < racer->forwardSpeed) {
+                racer->throttle -= 0.05f;
+                if (racer->throttle < 0.0f) {
+                    racer->throttle = 0.0f;
                 }
             }
         }

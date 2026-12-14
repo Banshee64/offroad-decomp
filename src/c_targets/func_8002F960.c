@@ -5,6 +5,8 @@ extern s32 gTextFontCount, gTextFont, gTextQuadCount, gTextFlags;
 extern s32 gTextPalette, gTextX, gTextY;
 extern float gTextScale;
 
+/* Reset the text state: mode 0x10800, no fonts loaded, font 0, empty quad batch,
+   flags 1, palette 0, cursor (0, 0), scale 1. */
 void TextInit(void)
 {
     float one = 1.0f;

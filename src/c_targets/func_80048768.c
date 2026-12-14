@@ -12,6 +12,10 @@ extern void TrackSpawnPlacements(u32), TrackRefreshWindows(void);
 extern u32 ObjActivateInside(s32);
 extern void ObjResolveLinks(u32, s32), ObjSortActive(s32);
 
+/* Set up the track objects for a race: reset the object pool and section
+   flags, build the camera matrix and yaw sine/cosine, spawn the placements,
+   refresh the section windows, then activate, link and sort the objects near
+   the camera (axis 0). */
 void TrackObjectsInit(void)
 {
     ObjPoolInit();

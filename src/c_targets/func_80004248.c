@@ -3,6 +3,7 @@
 
 extern AnimState *gAnimActiveList;
 
+/* Return the active AnimState running on obj, or 0. */
 AnimState *AnimFind(SceneObject *obj) {
     AnimState *node = gAnimActiveList;
 

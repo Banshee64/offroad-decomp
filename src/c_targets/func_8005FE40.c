@@ -12,6 +12,8 @@ extern int __osRepairPackId(OSPfs *pfs, __OSPackId *bad_id,
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 extern int osPfsChecker(OSPfs *pfs);
+/* osPfsInit: check the pak is present, read and validate (or repair) its
+ * id block, fill the OSPfs layout fields, read the label and run the checker. */
 int osPfsInit(void *queue, OSPfs *pfs, int channel) {
     int i;
     int result;

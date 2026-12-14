@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
-/* Reduce four live per-entry tuning values after publishing the selected count. */
+/* Store player index's racer nitroCount as tuning value 0, then decay
+   values 1-4: each loses 13% plus a random amount up to 17.8%, floored at 0. */
 #include "offroad_dma_matching.h"
 #include "offroad_racer.h"
 extern u32 gPlayerRacers[];

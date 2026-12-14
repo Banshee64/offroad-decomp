@@ -10,6 +10,11 @@ extern OSViMode osViModePalLan1;
 extern OSViMode osViModeMpalLan1;
 extern void bzero(void *address, int size);
 extern void __osViSwapContext(void);
+/*
+ * __osViInit: clears both VI contexts, makes the next one use the LAN1 mode for the
+ * TV type with framebuffer 0x80000000, waits for the line counter to pass the
+ * top and swaps it in.
+ */
 void __osViInit(void) {
     bzero(__osViContexts, sizeof(__osViContexts));
     D_80085E10 = &__osViContexts[0];

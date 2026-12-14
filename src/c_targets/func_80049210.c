@@ -12,6 +12,10 @@ extern void ObjAddDormant(SceneObject *), PropApplyKnocked(SceneObject *), ObjSt
 #endif
 extern u32 gSpawnAllPlacements, gLow16Mask, gPlacementSkipByKind[], gObjFlagKnockable, gObjFlagHasTask;
 
+/* Spawn a placement list {count, then item, tag pairs}: create each object
+   (unless its kind is skipped), copy tag, progress, kind, the linked IDs from
+   item->refs, position and yaw, add it to the dormant list, apply the knocked
+   state and start its behaviour. */
 void TrackSpawnPlacements(u32 *cursor)
 {
     TrackItem *description;

@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_audio.h"
 typedef unsigned long long TickCount;
 /* Per-task ready flags (word 3), also updated by the scheduler thread. */
 extern volatile u32 gGfxLists[2][5];
@@ -15,7 +16,7 @@ extern u8 gFramebufferMem[];
 extern u8 gVideoThreadStack[0x1000];
 extern void AudioStartup(void), PadSiInit(void);
 extern void GfxPlaceListBuffers(s32);
-extern void func_80061EF0(void *, void *, s32);
+extern void osCreateMesgQueue(void *, void *, s32);
 extern void osSetEventMesg(s32, void *, s32);
 extern void osViSetEvent(void *, s32, s32);
 extern void VideoEventThread(void *), PalTimerThread(void *);
@@ -48,7 +49,7 @@ void VideoInit(void)
     gFbShown = -1;
     GfxPlaceListBuffers(9);
     PadSiInit();
-    func_80061EF0(gVideoQueue, gVideoMesgs, 32);
+    osCreateMesgQueue(gVideoQueue, gVideoMesgs, 32);
     osSetEventMesg(14, gVideoQueue, 5);
     osSetEventMesg(4, gVideoQueue, 1);
     osSetEventMesg(9, gVideoQueue, 2);
@@ -56,7 +57,7 @@ void VideoInit(void)
     osCreateThread(gVideoThread, 4, VideoEventThread, 0, gVideoThreadStack + sizeof(gVideoThreadStack), 90);
     osStartThread(gVideoThread);
     if (osTvType == 0) {
-        func_80061EF0(gPalTimerQueue, gPalTimerMesgs, 2);
+        osCreateMesgQueue(gPalTimerQueue, gPalTimerMesgs, 2);
         osSetTimer(gPalTimer, 0, osClockRate * 16666 / 1000000,
                      gPalTimerQueue, 0);
         osCreateThread(gPalTimerThread, 8, PalTimerThread, 0, gPalTimerStackTop, 85);

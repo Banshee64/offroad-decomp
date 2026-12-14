@@ -22,13 +22,13 @@ extern float AngleSinCos(s32, float *);
    ctx's velocity off the segment between them (0.95 restitution), moving
    obj by one frame of the new velocity. Without a segment the velocity is
    zeroed. */
-void ObjRailBounce(TrackItem *it, SceneObject *o, SceneTask *ctx)
+void ObjRailBounce(TrackItem *it, SceneObject *obj, SceneTask *ctx)
 {
     s32 d;
     s32 off;
     TrackSection *cell;
     s32 n;
-    s32 f;
+    s32 cellFlags;
     float c;
     TrackItem *q;
     float s;
@@ -71,10 +71,10 @@ dec1:
         goto loop1;
     }
 next1:
-    f = cell->flags;
+    cellFlags = cell->flags;
     cell++;
     it = (TrackItem *)cell->data;
-    if (f < 0) {
+    if (cellFlags < 0) {
         goto stop;
     }
     n = ((TrackSectionData *)it)->groupCount[0];
@@ -102,10 +102,10 @@ loop2:
         goto loop2;
     }
 next2:
-    f = cell->flags;
+    cellFlags = cell->flags;
     cell++;
     q = (TrackItem *)cell->data;
-    if (f < 0) {
+    if (cellFlags < 0) {
         goto stop;
     }
     n = ((TrackSectionData *)q)->groupCount[0];
@@ -151,7 +151,7 @@ found2:
     c = vx;
     dt = gFrameTicks;
     c = dt * c;
-    c = o->pos.x + c;
-    o->pos.x = c;
-    o->pos.z = s * dt + o->pos.z;
+    c = obj->pos.x + c;
+    obj->pos.x = c;
+    obj->pos.z = s * dt + obj->pos.z;
 }

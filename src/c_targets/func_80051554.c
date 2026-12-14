@@ -9,6 +9,7 @@ extern void SeqFree(s32);
 #define sOwnsMemory gSeqOwnsMemory
 #define sMemory gSeqMemory
 
+/* Free the sequencer memory if SeqOpen allocated it itself. */
 void SeqFreeMemory(void)
 {
     if (sOwnsMemory != 0) {

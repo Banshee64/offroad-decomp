@@ -6,11 +6,11 @@ extern float gAsinTable[]; /* 257-entry table for [0, 1] */
    [-1, 1] and scaled by 256. Returns the interpolated value as an int. */
 s32 AngleAsinLerp(float x)
 {
-    float t;
+    float scaled;
     float whole;
-    float v;
-    float d;
-    float *p;
+    float value;
+    float step;
+    float *entry;
     s32 i;
 
     if (x > 1.0f) {
@@ -18,23 +18,23 @@ s32 AngleAsinLerp(float x)
     } else if (x < -1.0f) {
         x = -1.0f;
     }
-    p = gAsinTable;
-    t = x * 256.0f;
-    i = (s32)t;
+    entry = gAsinTable;
+    scaled = x * 256.0f;
+    i = (s32)scaled;
     whole = (float)i;
-    if (t < 0.0f) {
-        p -= i;
-        t -= whole;
-        v = -p[0];
-        d = v + p[-1];
-        v -= d * t;
+    if (scaled < 0.0f) {
+        entry -= i;
+        scaled -= whole;
+        value = -entry[0];
+        step = value + entry[-1];
+        value -= step * scaled;
     } else {
-        p += i;
-        v = p[0];
-        t -= whole;
-        d = p[1] - v;
-        v += d * t;
+        entry += i;
+        value = entry[0];
+        scaled -= whole;
+        step = entry[1] - value;
+        value += step * scaled;
     }
-    i = v;
+    i = value;
     return i;
 }

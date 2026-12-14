@@ -1,7 +1,7 @@
 /* The header reads the six section counts through one walking pointer and
- * computes prop from it before the total is read in place (`left = *p -
+ * computes prop from it before the total is read in place (`left = *cursor -
  * left`), which is how retail allocates and schedules them. gCollVelDelta/C4 are
- * one struct global (stores through r alias them), the task selection calls
+ * one struct global (stores through racer alias them), the task selection calls
  * TaskCreateRaw in both arms, and the tag is written lap | 0x8000 | left << 24. */
 /* kmc-flags: -g */
 #include "offroad_collision.h"
@@ -45,9 +45,9 @@ extern s32 SoundPlayAtPlayerBody(s32, s32, s32);
    A hit pushes the racer back, starts the prop's sound task (or marks the
    prop) and plays the prop's crash sound for the player. Returns 4 on a
    hit, else 0. */
-s32 RacerCollideLooseProps(Racer *r, RacerVec3 *pos)
+s32 RacerCollideLooseProps(Racer *racer, RacerVec3 *pos)
 {
-    s32 *p;
+    s32 *cursor;
     TrackItem *prop;
     SceneModel *model;
     SceneObject *pobj;
@@ -61,27 +61,27 @@ s32 RacerCollideLooseProps(Racer *r, RacerVec3 *pos)
     s32 left;
     s32 id;
     s32 j;
-    s32 d;
+    s32 sectionGap;
     u32 tag;
     float dx;
     float dz;
-    float k;
+    float pushScale;
 
     result = 0;
     ready = 0;
-    p = gCollSectionProps;
-    left = *p++;
-    n1 = *p++;
-    n2 = *p++;
-    n3 = *p++;
-    count = *p++;
-    p++;
-    prop = (TrackItem *)(p + 1);
+    cursor = gCollSectionProps;
+    left = *cursor++;
+    n1 = *cursor++;
+    n2 = *cursor++;
+    n3 = *cursor++;
+    count = *cursor++;
+    cursor++;
+    prop = (TrackItem *)(cursor + 1);
     left += n1;
     left += n2;
     left += n3;
     prop += left;
-    left = *p - left;
+    left = *cursor - left;
     for (count--; count != -1; prop++, count--) {
         if (prop->flags & 0x04000000) {
             model = ((SceneModel **)prop->model)[2];
@@ -169,24 +169,24 @@ s32 RacerCollideLooseProps(Racer *r, RacerVec3 *pos)
                 continue;
             }
         }
-        k = (2.25f - r->params->bumpWeight) * -0.15f;
+        pushScale = (2.25f - racer->params->bumpWeight) * -0.15f;
         result = 4;
-        gCollTmp14 = k;
-        if (r->helmetValue != 0) {
-            gCollTmp14 = k * 0.5f;
+        gCollTmp14 = pushScale;
+        if (racer->helmetValue != 0) {
+            gCollTmp14 = pushScale * 0.5f;
         }
-        gCollVelDelta.x = r->vel.x * gCollTmp14;
-        gCollVelDelta.z = r->vel.z * gCollTmp14;
-        r->vel.x += gCollVelDelta.x;
-        r->vel.z += gCollVelDelta.z;
+        gCollVelDelta.x = racer->vel.x * gCollTmp14;
+        gCollVelDelta.z = racer->vel.z * gCollTmp14;
+        racer->vel.x += gCollVelDelta.x;
+        racer->vel.z += gCollVelDelta.z;
         tag = (gCollSection << 16) | 0x8000 | (left << 24);
         left = 0;
-        r->accel.x = gCollVelDelta.x;
-        r->accel.z = gCollVelDelta.z;
+        racer->accel.x = gCollVelDelta.x;
+        racer->accel.z = gCollVelDelta.z;
         for (j = 0; j < gNumPlayers; j++) {
-            d = gCollSection - gWindowBackEndId[j];
-            d = (d < 0) ? d + gTrackSectionCount : d;
-            if (gWindowAheadCount[j] + gWindowBackCount[j] >= d) {
+            sectionGap = gCollSection - gWindowBackEndId[j];
+            sectionGap = (sectionGap < 0) ? sectionGap + gTrackSectionCount : sectionGap;
+            if (gWindowAheadCount[j] + gWindowBackCount[j] >= sectionGap) {
                 left = j + 1;
                 break;
             }
@@ -206,23 +206,23 @@ s32 RacerCollideLooseProps(Racer *r, RacerVec3 *pos)
                 if (task != 0) {
                     gPropKnockedBits[(u32)id >> 5] |= 1 << (id & 0x1F);
                     task->obj = pobj;
-                    task->u18.angle = r->heading;
+                    task->u18.angle = racer->heading;
                     pobj->task = (struct SceneTask *)task;
                     pobj->flags |= gObjFlagHasTask;
                 } else {
-                    PropMarkKnocked(prop->kind, r->heading);
+                    PropMarkKnocked(prop->kind, racer->heading);
                 }
-                if (r->flags & 2) {
+                if (racer->flags & 2) {
                     id = pobj->kind & gLow16Mask;
                     if ((u32)id < 13) {
-                        RumbleRacerShort(r);
+                        RumbleRacerShort(racer);
                         SoundPlayAtPlayerBody(gPropHitSounds[id], gCollObj, 0xFF);
                     }
                 }
                 continue;
             }
         }
-        PropMarkKnocked(prop->kind, r->heading);
+        PropMarkKnocked(prop->kind, racer->heading);
     }
     return result;
 }

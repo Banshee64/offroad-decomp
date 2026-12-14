@@ -3,11 +3,12 @@
 extern char D_80087F0C;
 extern char D_80087F10;
 extern int __osSiDeviceBusy(void);
-extern void func_80062DC0(void *file, void *line, int error);
-int __osSiRawReadIo(unsigned int address, unsigned int *value) {
-    if (address & 3) func_80062DC0(&D_80087F0C, &D_80087F10, 0x33);
-    if (value == 0) func_80062DC0(&D_80087F0C, &D_80087F10, 0x34);
+extern void func_80062DC0(void *expression, void *file, int line); /* __assert */
+/* __osSiRawReadIo: reads the word at SI/PIF address devAddr into *data; -1 if SI is busy. */
+int __osSiRawReadIo(unsigned int devAddr, unsigned int *data) {
+    if (devAddr & 3) func_80062DC0(&D_80087F0C, &D_80087F10, 0x33);
+    if (data == 0) func_80062DC0(&D_80087F0C, &D_80087F10, 0x34);
     if (__osSiDeviceBusy()) return -1;
-    *value = *(volatile unsigned int *)(0xA0000000 | address);
+    *data = *(volatile unsigned int *)(0xA0000000 | devAddr);
     return 0;
 }

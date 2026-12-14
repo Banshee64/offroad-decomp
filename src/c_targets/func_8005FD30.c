@@ -3,6 +3,7 @@
 extern int __osCheckId(OSPfs *pfs);
 extern int __osPfsRWInode(OSPfs *pfs, __OSInode *inode,
                         unsigned char flag, unsigned char bank);
+/* osPfsFreeBlocks: count free pages in every bank's inode, in bytes. */
 int osPfsFreeBlocks(OSPfs *pfs, int *bytes_unused) {
     int i;
     int pages;

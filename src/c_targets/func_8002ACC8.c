@@ -29,8 +29,8 @@ void ObjFlyPathStep(void)
 {
     TrackObjPoint *path;
     float a;
-    float d;
-    float s;
+    float overshoot;
+    float step;
     s32 i;
 
     if (gCurrentTask->idx >= gCurrentTask->count - 1) {
@@ -45,14 +45,14 @@ void ObjFlyPathStep(void)
     gXformVertsPtr[1].y = gCurrentTask->obj->pos.y - 320.0f - path[gCurrentTask->idx].y;
     gXformVertsPtr[1].z = gCurrentTask->obj->pos.z - path[gCurrentTask->idx].z;
     a = path[gCurrentTask->idx + 1].dist - path[gCurrentTask->idx].dist;
-    d = (gXformVertsPtr[0].x * gXformVertsPtr[1].x + gXformVertsPtr[0].y * gXformVertsPtr[1].y + gXformVertsPtr[0].z * gXformVertsPtr[1].z) * FloatRecipSafe(a) - a;
-    if (d >= 0.0f) {
+    overshoot = (gXformVertsPtr[0].x * gXformVertsPtr[1].x + gXformVertsPtr[0].y * gXformVertsPtr[1].y + gXformVertsPtr[0].z * gXformVertsPtr[1].z) * FloatRecipSafe(a) - a;
+    if (overshoot >= 0.0f) {
         if (++gCurrentTask->idx >= gCurrentTask->count - 1) {
             TaskSetNext((u32)ObjFlyPathExit, 0);
             return;
         }
-        while ((a = path[gCurrentTask->idx + 1].dist - path[gCurrentTask->idx].dist) <= d) {
-            d -= a;
+        while ((a = path[gCurrentTask->idx + 1].dist - path[gCurrentTask->idx].dist) <= overshoot) {
+            overshoot -= a;
             if (++gCurrentTask->idx >= gCurrentTask->count - 1) {
                 TaskSetNext((u32)ObjFlyPathExit, 0);
                 return;
@@ -101,16 +101,16 @@ void ObjFlyPathStep(void)
         gCurrentTask->obj->angle[2] = 0;
     }
     MtxEuler(gCurrentTask->obj->angle, gScratchMtx);
-    s = gFrameTicks * gCurrentTask->speed;
-    if (d > 0.0f) {
-        s += d;
-        gCurrentTask->obj->pos.x = path[gCurrentTask->idx].x + gScratchMtx[2] * s;
-        gCurrentTask->obj->pos.y = path[gCurrentTask->idx].y + 320.0f + gScratchMtx[6] * s;
-        gCurrentTask->obj->pos.z = path[gCurrentTask->idx].z + gScratchMtx[10] * s;
+    step = gFrameTicks * gCurrentTask->speed;
+    if (overshoot > 0.0f) {
+        step += overshoot;
+        gCurrentTask->obj->pos.x = path[gCurrentTask->idx].x + gScratchMtx[2] * step;
+        gCurrentTask->obj->pos.y = path[gCurrentTask->idx].y + 320.0f + gScratchMtx[6] * step;
+        gCurrentTask->obj->pos.z = path[gCurrentTask->idx].z + gScratchMtx[10] * step;
     } else {
-        gCurrentTask->obj->pos.x += gScratchMtx[2] * s;
-        gCurrentTask->obj->pos.y += gScratchMtx[6] * s;
-        gCurrentTask->obj->pos.z += gScratchMtx[10] * s;
+        gCurrentTask->obj->pos.x += gScratchMtx[2] * step;
+        gCurrentTask->obj->pos.y += gScratchMtx[6] * step;
+        gCurrentTask->obj->pos.z += gScratchMtx[10] * step;
     }
     gSectionObjCounts[gCurrentTask->section]--;
     if (CollGroundHeight(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->section, gObjGroundNormalPtr, &gCurrentTask->groundHit, &gCurrentTask->groundKey) != 1.1754942e-38f) {

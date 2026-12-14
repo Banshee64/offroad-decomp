@@ -4,7 +4,9 @@
 
 extern void SeqDoPause(s32, s32);
 
-void SeqRequestPause(s32 seqId, s32 arg1)
+/* Mark the instances of seqId pause-pending and queue a pause command; mode 1
+ * also silences their voices (SeqDoPause). */
+void SeqRequestPause(s32 seqId, s32 mode)
 {
     s32 count;
     SeqInstance *inst;
@@ -31,17 +33,17 @@ void SeqRequestPause(s32 seqId, s32 arg1)
         }
         SeqQueueCommand(SEQ_CMD_PAUSE);
         SeqQueueArgs(&seqId, 4);
-        SeqQueueArgs(&arg1, 4);
+        SeqQueueArgs(&mode, 4);
         SeqUnlock();
     }
 }
 
 void SeqRunPause(void)
 {
-    s32 a;
-    s32 b;
+    s32 seqId;
+    s32 mode;
 
-    SeqReadArgs(&a, 4);
-    SeqReadArgs(&b, 4);
-    SeqDoPause(a, b);
+    SeqReadArgs(&seqId, 4);
+    SeqReadArgs(&mode, 4);
+    SeqDoPause(seqId, mode);
 }

@@ -1,12 +1,18 @@
 #include "offroad_names.h"
-extern unsigned int func_80062D10(void *address);
-int osPiRawStartDma(int direction, unsigned int device_address,
-                  void *dram_address, unsigned int size) {
+#include "offroad_audio.h"
+extern unsigned int osVirtualToPhysical(void *address);
+/*
+ * osPiRawStartDma: waits for the PI, then starts a DMA of size bytes between cartridge
+ * address devAddr (relative to osRomBase) and dramAddr; direction 0 reads the
+ * cartridge, 1 writes it, anything else returns -1.
+ */
+int osPiRawStartDma(int direction, unsigned int devAddr,
+                  void *dramAddr, unsigned int size) {
     unsigned int status;
     while ((status = *(volatile unsigned int *)0xA4600010) & 3) {}
-    *(volatile unsigned int *)0xA4600000 = func_80062D10(dram_address);
+    *(volatile unsigned int *)0xA4600000 = osVirtualToPhysical(dramAddr);
     *(volatile unsigned int *)0xA4600004 =
-        (*(unsigned int *)0x80000308 | device_address) & 0x1fffffff;
+        (*(unsigned int *)0x80000308 | devAddr) & 0x1fffffff;
     switch (direction) {
     case 0:
         *(volatile unsigned int *)0xA460000c = size - 1;

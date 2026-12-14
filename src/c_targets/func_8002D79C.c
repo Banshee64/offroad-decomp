@@ -23,7 +23,7 @@ void ObjPathFollowerStep(void)
     float t;
     s32 type;
     register u32 bits;
-    s32 unused[2];
+    s32 unused[2]; /* unused; reproduces the retail 8-byte frame slot */
 
     bits = ObjFollowKeyframes(2, 0.5f, 5);
     if (bits != 0) {

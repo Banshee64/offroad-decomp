@@ -1,10 +1,14 @@
 /* kmc-flags: -g */
-/* Player engine/surface sound update. Each surface-priority pair is read
-   into pa/pb on its own lines: that keeps the first pair's table loads in
-   symbol+offset form and puts the table base in a register for the
-   second pair, as in retail. k holds the second surface of each pair, and
-   the wheel-flag masks are built two-address. Retail's 'vol2 = -vol1' bug
-   is reproduced deliberately. */
+/* Per-player surface sound task: tracks the air-time bonus, picks the
+   loudest-priority rear and front wheel surfaces, then chooses a slide/
+   brake/skid sound (voice 1, kept 10 ticks after it stops) and a rolling
+   surface sound (voice 2), restarting or re-volumeing them as they change.
+   Each surface-priority pair is read into priorityA/priorityB on its own
+   lines: that keeps the first pair's table loads in symbol+offset form and
+   puts the table base in a register for the second pair, as in retail.
+   otherSurface holds the second surface of each pair, and the wheel-flag
+   masks are built two-address. Retail's 'rollVolume = -slideVolume' bug is
+   reproduced deliberately. */
 #include "offroad_sound.h"
 #include "offroad_collision.h"
 #include "offroad_object.h"
@@ -39,28 +43,28 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void RacerSurfaceSoundTask(void)
 {
     s32 i = gCurrentTask->player;
-    Racer *p = &gRacers[gPlayerRacers[i]];
-    s32 snd1 = 0;
-    s32 snd2 = 0;
-    float vol1;
-    float vol2;
+    Racer *racer = &gRacers[gPlayerRacers[i]];
+    s32 slideSound = 0;
+    s32 rollSound = 0;
+    float slideVolume;
+    float rollVolume;
     s32 rear;
     s32 front;
-    u32 fl;
-    u32 rl;
-    float d;
-    s32 pa;
-    s32 k;
-    s32 pb;
+    u32 frontFlags;
+    u32 rearFlags;
+    float yawSlip;
+    s32 priorityA;
+    s32 otherSurface;
+    s32 priorityB;
 
     if (gGameMode == 4) {
         goto play;
     }
-    if (!(p->flags & 0x20)) {
-        if (p->vel.y >= 0.0f) {
-            if (p->airTime > gAirTimeRecord) {
-                gAirTimeBonus += p->airTime - gAirTimeRecord;
-                gAirTimeRecord = p->airTime;
+    if (!(racer->flags & 0x20)) {
+        if (racer->vel.y >= 0.0f) {
+            if (racer->airTime > gAirTimeRecord) {
+                gAirTimeBonus += racer->airTime - gAirTimeRecord;
+                gAirTimeRecord = racer->airTime;
             }
         } else if (gAirTimeBonus != 0) {
             if (RandUpToA(20) < gAirTimeBonus) {
@@ -69,125 +73,125 @@ void RacerSurfaceSoundTask(void)
             gAirTimeBonus = 0;
         }
     }
-    rear = p->wheel[2].surface;
-    k = p->wheel[3].surface;
-    pa = gSurfaceSoundPriority[rear];
-    pb = gSurfaceSoundPriority[k];
-    if (pa < pb) {
-        rear = k;
+    rear = racer->wheel[2].surface;
+    otherSurface = racer->wheel[3].surface;
+    priorityA = gSurfaceSoundPriority[rear];
+    priorityB = gSurfaceSoundPriority[otherSurface];
+    if (priorityA < priorityB) {
+        rear = otherSurface;
     }
-    front = p->wheel[0].surface;
-    k = p->wheel[1].surface;
-    pa = gSurfaceSoundPriority[front];
-    pb = gSurfaceSoundPriority[k];
-    if (pa < pb) {
-        front = k;
+    front = racer->wheel[0].surface;
+    otherSurface = racer->wheel[1].surface;
+    priorityA = gSurfaceSoundPriority[front];
+    priorityB = gSurfaceSoundPriority[otherSurface];
+    if (priorityA < priorityB) {
+        front = otherSurface;
     }
-    fl = p->wheel[0].flags;
-    fl |= p->wheel[1].flags;
-    rl = p->wheel[2].flags;
-    rl |= p->wheel[3].flags;
-    if (p->nitroTimer >= 91) {
-        rl |= 0x10;
+    frontFlags = racer->wheel[0].flags;
+    frontFlags |= racer->wheel[1].flags;
+    rearFlags = racer->wheel[2].flags;
+    rearFlags |= racer->wheel[3].flags;
+    if (racer->nitroTimer >= 91) {
+        rearFlags |= 0x10;
     }
-    if (!(p->groundedWheels & 0xC)) {
-        rl &= ~0x3C;
+    if (!(racer->groundedWheels & 0xC)) {
+        rearFlags &= ~0x3C;
     }
-    if (!(p->groundedWheels & 3)) {
-        fl &= ~0x3C;
+    if (!(racer->groundedWheels & 3)) {
+        frontFlags &= ~0x3C;
     }
-    if (p->speed > 7.82222223f && !(p->flags & 8)) {
-        if (p->groundedWheels != 0) {
+    if (racer->speed > 7.82222223f && !(racer->flags & 8)) {
+        if (racer->groundedWheels != 0) {
             if (rear == 6 || front == 6) {
-                vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
-                snd2 = 897;
+                rollVolume = (racer->speed * 0.0036525426f + 1.0f) * 0.5f;
+                rollSound = 897;
             }
             if (rear == 2 || front == 2) {
-                vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
-                snd2 = 933;
+                rollVolume = (racer->speed * 0.0036525426f + 1.0f) * 0.5f;
+                rollSound = 933;
             }
-            if (!((rl | fl) & 0x10)) {
+            if (!((rearFlags | frontFlags) & 0x10)) {
                 if (gSurfaceLooseFlags[rear] != 0) {
-                    vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
-                    snd2 = gSurfaceRollSounds[rear];
+                    rollVolume = (racer->speed * 0.0036525426f + 1.0f) * 0.5f;
+                    rollSound = gSurfaceRollSounds[rear];
                 } else if (gSurfaceLooseFlags[front] != 0) {
-                    vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
-                    snd2 = gSurfaceRollSounds[front];
+                    rollVolume = (racer->speed * 0.0036525426f + 1.0f) * 0.5f;
+                    rollSound = gSurfaceRollSounds[front];
                 }
             }
         }
-        if (gTrackSections[p->section].flags & 2) {
-            vol2 = (p->speed * 0.0036525426f + 1.0f) * 0.5f;
-            snd2 = 915;
-            if (p->groundedWheels == 0) {
-                vol2 *= 0.5f;
+        if (gTrackSections[racer->section].flags & 2) {
+            rollVolume = (racer->speed * 0.0036525426f + 1.0f) * 0.5f;
+            rollSound = 915;
+            if (racer->groundedWheels == 0) {
+                rollVolume *= 0.5f;
             }
         }
     }
-    if (p->gear == -1 && p->groundedWheels != 0) {
-        snd2 = 951;
-        vol2 = 1.0f;
+    if (racer->gear == -1 && racer->groundedWheels != 0) {
+        rollSound = 951;
+        rollVolume = 1.0f;
     }
-    if ((fl & 0x3C) || (rl & 0x3C)) {
-        if (p->forwardSpeed > 0.782222211f) {
-            if (rl & 0x10) {
-                snd1 = gSurfaceRearSlipSounds[rear];
-                vol1 = 1.0f;
+    if ((frontFlags & 0x3C) || (rearFlags & 0x3C)) {
+        if (racer->forwardSpeed > 0.782222211f) {
+            if (rearFlags & 0x10) {
+                slideSound = gSurfaceRearSlipSounds[rear];
+                slideVolume = 1.0f;
             }
-            if (fl & 4) {
-                vol1 = p->speed * 0.0036525426f + 0.5f;
-                snd1 = gSurfaceSlideSounds[front];
-                if (vol1 > 1.0f) {
-                    vol1 = 1.0f;
+            if (frontFlags & 4) {
+                slideVolume = racer->speed * 0.0036525426f + 0.5f;
+                slideSound = gSurfaceSlideSounds[front];
+                if (slideVolume > 1.0f) {
+                    slideVolume = 1.0f;
                 }
             }
-            if (rl & 4) {
-                vol1 = p->speed * 0.0036525426f + 0.5f;
-                snd1 = gSurfaceSlideSounds[rear];
-                if (vol1 > 1.0f) {
-                    vol1 = 1.0f;
+            if (rearFlags & 4) {
+                slideVolume = racer->speed * 0.0036525426f + 0.5f;
+                slideSound = gSurfaceSlideSounds[rear];
+                if (slideVolume > 1.0f) {
+                    slideVolume = 1.0f;
                 }
             }
         }
     }
-    if (p->brake > 0.850000024f) {
-        if (p->longAccel < -0.0109999999f) {
-            snd1 = gSurfaceBrakeSounds[rear];
-            vol1 = 1.0f;
+    if (racer->brake > 0.850000024f) {
+        if (racer->longAccel < -0.0109999999f) {
+            slideSound = gSurfaceBrakeSounds[rear];
+            slideVolume = 1.0f;
         }
     }
-    if ((rl & 0x3C) && (fl & 0x3C)) {
-        d = p->angle[1] - p->heading;
-        if (d < 0.0f ? -d > 536870912.0f : d > 536870912.0f) {
-            vol1 = p->speed * 0.5f * 0.0036525426f + 0.5f;
-            snd1 = 75;
+    if ((rearFlags & 0x3C) && (frontFlags & 0x3C)) {
+        yawSlip = racer->angle[1] - racer->heading;
+        if (yawSlip < 0.0f ? -yawSlip > 536870912.0f : yawSlip > 536870912.0f) {
+            slideVolume = racer->speed * 0.5f * 0.0036525426f + 0.5f;
+            slideSound = 75;
         }
     }
     if ((gCurrentTask->timer -= gFrameTicks) < 0) {
         gCurrentTask->timer = 0;
     }
 play:
-    if (snd1 != 0) {
-        if (snd1 != gCurrentTask->id1) {
+    if (slideSound != 0) {
+        if (slideSound != gCurrentTask->id1) {
             if (gCurrentTask->voice1 != 0 && gCurrentTask->id1 == gSoundSlotsPtr[gCurrentTask->voice1].id) {
                 SoundStopSlot(gCurrentTask->voice1);
             }
-            gCurrentTask->voice1 = SoundPlayForPlayer(snd1, i);
+            gCurrentTask->voice1 = SoundPlayForPlayer(slideSound, i);
         }
         if (gCurrentTask->voice1 != 0) {
             gCurrentTask->id1 = gSoundSlotsPtr[gCurrentTask->voice1].id;
         } else {
             gCurrentTask->id1 = 0;
         }
-        if (snd1 == gCurrentTask->id1) {
+        if (slideSound == gCurrentTask->id1) {
             gCurrentTask->timer = 10;
-            if (vol1 < 0.0f) {
-                vol1 = -vol1;
+            if (slideVolume < 0.0f) {
+                slideVolume = -slideVolume;
             }
-            if (vol1 > 1.0f) {
-                vol1 = 1.0f;
+            if (slideVolume > 1.0f) {
+                slideVolume = 1.0f;
             }
-            gCurrentTask->vol1 = vol1 * 128.0f + 64.0f;
+            gCurrentTask->vol1 = slideVolume * 128.0f + 64.0f;
             SoundSetVolume(gCurrentTask->voice1, gCurrentTask->vol1);
         } else {
             gCurrentTask->voice1 = 0;
@@ -202,26 +206,26 @@ play:
         gCurrentTask->id1 = 0;
         gCurrentTask->vol1 = 255;
     }
-    if (snd2 != 0) {
-        if (snd2 != gCurrentTask->id2) {
+    if (rollSound != 0) {
+        if (rollSound != gCurrentTask->id2) {
             if (gCurrentTask->voice2 != 0 && gCurrentTask->id2 == gSoundSlotsPtr[gCurrentTask->voice2].id) {
                 SoundStopSlot(gCurrentTask->voice2);
             }
-            gCurrentTask->voice2 = SoundPlayInOwnSlot(snd2);
+            gCurrentTask->voice2 = SoundPlayInOwnSlot(rollSound);
         }
         if (gCurrentTask->voice2 != 0) {
             gCurrentTask->id2 = gSoundSlotsPtr[gCurrentTask->voice2].id;
         } else {
             gCurrentTask->id2 = 0;
         }
-        if (snd2 == gCurrentTask->id2) {
-            if (vol2 < 0.0f) {
-                vol2 = -vol1; /* sic: retail negates vol1 here */
+        if (rollSound == gCurrentTask->id2) {
+            if (rollVolume < 0.0f) {
+                rollVolume = -slideVolume; /* sic: retail negates slideVolume here */
             }
-            if (vol2 > 1.0f) {
-                vol2 = 1.0f;
+            if (rollVolume > 1.0f) {
+                rollVolume = 1.0f;
             }
-            gCurrentTask->vol2 = vol2 * 128.0f + 127.0f;
+            gCurrentTask->vol2 = rollVolume * 128.0f + 127.0f;
             SoundSetVolume(gCurrentTask->voice2, gCurrentTask->vol2);
         } else {
             gCurrentTask->voice2 = 0;

@@ -6,6 +6,9 @@ extern s32 gPathLeaderStarted;
 extern s32 RaceAnyPlayerAtSector(s32);
 extern void ObjPathLeaderStep(void);
 
+/* Wait until a player reaches the sector after the leader's; then reset it (timer,
+   point index, ground key), raise gPathLeaderStarted, clear object flags 0x11 and
+   start ObjPathLeaderStep in 10 ticks. */
 void ObjPathLeaderWaitRacer(void)
 {
     if (RaceAnyPlayerAtSector(gCurrentTask->section + 1) != 0) {

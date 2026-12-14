@@ -11,6 +11,8 @@ extern int __osCheckPackId(OSPfs *pfs,
 extern int __osRepairPackId(OSPfs *pfs,
                         __OSPackId *bad_id,
                         __OSPackId *new_id);
+/* osPfsRepairId: reread and validate the pak id block (repairing it when
+ * bad) and refill the OSPfs layout fields. */
 int osPfsRepairId(OSPfs *pfs) {
     int i;
     unsigned short sum;

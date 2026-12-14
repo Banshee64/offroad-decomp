@@ -139,12 +139,12 @@ extern void *D_8008B5D0[];
 #define osRecvMesg func_800623F0
 #define osVirtualToPhysical func_80062D10
 
-extern void alSynFreeVoice(void *synth, ALVoice *voice);
-extern void alSynAllocVoice(void *synth, ALVoice *voice, ALVoiceConfig *config);
-extern void alSynStopVoice(void *synth, ALVoice *voice);
-extern void alSynSetPitch(void *synth, ALVoice *voice, f32 pitch);
-extern void alSynSetVol(void *synth, ALVoice *voice, s16 volume, s32 usec);
-extern void alSynSetPan(void *synth, ALVoice *voice, u8 pan);
-extern void alSynSetPriority(void *synth, ALVoice *voice, s16 priority);
+extern void alSynFreeVoice(ALSynth *synth, ALVoice *voice);
+extern s32 alSynAllocVoice(ALSynth *synth, ALVoice *voice, ALVoiceConfig *config);
+extern void alSynStopVoice(ALSynth *synth, ALVoice *voice);
+extern void alSynSetPitch(ALSynth *synth, ALVoice *voice, f32 pitch);
+extern void alSynSetVol(ALSynth *synth, ALVoice *voice, s16 volume, s32 usec);
+extern void alSynSetPan(ALSynth *synth, ALVoice *voice, u8 pan);
+extern void alSynSetPriority(ALSynth *synth, ALVoice *voice, s16 priority);
 
 #endif

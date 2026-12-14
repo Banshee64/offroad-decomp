@@ -1,8 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_projection.h"
 
+/* Put a wheel part at its body-frame position (x, y from the wheel record, z =
+   height) in matrix, multiply into gModelViewMtx as gPartMtx and project 24
+   (mode 0) or 4 (mode 1) vertices through the gXformCursor dst/src pair. */
 void ObjXformWheel(float height, float *incomingPosition, float incomingMatrix[][4],
-                   int unused_a, int unused_b, int mode) {
+                   int unusedBody, int unusedViewMtx, int mode) {
     float *source;
     OffroadProjectedRecord *record;
     float x, y, z, first, second;

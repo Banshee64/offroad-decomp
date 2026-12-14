@@ -8,6 +8,9 @@ extern u32 gObjFlagHasAnim, gObjFlagActive;
 extern u32 *ObjAlloc(void *);
 extern u32 AnimStart(volatile u32 *, u32);
 
+/* Allocate an object from template index (gObjTemplates base + offset), set
+ * its flags word to 0x10000 and remember it in gObjLastAlloc. ObjAddActive
+ * follows in this file. */
 u32 *ObjAllocIndexed(s32 index)
 {
     u32 *object = ObjAlloc((void *)(unsigned long)

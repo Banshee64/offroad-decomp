@@ -1,14 +1,16 @@
 #include "offroad_types.h"
-extern s32 __osSiAccessQueueEnabled;  /* __osSiAccessQueueEnabled */
-extern u8 __osSiAccessQueue[]; /* __osSiAccessQueue */
+#include "offroad_audio.h"
+extern s32 __osSiAccessQueueEnabled;
+extern u8 __osSiAccessQueue[];
 extern void *siAccessBuf[];
-extern void func_80061EF0(void *, void **, s32); /* osCreateMesgQueue */
-extern s32 osSendMesg(void *, void *, s32);   /* osSendMesg */
+extern void osCreateMesgQueue(void *, void **, s32);
+extern s32 osSendMesg(void *, void *, s32);
 
-/* __osSiCreateAccessQueue */
+/* __osSiCreateAccessQueue: creates the one-message SI access queue and puts the
+ * token message in it, so the first __osSiGetAccess does not block. */
 void __osSiCreateAccessQueue(void)
 {
     __osSiAccessQueueEnabled = 1;
-    func_80061EF0(__osSiAccessQueue, siAccessBuf, 1);
+    osCreateMesgQueue(__osSiAccessQueue, siAccessBuf, 1);
     osSendMesg(__osSiAccessQueue, 0, 0);
 }

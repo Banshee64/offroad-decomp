@@ -1,20 +1,22 @@
 #include "offroad_types.h"
-extern s32 __osSiAccessQueueEnabled;  /* __osSiAccessQueueEnabled */
-extern u8 __osSiAccessQueue[]; /* __osSiAccessQueue */
+#include "offroad_audio.h"
+extern s32 __osSiAccessQueueEnabled;
+extern u8 __osSiAccessQueue[];
 extern void *siAccessBuf[];
-extern void func_80061EF0(void *, void **, s32); /* osCreateMesgQueue */
-extern s32 osSendMesg(void *, void *, s32);   /* osSendMesg */
-extern s32 func_800623F0(void *, void **, s32);  /* osRecvMesg */
+extern void osCreateMesgQueue(void *, void **, s32);
+extern s32 osSendMesg(void *, void *, s32);
+extern s32 osRecvMesg(void *, void **, s32);
 
 /* __osSiCreateAccessQueue (also emitted at 0x80066550), inlined here */
 static __inline__ void create_access_queue(void)
 {
     __osSiAccessQueueEnabled = 1;
-    func_80061EF0(__osSiAccessQueue, siAccessBuf, 1);
+    osCreateMesgQueue(__osSiAccessQueue, siAccessBuf, 1);
     osSendMesg(__osSiAccessQueue, 0, 0);
 }
 
-/* __osSiGetAccess */
+/* __osSiGetAccess: takes the SI access token (blocking), creating the queue on
+ * first use. __osSiRelAccess gives it back. */
 void __osSiGetAccess(void)
 {
     void *dummy;
@@ -22,5 +24,5 @@ void __osSiGetAccess(void)
     if (!__osSiAccessQueueEnabled) {
         create_access_queue();
     }
-    func_800623F0(__osSiAccessQueue, &dummy, 1);
+    osRecvMesg(__osSiAccessQueue, &dummy, 1);
 }

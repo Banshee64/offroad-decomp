@@ -5,6 +5,8 @@ extern u8 gSiQueue[], gRumbleFs[][104];
 extern short gRumblePriority[];
 extern int osMotorInit(void *, void *, u32), osMotorStop(void *);
 extern void TaskKillClass(u32, u32);
+/* Stop port index's rumble: re-init and stop the motor, end its RumbleTask and
+   reset its priority. Without a Rumble Pak only the on flag is cleared. */
 void RumbleStop(int index) {
     u32 id;
     if (!gRumblePresent[index]) {

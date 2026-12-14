@@ -3,6 +3,8 @@
 extern u32 *gTrackSections, *gStepSection;
 extern s32 TrackSectionStep(u32 *, s32, s32);
 
+/* TrackSectionAt for an object: step from section index to the section holding
+   the object's x and z (words 12 and 14) and return that section's id. */
 u32 TrackObjSectionAt(float *object, s32 index)
 {
     u32 result;

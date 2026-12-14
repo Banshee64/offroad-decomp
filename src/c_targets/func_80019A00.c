@@ -9,40 +9,40 @@ extern float gLinkSteerBase;
    -0.363 first when the slot's gear is above the racer's), merge the slot's
    racer flags (0x10002400 bits) and init mask, clamp steer to [-1, 1] and
    throttle, brake to [0, 1], then scale steer by gLinkSteerBase +/- (1 - gLinkSteerBase) * steer. */
-void RacerControlFromLink(Racer *r)
+void RacerControlFromLink(Racer *racer)
 {
     float k;
 
-    if (!(r->flags & 0x20000000) && r->gear != 0) {
-        if (gLinkPackets[r->slot].controls.gear != 0 && r->gear < gLinkPackets[r->slot].controls.gear) {
-            r->longAccel = -0.36300004f;
+    if (!(racer->flags & 0x20000000) && racer->gear != 0) {
+        if (gLinkPackets[racer->slot].controls.gear != 0 && racer->gear < gLinkPackets[racer->slot].controls.gear) {
+            racer->longAccel = -0.36300004f;
         }
     }
-    *(RacerControls *)&r->steer = gLinkPackets[r->slot].controls; /* one block copy, as retail */
-    r->flags |= gLinkPackets[r->slot].racerFlags & 0x10002400;
-    gLinkInitMask |= gLinkPackets[r->slot].initMask;
-    if (r->steer < -1.0f) {
-        r->steer = -1.0f;
+    *(RacerControls *)&racer->steer = gLinkPackets[racer->slot].controls; /* one block copy, as retail */
+    racer->flags |= gLinkPackets[racer->slot].racerFlags & 0x10002400;
+    gLinkInitMask |= gLinkPackets[racer->slot].initMask;
+    if (racer->steer < -1.0f) {
+        racer->steer = -1.0f;
     }
-    if (r->throttle < 0.0f) {
-        r->throttle = 0.0f;
+    if (racer->throttle < 0.0f) {
+        racer->throttle = 0.0f;
     }
-    if (r->brake < 0.0f) {
-        r->brake = 0.0f;
+    if (racer->brake < 0.0f) {
+        racer->brake = 0.0f;
     }
-    if (r->steer > 1.0f) {
-        r->steer = 1.0f;
+    if (racer->steer > 1.0f) {
+        racer->steer = 1.0f;
     }
-    if (r->throttle > 1.0f) {
-        r->throttle = 1.0f;
+    if (racer->throttle > 1.0f) {
+        racer->throttle = 1.0f;
     }
-    if (r->brake > 1.0f) {
-        r->brake = 1.0f;
+    if (racer->brake > 1.0f) {
+        racer->brake = 1.0f;
     }
-    if (r->steer < 0.0f) {
-        k = gLinkSteerBase - (1.0f - gLinkSteerBase) * r->steer;
+    if (racer->steer < 0.0f) {
+        k = gLinkSteerBase - (1.0f - gLinkSteerBase) * racer->steer;
     } else {
-        k = gLinkSteerBase + (1.0f - gLinkSteerBase) * r->steer;
+        k = gLinkSteerBase + (1.0f - gLinkSteerBase) * racer->steer;
     }
-    r->steer *= k;
+    racer->steer *= k;
 }

@@ -137,7 +137,7 @@ void ObjDrawAll(void)
     s32 k;
     float *p;
     float *q;
-    SortEntry *e;
+    SortEntry *entry;
     SortEntry *t;
     s32 *key;
     s32 *faces;
@@ -568,12 +568,12 @@ top:
                 *dst = faces[*dst];
                 gDrawObj = obj;
                 i = 0;
-                e = gSortGridOrder;
+                entry = gSortGridOrder;
                 for (; i < 27; i++) {
-                    if (e->key != 0) {
-                        ModelDrawBsp(obj, (void *)e->key);
+                    if (entry->key != 0) {
+                        ModelDrawBsp(obj, (void *)entry->key);
                     }
-                    e++;
+                    entry++;
                 }
             }
         }

@@ -1,16 +1,22 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
+#include "offroad_audio.h"
 extern unsigned char __osPfsPifRam[64];
-extern unsigned char D_80102110;
+extern unsigned char D_80102110; /* __osContLastCmd */
 extern void __osSiGetAccess(void);
 extern void __osSiRelAccess(void);
 extern void __osPackRamWriteData(int channel, unsigned short address,
                          unsigned char *buffer);
 extern int __osSiRawStartDma(int direction, void *address);
-extern int func_800623F0(void *queue, void *message, int flags);
+extern int osRecvMesg(void *queue, void *message, int flags);
 extern unsigned char __osContDataCrc(unsigned char *data);
 extern int __osPfsGetStatus(void *queue, int channel);
-int __osContRamWrite(void *queue, int channel, unsigned short address,
+/*
+ * __osContRamWrite: writes buffer to the 32-byte Controller Pak block at address on
+ * channel (blocks 1-6 only when forced), retrying up to three times when the
+ * returned data CRC does not match.
+ */
+int __osContRamWrite(void *mq, int channel, unsigned short address,
                   unsigned char *buffer, int force) {
     int result;
     int i;
@@ -25,10 +31,10 @@ int __osContRamWrite(void *queue, int channel, unsigned short address,
     D_80102110 = 3;
     __osPackRamWriteData(channel, address, buffer);
     result = __osSiRawStartDma(1, __osPfsPifRam);
-    func_800623F0(queue, 0, 1);
+    osRecvMesg(mq, 0, 1);
     do {
         result = __osSiRawStartDma(0, __osPfsPifRam);
-        func_800623F0(queue, 0, 1);
+        osRecvMesg(mq, 0, 1);
         ptr = __osPfsPifRam;
         if (channel != 0) {
             for (i = 0; i < channel; i++) ptr++;
@@ -37,7 +43,7 @@ int __osContRamWrite(void *queue, int channel, unsigned short address,
         result = (packet.rxsize & 0xc0) >> 4;
         if (result == 0) {
             if (__osContDataCrc(buffer) != packet.datacrc) {
-                result = __osPfsGetStatus(queue, channel);
+                result = __osPfsGetStatus(mq, channel);
                 if (result != 0) {
                     __osSiRelAccess();
                     return result;

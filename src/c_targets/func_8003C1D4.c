@@ -5,6 +5,8 @@ extern u32 gRacerHitParticleTemplate[], gFxSheetData, gFxPaletteBase, gFxImageBa
 extern u32 *ObjAlloc(u32 *);
 extern u32 *ParticleAlloc(u32 *, u32 *, u32);
 extern void ObjLink(u32 *);
+/* Spawn a racer-hit particle (fewer than 100 particles) on the FX sheet,
+ * linked free, with velocity (vx, vy + 9.68, vz). Returns it or 0. */
 u32 *ParticleSpawnAt(u32 *owner, float *velocity)
 {
     u32 * object;

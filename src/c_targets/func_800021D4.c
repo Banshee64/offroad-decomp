@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
-/* Picks a free lane for a racer from the lane-occupancy table. The |d|
+/* Picks a free lane for a racer from the lane-occupancy table. The |gap|
    step is written in both arms of the flag test (GCC cross-jumps them, and
-   the extra definition keeps retail's copy into d), and the backward search
-   is a guarded do-while with d set after the entry test, which places the
-   d setup after the index shift as in retail. hit/bestd and cur/lane-index
+   the extra definition keeps retail's copy into gap), and the backward search
+   is a guarded do-while with gap set after the entry test, which places the
+   gap setup after the index shift as in retail. hit/bestd and cur/lane-index
    share variables as in retail. */
 #include "offroad_racer.h"
 
@@ -14,19 +14,19 @@ extern s32 gNumRacers;
 extern Racer gRacers[];
 extern float FloatRecipSafe(float);
 
-/* Pick a target lane for `r`: split the road width at the racer's path
+/* Pick a target lane for `racer`: split the road width at the racer's path
    point into lanes, mark the lanes of racers within 3200 progress units
    (only those ahead unless either flag allows), then aim for the nearest
    free run of lanes next to the current one. */
-void AiPickLane(Racer *r)
+void AiPickLane(Racer *racer)
 {
-    Racer *o;
+    Racer *other;
     float dx;
     float dz;
-    s32 n;
-    s32 m;
+    s32 laneCount;
+    s32 lastLane;
     s32 i;
-    s32 d;
+    s32 gap;
     s32 hit;
     s32 cur;
     s32 best;
@@ -34,50 +34,50 @@ void AiPickLane(Racer *r)
     s32 k;
     float lane;
 
-    dx = gPathEdgeA[r->pathPoint].x - gPathEdgeB[r->pathPoint].x;
-    dz = gPathEdgeA[r->pathPoint].z - gPathEdgeB[r->pathPoint].z;
-    n = (dx * dx + dz * dz) * 1.695421e-6f;
-    if (n >= 15) {
-        n = 14;
-    } else if (n <= 0) {
-        n = 1;
+    dx = gPathEdgeA[racer->pathPoint].x - gPathEdgeB[racer->pathPoint].x;
+    dz = gPathEdgeA[racer->pathPoint].z - gPathEdgeB[racer->pathPoint].z;
+    laneCount = (dx * dx + dz * dz) * 1.695421e-6f;
+    if (laneCount >= 15) {
+        laneCount = 14;
+    } else if (laneCount <= 0) {
+        laneCount = 1;
     }
-    m = n - 1;
+    lastLane = laneCount - 1;
     hit = 0;
-    if (m > 0) {
-        for (i = 0; i < n; i++) {
+    if (lastLane > 0) {
+        for (i = 0; i < laneCount; i++) {
             gAiLaneOccupied[i] = 0;
         }
         for (i = 0; i < gNumRacers; i++) {
-            o = &gRacers[i];
-            if (o == r) {
+            other = &gRacers[i];
+            if (other == racer) {
                 continue;
             }
-            d = o->progress - r->progress;
-            if (!(r->flags & 0x200000)) {
-                if (!(o->flags & 0x100000)) {
-                    if (d < -256) {
+            gap = other->progress - racer->progress;
+            if (!(racer->flags & 0x200000)) {
+                if (!(other->flags & 0x100000)) {
+                    if (gap < -256) {
                         continue;
                     }
                 }
-                d = d < 0 ? -d : d;
+                gap = gap < 0 ? -gap : gap;
             } else {
-                d = d < 0 ? -d : d;
+                gap = gap < 0 ? -gap : gap;
             }
-            if (d < 3200) {
+            if (gap < 3200) {
                 hit = 1;
-                cur = o->roadPos * m;
+                cur = other->roadPos * lastLane;
                 gAiLaneOccupied[cur] = 1;
             }
         }
     }
     best = -1;
     if (hit) {
-        lane = r->roadPos;
+        lane = racer->roadPos;
         hit = 15;
-        cur = lane * m;
+        cur = lane * lastLane;
         last = 0;
-        for (i = cur; i < n; i++) {
+        for (i = cur; i < laneCount; i++) {
             k = i - cur;
             if (gAiLaneOccupied[i] == 0) {
                 if (k < hit) {
@@ -93,11 +93,11 @@ void AiPickLane(Racer *r)
         }
         i = cur - 1;
         if (i >= 0) {
-            d = cur - i;
+            gap = cur - i;
             do {
                 if (gAiLaneOccupied[i] == 0) {
-                    if (d < hit) {
-                        hit = d;
+                    if (gap < hit) {
+                        hit = gap;
                         best = i;
                         last = best;
                     } else if (best < cur) {
@@ -105,25 +105,25 @@ void AiPickLane(Racer *r)
                     } else {
                         break;
                     }
-                } else if (hit < d) {
+                } else if (hit < gap) {
                     break;
                 }
-                d++;
+                gap++;
                 i--;
             } while (i >= 0);
         }
         if (best >= 0) {
             last = (last - best) >> 1;
             best += last;
-            r->laneTarget = best * FloatRecipSafe(m);
+            racer->laneTarget = best * FloatRecipSafe(lastLane);
         } else {
-            r->laneTarget = lane;
+            racer->laneTarget = lane;
         }
         return;
     }
-    if (r->laneTarget >= 0.5f) {
-        r->laneTarget = 0.75f;
+    if (racer->laneTarget >= 0.5f) {
+        racer->laneTarget = 0.75f;
     } else {
-        r->laneTarget = 0.25f;
+        racer->laneTarget = 0.25f;
     }
 }

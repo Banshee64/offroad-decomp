@@ -4,11 +4,15 @@
 extern OSTimer *D_80085AF0; /* __osTimerList */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
+/*
+ * __osInsertTimer: inserts timer into the __osTimerList delta list (each value is the
+ * delay after the previous timer) and returns its delay after its predecessor.
+ */
 unsigned long long __osInsertTimer(OSTimer *timer) {
     OSTimer *position;
     unsigned long long time;
-    unsigned int saved;
-    saved = __osDisableInt();
+    unsigned int savedMask;
+    savedMask = __osDisableInt();
     for (position = D_80085AF0->next, time = timer->value;
          position != D_80085AF0 && time > position->value;
          time -= position->value, position = position->next) {
@@ -19,6 +23,6 @@ unsigned long long __osInsertTimer(OSTimer *timer) {
     timer->prev = position->prev;
     position->prev->next = timer;
     position->prev = timer;
-    __osRestoreInt(saved);
+    __osRestoreInt(savedMask);
     return time;
 }

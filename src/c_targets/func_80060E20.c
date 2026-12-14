@@ -6,6 +6,8 @@ extern OSPiHandle *__osDiskHandle;
 extern void bzero(void *address, int size);
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
+/* osLeoDiskInit: set up the 64DD PI handle (domain 1), write its timings to
+ * the PI domain-2 registers and add it to the PI handle table. */
 OSPiHandle *osLeoDiskInit(void) {
     unsigned int saved_mask;
     LeoDiskHandle.type = 2;

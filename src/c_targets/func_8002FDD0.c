@@ -30,17 +30,17 @@ extern void GfxDrawSprite(DrawBlit *);
 void TextDraw(s32 x, s32 y, s8 *str)
 {
     s32 len;
-    s32 c;
+    s32 charIndex;
     s32 total;
-    DrawBlit *q;
+    DrawBlit *quad;
     s32 i;
     s32 end;
     s32 step;
     s32 gap;
-    s32 h;
+    s32 lastRow;
     s32 top;
-    s32 w;
-    s32 w1;
+    s32 width;
+    s32 lastColumn;
     u32 packed;
     s32 u;
     s32 v;
@@ -48,28 +48,28 @@ void TextDraw(s32 x, s32 y, s8 *str)
     s32 bottom;
     s32 left;
     s32 cx;
-    s32 d;
+    s32 scaledWidth;
 
     len = 0;
     gTextX = x;
     gTextY = y;
     while (len < 40) {
-        c = *str - 0x20;
-        if (c < 0) {
+        charIndex = *str - 0x20;
+        if (charIndex < 0) {
             break;
         }
         str++;
-        gTextGlyphBuf[len++] = gTextCharMap[c];
+        gTextGlyphBuf[len++] = gTextCharMap[charIndex];
     }
     if (len + gTextQuadCount >= 0x145) {
         return;
     }
     total = gTextCellWidth;
     if (gTextMode & 0x10000) {
-        q = &gTextQuads[gTextQuadCount];
+        quad = &gTextQuads[gTextQuadCount];
         gTextQuadCount = len + gTextQuadCount;
     } else {
-        q = &gTextScratchQuad;
+        quad = &gTextScratchQuad;
     }
     if (gTextFlags & 4) {
         if (gTextFlags & 1) {
@@ -97,14 +97,14 @@ void TextDraw(s32 x, s32 y, s8 *str)
         step = 1;
     }
     gap = 0;
-    h = gTextGlyphHeight - 1;
+    lastRow = gTextGlyphHeight - 1;
     while (i != end) {
-        w = gTextGlyphs[gTextGlyphBuf[i]].width;
+        width = gTextGlyphs[gTextGlyphBuf[i]].width;
         packed = gTextGlyphs[gTextGlyphBuf[i]].cell;
         if (gTextFlags & 1) {
-            total = w;
+            total = width;
         } else {
-            gap = total - w;
+            gap = total - width;
         }
         if (gTextFlags & 2) {
             gTextX -= (s32)(((total - (gap >> 1)) * gTextScale + 0.5f) * 1.6f);
@@ -112,40 +112,40 @@ void TextDraw(s32 x, s32 y, s8 *str)
             gTextX += (s32)(((gap >> 1) * gTextScale + 0.5f) * 1.6f);
         }
         v = (packed >> 8) * gTextGlyphHeight;
-        w1 = w - 1;
+        lastColumn = width - 1;
         u = packed & 0xFF;
         gap -= gap >> 1;
-        q->st[0] = (v << 8) + u;
-        q->st[1] = (v << 8) + (u + w1);
-        q->st[2] = ((v + h) << 8) + (u + w1);
-        q->st[3] = ((v + h) << 8) + u;
+        quad->st[0] = (v << 8) + u;
+        quad->st[1] = (v << 8) + (u + lastColumn);
+        quad->st[2] = ((v + lastRow) << 8) + (u + lastColumn);
+        quad->st[3] = ((v + lastRow) << 8) + u;
         cx = gTextX;
-        right = cx + (s32)(w1 * gTextScale * 1.6f + 0.5f);
+        right = cx + (s32)(lastColumn * gTextScale * 1.6f + 0.5f);
         if (gTextScale == 1.0f) {
-            s32 want = w;
+            s32 want = width;
             left = cx * 0.625f;
             do {
-                d = (s32)(right * 0.625f) - left;
-                right -= (want < d);
-                right += (d < want);
-            } while (d != want);
+                scaledWidth = (s32)(right * 0.625f) - left;
+                right -= (want < scaledWidth);
+                right += (scaledWidth < want);
+            } while (scaledWidth != want);
         }
-        bottom = top + (s32)(h * gTextScale * 1.67f + 0.5f);
-        q->texture = gTextFontTexels;
-        q->x0 = cx;
-        q->y0 = top;
-        q->x1 = right;
-        q->y1 = top;
-        q->x2 = right;
-        q->x3 = cx;
-        q->y2 = bottom;
-        q->y3 = bottom;
-        q->palette = gTextFontPalette + gTextPalette;
-        q->flags = (gTextMode & 0x2C00) | 0x300;
+        bottom = top + (s32)(lastRow * gTextScale * 1.67f + 0.5f);
+        quad->texture = gTextFontTexels;
+        quad->x0 = cx;
+        quad->y0 = top;
+        quad->x1 = right;
+        quad->y1 = top;
+        quad->x2 = right;
+        quad->x3 = cx;
+        quad->y2 = bottom;
+        quad->y3 = bottom;
+        quad->palette = gTextFontPalette + gTextPalette;
+        quad->flags = (gTextMode & 0x2C00) | 0x300;
         if (gTextMode & 0x10000) {
-            q++;
+            quad++;
         } else {
-            GfxDrawSprite(q);
+            GfxDrawSprite(quad);
         }
         if (!(gTextFlags & 2)) {
             gTextX += (s32)(((total + gap) * gTextScale + 1.5f) * 1.6f);

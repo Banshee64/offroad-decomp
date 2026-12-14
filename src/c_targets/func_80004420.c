@@ -13,13 +13,15 @@ extern void MtxEulerTransInv(void *, void *, void *);
 extern float AngleSinCos(s32, s32 *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
+/* Per-frame camera task for the view in task word 5: run the view's camera mode
+   function, rebuild its inverse view matrix and cache the sine/cosine of its yaw. */
 void CameraTask(void)
 {
-    s32 i = gCurrentTask[5];
+    s32 view = gCurrentTask[5];
 
-    gCameraView = i;
-    gCamera = &gCameras[i];
-    gCameraModeFuncs[gCameraMode[i]]();
+    gCameraView = view;
+    gCamera = &gCameras[view];
+    gCameraModeFuncs[gCameraMode[view]]();
     MtxEulerTransInv(gCamera, &gCamera->eye, gCamera->mtx);
     gCameraYawSin[gCameraView] = AngleSinCos(gCamera->angle[1], &gCameraYawCos[gCameraView]);
     TaskSetNext(gCurrentTask[1], 1);

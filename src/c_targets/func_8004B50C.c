@@ -16,6 +16,10 @@ extern void ObjFree(SceneObject *);
 extern float CollGroundHeightSkip(float, float, s32 *, void *, TrackItem **, s32 *);
 extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 
+/* Task for a falling object: it moves with its velocity under a third of
+   gravity, keeps its section, tag and ground up to date, fades out when its
+   alpha word asks for it, and frees itself once inactive (in two-player games
+   only after two inactive frames). */
 void ObjDropTask(void)
 {
     ObjBounceCtx *ctx = gCurrentTask;

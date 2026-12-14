@@ -6,10 +6,10 @@
 void RacerStopControlStep(Racer *racer)
 {
     if (racer->controlTimer == 0) {
-        float v = racer->steer * 0.8f;
+        float damped = racer->steer * 0.8f;
 
-        racer->steer = v;
-        if ((v < 0.0f ? -v : v) < 0.1f) {
+        racer->steer = damped;
+        if ((damped < 0.0f ? -damped : damped) < 0.1f) {
             racer->steer = 0.0f;
             racer->controlFunc = 0;
         }

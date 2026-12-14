@@ -4,6 +4,7 @@
 
 extern void SeqTimerStop(void);
 
+/* Stop the sequencer timer. */
 void SeqStopTimer(void)
 {
     SeqTimerStop();

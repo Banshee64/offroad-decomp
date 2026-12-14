@@ -2,6 +2,8 @@
 #include "offroad_types.h"
 extern u32 gObjChildLinked[], gObjOrphanList[];
 
+/* Move every child record whose words 2 and 4 both hold packed IDs again
+   (bit 31 clear) from gObjChildLinked back to gObjOrphanList. */
 void ObjChildrenUnresolve(void)
 {
     u32 *previous = gObjChildLinked;

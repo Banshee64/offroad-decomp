@@ -2,29 +2,33 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_libaudio.h"
 
+/*
+ * _decodeChunk: DMAs byteCount bytes of ADPCM frames to DMEM `input` and emits the
+ * decode of `samples` samples to `output` (with the loop state when flags & 2).
+ */
 Acmd *_decodeChunk(
     Acmd *ptr, ALLoadFilter *decoder,
-    int samples, int byte_count, short output, short input,
+    int samples, int byteCount, short output, short input,
     unsigned int flags
 ) {
-    int dram_alignment;
-    int dram_location;
-    if (byte_count > 0) {
-        dram_location = decoder->dma(decoder->memin, byte_count,
+    int dramAlignment;
+    int dramLocation;
+    if (byteCount > 0) {
+        dramLocation = decoder->dma(decoder->memin, byteCount,
             decoder->dmaState);
-        dram_alignment = dram_location & 7;
-        byte_count += dram_alignment;
+        dramAlignment = dramLocation & 7;
+        byteCount += dramAlignment;
         aSetBuffer(ptr++, 0, input, 0,
-            byte_count + 8 - (byte_count & 7));
-        aLoadBuffer(ptr++, dram_location - dram_alignment);
+            byteCount + 8 - (byteCount & 7));
+        aLoadBuffer(ptr++, dramLocation - dramAlignment);
     } else {
-        dram_alignment = 0;
+        dramAlignment = 0;
     }
     if (flags & 2) {
         aSetLoop(ptr++,
             ((unsigned int)decoder->lstate) & 0x1FFFFFFF);
     }
-    aSetBuffer(ptr++, 0, input + dram_alignment, output,
+    aSetBuffer(ptr++, 0, input + dramAlignment, output,
         samples << 1);
     aADPCMdec(ptr++, flags,
         ((unsigned int)decoder->state) & 0x1FFFFFFF);

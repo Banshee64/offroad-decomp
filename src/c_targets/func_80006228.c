@@ -3,18 +3,18 @@
  * (CameraProbeGround) and eases the pitch towards the nearest clearance.
  * Matching notes:
  * - k (the probe's cached cell, passed by address) is seeded from the
- *   racer's cell in its own local n: retail loads it early into a0 and
+ *   racer's cell in its own local startCell: retail loads it early into a0 and
  *   stores it to k's stack slot just before the first probe. The old draft
  *   never initialised k.
  * - The truncated camera distance goes through the loop counter i
- *   (`i = gCameraProbeOffset;` then `m[2] * i`): retail's mfc1/mtc1 pair uses the
+ *   (`i = gCameraProbeOffset;` then `mtx[2] * i`): retail's mfc1/mtc1 pair uses the
  *   loop counter's register a2, and with i global the index temporaries
  *   take retail's a1/a3/v1.
- * - h = c - gCameraProbeOffset with c loaded early (before the gCameraTerrainFlags reset)
+ * - reach = camDist - gCameraProbeOffset with camDist loaded early (before the gCameraTerrainFlags reset)
  *   in its own local and gCameraProbeOffset read again: the separate temporaries
- *   give retail's f22/f20, and with only two refs h is the register
- *   reload spills (f30 spill, h in s5) instead of y1.
- * - The final 0.2/0.5 scale has its own local sc (f2), not g (f12).
+ *   give retail's f22/f20, and with only two refs reach is the register
+ *   reload spills (f30 spill, reach in s5) instead of y1.
+ * - The final 0.2/0.5 scale has its own local sc (f2), not lane (f12).
  * - Statement order of the probe set-up block and the declaration order
  *   (pseudo numbers, allocation ties) come from dependency-checked
  *   searches; a host differential test (2,000 seeds) shows the same
@@ -48,49 +48,49 @@ extern float CameraProbeGround(float, float, s32 *);
 
 void CameraAdjustToRoad(CameraParams *src)
 {
-    float c;
+    float camDist;
     s32 target;
     float dz;
-    Racer *r;
+    Racer *racer;
     s32 k;
     float z2;
     s32 base;
     s32 i;
     float dx;
     float dist;
-    float g;
+    float lane;
     float t;
     float y1;
     float cx;
     float cy;
     float sc;
-    float *m;
+    float *mtx;
     float y2;
     float x2;
     s32 *table;
     float dy;
-    s32 n;
+    s32 startCell;
     float cz;
-    float h;
+    float reach;
 
     CameraLoadParams(src, 0);
-    r = &gRacers[gPlayerRacers[gCameraView]];
+    racer = &gRacers[gPlayerRacers[gCameraView]];
     base = gCameraRoadHeading[gCameraView];
-    if ((r->flags | gCameraFollower[gCameraView].flags) & 0x100) {
+    if ((racer->flags | gCameraFollower[gCameraView].flags) & 0x100) {
         base -= 0x80000000;
     }
     target = src->yaw;
     base -= gCameraTargets[gCameraView]->angle[1];
     if ((gCameraTerrainFlags[gCameraView] |= gTrackSections[gCameraFollower[gCameraView].section].flags & 2) == 0) {
-        r = &gRacers[gPlayerRacers[gCameraView]];
+        racer = &gRacers[gPlayerRacers[gCameraView]];
         for (i = 0; i < 4; i++) {
-            gCameraTerrainFlags[gCameraView] |= r->wheel[i].terrainFlags;
+            gCameraTerrainFlags[gCameraView] |= racer->wheel[i].terrainFlags;
         }
     }
     if (gCameraTerrainFlags[gCameraView] != 0) {
-        g = gCameraFollower[gCameraView].laneTarget;
-        if (g <= 0.5f) {
-            t = g - 0.15f;
+        lane = gCameraFollower[gCameraView].laneTarget;
+        if (lane <= 0.5f) {
+            t = lane - 0.15f;
             k = AngleAtan2Lerp(t * gCameraRoadWidth[gCameraView], gCameraTarget[gCameraView].dist);
             if (gCameraFollower[gCameraView].flags & 0x100) {
                 k = -k;
@@ -103,7 +103,7 @@ void CameraAdjustToRoad(CameraParams *src)
                 target = base;
             }
         } else {
-            t = g - 0.85f;
+            t = lane - 0.85f;
             k = AngleAtan2Lerp(t * gCameraRoadWidth[gCameraView], gCameraTarget[gCameraView].dist);
             if (gCameraFollower[gCameraView].flags & 0x100) {
                 k = -k;
@@ -128,22 +128,22 @@ void CameraAdjustToRoad(CameraParams *src)
     if (table != 0) {
         target += table[gCameraTargets[gCameraView]->kind];
     }
-    n = gCameraFollower[gCameraView].section;
+    startCell = gCameraFollower[gCameraView].section;
     i = gCameraProbeOffset;
-    c = gCameraTarget[gCameraView].dist;
-    m = gScratchMtx;
-    h = c - gCameraProbeOffset;
+    camDist = gCameraTarget[gCameraView].dist;
+    mtx = gScratchMtx;
+    reach = camDist - gCameraProbeOffset;
     gCameraTerrainFlags[gCameraView] = 0;
-    cx = gCamera->eye.x - m[1] * 215.00002f + m[2] * i;
-    cz = gCamera->eye.z - m[9] * 215.00002f + m[10] * i;
-    dy = m[4] * 268.8f;
-    cy = gCamera->eye.y - m[5] * 215.00002f + m[6] * i;
-    dz = m[8] * 268.8f;
-    dx = m[0] * 268.8f;
+    cx = gCamera->eye.x - mtx[1] * 215.00002f + mtx[2] * i;
+    cz = gCamera->eye.z - mtx[9] * 215.00002f + mtx[10] * i;
+    dy = mtx[4] * 268.8f;
+    cy = gCamera->eye.y - mtx[5] * 215.00002f + mtx[6] * i;
+    dz = mtx[8] * 268.8f;
+    dx = mtx[0] * 268.8f;
     target -= gCameraTarget[gCameraView].pitch;
     y1 = cy + dy;
     x2 = cx - dx;
-    k = n;
+    k = startCell;
     y2 = cy - dy;
     z2 = cz - dz;
     t = CameraProbeGround(cx + dx, cz + dz, &k);
@@ -170,7 +170,7 @@ void CameraAdjustToRoad(CameraParams *src)
     }
     dist -= 32.0f;
     if (dist + 64.0f < gCameraPitchDist[gCameraView]) {
-        if ((gTrackSections[r->section].flags & 2) && gTrack == 0) {
+        if ((gTrackSections[racer->section].flags & 2) && gTrack == 0) {
             if (gCameraMode[gCameraView] == 2) {
                 dist = gCameraPitchDist[gCameraView] - 960.0f;
             } else if (gCameraMode[gCameraView] == 1) {
@@ -183,7 +183,7 @@ void CameraAdjustToRoad(CameraParams *src)
         }
     }
     gCameraPitchDist[gCameraView] = dist;
-    base = AngleAtan2Lerp(dist, h);
+    base = AngleAtan2Lerp(dist, reach);
     if (base < (s32)0xE0000000) {
         base = 0xE0000000;
     }

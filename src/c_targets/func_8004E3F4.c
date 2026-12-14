@@ -22,8 +22,8 @@ extern s32 PakWriteNote(void *, s32 *, u32 *);
 #define PAK_STACK_LEAVE() __asm__ volatile("addiu $29, $29, 8\n\tlw $29, 0($29)" : : : "memory")
 
 /* Open the game's Controller Pak note on `port`, creating it when it does
-   not exist yet, and read it into `block`. Returns 0 on success; the other
-   codes follow PakLoadSave. */
+   not exist yet (gPakNoteCreated), and write `block` to it. Returns 0 on
+   success, 3 when the pak is full; the other codes follow PakLoadSave. */
 s32 PakWriteSave(s32 port, u32 *block)
 {
     u8 *top;

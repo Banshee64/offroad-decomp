@@ -1,5 +1,5 @@
 /* kmc-flags: -g */
-/* Detach the current object without running the additional cleanup callback. */
+/* Detach the task's object from it (gObjFlagHasTask, task link) and end the task; the object stays. */
 #include "offroad_dma_matching.h"
 extern u32 *gCurrentTask,gObjFlagHasTask;
 extern void TaskSetNext(u32,s32);

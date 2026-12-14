@@ -22,7 +22,7 @@ s32 ObjFindNearestAt(float x, float z, s32 *key, SceneObject **out, s32 unused, 
         s32 diff;
         float dx;
         float dz;
-        float r;
+        float radiusSq;
 
         if (!(node->flags & 0x300)) {
             continue;
@@ -41,9 +41,9 @@ s32 ObjFindNearestAt(float x, float z, s32 *key, SceneObject **out, s32 unused, 
         dx *= dx;
         dz = z - node->pos.z;
         dz *= dz;
-        r = node->model->radius;
-        r *= r;
-        if (dz + dx <= r && node->viewDepth[slot] < best) {
+        radiusSq = node->model->radius;
+        radiusSq *= radiusSq;
+        if (dz + dx <= radiusSq && node->viewDepth[slot] < best) {
             best = node->viewDepth[slot];
             *out = node;
             found = 1;

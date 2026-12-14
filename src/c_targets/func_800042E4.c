@@ -12,32 +12,32 @@ extern void TaskWait(s32, s32);
    (0x40000000), frees the object (0x20000000), or ends the script (0). */
 void AnimTask(void)
 {
-    AnimState *a;
+    AnimState *anim;
     AnimState *next;
-    s32 *e;
+    s32 *cmd;
     s32 *script;
     u32 op;
 
 top:
-    a = gAnimActiveList;
-    if (a == 0) {
+    anim = gAnimActiveList;
+    if (anim == 0) {
         goto wait;
     }
 anim:
-    if (a->timer < 0) {
+    if (anim->timer < 0) {
         goto advance;
     }
-    if ((a->timer -= gFrameTicks) > 0) {
+    if ((anim->timer -= gFrameTicks) > 0) {
         goto advance;
     }
-    script = a->script;
+    script = anim->script;
 step:
-    if (a->pc < script[0]) {
-        a->pc++;
+    if (anim->pc < script[0]) {
+        anim->pc++;
     }
 fetch:
-    e = &script[a->pc * 2 + 1];
-    op = e[0];
+    cmd = &script[anim->pc * 2 + 1];
+    op = cmd[0];
     if (op == 0) {
         goto advance;
     }
@@ -45,29 +45,29 @@ fetch:
         goto free;
     }
     if (op & 0x10000000) {
-        a->obj->alpha = e[1] | 0x60000000;
-        a->pc++;
+        anim->obj->alpha = cmd[1] | 0x60000000;
+        anim->pc++;
         goto fetch;
     }
     if (op & 0x40000000) {
-        a->pc = e[1];
+        anim->pc = cmd[1];
         goto fetch;
     }
-    if ((a->timer += op) <= 0) {
+    if ((anim->timer += op) <= 0) {
         goto step;
     }
-    a->obj->model = (SceneModel *)e[1];
+    anim->obj->model = (SceneModel *)cmd[1];
 advance:
-    a = a->next;
-    if (a != 0) {
+    anim = anim->next;
+    if (anim != 0) {
         goto anim;
     }
     goto wait;
 free:
-    next = a->next;
-    ObjFree(a->obj);
+    next = anim->next;
+    ObjFree(anim->obj);
     if (next != 0) {
-        a = next;
+        anim = next;
         goto anim;
     }
 wait:

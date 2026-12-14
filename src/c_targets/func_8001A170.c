@@ -6,14 +6,16 @@ extern RacerParams *gCurRacerParams;
 extern RacerBody *gCurRacerBody;
 extern float FloatRecipSafe(float);
 
+/* Top speed in top gear: rearY * 13.96 / (gearRatio[3] * driveRatio); caches the
+   params and body in gCurRacerParams/gCurRacerBody. */
 float RacerTopSpeed(Racer *racer)
 {
-    RacerParams *a = racer->params;
-    RacerBody *b = racer->body;
-    float input = a->gearRatio[3] * racer->driveRatio;
-    float scale = b->rearY * 13.962634f;
+    RacerParams *params = racer->params;
+    RacerBody *body = racer->body;
+    float gearTerm = params->gearRatio[3] * racer->driveRatio;
+    float scale = body->rearY * 13.962634f;
 
-    gCurRacerParams = a;
-    gCurRacerBody = b;
-    return scale * FloatRecipSafe(input);
+    gCurRacerParams = params;
+    gCurRacerBody = body;
+    return scale * FloatRecipSafe(gearTerm);
 }

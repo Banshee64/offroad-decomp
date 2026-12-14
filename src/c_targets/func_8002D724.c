@@ -5,6 +5,8 @@ extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 gPathLeaderStarted;
 extern void ObjPathFollowerStep(void);
 
+/* Wait for the path leader to start; then reset the follower (timer, point index,
+   ground key), clear object flags 0x11 and start ObjPathFollowerStep in 10 ticks. */
 void ObjPathFollowerWaitLead(void)
 {
     if (gPathLeaderStarted != 0) {

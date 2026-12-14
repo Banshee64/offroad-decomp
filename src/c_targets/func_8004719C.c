@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 
-/* Buttons held, volatile as in func_80047030; the volatile load is why retail
+/* Buttons held, volatile as in MasterVolumeInput; the volatile load is why retail
    materialises the address and leaves every delay slot empty. */
 extern volatile u32 gPadInput[];
 

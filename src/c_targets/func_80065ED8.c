@@ -2,6 +2,12 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_libaudio.h"
 
+/*
+ * _doModFunc: advances the chorus triangle-wave phase by rsinc * count and returns
+ * the current modulation depth (rsgain * 
+ * phase
+ *  - 1).
+ */
 float _doModFunc(ALDelay *d, int count) {
     float val;
 

@@ -5,6 +5,8 @@ extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 RaceAnyPlayerAtSector(s32);
 extern void ObjHoverRunStep(void);
 
+/* Wait until a player reaches the sector before the object's (task word 8), then
+   start ObjHoverRunStep. */
 void ObjHoverRunWait(void)
 {
     if (RaceAnyPlayerAtSector(gCurrentTask[8] - 1) != 0) {

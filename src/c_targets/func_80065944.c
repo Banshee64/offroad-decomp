@@ -7,6 +7,10 @@ extern Acmd *_loadBuffer(
     ALFx *, short *, int, int, Acmd *
 );
 
+/*
+ * _loadOutputBuffer: loads a delay section's output tap into buff; with a chorus
+ * resampler the tap position is modulated (_doModFunc) and resampled to inCount.
+ */
 Acmd *_loadOutputBuffer(
     ALFx *r, ALDelay *d, int buff, int inCount, Acmd *p
 ) {

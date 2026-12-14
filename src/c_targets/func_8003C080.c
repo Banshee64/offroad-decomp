@@ -4,11 +4,14 @@ extern u32 gParticle2PaletteTable[], gParticle2ImageBase, gParticle2PaletteBase,
 extern u32 *ParticleAlloc(u32 *, u32 *, u32);
 extern void ObjLink(u32 *);
 extern float AngleSinCosLerp(s32, float *);
+/* Alternate wheel particle setup: like ParticleInitWheel but with the second
+ * particle sheet and its surface palette offsets, no mode word, and a flat
+ * velocity of -28.8 along the model's heading. */
 u32 *ParticleInitWheelAlt(u32 *object, u32 *model, u32 *owner, s32 slot, u32 flags)
 {
     u32 * part;
     u32 *entry;
-    float a;
+    float sine;
     part = model + (slot * 26 + 70);
     entry = ParticleAlloc(object, owner, flags);
     object[18] = (u32)(unsigned long)gParticle2PaletteTable;
@@ -29,9 +32,9 @@ u32 *ParticleInitWheelAlt(u32 *object, u32 *model, u32 *owner, s32 slot, u32 fla
         u32 offset = slot * 20 + 128;
         object[4] = (u32)(unsigned long)owner + offset;
     }
-    a = AngleSinCosLerp(model[62], &((float *)entry)[8]);
+    sine = AngleSinCosLerp(model[62], &((float *)entry)[8]);
     entry[7] = 0;
-    ((float *)entry)[6] = a * -28.8f;
+    ((float *)entry)[6] = sine * -28.8f;
     ((float *)entry)[8] *= -28.8f;
     return entry;
 }

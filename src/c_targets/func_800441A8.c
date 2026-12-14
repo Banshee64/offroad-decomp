@@ -5,6 +5,8 @@ extern OffroadSchedulerItem *activeSchedulerItemHead;
 extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 
+/* First task other than the current one whose class mask matches value under
+ * mask and for which predicate returns 1, or 0. */
 OffroadSchedulerItem *TaskFindClassIf(u32 value, u32 mask, OffroadSchedulerPredicate predicate) {
     OffroadSchedulerItem *cursor = (OffroadSchedulerItem *)&activeSchedulerItemHead;
     OffroadSchedulerItem *result;

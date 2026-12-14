@@ -3,7 +3,7 @@
 
 extern u32 gRandIndex;
 
-/* Advance the shared frame identifier. */
+/* Skip one entry of the random table (cursor gRandIndex). */
 void RandSkip(void)
 {
     gRandIndex++;

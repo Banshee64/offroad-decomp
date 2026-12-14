@@ -5,6 +5,7 @@ extern void osInitialize(void), osStartThread(void *);
 extern void IdleThread(void *);
 extern void osCreateThread(void *, s32, void (*)(void *), void *, void *, s32);
 
+/* Boot entry: osInitialize, then create and start the idle thread (thread 1). */
 void BootMain(void)
 {
     osInitialize();

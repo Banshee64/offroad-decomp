@@ -11,6 +11,8 @@ extern u8 gTextNewHotDriver[];
 extern void TextSetFont(s32);
 extern void TextDraw(s32, s32, void *);
 
+/* Blink "new track record" (record rank 0) or "new hot driver" at the top of
+ * the screen: shown while task word 5 >= 0, re-armed to 20 below -10. */
 void HudNewRecordStep(void)
 {
     s32 remaining = gCurrentTask[5] - gFrameTicks;

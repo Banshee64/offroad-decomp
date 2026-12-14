@@ -1,7 +1,8 @@
 #include "offroad_types.h"
 #include "offroad_os.h"
+#include "offroad_audio.h"
 
-extern OSDevMgr D_80084D20; /* __osViDevMgr */
+extern OSDevMgr __osViDevMgr; /* __osViDevMgr */
 extern OSThread viThread;
 extern OSMesgQueue viEventQueue;
 extern u8 vimgr_bss_11C0;
@@ -9,7 +10,7 @@ extern OSMesg viEventBuf[];
 extern OSIoMesg viRetraceMsg;
 extern OSIoMesg viCounterMsg;
 extern void __osTimerServicesInit(void);
-extern void func_80061EF0(void *queue, void *messages, s32 count);
+extern void osCreateMesgQueue(void *queue, void *messages, s32 count);
 extern void osSetEventMesg(s32 event, void *queue, void *message);
 extern s32 osGetThreadPri(void *thread);
 extern void osSetThreadPri(void *thread, s32 priority);
@@ -28,9 +29,9 @@ void osCreateViManager(s32 priority)
     s32 old_priority;
     s32 current_priority;
 
-    if (D_80084D20.active == 0) {
+    if (__osViDevMgr.active == 0) {
         __osTimerServicesInit();
-        func_80061EF0(&viEventQueue, viEventBuf, 5);
+        osCreateMesgQueue(&viEventQueue, viEventBuf, 5);
         viRetraceMsg.hdr.type = 13;
         viRetraceMsg.hdr.pri = 0;
         viRetraceMsg.hdr.retQueue = 0;
@@ -46,14 +47,14 @@ void osCreateViManager(s32 priority)
             osSetThreadPri(0, priority);
         }
         saved_mask = __osDisableInt();
-        D_80084D20.active = 1;
-        D_80084D20.thread = &viThread;
-        D_80084D20.cmdQueue = &viEventQueue;
-        D_80084D20.evtQueue = &viEventQueue;
-        D_80084D20.acsQueue = 0;
-        D_80084D20.dma = 0;
-        D_80084D20.edma = 0;
-        osCreateThread(&viThread, 0, viMgrMain, &D_80084D20,
+        __osViDevMgr.active = 1;
+        __osViDevMgr.thread = &viThread;
+        __osViDevMgr.cmdQueue = &viEventQueue;
+        __osViDevMgr.evtQueue = &viEventQueue;
+        __osViDevMgr.acsQueue = 0;
+        __osViDevMgr.dma = 0;
+        __osViDevMgr.edma = 0;
+        osCreateThread(&viThread, 0, viMgrMain, &__osViDevMgr,
                        &vimgr_bss_11C0, priority);
         __osViInit();
         osStartThread(&viThread);

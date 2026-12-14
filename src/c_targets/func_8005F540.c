@@ -9,6 +9,8 @@ extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
+/* osPfsReadWriteFile (below) reads or writes a file's 32-byte blocks,
+ * following its inode page chain; this helper steps to the next page. */
 static __inline int semantic_get_next_page(OSPfs *pfs,
                                   unsigned char *bank,
                                   __OSInode *inode,

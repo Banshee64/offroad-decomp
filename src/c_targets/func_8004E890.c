@@ -3,6 +3,7 @@
 
 extern void *func_80069800(void *, int, u32);
 
+/* Clear the 0x800-byte save block (memset) and set its eight bytes 12..19 to 1. */
 void PakSaveClear(u8 *block) {
     int count;
     int enabled;

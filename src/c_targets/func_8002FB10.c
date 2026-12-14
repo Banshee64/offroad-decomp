@@ -7,9 +7,13 @@ extern u32 gTextGlyphHeight, gTextCellWidth, gTextLineHeight, gTextGlyphs;
 extern s32 gTextFlags, gTextX, gTextY, gTextPalette;
 extern float gTextScale;
 
+/* TextSetFont makes font slot current: image, palette and the gFontTable metrics
+   (glyph height, cell width, line height, glyph table; flags 1 when it has one),
+   resets mode, scale, cursor and palette, and hangs on a slot not loaded.
+   TextSetBatching, TextSetRenderMode and TextSetFlags set the mode bits and flags. */
 void TextSetFont(s32 argument)
 {
-    u32 a, b, c, d, e;
+    u32 word1, glyphHeight, cellWidth, lineHeight, glyphs;
     s32 slot = argument;
     s32 index;
     u32 palette, image;
@@ -23,21 +27,21 @@ void TextSetFont(s32 argument)
     palette = gFontSlotPalettes[slot];
     one = 1.0f;
     gTextFont = slot;
-    a = gFontTable[index][1];
-    b = gFontTable[index][2];
-    c = gFontTable[index][3];
-    d = gFontTable[index][4];
-    e = gFontTable[index][5];
+    word1 = gFontTable[index][1];
+    glyphHeight = gFontTable[index][2];
+    cellWidth = gFontTable[index][3];
+    lineHeight = gFontTable[index][4];
+    glyphs = gFontTable[index][5];
     gTextMode = 0x10800;
     gTextFontTexels = image;
     gTextFontPalette = palette;
     gTextScale = one;
-    D_8009617C = a;
-    gTextGlyphHeight = b;
-    gTextCellWidth = c;
-    gTextLineHeight = d;
-    gTextGlyphs = e;
-    if (e == 0) gTextFlags = 0;
+    D_8009617C = word1;
+    gTextGlyphHeight = glyphHeight;
+    gTextCellWidth = cellWidth;
+    gTextLineHeight = lineHeight;
+    gTextGlyphs = glyphs;
+    if (glyphs == 0) gTextFlags = 0;
     else gTextFlags = 1;
     gTextX = 0;
     gTextY = 0;

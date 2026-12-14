@@ -10,6 +10,9 @@ extern void RacerRestoreCallbacks(void);
 extern void TaskCreate(void (*callback)(void), u32 mask);
 extern void TaskSetNext(u32 callback, s32 delay);
 
+/* Attract-demo race step: once the race has started, start the player-slot
+ * cycle task (link play on), the countdown clock and the saved racer
+ * callbacks, then wait in DemoRaceWaitTimer. */
 void DemoRaceWait(void)
 {
     if (gRaceStarted != 0) {

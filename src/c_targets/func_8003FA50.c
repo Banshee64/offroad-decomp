@@ -4,11 +4,13 @@ extern s32 gCollNormalOut;
 extern s32 gCollPointOut;
 extern void CollItemHeightYaw(s32, s32, s32 *, s32, s32, s32);
 
-void CollItemHeightYawEntry(s32 a, s32 b, s32 *record, s32 d, s32 e)
+/* Set the collision outputs and run CollItemHeightYaw on the record with its
+ * flags word (word 0). x and z pass through as raw float bits. */
+void CollItemHeightYawEntry(s32 x, s32 z, s32 *record, s32 normalOut, s32 pointOut)
 {
-    s32 value = record[0];
+    s32 flags = record[0];
 
-    gCollNormalOut = d;
-    gCollPointOut = e;
-    CollItemHeightYaw(a, b, record, d, e, value);
+    gCollNormalOut = normalOut;
+    gCollPointOut = pointOut;
+    CollItemHeightYaw(x, z, record, normalOut, pointOut, flags);
 }

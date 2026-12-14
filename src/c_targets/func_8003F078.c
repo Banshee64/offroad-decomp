@@ -29,17 +29,23 @@ extern float gCollProbeZ;
 extern s32 CollFindFace24Cached(float *);
 extern float FloatRecipSafe(float);
 
-float CollContactHeightLocal(float x, float z, s32 a, s32 b, s32 d, TrackItem *shape, float *p)
+/* Ground height under shape-local (x, z) within the model bounds p[1..6]:
+ * find the face (CollFindFace24Cached), store the face normal (rotated by
+ * the cached cos/sin unless flags bit 0) in gCollNormalOut, the world
+ * contact point in gCollPointOut and the face in gCollContactFace, and
+ * return the plane height; 1.1754942e-38f (FLT_MIN) on a miss. The three
+ * unused arguments mirror the caller's record, normal-out and point-out. */
+float CollContactHeightLocal(float x, float z, s32 unusedRecord, s32 unusedNormalOut, s32 unusedPointOut, TrackItem *shape, float *p)
 {
     s32 outside;
     s32 hit;
     s8 *normal;
     CollFace *surf;
-    RacerVec3 *lvl;
-    float *cam;
+    RacerVec3 *hitVertex;
+    float *xformVert;
     float *out;
     float base;
-    float c;
+    float invNy;
     float nx;
     float ny;
     float nz;
@@ -74,13 +80,13 @@ float CollContactHeightLocal(float x, float z, s32 a, s32 b, s32 d, TrackItem *s
                 gCollNormalsOffset = hit * 12;
                 hit = CollFindFace24Cached(p);
                 normal = gStepSection;
-                lvl = gCollHitVertex;
+                hitVertex = gCollHitVertex;
                 surf = gCollHitFace;
                 if (hit != 0) {
-                    base = lvl->y;
+                    base = hitVertex->y;
                     hit = COLL_FACE_NORMAL(surf);
                     p = gCollNormalOut;
-                    cam = gXformVertsPtr;
+                    xformVert = gXformVertsPtr;
                     base += gCollItemBaseY;
                     gCollContactFace = surf;
                     hit = gCollNormalsOffset + hit * 4;
@@ -95,16 +101,16 @@ float CollContactHeightLocal(float x, float z, s32 a, s32 b, s32 d, TrackItem *s
                         p++;
                         p[0] = ny;
                         p[1] = nx;
-                        dx = cam[0];
-                        dz = cam[1];
+                        dx = xformVert[0];
+                        dz = xformVert[1];
                         dx += gCollProbeX;
                         dz += gCollProbeZ;
                         out[0] = dx;
                         out[1] = base;
                         out += 2;
                         *out = dz;
-                        dx = cam[0];
-                        dz = cam[1];
+                        dx = xformVert[0];
+                        dz = xformVert[1];
                     } else {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;
@@ -121,9 +127,9 @@ float CollContactHeightLocal(float x, float z, s32 a, s32 b, s32 d, TrackItem *s
                         ny -= nx;
                         p[-1] = z;
                         p[1] = ny;
-                        nx = cam[0];
+                        nx = xformVert[0];
                         nx -= gCollLocalProbe[0];
-                        ny = cam[1];
+                        ny = xformVert[1];
                         ny -= gCollLocalProbe[2];
                         x = dx * nx;
                         z = dz * ny;
@@ -140,11 +146,11 @@ float CollContactHeightLocal(float x, float z, s32 a, s32 b, s32 d, TrackItem *s
                         out++;
                         *out = base;
                     }
-                    c = FloatRecipSafe(p[0]);
+                    invNy = FloatRecipSafe(p[0]);
                     ny = p[-1] * dx;
                     x = p[1] * dz;
                     x += ny;
-                    nx = c * x;
+                    nx = invNy * x;
                     return nx + base;
                 }
             }

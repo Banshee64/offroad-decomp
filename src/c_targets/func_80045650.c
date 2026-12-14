@@ -15,7 +15,7 @@ void ObjRelinkChildrenSel(s32 axis)
     u32 *second;
     u32 bits;
     u32 mask;
-    s32 b;
+    s32 secondKey;
 
 again:
     value = record[1];
@@ -64,8 +64,8 @@ link_first:
     goto again;
 choose:
     value = first[10 + axis];
-    b = second[10 + axis];
-    if (b >= (s32)value) goto link_first;
+    secondKey = second[10 + axis];
+    if (secondKey >= (s32)value) goto link_first;
     record[4] = (u32)(unsigned long)first;
     first = record;
     record[2] = (u32)(unsigned long)second;

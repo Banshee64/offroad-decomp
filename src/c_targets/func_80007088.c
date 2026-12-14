@@ -8,15 +8,18 @@ extern u32 gCameraKeyIndex,gCameraKeyClock,gCameraMode;
 extern CameraParams gCameraKeyParams,gCameraPreset5,gCameraTarget,gCameraPreset0,gCameraSmoothed;
 extern void CameraFollow(CameraParams *),TrackSettleSections(void),CameraSnapFollower(void),CameraUpdateFollower(void),CameraTask(void);
 extern u32 *TaskCreate(u32,u32);
+/* Demo camera setup: view 0 follows the demo racer's object; demo segment 1 plays
+   preset 5 as mode 6, segments 2 and 3 use preset 0 in mode 9. Settles the
+   track sections, snaps the follower and starts CameraTask for view 0. */
 void CameraStartDemo(void)
 {
     u32 selected=gRacerObjs[gDemoRacer];
     u32 mode=gDemoSegment;
     u32 *task;
-    u32 address;
+    u32 cameraAddr;
     gCameraView=0;gViewIndex=0;
-    address=(u32)(unsigned long)gCameras;
-    gCamera=address;
+    cameraAddr=(u32)(unsigned long)gCameras;
+    gCamera=cameraAddr;
     gCameraEasing=0;gCameraTargets=selected;
     switch((s32)(mode-1)){
     case 0:

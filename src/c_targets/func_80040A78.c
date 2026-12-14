@@ -3,18 +3,18 @@
 /* Detach the racer's wheel object: clear the attached flag, release it, and
    reset any wheel still standing on it. */
 extern void ObjRelease(struct SceneObject *);
-void RacerDetachWheelObj(Racer *object)
+void RacerDetachWheelObj(Racer *racer)
 {
-    struct SceneObject *detached = object->wheelObj;
+    struct SceneObject *detached = racer->wheelObj;
     s32 i;
 
-    object->flags &= ~0x02000000u;
+    racer->flags &= ~0x02000000u;
     ObjRelease(detached);
-    object->wheelObj = 0;
+    racer->wheelObj = 0;
     for (i = 0; i < 4; i++) {
-        if (object->wheel[i].groundObj == detached) {
-            object->wheel[i].groundObj = 0;
-            object->wheel[i].groundKey = -1;
+        if (racer->wheel[i].groundObj == detached) {
+            racer->wheel[i].groundObj = 0;
+            racer->wheel[i].groundKey = -1;
         }
     }
 }

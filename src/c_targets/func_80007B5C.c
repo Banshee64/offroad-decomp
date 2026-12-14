@@ -60,14 +60,14 @@ extern RacerBody *ParticleSpawnAt(RacerBody *, RacerVec3 *);
 extern float AngleSinCos(s32, float *);
 extern s32 MathAngleFromFloat(float *);
 
-static __inline__ void Bump(Racer *r, RacerVec3 *d)
+static __inline__ void Bump(Racer *racer, RacerVec3 *delta)
 {
-    r->accel.x = d->x;
-    r->accel.y = d->y;
-    r->accel.z = d->z;
-    r->vel.x += d->x;
-    r->vel.y += d->y;
-    r->vel.z += d->z;
+    racer->accel.x = delta->x;
+    racer->accel.y = delta->y;
+    racer->accel.z = delta->z;
+    racer->vel.x += delta->x;
+    racer->vel.y += delta->y;
+    racer->vel.z += delta->z;
 }
 
 /* Collide racer `self` (about to move to `pos`) with the other racers. */
@@ -80,14 +80,14 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
     float cl;
     float sm;
     float mi;
-    float (*m)[4];
+    float (*otherMtx)[4];
     s32 i;
     u32 hit;
-    s32 d;
+    s32 progressGap;
     s32 n;
     s32 j;
-    u32 f;
-    u32 g;
+    u32 otherFlags;
+    u32 selfFlags;
     float dx;
     float dy;
     float dz;
@@ -104,8 +104,8 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
     float ey;
     float dv;
     float inv;
-    float s;
-    float c;
+    float otherCos;
+    float otherSin;
     SceneObject *skid;
     RacerBody *obj;
 
@@ -120,7 +120,7 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
             continue;
         }
         other->flags &= ~0x04000000;
-        if (((d = other->progress - self->progress) < 0 ? -d : d) > 0x600) {
+        if (((progressGap = other->progress - self->progress) < 0 ? -progressGap : progressGap) > 0x600) {
             continue;
         }
         gCollRacerDelta.x = dx = other->pos.x - pos->x;
@@ -143,7 +143,7 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
         if (a > 0.0f) {
             continue;
         }
-        m = gRacerMatrices[other->index];
+        otherMtx = gRacerMatrices[other->index];
         gCollTmp4 = fs = gTruckFrontRadius[self->truck];
         gCollTmp5 = rs = gTruckRearRadius[self->truck];
         r = gTruckFrontSphereZ[self->truck];
@@ -153,9 +153,9 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
         gCollPoints[0].y = r * gCollRacerMtx[1][2];
         gCollPoints[0].z = r * gCollRacerMtx[2][2];
         r = gTruckRearSphereZ[other->truck];
-        gCollPoints[3].x = dx + r * m[0][2];
-        gCollPoints[3].y = dy + r * m[1][2];
-        gCollPoints[3].z = dz + r * m[2][2];
+        gCollPoints[3].x = dx + r * otherMtx[0][2];
+        gCollPoints[3].y = dy + r * otherMtx[1][2];
+        gCollPoints[3].z = dz + r * otherMtx[2][2];
         ex = gCollPoints[3].x - gCollPoints[0].x;
         ey = gCollPoints[3].y - gCollPoints[0].y;
         dv = gCollPoints[3].z - gCollPoints[0].z;
@@ -167,9 +167,9 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
             break;
         }
         r = gTruckFrontSphereZ[other->truck];
-        gCollPoints[2].x = dx + r * m[0][2];
-        gCollPoints[2].y = dy + r * m[1][2];
-        gCollPoints[2].z = dz + r * m[2][2];
+        gCollPoints[2].x = dx + r * otherMtx[0][2];
+        gCollPoints[2].y = dy + r * otherMtx[1][2];
+        gCollPoints[2].z = dz + r * otherMtx[2][2];
         ex = gCollPoints[2].x - gCollPoints[0].x;
         ey = gCollPoints[2].y - gCollPoints[0].y;
         dv = gCollPoints[2].z - gCollPoints[0].z;
@@ -236,23 +236,23 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
         if ((rv < 0.0f ? -rv : rv) < 7.822222f) {
             r = 0.0f;
         }
-        f = other->flags;
-        if (f & 0x100000) {
+        otherFlags = other->flags;
+        if (otherFlags & 0x100000) {
             r -= 144.0f;
         }
-        g = self->flags;
-        if (g & 0x100000) {
+        selfFlags = self->flags;
+        if (selfFlags & 0x100000) {
             r += 144.0f;
         }
-        if (f & 0x200000) {
+        if (otherFlags & 0x200000) {
             r += 112.0f;
         }
-        if (g & 0x200000) {
+        if (selfFlags & 0x200000) {
             r -= 112.0f;
         }
         if (r >= 128.0f) {
             if (other->helmetValue == 0) {
-                if (!(f & 0x04000000)) {
+                if (!(otherFlags & 0x04000000)) {
                     gCollVelDelta.x = other->vel.x * 0.85f - other->vel.x;
                     gCollVelDelta.z = other->vel.z * 0.85f - other->vel.z;
                     if (other->vel.y > 0.0f) {
@@ -291,7 +291,7 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
         }
         if (r <= -128.0f) {
             if (self->helmetValue == 0) {
-                if (!(g & 0x04000000)) {
+                if (!(selfFlags & 0x04000000)) {
                     gCollVelDelta.x = self->vel.x * 0.85f - self->vel.x;
                     gCollVelDelta.z = self->vel.z * 0.85f - self->vel.z;
                     if (self->vel.y > 0.0f) {
@@ -328,9 +328,9 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
             }
             return 0x100;
         }
-        if (g & 0x06000000) {
+        if (selfFlags & 0x06000000) {
             j = 0x100;
-            if (g & 0x02000000) {
+            if (selfFlags & 0x02000000) {
                 j = 0x80;
             }
             return j;
@@ -504,13 +504,13 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
         self->accel.y = gCollVelDelta.y;
         self->accel.z = gCollVelDelta.z;
         md = -md;
-        c = AngleSinCos(MathAngleFromFloat(&other->angle[1]), &s);
+        otherSin = AngleSinCos(MathAngleFromFloat(&other->angle[1]), &otherCos);
         gCollRacerAxisWeight.x = gCollRacerDelta.x * 0.6f * gCollRelVel.x;
         gCollRacerAxisWeight.z = gCollRacerDelta.z * 0.6f * gCollRelVel.z;
-        gCollPoints[0].x = (s * gCollRacerAxisWeight.x - c * gCollRacerAxisWeight.z) * 1.75f;
-        gCollPoints[0].z = c * gCollRacerAxisWeight.x + s * gCollRacerAxisWeight.z;
-        gCollRacerAxisWeight.x = s * gCollPoints[0].x + c * gCollPoints[0].z;
-        gCollRacerAxisWeight.z = s * gCollPoints[0].z - c * gCollPoints[0].x;
+        gCollPoints[0].x = (otherCos * gCollRacerAxisWeight.x - otherSin * gCollRacerAxisWeight.z) * 1.75f;
+        gCollPoints[0].z = otherSin * gCollRacerAxisWeight.x + otherCos * gCollRacerAxisWeight.z;
+        gCollRacerAxisWeight.x = otherCos * gCollPoints[0].x + otherSin * gCollPoints[0].z;
+        gCollRacerAxisWeight.z = otherCos * gCollPoints[0].z - otherSin * gCollPoints[0].x;
         gCollRacerAxisWeight.x = cl = gCollRacerAxisWeight.x < 0.0f ? -gCollRacerAxisWeight.x + 0.1f : gCollRacerAxisWeight.x + 0.1f;
         if (cl > 1.0f) {
             gCollRacerAxisWeight.x = 1.0f;

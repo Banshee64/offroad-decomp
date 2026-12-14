@@ -2,6 +2,9 @@
 #include "offroad_dma_matching.h"
 extern OffroadDmaRequestQueue gDmaQueue, gDmaQueueHigh;
 extern volatile OffroadDmaRequest *volatile gDmaCurrent;
+/* Submit a DMA request: clear its done bit, then queue it (the high-priority
+   queue for flag 8, at the front for flag 0x10) or, when no transfer is
+   running, start it at once. */
 OffroadDmaRequest *DmaSubmit(OffroadDmaRequest *request)
 {
     OffroadDmaRequestQueue *queue = &gDmaQueue;

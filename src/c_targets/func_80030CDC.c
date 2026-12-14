@@ -1,12 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
+/* strcpy: copy the zero-terminated source into destination. */
 void StrCopy(char *destination, char *source)
 {
-    char c;
+    char character;
 
-    while ((c = *source++)) {
-        *destination++ = c;
+    while ((character = *source++)) {
+        *destination++ = character;
     }
     *destination = 0;
 }

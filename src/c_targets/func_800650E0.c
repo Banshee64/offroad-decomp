@@ -3,6 +3,11 @@
 
 extern unsigned int osVirtualToPhysical(void *);
 
+/*
+ * alResamplePull: with unity pitch copies the source output straight through;
+ * otherwise pulls ratio * outCnt source samples (carrying the fraction in
+ * f->delta) and emits a resample to outCnt samples.
+ */
 Acmd *alResamplePull(
     void *filter, short *outp, int outCnt, int sampleOffset, Acmd *p
 ) {

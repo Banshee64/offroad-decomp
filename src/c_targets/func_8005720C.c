@@ -12,9 +12,9 @@ extern s32 SeqDisableInterrupts(s32 *);
 /* Disable interrupts; calls nest. */
 void SeqLock(void)
 {
-    s32 old = sLockDepth;
-    sLockDepth = old + 1;
-    if (old == 0) {
+    s32 depth = sLockDepth;
+    sLockDepth = depth + 1;
+    if (depth == 0) {
         sSavedInterrupts = SeqDisableInterrupts(&sLockDepth);
     }
 }

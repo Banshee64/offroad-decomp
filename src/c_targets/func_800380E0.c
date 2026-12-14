@@ -83,20 +83,20 @@ extern float RacerRpmPerSpeed(Racer *);
 extern void HudDrawProgressStrip(DrawSprite *, Racer *);
 
 
-/* Single-player race HUD for player p: time, lap and position counters, the
+/* Single-player race HUD for player `player`: time, lap and position counters, the
    engine sound pitch (same block as HudDrawRace2P), the speedometer
    (gHudSpeed smoothed, red between 100 and 200), the item icon, the boost
    blink and the rumble strength/period (gRoadFeelLevel, gRoadFeelRate), then the
    finish banner. As in HudDrawRace2P one int (b), one index (i) and one
    float (f) are reused for several values. */
-void HudDrawRace1P(s32 p)
+void HudDrawRace1P(s32 player)
 {
-    Racer *r = &gRacers[gPlayerRacers[p]];
+    Racer *racer = &gRacers[gPlayerRacers[player]];
     s32 i;
     s32 b;
-    float t;
+    float tach;
     float f;
-    float w;
+    float feelLevel;
 
     TextSetFont(0);
     gHudBlitMode = 0;
@@ -106,10 +106,10 @@ void HudDrawRace1P(s32 p)
     gTextScale = 1.0f;
     HudDrawTimeLeft(0x1CE, 0x36);
     gTextPalette = 0;
-    if ((r->flags & 8) || gGameMode == 4) {
+    if ((racer->flags & 8) || gGameMode == 4) {
         gNitroIconFrame = 0;
     }
-    if (r->flags & 0x01000000) {
+    if (racer->flags & 0x01000000) {
         HudDrawSprite(&gHudSprites[16], 0x1B8, 0x56, gHudPaletteBase, gHudImageBase);
     } else {
         HudDrawSprite(&gHudSprites[15], 0x1B8, 0x56, gHudPaletteBase, gHudImageBase);
@@ -120,17 +120,17 @@ void HudDrawRace1P(s32 p)
     }
     TextSetFont(1);
     gTextFlags |= 4;
-    TextDrawInt(0x1CC, 0xB7, r->nitroCount);
+    TextDrawInt(0x1CC, 0xB7, racer->nitroCount);
     TextSetFont(0);
-    if (r->helmetValue != 0) {
-        f = r->helmetValue * 0.06666667f;
+    if (racer->helmetValue != 0) {
+        f = racer->helmetValue * 0.06666667f;
         b = f;
-        if (r->helmetValue > 240 || !(b & 1)) {
+        if (racer->helmetValue > 240 || !(b & 1)) {
             HudDrawSprite(&gHudSprites[21], 13, 0x79, gHudPaletteBase, gHudImageBase);
         }
     }
     b = 0;
-    for (i = r->place - 1; i >= 0; i--) {
+    for (i = racer->place - 1; i >= 0; i--) {
         if (!(gRacersByPlace[i]->flags & 4)) {
             b++;
         }
@@ -162,17 +162,17 @@ void HudDrawRace1P(s32 p)
     gTextPalette = 0;
     gTextX = 0x1D;
     gTextScale = 1.0f;
-    if (!(r->flags & 8)) {
+    if (!(racer->flags & 8)) {
         HudDrawTime(gRaceTime[0], gRaceTime[1], gRaceTime[2], 0);
     } else {
         HudDrawTime(gFinishTime[0], gFinishTime[1], gFinishTime[2], 0);
     }
     TextSetFont(0);
     if (gRaceHudActive != 0) {
-        if ((gTachLevel[0] = r->rpm * 0.000125f) > 1.0f) {
+        if ((gTachLevel[0] = racer->rpm * 0.000125f) > 1.0f) {
             gTachLevel[0] = 1.0f;
         }
-        if (gGameMode == 3 && !(r->flags & 8)) {
+        if (gGameMode == 3 && !(racer->flags & 8)) {
             gHudRateTimer -= gFrameTicks;
             if (gHudRateTimer < 0) {
                 if (gRaceStarted != 0) {
@@ -188,57 +188,57 @@ void HudDrawRace1P(s32 p)
                 }
                 gHudRateTimer += 15;
             }
-            t = gTachLevel[0];
-            f = t * 0.75f + t * 0.25f * t;
-            i = (s32)(f * (float)gEnginePitchRange[r->truck]) + gEnginePitchBase[r->truck];
-            b = (s32)(t * 32.0f) + gEngineVolumeBase[r->truck];
+            tach = gTachLevel[0];
+            f = tach * 0.75f + tach * 0.25f * tach;
+            i = (s32)(f * (float)gEnginePitchRange[racer->truck]) + gEnginePitchBase[racer->truck];
+            b = (s32)(tach * 32.0f) + gEngineVolumeBase[racer->truck];
             f = 0.0f;
-            if (gCameraMode[p] == 0) {
+            if (gCameraMode[player] == 0) {
                 f = 40.0f;
-            } else if (gCameraMode[p] == 1) {
+            } else if (gCameraMode[player] == 1) {
                 f = 16.0f;
             }
-            if (r->nitroTimer != 0) {
+            if (racer->nitroTimer != 0) {
                 i += 0x20;
                 f += 24.0f;
             }
             gEngineVolCamBias = f * 0.33f + gEngineVolCamBias * 0.67f;
             b += (s32)gEngineVolCamBias;
-            if (r->gear > 0) {
-                b += gEngineGearVolume[r->gear];
+            if (racer->gear > 0) {
+                b += gEngineGearVolume[racer->gear];
             } else {
                 b += gEngineGearVolume[0];
             }
-            SoundUpdateEngine(i & 0xFF, (gEngineSoundVolume + b) & 0xFF, D_8012C257, p);
-            if (gShiftSoundCooldown[p] != 0) {
-                gShiftSoundCooldown[p] -= gFrameTicks;
-                if (gShiftSoundCooldown[p] < 0) {
-                    gShiftSoundCooldown[p] = 0;
+            SoundUpdateEngine(i & 0xFF, (gEngineSoundVolume + b) & 0xFF, D_8012C257, player);
+            if (gShiftSoundCooldown[player] != 0) {
+                gShiftSoundCooldown[player] -= gFrameTicks;
+                if (gShiftSoundCooldown[player] < 0) {
+                    gShiftSoundCooldown[player] = 0;
                 }
             }
-            if (gManualShift[p] == 1 && (float)r->gear < gHudPrevGear[p] && r->gear != 0) {
-                if (gShiftSoundCooldown[p] == 0) {
-                    SoundPlayScaledForPlayer(0x294, 0xEF, 1.0f, p);
-                    gShiftSoundCooldown[p] = 60;
+            if (gManualShift[player] == 1 && (float)racer->gear < gHudPrevGear[player] && racer->gear != 0) {
+                if (gShiftSoundCooldown[player] == 0) {
+                    SoundPlayScaledForPlayer(0x294, 0xEF, 1.0f, player);
+                    gShiftSoundCooldown[player] = 60;
                 }
                 gEngineSoundVolume += 9;
                 if (gEngineSoundVolume > 32) {
                     gEngineSoundVolume = 32;
                 }
             }
-            if (r->rpm - gPrevRpm[p] > 450.0f && r->throttle != 0.0f && r->gear == 0) {
-                if (gShiftSoundCooldown[p] == 0) {
-                    SoundPlayScaledForPlayer(gEngineRevSounds[r->truck], 0xEF, 1.0f, p);
-                    gShiftSoundCooldown[p] = 60;
+            if (racer->rpm - gPrevRpm[player] > 450.0f && racer->throttle != 0.0f && racer->gear == 0) {
+                if (gShiftSoundCooldown[player] == 0) {
+                    SoundPlayScaledForPlayer(gEngineRevSounds[racer->truck], 0xEF, 1.0f, player);
+                    gShiftSoundCooldown[player] = 60;
                 }
                 gEngineSoundVolume += 9;
                 if (gEngineSoundVolume > 32) {
                     gEngineSoundVolume = 32;
                 }
             }
-            gPrevRpm[p] = r->rpm;
-            gHudPrevThrottle[p] = r->throttle;
-            gHudPrevGear[p] = r->gear;
+            gPrevRpm[player] = racer->rpm;
+            gHudPrevThrottle[player] = racer->throttle;
+            gHudPrevGear[player] = racer->gear;
         }
         HudClearTachBg(0);
         HudDrawSprite(&gHudSprites[4], 0x1AA, 0x109, gHudPaletteBase, gHudImageBase);
@@ -250,10 +250,10 @@ void HudDrawRace1P(s32 p)
     HudClearSpeedoBg();
     if (gSpeedInMph != 0) {
         HudDrawSprite(&gHudSprites[6], 0xEA, 0x19, gHudPaletteBase, gHudImageBase);
-        f = (r->wheelSpeed > 0.0f) ? r->wheelSpeed * 1.2784091f : 0.0f;
+        f = (racer->wheelSpeed > 0.0f) ? racer->wheelSpeed * 1.2784091f : 0.0f;
     } else {
         HudDrawSprite(&gHudSprites[5], 0xEA, 0x19, gHudPaletteBase, gHudImageBase);
-        f = (r->wheelSpeed > 0.0f) ? r->wheelSpeed * 2.0569603f : 0.0f;
+        f = (racer->wheelSpeed > 0.0f) ? racer->wheelSpeed * 2.0569603f : 0.0f;
     }
     gHudSpeed = gHudSpeed * 0.75f + f * 0.25f;
     f = gHudSpeed * 0.457136f;
@@ -264,27 +264,27 @@ void HudDrawRace1P(s32 p)
     }
     HudDrawNumber((s32)f, gTextX, 0x28, gDigitPaletteBase, gDigitImageBase, 10);
     gTextFlags &= ~4;
-    if (r->gear >= 0) {
-        gTextX = gGearSpritePos[r->gear].x;
-        gTextY = gGearSpritePos[r->gear].y;
-        HudDrawSprite(&gHudGlyphSprites[gGearSpriteIds[r->gear]], gTextX, gTextY, gDigitPaletteBase, gDigitImageBase);
+    if (racer->gear >= 0) {
+        gTextX = gGearSpritePos[racer->gear].x;
+        gTextY = gGearSpritePos[racer->gear].y;
+        HudDrawSprite(&gHudGlyphSprites[gGearSpriteIds[racer->gear]], gTextX, gTextY, gDigitPaletteBase, gDigitImageBase);
     } else {
         HudDrawSprite(&gHudGlyphSprites[14], 0x1C8, 0x130, gDigitPaletteBase, gDigitImageBase);
         HudDrawSprite(&gHudSprites[14], 0xC2, 0xA5, gHudPaletteBase, gHudImageBase);
     }
-    if (gManualShift[p] == 1) {
+    if (gManualShift[player] == 1) {
         HudDrawSprite(&gHudSprites[1], 0x1B6, 0x15F, gHudPaletteBase, gHudImageBase);
     } else {
         HudDrawSprite(gHudSprites, 0x1B6, 0x15F, gHudPaletteBase, gHudImageBase);
     }
     gTextPalette = 0;
-    if (r->nitroTimer != 0) {
+    if (racer->nitroTimer != 0) {
         gCabinetLamps |= 1;
         if (++gNitroIconFrame >= 6) {
             gNitroIconFrame = 0;
         }
     } else {
-        if (r->nitroCount != 0 && gRaceStarted != 0 && gGameMode == 3) {
+        if (racer->nitroCount != 0 && gRaceStarted != 0 && gGameMode == 3) {
             gNitroBlinkTimer -= gFrameTicks;
             if (gNitroBlinkTimer <= 0) {
                 gNitroBlinkTimer += 30;
@@ -300,22 +300,22 @@ void HudDrawRace1P(s32 p)
         }
         gNitroIconFrame = 0;
     }
-    f = r->speed * 1.45f * RacerRpmPerSpeed(r);
+    f = racer->speed * 1.45f * RacerRpmPerSpeed(racer);
     if (f > 1.0f) {
         f = 1.0f;
     }
     f = 1.0f - f;
     f *= f;
     f = 1.0f - f;
-    w = f * 0.25f + 0.65f + r->uphill * 0.45f;
-    if (w > 1.0f) {
-        w = 1.0f;
+    feelLevel = f * 0.25f + 0.65f + racer->uphill * 0.45f;
+    if (feelLevel > 1.0f) {
+        feelLevel = 1.0f;
     }
-    w *= 127.0f;
-    f += r->uphill * 1.5f;
-    if (!(r->flags & 8) && ((r->groundedWheels | r->prevGroundedWheels) & 3)) {
+    feelLevel *= 127.0f;
+    f += racer->uphill * 1.5f;
+    if (!(racer->flags & 8) && ((racer->groundedWheels | racer->prevGroundedWheels) & 3)) {
         gRoadFeelRate = gRoadFeelRate * 0.7f + (f * 4.5f + 1.0f) * 0.3f;
-        gRoadFeelLevel = (s32)(gRoadFeelLevel * 0.7f + w * 0.3f);
+        gRoadFeelLevel = (s32)(gRoadFeelLevel * 0.7f + feelLevel * 0.3f);
     } else {
         gRoadFeelRate = gRoadFeelRate * 0.8f + 0.2f;
         gRoadFeelLevel = (s32)(gRoadFeelLevel * 0.7f + 24.765001f);
@@ -325,7 +325,7 @@ void HudDrawRace1P(s32 p)
     D_8012C598[2] = 0;
     gFrontScrubSum = 0;
     D_8012C244 = 0;
-    if ((r->flags & 8) && r == gRaceWinner) {
+    if ((racer->flags & 8) && racer == gRaceWinner) {
         if (gWinShowTrackSprite != 0 && gNumPlayers == 1) {
             HudDrawTrackSprite();
             HudBlinkSprite(0x84, 0xF5);
@@ -336,6 +336,6 @@ void HudDrawRace1P(s32 p)
     if (gCountdownSprite != 0) {
         HudDrawCentredSprite(gCountdownSprite - 1, gCountdownScale);
     }
-    HudDrawProgressStrip(&gHudSprites[17], r);
+    HudDrawProgressStrip(&gHudSprites[17], racer);
     MarkerDraw();
 }

@@ -4,14 +4,15 @@
 
 extern void SeqApplyParams(SeqTrack *, s32);
 
-void SeqDoUpdateTag(s32 tag, s32 arg1)
+/* Apply params to every track of the instances started with tag. */
+void SeqDoUpdateTag(s32 tag, s32 params)
 {
     u8 i;
     u8 count;
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     SeqTrack *track;
 
     if (SeqIsOpen() != 0) {
@@ -24,13 +25,13 @@ void SeqDoUpdateTag(s32 tag, s32 arg1)
                 if (inst->active) {
                     if (tag == inst->tag) {
                         left = inst->numTracks;
-                        m = gSeqPlayer->tracksPerInstance;
+                        slots = gSeqPlayer->tracksPerInstance;
                         id = inst->tracks;
-                        while (m--) {
+                        while (slots--) {
                             if (*id != SEQ_NO_TRACK) {
                                 track = &gSeqPlayer->tracks[*id];
-                                if (arg1 != 0) {
-                                    SeqApplyParams(track, arg1);
+                                if (params != 0) {
+                                    SeqApplyParams(track, params);
                                 }
                                 if (--left == 0) {
                                     break;

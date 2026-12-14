@@ -25,13 +25,13 @@ void ParticleUpdateTask(void)
     float dt;
     s32 i;
     Particle *prev;
-    Particle *p;
-    ParticleSprite *s;
+    Particle *particle;
+    ParticleSprite *sprite;
     AnimState *anim;
     RacerWheel *base;
     BodyWheel *slot;
     s32 kill;
-    Particle *free;
+    Particle *freeHead;
     Particle *next;
 
     dt = gFrameTicks;
@@ -43,75 +43,75 @@ void ParticleUpdateTask(void)
         }
     }
     prev = (Particle *)&gParticleList;
-    while ((p = prev->next) != 0) {
-        s = p->sprite;
-        anim = s->anim;
+    while ((particle = prev->next) != 0) {
+        sprite = particle->sprite;
+        anim = sprite->anim;
         kill = 0;
         if (gNumPlayers == 1) {
-            if (s->viewDepth[0] < 0 || !(s->owner->flags & gObjFlagActive)) {
+            if (sprite->viewDepth[0] < 0 || !(sprite->owner->flags & gObjFlagActive)) {
                 kill = 1;
             }
-        } else if (s->viewDepth[0] < 0 && s->viewDepth[1] < 0) {
+        } else if (sprite->viewDepth[0] < 0 && sprite->viewDepth[1] < 0) {
             kill = 2;
-            if (p->age == 1) {
+            if (particle->age == 1) {
                 kill = 1;
             } else {
-                p->age++;
+                particle->age++;
             }
         }
         if (anim->pc >= *anim->script - 1 || kill == 1) {
-            if (s->tag & 4) {
-                ObjFree(s);
+            if (sprite->tag & 4) {
+                ObjFree(sprite);
             } else {
-                ObjRelease(s);
+                ObjRelease(sprite);
             }
-            next = p->next;
-            free = gParticleFree;
-            gParticleFree = p;
+            next = particle->next;
+            freeHead = gParticleFree;
+            gParticleFree = particle;
             prev->next = next;
-            p->next = free;
+            particle->next = freeHead;
             gNumParticles--;
             continue;
         }
         if (kill == 0) {
-            s->viewDepth[0] = -1;
-            s->viewDepth[1] = -1;
-            p->age = 0;
+            sprite->viewDepth[0] = -1;
+            sprite->viewDepth[1] = -1;
+            particle->age = 0;
         }
-        if (!(s->tag & 8)) {
-            base = p->wheel;
-            if (s->tag & 1) {
-                p->x += dt * (RandSignedA() * 4.8f);
-                p->z += dt * (RandSignedA() * 4.8f);
-            } else if (!(s->tag & 0x20)) {
-                p->x += dt * (RandSignedA() * 1.6f);
-                p->z += dt * (RandSignedA() * 1.6f);
-                if (s->tag & 2) {
-                    p->vy -= dt * 0.66f;
+        if (!(sprite->tag & 8)) {
+            base = particle->wheel;
+            if (sprite->tag & 1) {
+                particle->x += dt * (RandSignedA() * 4.8f);
+                particle->z += dt * (RandSignedA() * 4.8f);
+            } else if (!(sprite->tag & 0x20)) {
+                particle->x += dt * (RandSignedA() * 1.6f);
+                particle->z += dt * (RandSignedA() * 1.6f);
+                if (sprite->tag & 2) {
+                    particle->vy -= dt * 0.66f;
                 } else {
-                    p->vy -= dt * 0.22000001f;
-                    p->y += dt * (RandSignedA() * 3.2f);
+                    particle->vy -= dt * 0.22000001f;
+                    particle->y += dt * (RandSignedA() * 3.2f);
                 }
             }
-            p->x += dt * p->vx;
-            p->y += dt * p->vy;
-            p->z += dt * p->vz;
-            s->pos.x = base->worldPos.x + p->x;
-            s->pos.y = base->worldPos.y + p->y;
-            s->pos.z = base->worldPos.z + p->z;
+            particle->x += dt * particle->vx;
+            particle->y += dt * particle->vy;
+            particle->z += dt * particle->vz;
+            sprite->pos.x = base->worldPos.x + particle->x;
+            sprite->pos.y = base->worldPos.y + particle->y;
+            sprite->pos.z = base->worldPos.z + particle->z;
         } else {
-            if (!(s->tag & 0x10)) {
-                p->vy -= dt * 0.22000001f;
+            if (!(sprite->tag & 0x10)) {
+                particle->vy -= dt * 0.22000001f;
             }
-            s->pos.x += dt * p->vx;
-            s->pos.y += dt * p->vy;
-            s->pos.z += dt * p->vz;
+            sprite->pos.x += dt * particle->vx;
+            sprite->pos.y += dt * particle->vy;
+            sprite->pos.z += dt * particle->vz;
         }
-        prev = p;
-        if (!(s->tag & 4)) {
-            slot = s->wheel; /* BodyWheel.sprites: the wheel's pending sprite list */
-            s->next = (ParticleSprite *)slot->sprites;
-            slot->sprites = (SceneObject *)s;
+        prev = particle;
+        if (!(sprite->tag & 4)) {
+            slot = sprite->wheel; /* BodyWheel.sprites: the wheel's pending sprite list */
+            sprite->next = (ParticleSprite *)slot->sprites;
+            slot->sprites = (SceneObject *)sprite;
         }
     }
     TaskSetNext(gCurrentTask->callback, 1);

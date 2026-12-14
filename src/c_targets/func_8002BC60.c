@@ -12,6 +12,9 @@ extern void ObjFree(u32 *);
 extern void ObjListMoveToLinked(u32 *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
+/* Spin the object 3 degrees per tick while it follows its point list (period 2,
+   rate 0.5), keeping its ground slot up to date; at the end of the list free it
+   and end the task. */
 void ObjSpinPathStep(void)
 {
     s32 unused[2]; /* unused; reproduces the retail 8-byte frame slot */
@@ -31,13 +34,13 @@ void ObjSpinPathStep(void)
     ground = CollGroundHeightSkip(((float *)gCurrentTask[5])[12], ((float *)gCurrentTask[5])[14], &gCurrentTask[10], gObjGroundNormalPtr,
                            &gCurrentTask[11], &gCurrentTask[12]);
     if (ground != 1.17549421e-38f) {
-        s32 value = ObjFindTaggedInList(gCurrentTask[11], gCollHitCellIndex, gCurrentTask[10], ((u32 *)gCurrentTask[5])[2]);
+        s32 slot = ObjFindTaggedInList(gCurrentTask[11], gCollHitCellIndex, gCurrentTask[10], ((u32 *)gCurrentTask[5])[2]);
         register u32 mask = 0x80000000; /* kept in a register: retail tests with AND, not a sign branch */
 
-        if (value < 0 && (((u32 *)gCurrentTask[5])[2] & mask)) {
+        if (slot < 0 && (((u32 *)gCurrentTask[5])[2] & mask)) {
             ObjListMoveToLinked((u32 *)gCurrentTask[5]);
         }
-        ((u32 *)gCurrentTask[5])[2] = value;
+        ((u32 *)gCurrentTask[5])[2] = slot;
     }
     TaskSetNext(gCurrentTask[1], 1);
 }

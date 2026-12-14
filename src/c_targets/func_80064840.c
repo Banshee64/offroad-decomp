@@ -1,31 +1,37 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
+#include "offroad_audio.h"
 
 extern short eqpower[];
 /* rodata strings "EX" and "env.c" passed to the assert stub func_80062DC0 */
 extern char D_80087D60;
 extern char D_80087D64;
 extern void func_80062DC0(void *, void *, int);
-extern unsigned int func_80062D10(void *);
+extern unsigned int osVirtualToPhysical(void *);
 extern short _getRate(double, double, int, unsigned short *);
+/*
+ * _pullSubFrame: pulls outputCount samples from the mixer's source and emits the
+ * envelope mix into the main and aux buffers; the first call of a segment sets
+ * the volume ramps (via _getRate) toward the pan/volume targets.
+ */
 Acmd *_pullSubFrame(
-    void *filter, short *input, short *output, int output_count,
-    int sample_offset, Acmd *commands
+    void *filter, short *input, short *output, int outputCount,
+    int sampleOffset, Acmd *commands
 ) {
     Acmd *ptr = commands;
     ALEnvMixer *mixer = (ALEnvMixer *)filter;
     ALFilter *source = mixer->filter.source;
 
-    if (mixer->motion != 1 || !output_count) {
+    if (mixer->motion != 1 || !outputCount) {
         return ptr;
     }
     if (!source) {
         func_80062DC0(&D_80087D60, &D_80087D64, 368);
     }
-    ptr = source->handler(source, input, output_count, sample_offset, commands);
+    ptr = source->handler(source, input, outputCount, sampleOffset, commands);
 
     aSetBuffer(
-        ptr++, 0, *input, AL_MAIN_L_OUT + *output, output_count << 1
+        ptr++, 0, *input, AL_MAIN_L_OUT + *output, outputCount << 1
     );
     aSetBuffer(
         ptr++, A_AUX, AL_MAIN_R_OUT + *output, AL_AUX_L_OUT + *output,
@@ -67,14 +73,14 @@ Acmd *_pullSubFrame(
             ptr++, A_AUX, mixer->dryamt, 0, mixer->wetamt
         );
         aEnvMixer(
-            ptr++, A_INIT | A_AUX, func_80062D10(mixer->state)
+            ptr++, A_INIT | A_AUX, osVirtualToPhysical(mixer->state)
         );
     } else {
         aEnvMixer(
-            ptr++, A_CONTINUE | A_AUX, func_80062D10(mixer->state)
+            ptr++, A_CONTINUE | A_AUX, osVirtualToPhysical(mixer->state)
         );
     }
-    *input += output_count << 1;
-    mixer->delta += output_count;
+    *input += outputCount << 1;
+    mixer->delta += outputCount;
     return ptr;
 }

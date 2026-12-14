@@ -3,6 +3,10 @@
 
 extern double D_80087D20; /* 16384.0 (rodata) */
 
+/*
+ * _init_lpfilter: sets up the reverb low-pass filter from lp->fc: gain 16384 - fc,
+ * coefficients 8-15 the powers fc/16384, fc^2/16384^2 ... (scaled by 16384).
+ */
 void _init_lpfilter(ALLowPass *lp) {
     int i, temp;
     short fc;

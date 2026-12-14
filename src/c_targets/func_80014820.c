@@ -32,8 +32,8 @@ void GfxDrawMesh(SceneObject *owner, SceneModel *mesh, DrawVertex *pts)
     s32 i1;
     s32 i2;
     s32 i3;
-    s16 s[4];
-    s16 t[4];
+    s16 texS[4];
+    s16 texT[4];
     s32 base;
     s32 cnt;
     s32 n;
@@ -43,7 +43,7 @@ void GfxDrawMesh(SceneObject *owner, SceneModel *mesh, DrawVertex *pts)
     DrawVertex *p1;
     DrawVertex *p2;
     DrawVertex *p3;
-    s32 o;
+    s32 extremes;
     s32 x;
     s32 y;
     s32 z;
@@ -104,58 +104,58 @@ void GfxDrawMesh(SceneObject *owner, SceneModel *mesh, DrawVertex *pts)
         if (GfxQuadOffscreen(p0, p1, p2, p3) != 0 || GfxQuadBackfacing(p0, p1, p2, p3) != 0) {
             continue;
         }
-        s[0] = (face->uv01 & 0xFF) << 5;
-        t[0] = ((face->uv01 >> 8) & 0xFF) << 5;
-        gSPModifyVertex(gDisplayListHead++, i0, G_MWO_POINT_ST, (s[0] << 16) | t[0]);
-        s[1] = ((face->uv01 >> 16) & 0xFF) << 5;
-        t[1] = ((face->uv01 >> 24) & 0xFF) << 5;
-        gSPModifyVertex(gDisplayListHead++, i1, G_MWO_POINT_ST, (s[1] << 16) | t[1]);
-        s[2] = (face->uv23 & 0xFF) << 5;
-        t[2] = ((face->uv23 >> 8) & 0xFF) << 5;
-        gSPModifyVertex(gDisplayListHead++, i2, G_MWO_POINT_ST, (s[2] << 16) | t[2]);
+        texS[0] = (face->uv01 & 0xFF) << 5;
+        texT[0] = ((face->uv01 >> 8) & 0xFF) << 5;
+        gSPModifyVertex(gDisplayListHead++, i0, G_MWO_POINT_ST, (texS[0] << 16) | texT[0]);
+        texS[1] = ((face->uv01 >> 16) & 0xFF) << 5;
+        texT[1] = ((face->uv01 >> 24) & 0xFF) << 5;
+        gSPModifyVertex(gDisplayListHead++, i1, G_MWO_POINT_ST, (texS[1] << 16) | texT[1]);
+        texS[2] = (face->uv23 & 0xFF) << 5;
+        texT[2] = ((face->uv23 >> 8) & 0xFF) << 5;
+        gSPModifyVertex(gDisplayListHead++, i2, G_MWO_POINT_ST, (texS[2] << 16) | texT[2]);
         if (n == 4) {
-            s[3] = ((face->uv23 >> 16) & 0xFF) << 5;
-            t[3] = ((face->uv23 >> 24) & 0xFF) << 5;
-            gSPModifyVertex(gDisplayListHead++, i3, G_MWO_POINT_ST, (s[3] << 16) | t[3]);
+            texS[3] = ((face->uv23 >> 16) & 0xFF) << 5;
+            texT[3] = ((face->uv23 >> 24) & 0xFF) << 5;
+            gSPModifyVertex(gDisplayListHead++, i3, G_MWO_POINT_ST, (texS[3] << 16) | texT[3]);
         }
-        o = (face->flags >> 24) & 0xFF;
-        if (o == 0) {
+        extremes = (face->flags >> 24) & 0xFF;
+        if (extremes == 0) {
             minT = 0x2000;
             minS = 0x2000;
             maxT = 0;
             j = 0;
             maxS = 0;
             for (; j < n; j++) {
-                if (t[j] < minT) {
-                    minT = t[j];
-                    o &= ~0xC0;
-                    o |= j << 6;
+                if (texT[j] < minT) {
+                    minT = texT[j];
+                    extremes &= ~0xC0;
+                    extremes |= j << 6;
                 }
-                if (maxT < t[j]) {
-                    maxT = t[j];
-                    o &= ~0xC;
-                    o |= j << 2;
+                if (maxT < texT[j]) {
+                    maxT = texT[j];
+                    extremes &= ~0xC;
+                    extremes |= j << 2;
                 }
-                if (s[j] < minS) {
-                    minS = s[j];
-                    o &= ~0x30;
-                    o |= j << 4;
+                if (texS[j] < minS) {
+                    minS = texS[j];
+                    extremes &= ~0x30;
+                    extremes |= j << 4;
                 }
-                if (maxS < s[j]) {
-                    maxS = s[j];
-                    o &= ~3;
-                    o |= j;
+                if (maxS < texS[j]) {
+                    maxS = texS[j];
+                    extremes &= ~3;
+                    extremes |= j;
                 }
             }
-            face->flags |= o << 24;
+            face->flags |= extremes << 24;
         } else {
-            maxS = s[o & 3];
-            o >>= 2;
-            maxT = t[o & 3];
-            o >>= 2;
-            minS = s[o & 3];
-            o >>= 2;
-            minT = t[o & 3];
+            maxS = texS[extremes & 3];
+            extremes >>= 2;
+            maxT = texT[extremes & 3];
+            extremes >>= 2;
+            minS = texS[extremes & 3];
+            extremes >>= 2;
+            minT = texT[extremes & 3];
         }
         tex = (u8 *)owner->imageBase;
         pal = (u8 *)owner->paletteBase;

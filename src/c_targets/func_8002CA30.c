@@ -6,6 +6,8 @@ extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 gPathLeaderDone;
 extern void ObjToppleDelay(void);
 
+/* Wait for the path leader to finish; then set up the topple (section from the
+   tag, speed 0, start pitch, no sound) and start ObjToppleDelay with 58 ticks. */
 void ObjToppleTask(void)
 {
     if (gPathLeaderDone != 0) {

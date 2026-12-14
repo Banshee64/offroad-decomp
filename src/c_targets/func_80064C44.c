@@ -1,13 +1,18 @@
 #include "offroad_names.h"
+/*
+ * _getRate: the per-8-sample volume ramp factor that takes volume to target over
+ * count samples, as a 16.16 fixed-point value (high half returned, low half
+ * in *rateLow). The frexpf/ldexpf helpers are inlined copies of 80064B40/C20.
+ */
 static __inline__ double semantic_frexpf(double value, int *exponent) {
-    double absolute_value;
+    double magnitude;
 
     *exponent = 0;
     if (value == 0.0) return value;
-    absolute_value = value > 0.0 ? value : -value;
-    for (; absolute_value >= 1.0; absolute_value *= 0.5) ++*exponent;
-    for (; absolute_value < 0.5; absolute_value += absolute_value) --*exponent;
-    return value > 0.0 ? absolute_value : -absolute_value;
+    magnitude = value > 0.0 ? value : -value;
+    for (; magnitude >= 1.0; magnitude *= 0.5) ++*exponent;
+    for (; magnitude < 0.5; magnitude += magnitude) --*exponent;
+    return value > 0.0 ? magnitude : -magnitude;
 }
 static __inline__ double semantic_ldexpf(double input, int exponent) {
     int scale;
@@ -18,24 +23,24 @@ static __inline__ double semantic_ldexpf(double input, int exponent) {
     return input;
 }
 short _getRate(
-    double volume, double target, int count, unsigned short *rate_low
+    double volume, double target, int count, unsigned short *rateLow
 ) {
     short result;
-    double inverse_count = 1.0 / count;
+    double inverseCount = 1.0 / count;
     double epsilon;
     double rate;
     double factor;
     double mantissa;
-    int fixed_inverse;
+    int fixedInverse;
     int exponent;
     int index;
 
     if (count == 0) {
         if (target >= volume) {
-            *rate_low = 0xFFFF;
+            *rateLow = 0xFFFF;
             return 0x7FFF;
         } else {
-            *rate_low = 0;
+            *rateLow = 0;
             return 0;
         }
     }
@@ -46,29 +51,29 @@ short _getRate(
         volume = 1;
     }
     {
-        double logarithm_table[] = {
+        double logTable[] = {
             -0.912537, -0.752072, -0.607683, -0.476438,
             -0.356144, -0.245112, -0.142019, -0.045804
         };
 
-        fixed_inverse = (int)semantic_ldexpf(inverse_count, 30);
+        fixedInverse = (int)semantic_ldexpf(inverseCount, 30);
         mantissa = semantic_frexpf(target / volume, &exponent);
         index = (int)semantic_ldexpf(mantissa, 4);
-        epsilon = (logarithm_table[index - 8] + exponent) *
+        epsilon = (logTable[index - 8] + exponent) *
             0.69314718055994530942;
         epsilon /= semantic_ldexpf(1, 30);
         factor = 1.0 + epsilon;
         rate = 1.0;
-        while (fixed_inverse) {
-            if (fixed_inverse & 1) {
+        while (fixedInverse) {
+            if (fixedInverse & 1) {
                 rate = rate * factor;
             }
             factor *= factor;
-            fixed_inverse >>= 1;
+            fixedInverse >>= 1;
         }
     }
     rate *= (rate *= (rate *= rate));
     result = (short)rate;
-    *rate_low = (short)(0xFFFF * (rate - (float)result));
+    *rateLow = (short)(0xFFFF * (rate - (float)result));
     return (short)rate;
 }

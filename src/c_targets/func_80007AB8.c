@@ -11,7 +11,7 @@ void RacerStartRecovery(Racer *racer, s32 base)
 {
     if (!(racer->flags & 8)) {
         u32 flags;
-        float v;
+        float speed;
 
         racer->controlFunc = RacerAutoSteer;
         flags = racer->flags;
@@ -19,11 +19,11 @@ void RacerStartRecovery(Racer *racer, s32 base)
         if (flags & 2) {
             gPadEnableMask &= ~0x40000000;
         }
-        v = racer->forwardSpeed;
+        speed = racer->forwardSpeed;
         racer->controlTimer = base + 10;
-        if (v > 0.0f) {
+        if (speed > 0.0f) {
             racer->controlTimer = base + 25;
-        } else if (v < -19.555555f) {
+        } else if (speed < -19.555555f) {
             racer->controlTimer = base - 5;
         }
     }

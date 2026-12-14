@@ -5,15 +5,18 @@
 extern RacerParams *gCurRacerParams;
 extern RacerBody *gCurRacerBody;
 extern float FloatRecipSafe(float);
-float RacerDriveRatioAddTopSpeed(Racer *racer,float input)
+/* Return the racer's driveRatio scaled so that its top speed (as in RacerTopSpeed:
+   rearY * 13.96 / (top gear ratio * driveRatio)) rises by speedGain; caches the
+   params and body in gCurRacerParams/gCurRacerBody. */
+float RacerDriveRatioAddTopSpeed(Racer *racer,float speedGain)
 {
-    RacerBody *owner=racer->body;
-    RacerParams *physics=racer->params;
-    float base=owner->rearY*13.962634086608887f;
-    float value=input*physics->gearRatio[3]*racer->driveRatio;
+    RacerBody *body=racer->body;
+    RacerParams *params=racer->params;
+    float base=body->rearY*13.962634086608887f;
+    float gearTerm=speedGain*params->gearRatio[3]*racer->driveRatio;
     float result;
-    gCurRacerParams=physics;
-    gCurRacerBody=owner;
-    result=FloatRecipSafe(value+base);
+    gCurRacerParams=params;
+    gCurRacerBody=body;
+    result=FloatRecipSafe(gearTerm+base);
     return racer->driveRatio*base*result;
 }

@@ -4,6 +4,9 @@ extern OSThread *D_80085ADC; /* __osActiveQueue */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 extern void __osCleanupThread(void);
+/* osCreateThread: set up a stopped thread's context (entry, argument,
+ * stack, __osCleanupThread return) and add it to the active list
+ * (D_80085ADC is __osActiveQueue). */
 void osCreateThread(
     OSThread *thread, int id, void (*entry)(void *), void *arg,
     void *stack, int priority

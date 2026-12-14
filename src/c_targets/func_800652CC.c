@@ -2,6 +2,10 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_libaudio.h"
 
+/*
+ * alResampleParam: sets the source, pitch ratio (float passed in the pointer
+ * argument) or unity pitch, resets/starts, and passes other parameters on.
+ */
 int alResampleParam(void *filter, int paramID, void *param) {
     ALFilter *f = (ALFilter *)filter;
     ALResampler *r = (ALResampler *)filter;

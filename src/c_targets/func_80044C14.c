@@ -6,6 +6,10 @@ extern u32 gTrackObjSentinel, gObjOrphanList, gObjChildLinked, gPickupList;
 extern void ObjListResolveIds(void *, s32, s32, s32);
 extern void ObjChildrenResolve(void *, void *, s32, s32);
 
+/* Turn the packed object IDs of records inside player index's spatial window
+   (ahead end minus back end, wrapped by the section count) into object
+   pointers: track objects, orphaned children (moved to gObjChildLinked once
+   resolved) and pickups. Does nothing if searchCount is 0 or no object is active. */
 void ObjResolveLinks(s32 searchCount, s32 index)
 {
     /* These globals contain spatial-window endpoint IDs, not timestamps. */

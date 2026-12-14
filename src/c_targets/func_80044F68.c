@@ -4,6 +4,10 @@ extern u32 *gObjActiveSentinel, *gObjDormantSentinel;
 extern s32 gObjDeactivateFar, gObjDeactivateNear;
 extern u32 gObjFlagActive;
 
+/* Walk the active list and move every object whose coordinate on axis
+   (word 10 + axis), widened by its radius (word 21 points at a float), lies
+   outside gObjDeactivateNear..gObjDeactivateFar to the dormant list, clearing
+   gObjFlagActive (the previous node gets the link in words 0 and 3). */
 void ObjDeactivateOutside(s32 axis)
 {
     u32 *previous = gObjActiveSentinel;

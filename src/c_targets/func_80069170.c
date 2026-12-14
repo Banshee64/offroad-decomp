@@ -2,10 +2,10 @@
 #include "offroad_os.h"
 
 extern OSPiHandle *D_800963C4; /* __osDiskHandle */
-extern u32 __OSGlobalIntMask;               /* __OSGlobalIntMask */
+extern u32 __OSGlobalIntMask;
 extern s32 osEPiRawStartDma(OSPiHandle *, s32, u32, void *, u32); /* __osEPiRawStartDma */
-extern void __osLeoAbnormalResume(void);     /* __osLeoAbnormalResume */
-extern void __osLeoResume(void);     /* __osLeoResume */
+extern void __osLeoAbnormalResume(void);
+extern void __osLeoResume(void);
 
 #define OFFROAD_PI_STATUS (*(volatile u32 *)0xA4600010)
 #define OFFROAD_LEO_STATUS (*(volatile u32 *)0xA5000508)

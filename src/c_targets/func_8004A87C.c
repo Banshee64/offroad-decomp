@@ -28,7 +28,7 @@ extern RacerVec3 gObjGroundNormal;
 void ObjDebrisTask(void)
 {
     ObjBounceCtx *self;
-    SceneObject *o;
+    SceneObject *obj;
     float f;
     float dt;
     float d;
@@ -41,10 +41,10 @@ void ObjDebrisTask(void)
     s32 n;
 
     self = gCurrentTask;
-    o = self->obj;
-    id = *(u16 *)&o->tag;
-    o->task = (SceneTask *)self;
-    o->flags |= 0x20000;
+    obj = self->obj;
+    id = *(u16 *)&obj->tag;
+    obj->task = (SceneTask *)self;
+    obj->flags |= 0x20000;
     hi = id;
     id &= 0xFF;
     self->cell = id;
@@ -60,27 +60,27 @@ void ObjDebrisTask(void)
 fall:
     dt = gFrameTicks;
     f = dt * self->spin[0];
-    o->angle[0] += MathAngleFromFloat(&f);
+    obj->angle[0] += MathAngleFromFloat(&f);
     f = dt * self->spin[1];
-    o->angle[1] += MathAngleFromFloat(&f);
+    obj->angle[1] += MathAngleFromFloat(&f);
     f = dt * self->spin[2];
-    o->angle[2] += MathAngleFromFloat(&f);
-    o->pos.x += dt * self->vel[0];
+    obj->angle[2] += MathAngleFromFloat(&f);
+    obj->pos.x += dt * self->vel[0];
     f = dt * self->vel[1];
-    o->pos.y += f;
+    obj->pos.y += f;
     f = dt * -gGravity;
     self->vel[1] += f;
     dt *= self->vel[2];
-    o->pos.z += dt;
-    self->pos = pos = ObjBoxLowestCorner(o);
+    obj->pos.z += dt;
+    self->pos = pos = ObjBoxLowestCorner(obj);
     gObjLowCorner.x = pos[0];
     gObjLowCorner.y = pos[1];
     gObjLowCorner.z = pos[2];
     gSectionObjCounts[self->cell]--;
-    f = CollGroundHeightSkip(o->pos.x, o->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
+    f = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        o->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, o->slot);
+        obj->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, obj->slot);
     } else {
         self->tri = 0;
         self->surface = -1;
@@ -90,29 +90,29 @@ fall:
     id |= hi;
     id <<= 16;
     id |= 0x8000;
-    o->tag = id;
+    obj->tag = id;
     n = (s32)self->tri;
     if (n < 0) {
-        o->progress = ((TrackItem *)n)->progress;
+        obj->progress = ((TrackItem *)n)->progress;
     }
     if (self->ground == 1.1754942e-38f) {
         self->ground = 1e-05f;
     }
     f = self->ground;
-    d = gObjLowCorner.y + o->pos.y;
+    d = gObjLowCorner.y + obj->pos.y;
     f = f - d;
     if (!(f >= 0.0f)) {
 next:
         TaskWait(0, 1);
         goto fall;
     }
-    f = f + o->pos.y;
-    o->pos.y = f;
+    f = f + obj->pos.y;
+    obj->pos.y = f;
     if (self->vel[1] >= 0.0f) {
         goto next;
     }
     if (self->sound > 0) {
-        SoundPlayAtObject(self->sound, o, self->volume);
+        SoundPlayAtObject(self->sound, obj, self->volume);
     }
     self->volume -= 16;
     if (self->volume < 32) {
@@ -132,8 +132,8 @@ next:
     if (gGravity < d) {
         goto next;
     }
-    o->task = 0;
-    o->flags &= ~0x20000;
-    o->flags &= ~gObjFlagHasTask;
+    obj->task = 0;
+    obj->flags &= ~0x20000;
+    obj->flags &= ~gObjFlagHasTask;
     TaskExit();
 }

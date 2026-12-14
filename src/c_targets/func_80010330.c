@@ -26,39 +26,39 @@ extern void ObjFree(SceneObject *);
    bounds corners (scaled up for flag 2), using barycentric coordinates.
    A hit gives the pickup to the racer and frees it; pickups behind the last
    racer's section are freed (OBJ_SECTION, the tag's section byte). */
-void RacerCollectPickups(Racer *r)
+void RacerCollectPickups(Racer *racer)
 {
-    SceneObject *o;
+    SceneObject *pickup;
     SceneObject *next;
     s32 ready;
-    s32 d;
+    s32 sectionGap;
     float dx;
     float dz;
     float sx;
     float sz;
 
-    if (r->flags & 0x20) {
+    if (racer->flags & 0x20) {
         return;
     }
-    o = D_801067BC;
+    pickup = D_801067BC;
     ready = 0;
-    while (o != 0) {
-        next = o->listNext;
-        if (OBJ_SECTION(o) >= gRacersByPlace[gNumRacers - 1]->section - 1) {
-            d = OBJ_SECTION(o);
-            d -= gCollSection;
-            if (d < 0) {
-                d = gCollSection - OBJ_SECTION(o);
+    while (pickup != 0) {
+        next = pickup->listNext;
+        if (OBJ_SECTION(pickup) >= gRacersByPlace[gNumRacers - 1]->section - 1) {
+            sectionGap = OBJ_SECTION(pickup);
+            sectionGap -= gCollSection;
+            if (sectionGap < 0) {
+                sectionGap = gCollSection - OBJ_SECTION(pickup);
             }
-            if (d < 2) {
-                dz = o->pos.z - r->pos.z;
-                dx = o->pos.x - r->pos.x;
+            if (sectionGap < 2) {
+                dz = pickup->pos.z - racer->pos.z;
+                dx = pickup->pos.x - racer->pos.x;
                 if (!(dz * dz + dx * dx >= gCollRadiusSq)) {
                     if (!ready) {
                         ready = 1;
                         sx = 1.75f;
                         sz = 1.4f;
-                        if (r->flags & 2) {
+                        if (racer->flags & 2) {
                             sx = 2.0125f;
                             sz = 1.6099999f;
                         }
@@ -128,14 +128,14 @@ void RacerCollectPickups(Racer *r)
                             goto skip;
                         }
                     }
-                    RewardGive(r, o->kind & gLow16Mask, 1);
-                    ObjFree(o);
+                    RewardGive(racer, pickup->kind & gLow16Mask, 1);
+                    ObjFree(pickup);
                 }
             }
         } else {
-            ObjFree(o);
+            ObjFree(pickup);
         }
     skip:
-        o = next;
+        pickup = next;
     }
 }

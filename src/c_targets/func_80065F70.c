@@ -3,6 +3,10 @@
 
 extern void __assert(char *, char *, int);
 
+/*
+ * alSavePull: pulls the final mix, interleaves the left and right main buffers and
+ * stores the stereo samples to f->dramout.
+ */
 Acmd *alSavePull(
     void *filter, short *outp, int outCount, int sampleOffset, Acmd *p
 ) {

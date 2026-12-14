@@ -11,6 +11,10 @@ extern u32 D_800949B8[16], gObjSlotRotMtx[16]; /* D_800949B8: only cleared here 
 extern float D_8007F8F8, D_8007F8F0, D_8007F82C; /* only used here: 82C = 8F0, 824 = (s32)8F8 */
 extern s32 D_8007F824;
 
+/* Reset the object pool: chain all 1600 objects into the free list with
+ * flags cleared, empty the active, dormant and per-kind object lists, clear
+ * the slot rotation matrix and its companion table, and set up the
+ * D_8007F7xx/8xx words. */
 void ObjPoolInit(void)
 {
     SceneObject **link = gObjFreeListPtr;

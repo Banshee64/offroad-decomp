@@ -25,12 +25,12 @@ extern float FloatRecipSafe(float);
    sign bit forces a miss. Retail adds the surface offset to `normal` without
    ever initialising it (the table base gStepSection is never loaded here); the
    C keeps that so the code matches. */
-float CollItemHeightYaw(float x, float z, TrackItem *shape, s32 d, s32 e, s32 mode)
+float CollItemHeightYaw(float x, float z, TrackItem *shape, s32 unusedNormalOut, s32 unusedPointOut, s32 mode)
 {
     s32 outside;
     s8 *normal;
     float *p;
-    float *cam;
+    float *xformVert;
     float *out;
     float base;
     float c;
@@ -94,7 +94,7 @@ float CollItemHeightYaw(float x, float z, TrackItem *shape, s32 d, s32 e, s32 mo
                     normal += mode;
                     p = gCollNormalOut;
                     out = gCollPointOut;
-                    cam = gXformVertsPtr;
+                    xformVert = gXformVertsPtr;
                     mode = shape->flags;
                     if (mode & 1) {
                         nx = normal[3] * 0.0078125f;
@@ -102,15 +102,15 @@ float CollItemHeightYaw(float x, float z, TrackItem *shape, s32 d, s32 e, s32 mo
                         nx = normal[1] * 0.0078125f;
                         p++;
                         p[0] = nx;
-                        dx = cam[0];
-                        dz = cam[1];
+                        dx = xformVert[0];
+                        dz = xformVert[1];
                         dx += gCollProbeX;
                         dz += gCollProbeZ;
                         out[0] = dx;
                         out[1] = base;
                         out[2] = dz;
-                        dx = cam[0];
-                        dz = cam[1];
+                        dx = xformVert[0];
+                        dz = xformVert[1];
                     } else {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;
@@ -127,9 +127,9 @@ float CollItemHeightYaw(float x, float z, TrackItem *shape, s32 d, s32 e, s32 mo
                         p++;
                         p[-1] = z;
                         p[1] = pz;
-                        nx = cam[0];
+                        nx = xformVert[0];
                         nx -= gCollLocalProbe[0];
-                        ny = cam[1];
+                        ny = xformVert[1];
                         ny -= gCollLocalProbe[2];
                         x = dx * nx;
                         z = dz * ny;

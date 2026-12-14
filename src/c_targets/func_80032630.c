@@ -36,7 +36,7 @@ extern void GfxPlaceListBuffers(s32);
 extern void LinkStubModeBegin(void);
 extern void AssetLoad(s32, s32);
 extern void RaceResetState(void);
-extern void func_80048380(void);
+extern void RaceStartStub(void);
 extern void RacerSpawnTruckObjs(s32 *, s32);
 extern void CreditsLayoutInit(void);
 extern void FrontEndAssetsInit(void);
@@ -48,7 +48,7 @@ extern void RacerObjsResetDefault(void);
 extern void FrameCountersReset(void);
 extern void LinkStubDropped(void);
 extern void CameraTask(void), FrontEndStateTask(void), FrontEndResultsTask(void), FrontEndMenuTask(void);
-extern void gFrontEndMainMenu(void), func_8031FB20(void), func_80048320(void), CreditsPromptTask(void);
+extern void gFrontEndMainMenu(void), func_8031FB20(void), LinkStubTask(void), CreditsPromptTask(void);
 extern void CreditsStartWatchTask(void), FrontEndSplashTask(void), PlayerSlotCycleTask(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
@@ -57,7 +57,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    6 return to menu, 7 time trial) and ends itself. */
 void GameModeStartTask(void)
 {
-    u32 *t;
+    u32 *task;
 
     GfxPlaceListBuffers(9);
     gPrimColorR = 255;
@@ -70,7 +70,7 @@ void GameModeStartTask(void)
     RaceResetState();
     gMinRetraces = 2;
     gCabinetLamps &= 0x3F;
-    func_80048380();
+    RaceStartStub();
     gRoadFeelLevel = 127;
     gRacerTrucks[0] = 0;
     gRacerTrucks[1] = 1;
@@ -134,9 +134,9 @@ void GameModeStartTask(void)
         gCameraMode[0] = 8;
         TaskCreate(CameraTask, 0xC000)[5] = 0;
         D_8012C218 = 0;
-        t = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-        t[5] = (u32)gFrontEndMainMenu;
-        t[6] = 1;
+        task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
+        task[5] = (u32)gFrontEndMainMenu;
+        task[6] = 1;
         while (gSoundStopPending != 0) {
         }
         break;
@@ -144,7 +144,7 @@ void GameModeStartTask(void)
         if (gLinkDisabled & 2) {
             LinkStubDropped();
             if (gLinkDisabled == 0) {
-                TaskCreateRaw(func_80048320, 17);
+                TaskCreateRaw(LinkStubTask, 17);
                 break;
             }
         }
@@ -153,9 +153,9 @@ void GameModeStartTask(void)
         gLinkHeaderFlags = 0;
         if (gFirstBoot == 1) {
             D_8012C218 = gFirstBoot;
-            t = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            t[5] = (u32)func_8031FB20;
-            t[6] = 0;
+            task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
+            task[5] = (u32)func_8031FB20;
+            task[6] = 0;
             break;
         }
         TaskCreate(CreditsPromptTask, 0xC000);

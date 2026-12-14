@@ -73,6 +73,7 @@
 #define ClockStartCountdown func_80007914 /* gCountdownActive = 1, gClockRunning = 1 */
 #define ClockTick func_80007930 /* adds 1-2 hundredths per frame (60 Hz carry), rolls seconds/minutes, decrements gRaceTimeLeft per second */
 #define TruckSelectReadButton func_80007A20 /* only caller is the overlay-5 truck-select handler 80310254 (jal at 80310294): a choice >= 0 goes straight to 8030E308(choice, 0), which looks up gDefaultRacerTrucks[choice]; otherwise the stick moves gPlayerTruckPick. Returns 0-3 for the four menu input flags 0x20000000/0x20000/0x10000000/0x700000 of player gContinuePlayer, -1 for none */
+#define RacerHitObjStub func_80007AB0 /* empty; called with (object, racer) by RacerCollideProps for unbreakable props and by RacerCollideObjects */
 #define RacerStartRecovery func_80007AB8 /* unless finished, installs control func_80019C08 (back toward road) for base+10/25/-5 frames by speed */
 #define RacerCollideRacers func_80007B5C /* movement check of a racer's next position against all other racers: push, damage, sounds */
 #define RacerHitInline func_800098E0 /* returns 1 when b->a direction is within 22.5 deg of b's heading axis; D_80086A00 picks the gRacerHitSounds index */
@@ -302,6 +303,7 @@
 #define CreditsPromptHide func_80034134 /* off phase of the prompt blink: credit count only */
 #define TextDrawTruncated func_800342E4 /* draws text with extra flags, dropping its last `cut` characters */
 #define HudDrawMessageLines func_80034388 /* (medium) draws up to three strings from D_80090480 +0x3C/+0x38/+0x34, one line apart */
+#define CreditsAuxDrawStub func_80034524 /* empty; called right after gCreditsAuxX/Y are set (ContinueStep, CreditsPromptShow/Hide) */
 #define PlayerSlotCycleTask func_8003452C /* (medium) entry: ctx 5=8, then 80034568 rotates a one-hot slot bit every 20 ticks */
 #define PlayerSlotCycleStep func_80034568 /* (medium) rotates ctx word 5 over bits allowed by D_8012C204; sets D_80094960 0xC0 on own slot */
 #define HudFreeRaceTask func_800346F4 /* entry: 200 ticks of 8003472C */
@@ -407,6 +409,7 @@
 #define ObjFindNearestAt func_80040C68 /* (medium) Refreshes cell key (80048CA4); among active 0x300-flag objects within radius and cell+-1, picks smallest key[slot] */
 #define AssetDescUnpack func_80040DE8 /* Unpacks a sheet descriptor {paletteMeta, paletteAddr, imageMeta, imageAddr}: stores the image address (AssetImageAddr) through its pointer argument and returns the palette address (AssetPaletteAddr); every caller keeps the return as a palette base (DrawBlit/SceneObject palette) and the stored word as an image base */
 #define AssetPaletteAddr func_80040E3C /* identity helper AssetDescUnpack applies to the descriptor palette word (word 1); every caller keeps the result as a palette base */
+#define TextFontPaletteAddr func_80040E44 /* identity helper TextFontAdd applies to the font palette word; twin of AssetPaletteAddr (80040E3C) */
 #define AssetImageAddr func_80040E4C /* identity helper applied to the descriptor image word (word 3, metadata word 2) by AssetDescUnpack and TextFontAdd; result used as image/texture base */
 #define TruckAssetsClear func_80040E60 /* Zeroes the 12-entry loaded flags D_800963E0 (one per truck id spawned by 80031054) */
 #define TruckLoadAsset func_80040E84 /* DMA-loads table entry D_8006EBE0[id]; ids {1,5,8},{3,7,9},{2,6,10},{0,4,11} share a buffer so others are cleared */
@@ -468,6 +471,7 @@
 #define TaskFindIf func_80044278 /* scheduler */
 #define ObjPoolInit func_80044300 /* Links 1600 0x60-byte records of gObjPool into gObjFreeList, clears all list heads */
 #define VehObjPoolInit func_80044410 /* Links 16 0xEC-byte records of D_8007F844 into D_8007F838 (only 80031054 truck spawner uses them) */
+#define GameMainStub func_80044450 /* empty; called once from GameMain */
 #define ObjAllocClear func_80044460 /* Unreferenced twin of ObjAlloc that also zeroes pos, angles and +0x18..+0x2C */
 #define ObjAlloc func_80044510 /* Pops gObjFreeList, sets flags (+0x14) and model (+0x54) from template words 0/1; counts failures */
 #define VehObjAlloc func_80044598 /* Pops D_8007F838 0xEC record, fills it from a 17-word template; only caller is truck spawner 80031054 */
@@ -498,6 +502,7 @@
 #define MtxRotateVecs func_80045808 /* Transforms count packed xyz triples by the 3x3 part of a 4-column matrix */
 #define ListCount func_800458DC /* Counts nodes of a null-terminated singly linked list */
 #define ObjTrackFreeLow func_800458F8 /* Keeps the lowest seen gObjFreeList length in gObjFreeLowWater */
+#define BootClearWriteOnlyFlags func_80045940 /* called once from GameMain; zeroes four words nothing reads */
 #define RaceRewardsReset func_80045980 /* Called by race setup 80034A08: clears pickup count and reward display state, picks gPickupSchedule for track */
 #define PickupWaitTask func_80045A40 /* Race task (80034A08): reruns until D_80101B28 is set, then switches to PickupSpawnTask */
 #define PickupSpawnTask func_80045A90 /* Every 600 ticks, <15 pickups, 50%: spawn nitro/cash ahead; also spawns timed placements from gPickupSchedule */
@@ -527,10 +532,15 @@
 #define GfxFullScreenQuad func_80046C68 /* Draws a 512x400 quad via 80015160 twice (around 80048330), sets D_8015E5B0=1 and D_8015E5B4=1 */
 #define FrameCountersReset func_80046D4C /* Zeroes retrace count, gFrameTicks, max frame ticks D_8012C1F0, D_80105EDC, D_8015E5B4 */
 #define LinkStubDropped func_80048310 /* (medium) empty stub, called only when gLinkDisabled & 2 (linked players dropped): GameModeStartTask (80032630) modes 0 and 2, and the overlay-5 race start at 803110B4 */
+#define LinkStubTask func_80048320 /* empty task body started by LinkWaitTask and 80032630 when the link is off */
 #define LinkStubSetState func_80048328 /* empty stub taking s32: RaceStartTask (80034A08) calls it with 3 when gLinkSession != 0, DemoRaceStartTask (80032B7C) with 7 when gLinkDisabled == 0; 3/7 are the RaceLinkPacket header slot states (3 racing, 7 waiting for the start) */
+#define LinkSendStub func_80048330 /* empty; called after gLinkSyncTimeLeft is stored (RaceInputTask, LinkWaitTask, GfxFullScreenQuad) */
 #define LinkStubModeBegin func_80048340 /* empty stub, called only under gLinkDisabled == 0 as the first step of GameModeStartTask (80032630), DemoRaceStartTask (80032B7C) and RaceStartTask (80034A08) */
 #define LinkStubModeReady func_80048348 /* empty stub, called only under gLinkDisabled == 0 after the mode's tasks are set up: RaceStartTask/DemoRaceStartTask after RacerControlTask is created (then LinkStubSetState), GameModeStartTask before its gGameMode switch */
+#define BootStub func_80048350 /* empty; called once from GameMain */
 #define FrameEndStub func_80048358 /* empty stub called right after GfxEndList in all four frame functions FrameNoScene/FrameOnePlayer/FrameTwoPlayerStart/FrameTwoPlayer (80041148/80041248/80041444/800416F8) */
+#define DemoExitTask func_80048360 /* task that only calls TaskExit; DemoRaceStartTask starts it, LinkWaitTask finds and kills it */
+#define RaceStartStub func_80048380 /* empty; called by the race-start tasks just before gRoadFeelLevel = 127 */
 #define ArcadeValueGet func_80048388 /* Returns D_8008273C/40/44/48 for ids 30/40/31/32, else 0; those start at 0 and only a button-combo routine (80011A3C) raises them */
 #define ArcadeStubSet func_80048408 /* Empty; called as (id, value) e.g. (0x82, master volume), (0xF5, coins): leftover arcade bookkeeping hook */
 #define ArcadeStubCount func_80048410 /* Empty; called with one event id (117, 0x9C+truck, 134/135...) at race events: leftover arcade counter hook */
@@ -867,6 +877,7 @@
 #define __osLeoInterrupt func_80069170 /* 64DD PI interrupt service: __osDiskHandle (D_800963C4) transfer info, PI_STATUS error bit, ASIC_STATUS 0xA5000508 and BM_CTL 0xA5000510, sector counting (85/88 sectors, C1 error sectors), __osEPiRawStartDma of 0x05000400/0x05000000 buffers; file comment already identifies leointerrupt.c */
 #define __osLeoAbnormalResume func_8006967C /* waits PI busy, writes BM_CTL (0xA5000510) = bmCtlShadow | 0x10000000 (BM reset) then shadow, __osLeoResume, PI_STATUS = 2 (clear intr), __OSGlobalIntMask |= 0x100401; caller __osLeoInterrupt */
 #define __osLeoResume func_8006974C /* posts __osEventStateTab[8] (OS_EVENT_PI) message into its queue if not full and wakes the queue's first waiting thread onto __osRunQueue (__osEnqueueThread(__osPopThread)); callers __osLeoInterrupt, __osLeoAbnormalResume */
+#define MemFill func_800698A0 /* (dst, n, value) wrapper around memset (80069800); TaskInit */
 #define __divdi3 func_80069AD0 /* KMC libgcc signed 64-bit divide (a0:a1 / a2:a3): negates negative operands, result sign = sign(a) xor sign(b) (tail 80069B5C negates v0:v1), small-divisor path 80069A04 when hi(b) == 0 else 80069908; only caller __ll_div 800618F4 */
 #define __moddi3 func_80069B80 /* KMC libgcc signed 64-bit remainder: negates operands, sign from the dividend only, returns remainder (t1 / a0:a1) with tail 80069C18 negating; caller __ll_mod in 80061910 (jal then sign-adjust loop) */
 #define __udivdi3 func_80069C40 /* unsigned 64-bit quotient: hi(divisor) == 0 -> 80069A04 else 80069908; caller __ull_divremi 80061950 (its comment already says __udivdi3) and 80061884 */
@@ -1135,6 +1146,7 @@
 #define gViFirstFrame D_80084A00 /* (medium) Cleared by VideoOnDpDone after applying VI tweaks and unblanking once */
 #define gGfxTask D_80084A08 /* Graphics OSTask filled by GfxPrepareTask */
 #define gSeqBankFile D_80084A70 /* file-local sBankFile in SeqOpen 800518EC and SeqGetMemorySize 80051620: RomFileOpen(rom) result for the SN64 instrument file, read with RomFileRead, closed with RomFileClose */
+#define gSeqStartedFlag D_80084A7C /* set once by uncalled 800513F0, never read; next to the sequencer init/open flags */
 #define gSeqOwnsMemory D_80084A80 /* file-local sOwnsMemory: SeqOpen 800518EC sets 1 when it SeqAlloc'd the memory, 0 when the caller passed it; SeqFreeMemory 80051554 frees only when set */
 #define gSeqMemory D_80084A84 /* file-local sMemory: SeqOpen 800518EC's buffer (caller's or SeqAlloc'd); SeqGetMemory 80051534 returns it, SeqFreeMemory 80051554 frees it */
 #define gSeqMemoryEnd D_80084A88 /* file-local sMemoryEnd: SeqOpen 800518EC stores the end of the laid-out player memory; SeqGetMemoryEnd 80051544 returns it */
@@ -1144,6 +1156,7 @@
 #define gSeqTickCount D_80084B28 /* file-local sTickCount: SeqTick 80057308 increments it every call (120 Hz) */
 #define gSeqClockFrac D_80084B34 /* file-local sClockFrac: SeqTick 80057308 adds 0x85555 (8 1/3 ms in 16.16), moves the integer part into gSeqClock and keeps & 0xFFFF */
 #define gSeqLockDepth D_80084B38 /* file-local sLockDepth: nesting count of SeqLock 8005720C / SeqUnlock 8005724C */
+#define gSeqCmdFuncs D_80084B40 /* SeqRunCommands handler table, indexed by command byte */
 #define gSeqNumCmds D_80084B7C /* file-local sNumCmds (volatile): SeqQueueCommand 80057BA0 / SeqQueueArgs 80057BF8 append, SeqRunCommands 80057CE8 runs that many and resets it to 0 */
 #define gSeqCmdQueueFull D_80084B80 /* file-local sQueueFull: set by SeqQueueCommand/SeqQueueArgs when the queue overflows, cleared by SeqRunCommands 80057CE8 */
 #define gSeqCmdArgsEnd D_80084B84 /* file-local sArgsEnd: append pointer into the argument buffer (SeqQueueArgs 80057BF8); SeqRunCommands 80057CE8 resets it to the buffer start */
@@ -1152,9 +1165,11 @@
 #define gSeqOpInstances D_80084C7C /* file-local sInstances: SeqNullInit caches player->instances; gate/counter ops index it by track->instance */
 #define gSeqOpPlayer D_80084C80 /* file-local sPlayer of the 80057DB0 object: player pointer cached by SeqNullInit, read by the track-op handlers (instances, callbacks, numActive) */
 #define hdwrBugFlag D_80084D10 /* libultra ai.c static in osAiSetNextBuffer 8005D7E0: when set the buffer pointer is moved back 0x2000; set when (buffer+length) & 0x3FFF == 0x2000 (the AI DMA hardware bug workaround) */
+#define __osViDevMgr D_80084D20 /* VI OSDevMgr filled by osCreateViManager (8005DB70); symbol_addrs only has the vimgr_data label */
 #define osViModeNtscLpn1 D_80084D40 /* 80 bytes identical to libultra vimodentsclpn1.o .data (type 0, ctrl 0x320E, burst 0x03E52239); IdleThread 8004EFCC passes it when osTvType == 1 */
 #define osViModePalLpn1 D_800851A0 /* 80 bytes identical to libultra vimodepallpn1.o .data (type 14, burst 0x04541E3A); IdleThread 8004EFCC uses it when osTvType == 0 */
 #define osViModeMpalLpn1 D_80085600 /* currently osViModeMpalLpn1; 80 bytes identical to libultra vimodempallpn1.o .data (type 28, burst 0x04651E39); IdleThread 8004EFCC uses it when osTvType == 2 */
+#define __osContinitialized D_80085A60 /* osContInit (8005E710) once-only flag (libultra contsetch/controller.c) */
 #define __osCurrentHandle D_80085A90 /* OSPiHandle *[2] indexed by handle->domain in 80060B80 (osEPiRawStartDma per osCreatePiManager's edma): when it differs from the handle, reprograms PI_BSD_DOMx latency/pulse/pageSize/relDuration (0xA4600014..0x30) and stores the handle */
 #define __osPiAccessQueueEnabled D_80085AA0 /* osCreatePiManager 800609F0 calls 800612D0 when it is 0; 800612D0 (__osPiCreateAccessQueue) sets it 1 and creates __osPiAccessQueue with one message; 80061324 (__osPiGetAccess) tests it */
 #define osClockRate D_80085AB0 /* u64; osInitialize 800620A0 stores the PIF clock then *3/4; osContInit 8005E710 waits until count >= osClockRate/2 (0.5 s); VideoInit 8004F148 timer period osClockRate*16666/1000000 */
@@ -1831,6 +1846,7 @@
 #define gFrameFunc D_8012C350 /* Frame function called forever by GameLoop; swapped by 80041444/80041AC4 */
 #define gObjLowCorner D_8012C354 /* copy of ObjBoxLowestCorner(o) in bounce/drop tasks; ground test uses .y + o->y */
 #define gWindowAheadEndId D_8012C368 /* Per player: id of gWindowAheadEnd */
+#define __osEepromTimerQ D_8012C470 /* 1-entry queue osContInit creates with __osEepromTimerMsg (libultra controller.c) */
 #define gTotalAxleForce D_8012C488 /* gFrontAxleForce + gRearAxleForce; vertical accel = force sum / this */
 #define gTextGlyphHeight D_8012C48C /* font glyph height (rows), from gFontTable entry word 2 */
 #define gObjDriftSpeed D_8012C490 /* random speed set by ObjPickDriftSpeedTask, scales ObjDrift velocity */

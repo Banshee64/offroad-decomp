@@ -5,6 +5,10 @@ extern u32 gPlayerSectionId[], gWindowAheadEndId[], gWindowBackEndId[];
 extern s32 gWindowAheadCount[], gWindowBackCount[];
 extern TrackSection *gWindowAheadEnd[], *gWindowBackEnd[];
 
+/* Mark player slot's window around center with section flag 2: up to
+   center->forward sections ahead (1 unless mode is 1), stopping at an ahead end
+   (sign bit of flags), and center->backward behind (1 when mode is 1), stopping
+   at a back end (flags bit 0). Stores the counts, end sections and ids. */
 void TrackMarkWindow(TrackSection *center, s32 slot, s32 mode)
 {
     s32 i, limit;

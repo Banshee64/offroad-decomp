@@ -8,7 +8,7 @@ extern s32 D_800963CC;
 extern s32 D_8010224C;
 
 /* Reset the four process-wide runtime flags for this subsystem. */
-void func_80045940(void)
+void BootClearWriteOnlyFlags(void)
 {
     D_80100128 = 0;
     D_800959AC = 0;

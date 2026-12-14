@@ -34,7 +34,7 @@ extern RaceTime gFinishTime;
 extern RaceTime gWinnerTime;
 extern RaceTaskList gTrackRawTaskLists[], gTrackTaskLists[];
 extern volatile u32 gRaceInputActive; /* volatile: retail keeps the -1 argument ahead of the store */
-extern void LinkStubModeBegin(void), RaceResetState(void), func_80048380(void);
+extern void LinkStubModeBegin(void), RaceResetState(void), RaceStartStub(void);
 extern void ArcadeStubCount(s32);
 extern void AssetLoad(s32, s32);
 extern void RaceChooseAiTrucks(void);
@@ -57,26 +57,28 @@ extern void PickupWaitTask(void), AnnouncerTask(void), AnimTask(void);
 extern void TrackStreamTask(void), MarkerUpdateTask(void), RacerPhysicsTask(void);
 extern void RaceInputTask(void), RacerControlTask(void);
 
-/* Race setup task: resets link/race flags, plays the intro sound cues,
-   loads the sky (SkyLoad, chosen by gSkyChoice and the
-   track gTrack), loads the track resources, seeds each player camera's
-   eye x/z from gTrackStartCamPos (turning its yaw half a circle when
-   gPathDirection is not 1), and spawns the track's object tasks
-   (gTrackRawTaskLists/gTrackTaskLists lists) plus the race-loop tasks. */
+/* Race setup task: sets the difficulty (carried over unless link play),
+   counts the race in the arcade counters, resets race flags, starts music
+   15, picks the AI trucks, loads the sky (SkyLoad, chosen by gSkyChoice and
+   the track gTrack), the HUD and the track resources, seeds each player
+   camera's eye x/z from gTrackStartCamPos (turning its yaw half a circle
+   when gPathDirection is not 1), places the racers, and spawns the track's
+   object tasks (gTrackRawTaskLists/gTrackTaskLists) plus the race-loop
+   tasks. Ends itself. */
 void RaceStartTask(void)
 {
-    float f;
-    s32 music;
+    float difficulty;
+    s32 counterId;
     s32 i;
 
     if (gLinkDisabled == 0) {
         LinkStubModeBegin();
     }
     RaceResetState();
-    f = gTrackDifficulty[gTrack];
+    difficulty = gTrackDifficulty[gTrack];
     gMinRetraces = 2;
-    gDifficulty = f;
-    if (gLinkSession == 0 && f < gCarriedDifficulty) {
+    gDifficulty = difficulty;
+    if (gLinkSession == 0 && difficulty < gCarriedDifficulty) {
         gDifficulty = gCarriedDifficulty;
     }
     ArcadeStubCount(117);
@@ -96,8 +98,8 @@ void RaceStartTask(void)
         }
 
     } else {
-        music = gLinkSession != 0 ? 132 : 127;
-        ArcadeStubCount(music);
+        counterId = gLinkSession != 0 ? 132 : 127;
+        ArcadeStubCount(counterId);
     }
     gPathDirection = 1;
     gNumLaps = 1;
@@ -109,7 +111,7 @@ void RaceStartTask(void)
     gTimeUpLocal = 0;
     gAnnouncerEvents = 0;
     gLinkHeaderFlags = 0;
-    func_80048380();
+    RaceStartStub();
     gRoadFeelLevel = 127;
     if (gNumPlayers == 1) {
         gMusicEnabled = gMusicOnDefault;

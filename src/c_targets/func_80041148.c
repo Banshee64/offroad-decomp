@@ -8,6 +8,9 @@ extern void TaskRunAll(void), PadStartRead(void), TextFlushBatch(void);
 extern s32 GfxWaitIdle(s32);
 extern void GfxEndList(void), FrameEndStub(void);
 
+/* Frame function without a 3D scene: run the tasks and pads, flush the text
+ * batch, wait for at least gMinRetraces retraces, end the display list and
+ * flip the frame parity. */
 void FrameNoScene(void)
 {
     s32 elapsed = gRetraceCount;
@@ -37,8 +40,8 @@ void FrameNoScene(void)
     FrameEndStub();
     {
         u32 frames = gFrameCount;
-        u32 display = gFrameParity;
+        u32 parity = gFrameParity;
         gFrameCount = frames + 1;
-        gFrameParity = display ^ 1;
+        gFrameParity = parity ^ 1;
     }
 }

@@ -6,12 +6,14 @@ extern void SeqTrackResume(SeqTrack *, SeqInstance *);
 extern SeqInstance *SeqGetInstance(s32);
 extern void SeqTrackSetParams(SeqTrack *, s32);
 
-void SeqHandlePlayWithParams(s32 handle, s32 arg1)
+/* Resume every track of a held handle and apply params to it; the instance
+ * becomes playing. */
+void SeqHandlePlayWithParams(s32 handle, s32 params)
 {
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     SeqTrack *track;
 
     if (SeqIsOpen() != 0) {
@@ -19,13 +21,13 @@ void SeqHandlePlayWithParams(s32 handle, s32 arg1)
         inst = SeqGetInstance(handle);
         if (inst != 0) {
             left = inst->numTracks;
-            m = gSeqPlayer->tracksPerInstance;
+            slots = gSeqPlayer->tracksPerInstance;
             id = inst->tracks;
-            while (m--) {
+            while (slots--) {
                 if (*id != SEQ_NO_TRACK) {
                     track = &gSeqPlayer->tracks[*id];
                     SeqTrackResume(track, inst);
-                    SeqTrackSetParams(track, arg1);
+                    SeqTrackSetParams(track, params);
                     if (--left == 0) {
                         break;
                     }

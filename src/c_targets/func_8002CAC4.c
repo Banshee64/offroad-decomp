@@ -5,6 +5,8 @@ extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 gFrameTicks;
 extern void ObjToppleStep(void);
 
+/* Count down the topple delay (task word 8); when it runs out start ObjToppleStep
+   with the timer at 1. */
 void ObjToppleDelay(void)
 {
     s32 remaining = gCurrentTask[8] - gFrameTicks;

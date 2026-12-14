@@ -1,5 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
+/* Unlink node from a DMA request queue with interrupts masked; returns it, or 0
+   when the queue is empty. */
 OffroadDmaRequest *DmaQueueRemove(OffroadDmaRequestQueue *queue, OffroadDmaRequest *node)
 {
     s32 mask = osGetIntMask();

@@ -18,6 +18,10 @@ extern s32 gTimeUpAll;
 extern void TaskSetNext(u32 callback, s32 delay);
 extern void RaceFinishTask(void);
 
+/* Race clock step: below 11 seconds (no player hidden by flag 8) cue the
+ * announcer at 10 and beep each second under 4, flag time up at 0 (single
+ * player); task word 5 holds the last second seen. In game mode 4, flag race
+ * time up and go to RaceFinishTask. */
 void RaceTimerStep(void)
 {
     u32 hidden;

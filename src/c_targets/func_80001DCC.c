@@ -22,11 +22,11 @@ extern s32 AngleAtan2Lerp(float, float);
 extern s32 MathAngleFromFloat(float *);
 
 /* AI steering: averages the offset to the racing line over a speed-dependent
-   number of path points ahead (gPathEdgeA/gPathEdgeB blended by r->laneTarget),
-   then eases r->steer toward the signed square of the heading error.
+   number of path points ahead (gPathEdgeA/gPathEdgeB blended by racer->laneTarget),
+   then eases racer->steer toward the signed square of the heading error.
    The two named locals (right, start) are what reproduce retail's register
    choice in the loop setup. */
-void AiSteer(Racer *r)
+void AiSteer(Racer *racer)
 {
     s32 i;
     s32 k;
@@ -36,7 +36,7 @@ void AiSteer(Racer *r)
     float scale;
     float sq;
 
-    gAiLookCount = r->speed * 0.0340904f;
+    gAiLookCount = racer->speed * 0.0340904f;
     if (gAiLookCount > 7) {
         gAiLookCount = 7;
     }
@@ -44,8 +44,8 @@ void AiSteer(Racer *r)
     start = gAiSteerLookahead[gAiLookCount];
     gAiLookStart = start;
     gAiLookCount++;
-    gAiLaneWeightA = 1.0f - r->laneTarget;
-    gAiLaneWeightB = r->laneTarget;
+    gAiLaneWeightA = 1.0f - racer->laneTarget;
+    gAiLaneWeightB = racer->laneTarget;
     right = gPathEdgeB;
     sum = &gAiSteerTarget;
     sum->x = 0.0f;
@@ -53,9 +53,9 @@ void AiSteer(Racer *r)
     gAiEdgeB = right;
     gAiEdgeA = gPathEdgeA;
     for (i = 0; i < gAiLookCount; i++) {
-        k = r->pathPoint + i + gAiLookStart;
-        gAiSteerTarget.x += (gAiLaneWeightA * gAiEdgeA[k].x + gAiLaneWeightB * gAiEdgeB[k].x) - r->pos.x;
-        gAiSteerTarget.z += (gAiLaneWeightA * gAiEdgeA[k].z + gAiLaneWeightB * gAiEdgeB[k].z) - r->pos.z;
+        k = racer->pathPoint + i + gAiLookStart;
+        gAiSteerTarget.x += (gAiLaneWeightA * gAiEdgeA[k].x + gAiLaneWeightB * gAiEdgeB[k].x) - racer->pos.x;
+        gAiSteerTarget.z += (gAiLaneWeightA * gAiEdgeA[k].z + gAiLaneWeightB * gAiEdgeB[k].z) - racer->pos.z;
         gAiLookLastPoint = k;
         gAiLookHeading = gCurPath->heading[k];
         if (i == 0) {
@@ -67,18 +67,18 @@ void AiSteer(Racer *r)
     scale = FloatRecipSafe(gAiLookCount);
     gAiSteerTarget.x *= scale;
     gAiSteerTarget.z *= scale;
-    r->turnAhead = gAiLookTurnSum * scale;
-    gAiEdgeA = &gPathEdgeA[r->pathPoint] + 1;
-    gAiEdgeB = &gPathEdgeB[r->pathPoint] + 1;
-    gAiSteerTarget.x = gAiSteerTarget.x * 0.55f + ((gAiLaneWeightA * gAiEdgeA->x + gAiLaneWeightB * gAiEdgeB->x) - r->pos.x) * 0.45f;
-    gAiSteerTarget.z = gAiSteerTarget.z * 0.55f + ((gAiLaneWeightA * gAiEdgeA->z + gAiLaneWeightB * gAiEdgeB->z) - r->pos.z) * 0.45f;
-    gAiSteerAngleErr = AngleAtan2Lerp(gAiSteerTarget.x, gAiSteerTarget.z) - MathAngleFromFloat(&r->angle[1]);
+    racer->turnAhead = gAiLookTurnSum * scale;
+    gAiEdgeA = &gPathEdgeA[racer->pathPoint] + 1;
+    gAiEdgeB = &gPathEdgeB[racer->pathPoint] + 1;
+    gAiSteerTarget.x = gAiSteerTarget.x * 0.55f + ((gAiLaneWeightA * gAiEdgeA->x + gAiLaneWeightB * gAiEdgeB->x) - racer->pos.x) * 0.45f;
+    gAiSteerTarget.z = gAiSteerTarget.z * 0.55f + ((gAiLaneWeightA * gAiEdgeA->z + gAiLaneWeightB * gAiEdgeB->z) - racer->pos.z) * 0.45f;
+    gAiSteerAngleErr = AngleAtan2Lerp(gAiSteerTarget.x, gAiSteerTarget.z) - MathAngleFromFloat(&racer->angle[1]);
     scale = gAiSteerAngleErr * 8.679926e-9f;
     sq = (scale < 0.0f) ? scale * -scale : scale * scale;
-    r->steer += (sq - r->steer) * 0.33f;
-    if (r->steer > 1.0f) {
-        r->steer = 1.0f;
-    } else if (r->steer < -1.0f) {
-        r->steer = -1.0f;
+    racer->steer += (sq - racer->steer) * 0.33f;
+    if (racer->steer > 1.0f) {
+        racer->steer = 1.0f;
+    } else if (racer->steer < -1.0f) {
+        racer->steer = -1.0f;
     }
 }

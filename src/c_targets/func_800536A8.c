@@ -5,6 +5,8 @@
 extern void SeqTrackPause(SeqTrack *, SeqInstance *);
 extern void SeqDoResume(s32);
 
+/* Pause every track of the pause-pending instances of seqId; mode 1 also
+ * silences their voices through the driver. */
 void SeqDoPause(s32 seqId, s32 mode)
 {
     u32 n;
@@ -12,7 +14,7 @@ void SeqDoPause(s32 seqId, s32 mode)
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     SeqTrack *track;
 
     if (SeqIsLoaded(seqId) != 0) {
@@ -26,9 +28,9 @@ void SeqDoPause(s32 seqId, s32 mode)
                     if (seqId == inst->seqId && inst->pausePending) {
                         inst->pausePending = 0;
                         left = inst->numTracks;
-                        m = gSeqPlayer->tracksPerInstance;
+                        slots = gSeqPlayer->tracksPerInstance;
                         id = inst->tracks;
-                        while (m--) {
+                        while (slots--) {
                             if (*id != SEQ_NO_TRACK) {
                                 track = &gSeqPlayer->tracks[*id];
                                 SeqTrackPause(track, inst);
@@ -86,8 +88,8 @@ void SeqRequestResume(s32 seqId)
 
 void SeqRunResume(void)
 {
-    s32 a;
+    s32 seqId;
 
-    SeqReadArgs(&a, 4);
-    SeqDoResume(a);
+    SeqReadArgs(&seqId, 4);
+    SeqDoResume(seqId);
 }

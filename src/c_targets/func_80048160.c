@@ -12,6 +12,7 @@ extern void TaskWait(s32, s32);   /* wait */
 extern void TextSetFont(s32);        /* select a font */
 extern void TextDraw(s32, s32, char *); /* draw text */
 
+/* Stop every sequence and clear the sound slots. */
 void SoundStopAll(void)
 {
     SeqStopAll();

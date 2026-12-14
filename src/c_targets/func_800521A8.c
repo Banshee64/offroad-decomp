@@ -4,11 +4,13 @@
 
 extern u8 *SeqReadVarLen(u8 *, s32 *, SeqTrack *, SeqTrackData *);
 
-void SeqAttachTrackData(SeqTrack *t, SeqTrackData *data)
+/* Point a track at its command data and labels and read the delta time of its
+ * first command. */
+void SeqAttachTrackData(SeqTrack *track, SeqTrackData *data)
 {
-    t->maxData = data->header->dataSize;
-    t->maxLabels = data->header->numLabels;
-    t->data = data->data;
-    t->cmd = SeqReadVarLen(t->data, &t->delta, t, data);
-    t->labels = data->labels;
+    track->maxData = data->header->dataSize;
+    track->maxLabels = data->header->numLabels;
+    track->data = data->data;
+    track->cmd = SeqReadVarLen(track->data, &track->delta, track, data);
+    track->labels = data->labels;
 }

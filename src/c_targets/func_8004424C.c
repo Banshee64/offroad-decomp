@@ -2,6 +2,7 @@
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
 
+/* First active task started at entry, or 0. */
 OffroadSchedulerItem *TaskFind(void *entry) {
     OffroadSchedulerItem **link;
     OffroadSchedulerItem *item;

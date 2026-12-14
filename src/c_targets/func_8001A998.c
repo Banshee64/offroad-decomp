@@ -12,40 +12,40 @@ extern s32 RacerPlayerIndex(Racer *);
 extern u32 *TaskCreateRaw(void (*)(void), u32);
 extern void RacerCrashPhysics(Racer *), CameraMode1Task(void);
 
-/* Crash setup (rolling variant): derives a tumble strength k from the
+/* Crash setup (rolling variant): derives a tumble strength from the
    racer's vertical speed (vel.y) and how far the wheels sank, then sets the roll
-   rate (angVel.x, toward the nearest a*360 degrees with a random direction),
+   rate (angVel.x, toward the nearest rollTurns*360 degrees with a random direction),
    the pitch rate (angVel.z) and the target roll (spinAngle), and switches the
    racer to the crash handler RacerCrashPhysics. See also RacerStartFlip. */
-void RacerStartRoll(Racer *p, s32 a, s32 b)
+void RacerStartRoll(Racer *racer, s32 rollTurns, s32 pitchTurns)
 {
-    struct RacerBody *obj = p->body;
-    float k;
+    struct RacerBody *obj = racer->body;
+    float strength;
     float min;
     float v;
     float ang;
     s32 i;
-    s32 pad;
+    s32 player;
 
-    if (p->vel.y > 0.0f) {
-        k = (p->vel.y + p->vel.y) * 1.21212113f;
+    if (racer->vel.y > 0.0f) {
+        strength = (racer->vel.y + racer->vel.y) * 1.21212113f;
     } else {
-        k = 0.0f;
+        strength = 0.0f;
     }
     min = gFltMaxRoll;
     for (i = 0; i < 4; i++) {
-        v = p->wheel[i].worldPos.y - p->wheel[i].groundHeight;
+        v = racer->wheel[i].worldPos.y - racer->wheel[i].groundHeight;
         if (v < min) {
             min = v;
         }
     }
     v = 0.0f;
     while (v < min) {
-        k += 1.0f;
+        strength += 1.0f;
         v += 0.825000048f;
         min -= v;
     }
-    k = FloatRecipSafe(k - 20.0f);
+    strength = FloatRecipSafe(strength - 20.0f);
     ang = (obj->angle[0] - obj->chassisAngle[0]) * 8.381903e-8f;
     if (ang < -180.0f) {
         ang += 360.0f;
@@ -56,25 +56,25 @@ void RacerStartRoll(Racer *p, s32 a, s32 b)
     if (RandSigned() < 0.0f)
         v = -1.0f;
     else v = 1.0f;
-    ang += a * v * 360.0f;
+    ang += rollTurns * v * 360.0f;
     if (ang < 0.0f) {
         ang += 22.5f;
     } else {
         ang -= 22.5f;
     }
-    p->angVel.x = ang * 0.017453292f * k;
+    racer->angVel.x = ang * 0.017453292f * strength;
     if (RandSigned() < 0.0f)
         v = -1.0f;
     else v = 1.0f;
     ang = obj->angle[2] * -0.75f * 1.4629181e-9f;
-    p->angVel.z = (ang + b * v * 2.0f * 3.1415927f) * k;
-    p->spinAngle = -((a - 1) * 360.0f);
-    p->physicsFunc = RacerCrashPhysics;
-    p->flags |= 0x20;
-    if (p->flags & 2) {
-        pad = RacerPlayerIndex(p);
-        if (gCameraMode[pad] == 0) {
-            TaskCreateRaw(CameraMode1Task, 0xC00)[5] = pad;
+    racer->angVel.z = (ang + pitchTurns * v * 2.0f * 3.1415927f) * strength;
+    racer->spinAngle = -((rollTurns - 1) * 360.0f);
+    racer->physicsFunc = RacerCrashPhysics;
+    racer->flags |= 0x20;
+    if (racer->flags & 2) {
+        player = RacerPlayerIndex(racer);
+        if (gCameraMode[player] == 0) {
+            TaskCreateRaw(CameraMode1Task, 0xC00)[5] = player;
         }
         gPadEnableMask &= 0xBF8FFFFF;
     }

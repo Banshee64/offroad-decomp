@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 extern float RandSignedA(void);
+/* Random integer in [0, limit] from |RandSignedA() * (limit + 0.99999)|. */
 s32 RandUpToA(u32 limit)
 {
     double converted = (double)limit;

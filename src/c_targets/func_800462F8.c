@@ -1,15 +1,19 @@
 /* kmc-flags: -g */
 #include "offroad_rewards.h"
 
+/* Reward banner task: shows player slot's total for reward kind (task 0x14) at
+   y 352 (one player) or 262 (two players, drawn only when gViewIndex != slot);
+   when the timer (0x18) runs out it clears that total and moves to the next
+   kind with a nonzero total, or ends. */
 void RewardDisplayTask(void) {
     int kind = currentSchedulerItem->unk14;
     int slot = currentSchedulerItem->unk1C;
     int y;
-    int mode = gNumPlayers;
+    int numPlayers = gNumPlayers;
     OffroadSchedulerItem *task;
-    if (mode == 1 || gViewIndex != slot) {
+    if (numPlayers == 1 || gViewIndex != slot) {
         y = 262;
-        if (mode == 1) y = 352;
+        if (numPlayers == 1) y = 352;
         TextSetFont(1);
         gTextPalette = 32;
         gTextFlags |= 4;

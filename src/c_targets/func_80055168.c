@@ -9,7 +9,8 @@ extern void SeqTrackSetParams(SeqTrack *, s32);
 extern void SeqTrackGetParams(SeqTrack *, s32);
 extern u8 *SeqReadVarLen(u8 *, s32 *);
 
-void SeqHandlePlayTrackWithParams(s32 handle, s32 index, s32 arg2)
+/* Resume one track of a held handle and apply params to it. */
+void SeqHandlePlayTrackWithParams(s32 handle, s32 index, s32 params)
 {
     SeqInstance *inst;
     SeqTrack *track;
@@ -21,7 +22,7 @@ void SeqHandlePlayTrackWithParams(s32 handle, s32 index, s32 arg2)
             track = SeqGetTrack(handle, index);
             if (track != 0) {
                 SeqTrackResume(track, inst);
-                SeqTrackSetParams(track, arg2);
+                SeqTrackSetParams(track, params);
             }
         }
         SeqUnlock();
@@ -33,23 +34,23 @@ void SeqHandlePlayTrack(s32 handle, s32 index)
     SeqHandlePlayTrackWithParams(handle, index, 0);
 }
 
-void SeqHandleGetParams(s32 handle, s32 arg1)
+void SeqHandleGetParams(s32 handle, s32 params)
 {
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
 
     if (SeqIsOpen() != 0) {
         SeqLock();
         inst = SeqGetInstance(handle);
         if (inst != 0) {
             left = inst->numTracks;
-            m = gSeqPlayer->tracksPerInstance;
+            slots = gSeqPlayer->tracksPerInstance;
             id = inst->tracks;
-            while (m--) {
+            while (slots--) {
                 if (*id != SEQ_NO_TRACK) {
-                    SeqTrackGetParams(&gSeqPlayer->tracks[*id], arg1);
+                    SeqTrackGetParams(&gSeqPlayer->tracks[*id], params);
                     if (--left == 0) {
                         break;
                     }
@@ -61,23 +62,23 @@ void SeqHandleGetParams(s32 handle, s32 arg1)
     }
 }
 
-void SeqHandleSetParams(s32 handle, s32 arg1)
+void SeqHandleSetParams(s32 handle, s32 params)
 {
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
 
     if (SeqIsOpen() != 0) {
         SeqLock();
         inst = SeqGetInstance(handle);
         if (inst != 0) {
             left = inst->numTracks;
-            m = gSeqPlayer->tracksPerInstance;
+            slots = gSeqPlayer->tracksPerInstance;
             id = inst->tracks;
-            while (m--) {
+            while (slots--) {
                 if (*id != SEQ_NO_TRACK) {
-                    SeqTrackSetParams(&gSeqPlayer->tracks[*id], arg1);
+                    SeqTrackSetParams(&gSeqPlayer->tracks[*id], params);
                     if (--left == 0) {
                         break;
                     }
@@ -94,7 +95,7 @@ void SeqHandleStop(s32 handle)
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     SeqTrack *track;
 
     if (SeqIsOpen() != 0) {
@@ -102,9 +103,9 @@ void SeqHandleStop(s32 handle)
         inst = SeqGetInstance(handle);
         if (inst != 0) {
             left = inst->numTracks;
-            m = gSeqPlayer->tracksPerInstance;
+            slots = gSeqPlayer->tracksPerInstance;
             id = inst->tracks;
-            while (m--) {
+            while (slots--) {
                 if (*id != SEQ_NO_TRACK) {
                     track = &gSeqPlayer->tracks[*id];
                     gSeqDrivers[track->driver][SEQ_OP_STOP](track);
@@ -125,7 +126,7 @@ void SeqHandleSetTempo(s32 handle, s16 value)
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     SeqTrack *track;
 
     if (SeqIsOpen() != 0) {
@@ -134,9 +135,9 @@ void SeqHandleSetTempo(s32 handle, s16 value)
         inst = SeqGetInstance(handle);
         if (inst != 0) {
             left = inst->numTracks;
-            m = gSeqPlayer->tracksPerInstance;
+            slots = gSeqPlayer->tracksPerInstance;
             id = inst->tracks;
-            while (m--) {
+            while (slots--) {
                 if (*id != SEQ_NO_TRACK) {
                     track = &gSeqPlayer->tracks[*id];
                     track->tempo = value;
@@ -155,6 +156,8 @@ void SeqHandleSetTempo(s32 handle, s16 value)
     }
 }
 
+/* No callers; its body only calls SeqIsOpen (a stub between the handle
+ * functions, arguments unused). */
 void func_80055638(s32 arg0, s32 arg1, s32 arg2)
 {
     SeqIsOpen();
@@ -165,7 +168,7 @@ s32 SeqHandleRewind(s32 handle)
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     SeqTrack *track;
 
     if (SeqIsOpen() == 0) {
@@ -175,9 +178,9 @@ s32 SeqHandleRewind(s32 handle)
     inst = SeqGetInstance(handle);
     if (inst != 0) {
         left = inst->numTracks;
-        m = gSeqPlayer->tracksPerInstance;
+        slots = gSeqPlayer->tracksPerInstance;
         id = inst->tracks;
-        while (m--) {
+        while (slots--) {
             if (*id != SEQ_NO_TRACK) {
                 track = &gSeqPlayer->tracks[*id];
                 gSeqDrivers[track->driver][SEQ_OP_SILENCE](track);

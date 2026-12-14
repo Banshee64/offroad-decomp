@@ -6,20 +6,20 @@ extern float AngleSinCosLerp(s32, float *);
 
 /* Rotation-only variant of MtxSetRotYTrans: fill the 3x3 part of a 3x4 matrix
    from the two components returned by AngleSinCosLerp. */
-void MtxSetRotY(s32 angle, float *m)
+void MtxSetRotY(s32 angle, float *mtx)
 {
-    float a = AngleSinCosLerp(angle, &gSinCosTmp);
-    float b = gSinCosTmp;
+    float sine = AngleSinCosLerp(angle, &gSinCosTmp);
+    float cosine = gSinCosTmp;
     float one = 1.0f;
     float zero = 0.0f;
 
-    m[2] = a;
-    m[1] = zero;
-    m[4] = zero;
-    m[6] = zero;
-    m[8] = -a;
-    m[9] = zero;
-    m[0] = b;
-    m[5] = one;
-    m[10] = b;
+    mtx[2] = sine;
+    mtx[1] = zero;
+    mtx[4] = zero;
+    mtx[6] = zero;
+    mtx[8] = -sine;
+    mtx[9] = zero;
+    mtx[0] = cosine;
+    mtx[5] = one;
+    mtx[10] = cosine;
 }

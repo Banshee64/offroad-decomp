@@ -3,16 +3,18 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
+/* Stop every track of the stop-pending instances through its driver, with a
+ * temporary voice release time when useRelease is set. */
 void SeqDoStopAll(s32 useRelease, s32 release)
 {
     u8 n;
     u8 left;
     SeqInstance *inst;
     u8 *list;
-    s32 cnt;
-    s32 m;
-    SeqTrack *t;
-    s32 old;
+    s32 tracksLeft;
+    s32 slots;
+    SeqTrack *track;
+    s32 saved;
 
     if (SeqIsOpen() != 0) {
         SeqLock();
@@ -21,20 +23,20 @@ void SeqDoStopAll(s32 useRelease, s32 release)
         inst = gSeqPlayer->instances;
         if (left != 0) {
             if (useRelease) {
-                old = SynthGetRelease();
+                saved = SynthGetRelease();
                 SynthSetRelease(release);
             }
             while (n--) {
                 if (inst->active && inst->stopPending) {
-                    cnt = inst->numTracks;
+                    tracksLeft = inst->numTracks;
                     inst->stopPending = 0;
                     list = inst->tracks;
-                    m = gSeqPlayer->tracksPerInstance;
-                    while (m--) {
+                    slots = gSeqPlayer->tracksPerInstance;
+                    while (slots--) {
                         if (*list != SEQ_NO_TRACK) {
-                            t = &gSeqPlayer->tracks[*list];
-                            gSeqDrivers[t->driver][SEQ_OP_STOP](t);
-                            if (--cnt == 0) {
+                            track = &gSeqPlayer->tracks[*list];
+                            gSeqDrivers[track->driver][SEQ_OP_STOP](track);
+                            if (--tracksLeft == 0) {
                                 break;
                             }
                         }
@@ -47,7 +49,7 @@ void SeqDoStopAll(s32 useRelease, s32 release)
                 inst++;
             }
             if (useRelease) {
-                SynthSetRelease(old);
+                SynthSetRelease(saved);
             }
         }
         SeqUnlock();
@@ -59,23 +61,23 @@ void SeqAddCallback(u8 id, void (*func)(u8, s16))
 {
     static u8 i;
     static u8 used;
-    static SeqCallback *e;
+    static SeqCallback *entry;
 
     if (SeqIsOpen() != 0) {
         SeqLock();
         used = gSeqPlayer->numCallbacks;
         i = (u8)gSeqMaxCallbacks;
         if (used != i) {
-            e = gSeqPlayer->callbacks;
+            entry = gSeqPlayer->callbacks;
             while (i--) {
-                if (e->active == 0) {
-                    e->id = id;
-                    e->value = 0;
-                    e->func = func;
+                if (entry->active == 0) {
+                    entry->id = id;
+                    entry->value = 0;
+                    entry->func = func;
                     gSeqPlayer->numCallbacks++;
                     break;
                 }
-                e++;
+                entry++;
             }
         }
         SeqUnlock();
@@ -86,18 +88,18 @@ void SeqRemoveCallback(u8 id)
 {
     static u8 i;
     static u8 left;
-    static SeqCallback *e;
+    static SeqCallback *entry;
 
     if (SeqIsOpen() != 0) {
         SeqLock();
         left = gSeqPlayer->numCallbacks;
         if (left != 0) {
             i = (u8)gSeqMaxCallbacks;
-            e = gSeqPlayer->callbacks;
+            entry = gSeqPlayer->callbacks;
             while (i--) {
-                if (e->active != 0) {
-                    if (e->id == id) {
-                        e->active = 0;
+                if (entry->active != 0) {
+                    if (entry->id == id) {
+                        entry->active = 0;
                         gSeqPlayer->numCallbacks--;
                         break;
                     }
@@ -105,7 +107,7 @@ void SeqRemoveCallback(u8 id)
                         break;
                     }
                 }
-                e++;
+                entry++;
             }
         }
         SeqUnlock();

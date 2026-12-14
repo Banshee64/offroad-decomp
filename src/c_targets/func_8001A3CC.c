@@ -13,7 +13,7 @@ extern void CameraPickMode2Task(void);
 extern void CameraPickMode1Task(void);
 
 /* Start the task matching slot state gCameraModeChoice[slot] (state 4 is handled
-   directly), then set gPadEnableMask flags unless the record has flag 8. */
+   directly), then set gPadEnableMask flags unless the player's racer has flag 8. */
 void RacerRestoreCameraMode(void)
 {
     s32 slot = RacerPlayerIndex();

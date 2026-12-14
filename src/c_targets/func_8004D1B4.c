@@ -3,8 +3,8 @@
 extern u32 gRaceTimeLeft;
 extern void TextDrawTwoDigits(float, s32, s32);
 
-/* Forward the unsigned gRaceTimeLeft, converted to float, ahead of both arguments. */
-void HudDrawTimeLeft(s32 a, s32 b)
+/* Draw the race time left (unsigned gRaceTimeLeft) as two digits at (x, y). */
+void HudDrawTimeLeft(s32 x, s32 y)
 {
-    TextDrawTwoDigits((float)gRaceTimeLeft, a, b);
+    TextDrawTwoDigits((float)gRaceTimeLeft, x, y);
 }

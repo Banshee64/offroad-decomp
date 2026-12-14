@@ -5,18 +5,19 @@ extern float gCollProbeZ, gCollShapeCos, gCollShapeSin, gCollProbeX;
 extern float AngleSinCosLerp(s32, float *);
 extern void CollShapeHeightLocal(float, float, s32, s32, TrackItem *, SceneModel *);
 
-/* Look up object->yaw with AngleSinCosLerp (returns one value, stores a companion in
- * gCollShapeCos), combine both with the offsets (gCollProbeX - object->pos.x,
- * gCollProbeZ - object->pos.z) in a rotation-like 2x2 form, and pass the pair on. */
-void CollShapeHeightRot(s32 a0, s32 a1, s32 a2, s32 arg3, TrackItem *object)
+/* Rotate the probe offset (gCollProbeX/Z - object->pos) into the object's
+ * frame by its yaw (sin/cos kept in gCollShapeSin/Cos) and pass it to
+ * CollShapeHeightLocal. The first three arguments are unused; the yaw goes
+ * in the Local call's (unused) record slot. */
+void CollShapeHeightRot(s32 unusedX, s32 unusedZ, s32 unusedShape, s32 normalOut, TrackItem *object)
 {
-    s32 parameter = object->yaw;
+    s32 yaw = object->yaw;
     SceneModel *model = object->model;
-    float primary = AngleSinCosLerp(parameter, &gCollShapeCos);
+    float sinYaw = AngleSinCosLerp(yaw, &gCollShapeCos);
     float dz = gCollProbeZ - object->pos.z;
     float dx = gCollProbeX - object->pos.x;
-    gCollShapeSin = primary;
-    CollShapeHeightLocal(primary * dz - dx * gCollShapeCos,
-                  0.0f - (dz * gCollShapeCos + primary * dx),
-                  parameter, arg3, object, model);
+    gCollShapeSin = sinYaw;
+    CollShapeHeightLocal(sinYaw * dz - dx * gCollShapeCos,
+                  0.0f - (dz * gCollShapeCos + sinYaw * dx),
+                  yaw, normalOut, object, model);
 }

@@ -4,11 +4,11 @@
 /* strcat: append source to the end of destination. */
 void StrCat(char *destination, char *source)
 {
-    char c;
+    char character;
 
     while (*destination) destination++;
-    while ((c = *source++) != 0) {
-        *destination++ = c;
+    while ((character = *source++) != 0) {
+        *destination++ = character;
     }
     *destination = 0;
 }

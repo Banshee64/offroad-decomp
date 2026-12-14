@@ -6,19 +6,19 @@ extern void TaskWait(s32, s32);
 extern s32 RaceAnyPlayerPast(s32);
 extern void ObjFreeAndExit(SceneObject *);
 
-/* Scheduler task: waits until RaceAnyPlayerPast(object->progress - n * 32)
+/* Scheduler task: waits until RaceAnyPlayerPast(object->progress - lead * 32)
    succeeds, then each frame moves the object by the context velocity until
    the 40000 countdown (decreasing by elapsed * rate) runs out, and releases
    it. The main loop is a goto loop: as a C loop, GCC's loop-weighted
    reference counts give object and context the opposite s-registers. */
-void ObjDrift(SceneObject *object, ObjDriftCtx *context, s32 n, float unused_a, float unused_b, float rate)
+void ObjDrift(SceneObject *object, ObjDriftCtx *context, s32 lead, float unusedVx, float unusedVz, float rate)
 {
     s32 elapsed;
     float step;
     float next;
     s32 left;
 
-    context->offset = n << 5;
+    context->offset = lead << 5;
     context->timer = 40000;
     do {
         TaskWait(0, 1);

@@ -5,6 +5,7 @@ extern void alFilterNew(void *, void *, void *, int);
 extern void alMainBusPull(void);
 extern void alMainBusParam(void);
 
+/* alMainBusNew: main bus filter over a caller-supplied source array (empty). */
 void alMainBusNew(ALMainBus *m, void *sources, int maxSources) {
     alFilterNew(m, alMainBusPull, alMainBusParam, AL_MAINBUS);
     m->sourceCount = 0;

@@ -9,6 +9,8 @@ extern void GameModeStartTask(void);
 extern void TaskCreate(void (*callback)(void), u32 mask);
 extern void TaskSetNext(u32 callback, s32 delay);
 
+/* Leave the race: restore the default frame function, start
+ * GameModeStartTask and end this task. */
 void RaceLeaveTask(void)
 {
     D_800CF620 = 4;

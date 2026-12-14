@@ -7,23 +7,27 @@ extern void __osRestoreInt(unsigned int mask);
 extern void __osEnqueueAndYield(OSThread **queue);
 extern OSThread *__osPopThread(OSThread **queue);
 extern void osStartThread(OSThread *thread);
-int osJamMesg(OSMesgQueue *queue, void *message, int flag) {
-    register unsigned int saved = __osDisableInt();
-    while (queue->validCount >= queue->msgCount) {
+/*
+ * osJamMesg: puts msg at the front of mq; with OS_MESG_BLOCK (1) waits while the
+ * queue is full, otherwise returns -1. Wakes the first thread waiting to receive.
+ */
+int osJamMesg(OSMesgQueue *mq, void *msg, int flag) {
+    register unsigned int savedMask = __osDisableInt();
+    while (mq->validCount >= mq->msgCount) {
         if (flag == 1) {
             D_80085AE0->state = 8;
-            __osEnqueueAndYield(&queue->fullqueue);
+            __osEnqueueAndYield(&mq->fullqueue);
         } else {
-            __osRestoreInt(saved);
+            __osRestoreInt(savedMask);
             return -1;
         }
     }
-    queue->first = (queue->first + queue->msgCount - 1) % queue->msgCount;
-    queue->msg[queue->first] = message;
-    queue->validCount++;
-    if (queue->mtqueue->next != 0) {
-        osStartThread(__osPopThread(&queue->mtqueue));
+    mq->first = (mq->first + mq->msgCount - 1) % mq->msgCount;
+    mq->msg[mq->first] = msg;
+    mq->validCount++;
+    if (mq->mtqueue->next != 0) {
+        osStartThread(__osPopThread(&mq->mtqueue));
     }
-    __osRestoreInt(saved);
+    __osRestoreInt(savedMask);
     return 0;
 }

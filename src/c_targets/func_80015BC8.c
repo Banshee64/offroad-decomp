@@ -15,14 +15,14 @@ extern u8 gPrimColorB;
 extern void GfxLoadTileCI8(u8 *, s32, s32, s32, s32, u8 *);
 
 /* Fill one vertex: position, texture coordinates and opaque alpha. */
-static __inline__ void SetVtx(Vtx *v, s32 x, s32 y, s32 z, s32 s, s32 t)
+static __inline__ void SetVtx(Vtx *vtx, s32 x, s32 y, s32 z, s32 s, s32 t)
 {
-    v->v.ob[0] = x;
-    v->v.ob[1] = y;
-    v->v.ob[2] = z;
-    v->v.tc[0] = s;
-    v->v.tc[1] = t;
-    v->v.cn[3] = 0xFF;
+    vtx->v.ob[0] = x;
+    vtx->v.ob[1] = y;
+    vtx->v.ob[2] = z;
+    vtx->v.tc[0] = s;
+    vtx->v.tc[1] = t;
+    vtx->v.cn[3] = 0xFF;
 }
 
 /* GfxDrawSprite's flag-0x4000 path: the same strip renderer, with the strip
@@ -30,16 +30,16 @@ static __inline__ void SetVtx(Vtx *v, s32 x, s32 y, s32 z, s32 s, s32 t)
  * strip's texture. */
 void GfxDrawSpriteCI8(DrawBlit *spr)
 {
-    s32 s[4];
-    s32 t[4];
+    s32 texS[4];
+    s32 texT[4];
     s32 i;
     s32 k;
     s32 minX;
     s32 maxX;
     s32 minY;
     s32 maxY;
-    s32 w;
-    s32 h;
+    s32 width;
+    s32 height;
     s32 rows;
     s32 n;
     s32 dt;
@@ -92,20 +92,20 @@ void GfxDrawSpriteCI8(DrawBlit *spr)
     }
     if (spr->flags & 0x200) {
         for (i = 0; i < 4; i++) {
-            s[i] = BLIT_S(spr, i);
-            t[i] = BLIT_T(spr, i);
+            texS[i] = BLIT_S(spr, i);
+            texT[i] = BLIT_T(spr, i);
         }
     } else {
         for (i = 0; i < 4; i++) {
-            s[i] = BLIT_S(spr, i) * 0.625f;
-            t[i] = BLIT_T(spr, i) * 0.6f;
+            texS[i] = BLIT_S(spr, i) * 0.625f;
+            texT[i] = BLIT_T(spr, i) * 0.6f;
         }
     }
-    w = (s[1] - s[0] < 0 ? s[0] - s[1] : s[1] - s[0]) + 1;
-    h = (t[2] - t[1] < 0 ? t[1] - t[2] : t[2] - t[1]) + 1;
-    rows = 0x708 / ((w + 7) & ~7);
-    n = h / rows;
-    if (h % rows != 0) {
+    width = (texS[1] - texS[0] < 0 ? texS[0] - texS[1] : texS[1] - texS[0]) + 1;
+    height = (texT[2] - texT[1] < 0 ? texT[1] - texT[2] : texT[2] - texT[1]) + 1;
+    rows = 0x708 / ((width + 7) & ~7);
+    n = height / rows;
+    if (height % rows != 0) {
         n++;
     }
     dya = ((spr->y3 - spr->y0) << 5) / n;
@@ -118,11 +118,11 @@ void GfxDrawSpriteCI8(DrawBlit *spr)
     xa = (spr->x0 - 0x100) << 5;
     xb = (spr->x1 - 0x100) << 5;
     ya = (0xC8 - spr->y0) << 5;
-    dt = (h << 5) / n;
+    dt = (height << 5) / n;
     yb = (0xC8 - spr->y1) << 5;
-    s0 = s[0] << 5;
-    s1 = s[1] << 5;
-    ta = t[0] << 5;
+    s0 = texS[0] << 5;
+    s1 = texS[1] << 5;
+    ta = texT[0] << 5;
     if (!(spr->flags & 0x1000)) {
         gDPSetPrimColor(gDisplayListHead++, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF);
     }
@@ -164,7 +164,7 @@ void GfxDrawSpriteCI8(DrawBlit *spr)
     nxa = (spr->x3 - 0x100) << 5;
     nyb = (0xC8 - spr->y2) << 5;
     nya = (0xC8 - spr->y3) << 5;
-    tb = t[3] << 5;
+    tb = texT[3] << 5;
     if (s0 < s1) {
         minX = s0 >> 5;
         maxX = s1 >> 5;

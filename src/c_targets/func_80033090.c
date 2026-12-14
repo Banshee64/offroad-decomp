@@ -8,6 +8,9 @@ extern void FrameCountersReset(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 extern void DemoRaceWait(void);
 
+/* Attract-demo race task, first step: reset the frame counters, start the
+ * track's music, mark the local race started (and the race too when link
+ * play is off), then wait in DemoRaceWait. */
 void DemoRaceMusicTask(void)
 {
     FrameCountersReset();

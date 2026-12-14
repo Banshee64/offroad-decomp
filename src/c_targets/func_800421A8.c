@@ -13,35 +13,35 @@ float AngleSinCos(s32 angle, float *cosOut)
 {
     s32 i = angle << 1;
     s32 j;
-    float s;
-    float c;
+    float sine;
+    float cosine;
 
     i >>= 17;
     if (angle < 0) {
         if (i > 0) {
             j = abs(i);
-            s = gSinTablePtr[j];
+            sine = gSinTablePtr[j];
             i = 16383 - i;
-            c = -gSinTablePtr[i];
-            s = -s;
+            cosine = -gSinTablePtr[i];
+            sine = -sine;
         } else {
             i = (i < 0) ? -i : i;
-            s = gSinTablePtr[i];
-            s = -s;
+            sine = gSinTablePtr[i];
+            sine = -sine;
             i = 16383 - i;
-            c = gSinTablePtr[i];
+            cosine = gSinTablePtr[i];
         }
     } else if (i >= 0) {
         j = abs(i);
         i = 16383 - i;
-        s = gSinTablePtr[j];
-        c = gSinTablePtr[i];
+        sine = gSinTablePtr[j];
+        cosine = gSinTablePtr[i];
     } else {
         i = (i < 0) ? -i : i;
-        s = gSinTablePtr[i];
+        sine = gSinTablePtr[i];
         i = 16383 - i;
-        c = -gSinTablePtr[i];
+        cosine = -gSinTablePtr[i];
     }
-    *cosOut = c;
-    return s;
+    *cosOut = cosine;
+    return sine;
 }

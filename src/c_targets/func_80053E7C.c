@@ -12,7 +12,7 @@ void SeqDoResumeAll(s32 restore)
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     SeqTrack *track;
 
     if (SeqIsOpen() != 0) {
@@ -26,8 +26,8 @@ void SeqDoResumeAll(s32 restore)
                     left = inst->numTracks;
                     inst->resumePending = 0;
                     id = inst->tracks;
-                    m = gSeqPlayer->tracksPerInstance;
-                    while (m--) {
+                    slots = gSeqPlayer->tracksPerInstance;
+                    while (slots--) {
                         if (*id != SEQ_NO_TRACK) {
                             track = &gSeqPlayer->tracks[*id];
                             SeqTrackResume(track, inst);

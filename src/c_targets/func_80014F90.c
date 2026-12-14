@@ -2,7 +2,8 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
 
-/* Reject only when all four projected vertices are beyond one screen edge. */
+/* 1 when all four projected vertices (words 3/4 screen x/y) lie beyond the same
+   screen edge (x past +-128 or y past +-100), else 0. */
 int GfxQuadOffscreen(int *a, int *b, int *c, int *d) {
     int maxX = d[3], x = a[3], minX = maxX;
     int maxY, minY, y, yB, yC;

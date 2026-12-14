@@ -1,10 +1,11 @@
 #include "offroad_libaudio.h"
+#include "offroad_audio.h"
 
 extern ALStartParamAlt *__allocParam(void);
 extern s32 _timeToSamples(ALSynth *, s32);
 
 /* alSynStartVoiceParams: queue the complete physical-voice start payload. */
-void func_8005CE00(ALSynth *drvr, ALVoice *voice, ALWaveTable *w,
+void alSynStartVoiceParams(ALSynth *drvr, ALVoice *voice, ALWaveTable *w,
                   float pitch, s16 vol, u8 pan, u8 fxmix, s32 t)
 {
     ALStartParamAlt *update;

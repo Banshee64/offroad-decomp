@@ -11,23 +11,23 @@ extern void CollObjHeightRotated(float, float, SceneObject *, s32, s32, SceneObj
 
 /* Body variant of CollContactHeight: dispatch the point test on the body's
    flags word (0x14). */
-void CollObjContactHeight(float x, float z, SceneObject *body, s32 key, s32 arg4)
+void CollObjContactHeight(float x, float z, SceneObject *body, s32 key, s32 pointOut)
 {
     u32 flags = body->flags;
-    s32 n;
+    s32 model;
 
     gCollNormalOut = key;
-    gCollPointOut = arg4;
+    gCollPointOut = pointOut;
     if (flags & 8) {
-        CollObjHeightYaw(x, z, body, key, arg4, flags);
+        CollObjHeightYaw(x, z, body, key, pointOut, flags);
         return;
     }
     gCollProbeX = x;
     gCollProbeZ = z;
     if (flags & 1) {
-        n = (s32)body->model;
-        CollObjMeshHeight(body->pos.x - x, body->pos.z - z, body, key, arg4, body, n);
+        model = (s32)body->model;
+        CollObjMeshHeight(body->pos.x - x, body->pos.z - z, body, key, pointOut, body, model);
     } else {
-        CollObjHeightRotated(x, z, body, key, arg4, body, flags);
+        CollObjHeightRotated(x, z, body, key, pointOut, body, flags);
     }
 }

@@ -14,51 +14,51 @@ extern s32 AngleAtan2Lerp(float, float);
    gWheel1WorldPos, gWheelPos2 and gWheelPos3), pitch and roll angles via
    AngleAtan2Lerp using gBodyScratchVec as scratch, and the wheel centroid.
    pitch/yaw/roll are probable names. */
-void RacerSyncBody(Racer *r, RacerBody *b)
+void RacerSyncBody(Racer *racer, RacerBody *body)
 {
-    RacerParams *p = r->params;
-    float f;
+    RacerParams *params = racer->params;
+    float spin;
 
-    b->steerAngle = r->steer * 3.0f * p->steerRange;
-    b->pos.x = r->pos.x;
-    b->pos.y = r->pos.y;
-    b->pos.z = r->pos.z;
-    b->wheel[0].y = r->wheel[0].localY;
-    b->wheel[1].y = r->wheel[1].localY;
-    b->wheel[2].y = r->wheel[2].localY;
-    b->wheel[3].y = r->wheel[3].localY;
-    b->flags &= ~0x300000;
-    gCurRacerParams = p;
-    f = (r->wheel[0].spin + r->wheel[1].spin) * 0.5f;
-    b->frontSpin -= BodyAngleStep(0x200000, f, b, b->frontY);
-    f = (r->wheel[2].spin + r->wheel[3].spin) * 0.5f;
-    if ((r->wheel[2].flags | r->wheel[3].flags) & 0x10) {
-        if (r->flags & 2) {
+    body->steerAngle = racer->steer * 3.0f * params->steerRange;
+    body->pos.x = racer->pos.x;
+    body->pos.y = racer->pos.y;
+    body->pos.z = racer->pos.z;
+    body->wheel[0].y = racer->wheel[0].localY;
+    body->wheel[1].y = racer->wheel[1].localY;
+    body->wheel[2].y = racer->wheel[2].localY;
+    body->wheel[3].y = racer->wheel[3].localY;
+    body->flags &= ~0x300000;
+    gCurRacerParams = params;
+    spin = (racer->wheel[0].spin + racer->wheel[1].spin) * 0.5f;
+    body->frontSpin -= BodyAngleStep(0x200000, spin, body, body->frontY);
+    spin = (racer->wheel[2].spin + racer->wheel[3].spin) * 0.5f;
+    if ((racer->wheel[2].flags | racer->wheel[3].flags) & 0x10) {
+        if (racer->flags & 2) {
             gRearPitchGain = 6.25f;
         } else {
-            f *= 6.0f;
+            spin *= 6.0f;
         }
     }
-    if (r->flags & 2) {
+    if (racer->flags & 2) {
         if ((gRearPitchGain -= 0.25f) < 1.0f) {
             gRearPitchGain = 1.0f;
         }
-        f *= gRearPitchGain;
+        spin *= gRearPitchGain;
     }
-    b->rearSpin -= BodyAngleStep(0x100000, f, b, b->rearY);
-    gCurWheel = &r->wheel[0];
+    body->rearSpin -= BodyAngleStep(0x100000, spin, body, body->rearY);
+    gCurWheel = &racer->wheel[0];
     gWheel0WorldPos.x = gCurWheel->worldPos.x;
     gWheel0WorldPos.y = gCurWheel->groundHeight;
     gWheel0WorldPos.z = gCurWheel->worldPos.z;
-    gCurWheel = &r->wheel[1];
+    gCurWheel = &racer->wheel[1];
     gWheel1WorldPos.x = gCurWheel->worldPos.x;
     gWheel1WorldPos.y = gCurWheel->groundHeight;
     gWheel1WorldPos.z = gCurWheel->worldPos.z;
-    gCurWheel = &r->wheel[2];
+    gCurWheel = &racer->wheel[2];
     gWheelPos2.x = gCurWheel->worldPos.x;
     gWheelPos2.y = gCurWheel->groundHeight;
     gWheelPos2.z = gCurWheel->worldPos.z;
-    gCurWheel = &r->wheel[3];
+    gCurWheel = &racer->wheel[3];
     gWheelPos3.x = gCurWheel->worldPos.x;
     gWheelPos3.y = gCurWheel->groundHeight;
     gWheelPos3.z = gCurWheel->worldPos.z;
@@ -68,16 +68,16 @@ void RacerSyncBody(Racer *r, RacerBody *b)
     gBodyScratchVec.x = gBodyScratchVec.x * gBodyScratchVec.x;
     gBodyScratchVec.z = gBodyScratchVec.z * gBodyScratchVec.z;
     gBodyScratchVec.x = sqrtf(gBodyScratchVec.x + gBodyScratchVec.z);
-    b->chassisAngle[0] = AngleAtan2Lerp(gBodyScratchVec.y, gBodyScratchVec.x);
+    body->chassisAngle[0] = AngleAtan2Lerp(gBodyScratchVec.y, gBodyScratchVec.x);
     gBodyScratchVec.x = gWheel1WorldPos.x - gWheel0WorldPos.x;
     gBodyScratchVec.y = gWheel1WorldPos.y - gWheel0WorldPos.y;
     gBodyScratchVec.z = gWheel1WorldPos.z - gWheel0WorldPos.z;
     gBodyScratchVec.x = gBodyScratchVec.x * gBodyScratchVec.x;
     gBodyScratchVec.z = gBodyScratchVec.z * gBodyScratchVec.z;
     gBodyScratchVec.x = sqrtf(gBodyScratchVec.x + gBodyScratchVec.z);
-    b->chassisAngle[2] = AngleAtan2Lerp(gBodyScratchVec.y, gBodyScratchVec.x);
-    b->chassisAngle[1] = b->angle[1];
-    b->chassisPos.x = (gWheel0WorldPos.x + gWheel1WorldPos.x + gWheelPos2.x + gWheelPos3.x) * 0.25f;
-    b->chassisPos.y = (gWheel0WorldPos.y + gWheel1WorldPos.y + gWheelPos2.y + gWheelPos3.y) * 0.25f;
-    b->chassisPos.z = (gWheel0WorldPos.z + gWheel1WorldPos.z + gWheelPos2.z + gWheelPos3.z) * 0.25f;
+    body->chassisAngle[2] = AngleAtan2Lerp(gBodyScratchVec.y, gBodyScratchVec.x);
+    body->chassisAngle[1] = body->angle[1];
+    body->chassisPos.x = (gWheel0WorldPos.x + gWheel1WorldPos.x + gWheelPos2.x + gWheelPos3.x) * 0.25f;
+    body->chassisPos.y = (gWheel0WorldPos.y + gWheel1WorldPos.y + gWheelPos2.y + gWheelPos3.y) * 0.25f;
+    body->chassisPos.z = (gWheel0WorldPos.z + gWheel1WorldPos.z + gWheelPos2.z + gWheelPos3.z) * 0.25f;
 }

@@ -11,7 +11,7 @@ u32 SeqHandleGetTime(s32 handle)
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     u8 index;
     u32 time;
 
@@ -22,16 +22,16 @@ u32 SeqHandleGetTime(s32 handle)
     inst = SeqGetInstance(handle);
     if (inst != 0) {
         left = inst->numTracks;
-        m = gSeqPlayer->tracksPerInstance;
+        slots = gSeqPlayer->tracksPerInstance;
         id = inst->tracks;
-        while (m--) {
+        while (slots--) {
             index = *id++;
             if (index != SEQ_NO_TRACK) {
-                SeqTrack *t = index + gSeqPlayer->tracks;
+                SeqTrack *track = index + gSeqPlayer->tracks;
 
                 left--;
-                if (longest < t->time) {
-                    longest = t->time;
+                if (longest < track->time) {
+                    longest = track->time;
                 }
                 if (left == 0) {
                     break;
@@ -43,32 +43,32 @@ u32 SeqHandleGetTime(s32 handle)
     return longest;
 }
 
-void SeqTrackSetProgram(SeqTrack *t, s32 value)
+void SeqTrackSetProgram(SeqTrack *track, s32 value)
 {
-    t->cmd[0] = SEQ_OP_PROGRAM;
-    t->cmd[1] = value & 0xFF;
-    t->cmd[2] = value >> 8;
-    gSeqDrivers[t->driver][SEQ_OP_PROGRAM](t);
+    track->cmd[0] = SEQ_OP_PROGRAM;
+    track->cmd[1] = value & 0xFF;
+    track->cmd[2] = value >> 8;
+    gSeqDrivers[track->driver][SEQ_OP_PROGRAM](track);
 }
 
-void SeqTrackSetPitchBend(SeqTrack *t, s32 value)
+void SeqTrackSetPitchBend(SeqTrack *track, s32 value)
 {
-    t->cmd[0] = SEQ_OP_PITCH_BEND;
-    t->cmd[1] = value & 0xFF;
-    t->cmd[2] = value >> 8;
-    gSeqDrivers[t->driver][SEQ_OP_PITCH_BEND](t);
+    track->cmd[0] = SEQ_OP_PITCH_BEND;
+    track->cmd[1] = value & 0xFF;
+    track->cmd[2] = value >> 8;
+    gSeqDrivers[track->driver][SEQ_OP_PITCH_BEND](track);
 }
 
-void SeqTrackSetVolume(SeqTrack *t, s32 value)
+void SeqTrackSetVolume(SeqTrack *track, s32 value)
 {
-    t->cmd[0] = SEQ_OP_VOLUME;
-    t->cmd[1] = value;
-    gSeqDrivers[t->driver][SEQ_OP_VOLUME](t);
+    track->cmd[0] = SEQ_OP_VOLUME;
+    track->cmd[1] = value;
+    gSeqDrivers[track->driver][SEQ_OP_VOLUME](track);
 }
 
-void SeqTrackSetPan(SeqTrack *t, s32 value)
+void SeqTrackSetPan(SeqTrack *track, s32 value)
 {
-    t->cmd[0] = SEQ_OP_PAN;
-    t->cmd[1] = value;
-    gSeqDrivers[t->driver][SEQ_OP_PAN](t);
+    track->cmd[0] = SEQ_OP_PAN;
+    track->cmd[1] = value;
+    gSeqDrivers[track->driver][SEQ_OP_PAN](track);
 }

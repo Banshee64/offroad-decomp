@@ -1,14 +1,16 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
+#include "offroad_audio.h"
 
 extern void alFilterNew(void *, void *, void *, int);
 extern void alResamplePull(void);
 extern void alResampleParam(void);
-extern void *func_8005C3C0(void *, int, ALHeap *, int, int);
+extern void *alHeapDBAlloc(void *, int, ALHeap *, int, int);
 
+/* alResampleNew: resampler filter with its state from the heap, pitch ratio 1. */
 void alResampleNew(ALResampler *r, ALHeap *hp) {
     alFilterNew(r, alResamplePull, alResampleParam, AL_RESAMPLE);
-    r->state = func_8005C3C0(0, 0, hp, 1, sizeof(RESAMPLE_STATE));
+    r->state = alHeapDBAlloc(0, 0, hp, 1, sizeof(RESAMPLE_STATE));
     r->delta = 0.0f;
     r->first = 1;
     r->motion = 0;

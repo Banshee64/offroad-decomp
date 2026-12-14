@@ -2,8 +2,9 @@
  * zero allocation count and the cursor. Covers 0x8005C380..0x8005C3C0;
  * 0x8005C3A0 is only the join label reached by the aligned arm's j. */
 #include "offroad_libaudio.h"
+#include "offroad_audio.h"
 
-void func_8005C380(ALHeap *hp, u8 *base, s32 len) {
+void alHeapInit(ALHeap *hp, u8 *base, s32 len) {
     s32 extraAlign = 16 - ((s32)base & 15);
 
     if (extraAlign != 16) {

@@ -4,11 +4,15 @@
 extern Acmd *alAdpcmPull(void *, s16 *, s32, s32, Acmd *);
 extern Acmd *alRaw16Pull(void *, s16 *, s32, s32, Acmd *);
 extern void alCopy(void *, void *, int);
-void alLoadParam(void *filter, int parameter_id, void *parameter) {
+/*
+ * alLoadParam: load filter parameters: SET_WAVETABLE picks the ADPCM or raw16 pull
+ * handler and copies the wave loop; RESET rewinds to the start of the wave.
+ */
+void alLoadParam(void *filter, int paramID, void *param) {
     ALLoadFilter *decoder = (ALLoadFilter *)filter;
-    switch (parameter_id) {
+    switch (paramID) {
     case AL_FILTER_SET_WAVETABLE:
-        decoder->table = (ALWaveTable *)parameter;
+        decoder->table = (ALWaveTable *)param;
         decoder->memin = (int)decoder->table->base;
         decoder->sample = 0;
         switch (decoder->table->type) {

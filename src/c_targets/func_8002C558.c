@@ -12,6 +12,10 @@ extern void ObjListMoveToLinked(u32 *);
 extern u32 *AnimFind(u32 *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
+/* Wait for the path leader to finish; then put the object at gPathLeaderEndPos with
+   its saved slot and word 4, move it to the linked list when its slot is not a plain
+   index (playing sound 147 unless it is already on), clear its anim link bit,
+   detach the object from this task and end it. */
 void ObjPathEndAppearStep(void)
 {
     if (gPathLeaderDone != 0) {

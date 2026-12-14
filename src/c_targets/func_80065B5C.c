@@ -3,6 +3,10 @@
 
 extern unsigned int osVirtualToPhysical(void *);
 
+/*
+ * _loadBuffer: loads count samples of the circular delay line from currPtr into
+ * DMEM buff, in two pieces when it wraps past the end.
+ */
 Acmd *_loadBuffer(
     ALFx *r, short *currPtr, int buff, int count, Acmd *p
 ) {

@@ -6,6 +6,7 @@ extern s32 gSeqNumSequences;
 
 #define sNumSequences gSeqNumSequences
 
+/* 1 if seqId is within the loaded sequence table. */
 s32 SeqIsValidId(s32 seqId)
 {
     if ((seqId < 0) || (seqId >= sNumSequences)) {

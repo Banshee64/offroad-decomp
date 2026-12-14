@@ -2,10 +2,10 @@
 #include "offroad_types.h"
 
 extern u32 gFullScreenQuad[], gMinRetraces, gScreenBlanked, gLinkDisabled;
-extern void GfxDrawSprite(u32 *), func_80048330(void);
+extern void GfxDrawSprite(u32 *), LinkSendStub(void);
 
 /* Clear the full 512x400 screen rectangle (twice, around the optional
-   func_80048330 step) and raise the two done flags. The blit command is
+   LinkSendStub step) and raise the two done flags. The blit command is
    words 0-1, the four corners words 2-9. */
 s32 GfxFullScreenQuad(void)
 {
@@ -21,7 +21,7 @@ s32 GfxFullScreenQuad(void)
     gFullScreenQuad[0] = 0;
     gFullScreenQuad[1] = 0;
     GfxDrawSprite(gFullScreenQuad);
-    if (!gLinkDisabled) func_80048330();
+    if (!gLinkDisabled) LinkSendStub();
     gFullScreenQuad[2] = 0;
     gFullScreenQuad[3] = 0;
     gFullScreenQuad[4] = 511;

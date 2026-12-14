@@ -1,4 +1,5 @@
 #include "offroad_names.h"
+/* __osSpDeviceBusy: 1 while the RSP is busy (SP_STATUS DMA busy/full or IO full). */
 int __osSpDeviceBusy(void) {
     return (*(volatile unsigned int *)0xA4040010 & 0x1C) != 0;
 }

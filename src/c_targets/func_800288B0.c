@@ -30,8 +30,8 @@ void ObjFlyBankTask(void)
 {
     ObjFlyBankCtx *ctx = gCurrentTask;
     SceneObject *obj;
-    float c;
-    float s;
+    float yawCos;
+    float yawSin;
     float step;
     float d;
     s32 k;
@@ -46,11 +46,11 @@ void ObjFlyBankTask(void)
     ctx->dist = 0;
     obj = ctx->obj;
     obj->pos.z -= (float)gTrackStartCamPos[1] - gCamera->eye.z;
-    s = AngleSinCosLerp(obj->angle[1], &c);
-    d = s * 12800.0f;
+    yawSin = AngleSinCosLerp(obj->angle[1], &yawCos);
+    d = yawSin * 12800.0f;
     obj->pos.x -= d;
-    c *= 12800.0f;
-    obj->pos.z -= c;
+    yawCos *= 12800.0f;
+    obj->pos.z -= yawCos;
     obj->flags &= ~0x11;
     do {
         TaskWait(0, 1);

@@ -33,7 +33,7 @@ void AiUpdateCatchUp(void)
         s32 *first;
         s32 *last;
         s32 i;
-        float t;
+        float fraction;
 
         for (i = 0; i < gNumRacers; i++) {
             flagged = gRacersByPlace[i];
@@ -50,9 +50,9 @@ void AiUpdateCatchUp(void)
         } else if (flagged[25] >= gNumRacers - 1) {
             back = gRacersByPlace[gNumRacers - 2];
         }
-        t = FloatRecipSafe((float)front[21] - (float)back[21] + 6400.0f);
-        t *= (float)flagged[21] - ((float)back[21] + 3200.0f);
-        gAiThrottleScale = gAiThrottleScale * 0.5f + (gCatchUpBase + t * gCatchUpGain) * 0.5f;
+        fraction = FloatRecipSafe((float)front[21] - (float)back[21] + 6400.0f);
+        fraction *= (float)flagged[21] - ((float)back[21] + 3200.0f);
+        gAiThrottleScale = gAiThrottleScale * 0.5f + (gCatchUpBase + fraction * gCatchUpGain) * 0.5f;
     } else {
         gAiThrottleScale = 1.0f;
     }

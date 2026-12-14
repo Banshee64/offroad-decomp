@@ -1,6 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
-extern int func_800623F0(void *queue, void *message, int flags);
+#include "offroad_audio.h"
+extern int osRecvMesg(void *queue, void *message, int flags);
 extern void __osResetGlobalIntMask(unsigned int mask);
 extern int osEPiRawWriteIo(
     OSPiHandle *handle, unsigned int address, unsigned int value
@@ -11,6 +12,8 @@ extern int osEPiRawReadIo(
 extern void __osSetGlobalIntMask(unsigned int mask);
 extern int osSendMesg(void *queue, void *message, int flags);
 extern void osYieldThread(void);
+/* __osDevMgrMain: PI device manager thread: runs queued DMA requests
+ * (with the 64DD block-transfer path) and replies to each. */
 void __osDevMgrMain(void *arguments) {
     OSIoMesg *message;
     void *event_message;
@@ -24,7 +27,7 @@ void __osDevMgrMain(void *arguments) {
     result = 0;
     manager = (OSDevMgr *)arguments;
     while (1) {
-        func_800623F0(manager->cmdQueue, &message, 1);
+        osRecvMesg(manager->cmdQueue, &message, 1);
         if (message->piHandle != 0 &&
             message->piHandle->type == 2 &&
             (message->piHandle->transferInfo.cmdType == 0 ||
@@ -44,7 +47,7 @@ void __osDevMgrMain(void *arguments) {
                 send_another_message = 1;
             else
                 send_another_message = 0;
-            func_800623F0(manager->acsQueue, &dummy_message, 1);
+            osRecvMesg(manager->acsQueue, &dummy_message, 1);
             __osResetGlobalIntMask(0x00100401);
             osEPiRawWriteIo(
                 message->piHandle, 0x05000510,
@@ -53,7 +56,7 @@ void __osDevMgrMain(void *arguments) {
         /* The event wait loop is a goto loop (loop.c does not see it, so the
            PI status address stays inside the error-29 block as in retail). */
         next_event:
-                func_800623F0(manager->evtQueue, &event_message, 1);
+                osRecvMesg(manager->evtQueue, &event_message, 1);
                 transfer_info = &message->piHandle->transferInfo;
                 block_info =
                     &transfer_info->block[transfer_info->blockNum];
@@ -94,28 +97,28 @@ void __osDevMgrMain(void *arguments) {
         } else {
             switch (message->hdr.type) {
             case 11:
-                func_800623F0(manager->acsQueue, &dummy_message, 1);
+                osRecvMesg(manager->acsQueue, &dummy_message, 1);
                 result = manager->dma(
                     0, message->devAddr, message->dramAddr,
                     message->size
                 );
                 break;
             case 12:
-                func_800623F0(manager->acsQueue, &dummy_message, 1);
+                osRecvMesg(manager->acsQueue, &dummy_message, 1);
                 result = manager->dma(
                     1, message->devAddr, message->dramAddr,
                     message->size
                 );
                 break;
             case 15:
-                func_800623F0(manager->acsQueue, &dummy_message, 1);
+                osRecvMesg(manager->acsQueue, &dummy_message, 1);
                 result = manager->edma(
                     message->piHandle, 0, message->devAddr,
                     message->dramAddr, message->size
                 );
                 break;
             case 16:
-                func_800623F0(manager->acsQueue, &dummy_message, 1);
+                osRecvMesg(manager->acsQueue, &dummy_message, 1);
                 result = manager->edma(
                     message->piHandle, 1, message->devAddr,
                     message->dramAddr, message->size
@@ -130,7 +133,7 @@ void __osDevMgrMain(void *arguments) {
                 break;
             }
             if (result == 0) {
-                func_800623F0(manager->evtQueue, &event_message, 1);
+                osRecvMesg(manager->evtQueue, &event_message, 1);
                 osSendMesg(
                     message->hdr.retQueue, message, 0
                 );

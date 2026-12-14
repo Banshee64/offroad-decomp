@@ -3,7 +3,8 @@
 
 extern int gAssetLastIndex, gAssetTable;
 
-void AssetTableSet(int first, int second) {
-    gAssetTable = first;
-    gAssetLastIndex = second;
+/* Set the asset table and its last valid index. */
+void AssetTableSet(int table, int lastIndex) {
+    gAssetTable = table;
+    gAssetLastIndex = lastIndex;
 }

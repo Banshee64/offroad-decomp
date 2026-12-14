@@ -2,7 +2,7 @@
 /* Thread that swings an object's angle through 90 degrees (9 per tick of
    gFrameTicks), first recording the start angle in gPropKnockedAngle and the bit
    in gPropKnockedBits, then clears the thread. Same shape as PropFallAngledTask; the
-   angle-unit factor sits in its own local k, whose line break gives the
+   angle-unit factor sits in its own local degToAngle, whose line break gives the
    extra hazard nop after its mtc1. */
 #include "offroad_object.h"
 
@@ -22,10 +22,10 @@ void PropFallTask(void)
     SceneObject *obj = ctx->obj;
     u32 id;
     s32 bit;
-    s32 x;
+    s32 startPitch;
     float step[1];
-    float d;
-    float k;
+    float swept;
+    float degToAngle;
 
     obj->flags &= ~gPropFallStartClear;
     id = OBJ_KIND_HI(obj);
@@ -38,17 +38,17 @@ void PropFallTask(void)
     }
     id >>= 5;
     gPropKnockedBits[id] |= bit;
-    x = obj->angle[0];
+    startPitch = obj->angle[0];
     gCurrentTask->u18.dist = 0;
 loop:
     step[0] = gFrameTicks;
     step[0] *= 9.0f;
-    k = 11930465.0f;
-    d = gCurrentTask->u18.dist += step[0];
-    step[0] = d * k;
-    bit = x - MathAngleFromFloat(step);
+    degToAngle = 11930465.0f;
+    swept = gCurrentTask->u18.dist += step[0];
+    step[0] = swept * degToAngle;
+    bit = startPitch - MathAngleFromFloat(step);
     obj->angle[0] = bit;
-    if (!(d >= 90.0f)) {
+    if (!(swept >= 90.0f)) {
         TaskWait(0, 1);
         goto loop;
     }

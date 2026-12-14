@@ -13,17 +13,17 @@ extern void TextSetFont(s32);
 extern void HudFillRect(s32, s32, s32, s32, s32);
 extern void TextDrawChar(s32, s32, signed char);
 
-/* Draw the progress strip: a background box, then one marker per record
+/* Draw the progress strip: a background box, then one marker per racer
    placed by its progress relative to `self` (within 16384 ahead or 32768
-   behind, scaled differently each way) and its lateral offset (float
-   0x5C). Records flagged 2 get a fixed marker; records flagged 1 are
-   drawn with TextDrawChar using colour 52 - word 0xC. */
+   behind, scaled differently each way) and its road position difference.
+   Racers flagged 2 get a fixed marker; human racers (flag 1) are drawn with
+   TextDrawChar as character 52 - slot, the others as small boxes. */
 void HudDrawProgressStrip(s32 unused, Racer *self)
 {
     s32 i;
-    s32 d;
+    s32 delta;
     s32 x;
-    Racer *rec;
+    Racer *other;
 
     TextSetFont(1);
     gBlitCmd.palette = 0;
@@ -32,29 +32,29 @@ void HudDrawProgressStrip(s32 unused, Racer *self)
     HudFillRect(0, 16, 256, 64, 128);
     gBlitCmd.palette = gHudPaletteBase + 288;
     for (i = 0; i < gNumRacers; i++) {
-        rec = &gRacers[i];
-        if (rec->flags & 2) {
+        other = &gRacers[i];
+        if (other->flags & 2) {
             HudFillRect(8, 45, 295, 6, 6);
             continue;
         }
-        d = rec->progress - self->progress;
-        if (d >= 0) {
-            if (d > 16384) {
+        delta = other->progress - self->progress;
+        if (delta >= 0) {
+            if (delta > 16384) {
                 continue;
             }
-            d = (float)d * -0.00238037109f;
+            delta = (float)delta * -0.00238037109f;
         } else {
-            if (d < -32768) {
+            if (delta < -32768) {
                 continue;
             }
-            d = (float)d * -0.00253295898f;
+            delta = (float)delta * -0.00253295898f;
         }
-        x = (s32)((rec->roadPos - self->roadPos) * 29.0f) + 48;
-        d += 298;
-        if (rec->flags & 1) {
-            TextDrawChar(x, d, 52 - rec->slot);
+        x = (s32)((other->roadPos - self->roadPos) * 29.0f) + 48;
+        delta += 298;
+        if (other->flags & 1) {
+            TextDrawChar(x, delta, 52 - other->slot);
         } else {
-            HudFillRect(13, x - 3, d - 3, 6, 6);
+            HudFillRect(13, x - 3, delta - 3, 6, 6);
         }
     }
     TextSetFont(0);

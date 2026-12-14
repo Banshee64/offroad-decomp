@@ -19,10 +19,10 @@ void ObjEmitLaunchedPiece(void)
 
     if (object != 0 && (task = object->task) != 0) {
         float f = RandSignedA() /* launch speed, later reused for elapsed time */ * 23.466667f + 31.288889f;
-        float s = AngleSinCosLerp(gCurrentTask->angle, &task->vel[0]);
+        float yawSin = AngleSinCosLerp(gCurrentTask->angle, &task->vel[0]);
 
-        task->vel[1] = s;
-        task->vel[2] = task->vel[0] * -11.733334f - f * s;
+        task->vel[1] = yawSin;
+        task->vel[2] = task->vel[0] * -11.733334f - f * yawSin;
         task->vel[0] = task->vel[1] * -11.733334f + f * task->vel[0];
         task->vel[1] = RandSignedA() * 26.400002f + 52.800003f;
         f = (float)gFrameTicks;

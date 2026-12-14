@@ -2,6 +2,7 @@
 #include "offroad_types.h"
 extern u32 *gFullScreenSprite;
 extern void GfxDrawSprite(u32 *);
+/* Draw gFullScreenSprite over the whole 512x400 screen. */
 void SpriteDrawFullScreen(void)
 {
     u32 *state = gFullScreenSprite;

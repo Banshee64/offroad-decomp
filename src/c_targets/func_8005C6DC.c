@@ -1,5 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
+#include "offroad_audio.h"
 
 extern int __nextSampleTime(ALSynth *, ALPlayer **);
 extern int _timeToSamplesNoRound(ALSynth *, int);
@@ -7,7 +8,7 @@ extern void _collectPVoices(ALSynth *);
 
 /* alAudioFrame: run due clients, then emit stereo audio in bounded chunks.
  * The former 8005C858 label is this routine's shared epilogue. */
-Acmd *func_8005C6DC(Acmd *commands, int *count, short *buffer, int samples)
+Acmd *alAudioFrame(Acmd *commands, int *count, short *buffer, int samples)
 {
     ALPlayer *client;
     ALFilter *output;

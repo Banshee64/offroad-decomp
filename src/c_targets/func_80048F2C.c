@@ -8,8 +8,8 @@ extern s32 TrackSectionStep(u32 *, s32, s32);
 extern void TrackMarkWindow(u32 *, s32, s32);
 extern void TrackUnloadSections(void), TrackLoadSections(void);
 
-/* Settles each player record on its window (retrying until the selector stops),
-   then refreshes every player window. */
+/* Step each player's section until it holds the player's camera target
+   (TrackSectionStep returns 0), then mark every window and unload/load sections. */
 void TrackSettleSections(void)
 {
     s32 i;

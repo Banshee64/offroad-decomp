@@ -30,11 +30,11 @@ extern s32 osVirtualToPhysical(void *);
  * `output` (the SDK example's __amHandleFrameMsg). */
 OffroadOSTask *AudioBuildTask(AudioOutput *output)
 {
-    s32 pad;
+    s32 pad; /* stack padding: retail frame size */
     s16 *audioPtr;
     Acmd *cmdp;
     s32 cmdLen;
-    OffroadOSTask *t;
+    OffroadOSTask *task;
 
     AudioClearDma();
     audioPtr = (s16 *)osVirtualToPhysical(output->data);
@@ -49,23 +49,23 @@ OffroadOSTask *AudioBuildTask(AudioOutput *output)
     if (gAudioMaxCmds < cmdLen) {
         AudioReportError(sMaxRspCmds, 0, 0);
     }
-    t = &output->task;
-    t->type = M_AUDTASK;
-    t->flags = 0;
-    t->ucodeBoot = rspbootTextStart;
-    t->ucodeBootSize = (s32)rspbootTextEnd - (s32)rspbootTextStart;
-    t->ucode = aspMainTextStart;
-    t->ucodeData = aspMainDataStart;
-    t->ucodeDataSize = 0x800;
-    t->dataPtr = gAudioManager.cmdLists[gAudioCmdListIndex];
-    t->dataSize = (cmdp - gAudioManager.cmdLists[gAudioCmdListIndex]) * sizeof(Acmd);
-    t->dramStack = 0;
-    t->dramStackSize = 0;
-    t->outputBuff = 0;
-    t->outputBuffSize = 0;
-    t->yieldDataPtr = 0;
-    t->yieldDataSize = 0;
-    return t;
+    task = &output->task;
+    task->type = M_AUDTASK;
+    task->flags = 0;
+    task->ucodeBoot = rspbootTextStart;
+    task->ucodeBootSize = (s32)rspbootTextEnd - (s32)rspbootTextStart;
+    task->ucode = aspMainTextStart;
+    task->ucodeData = aspMainDataStart;
+    task->ucodeDataSize = 0x800;
+    task->dataPtr = gAudioManager.cmdLists[gAudioCmdListIndex];
+    task->dataSize = (cmdp - gAudioManager.cmdLists[gAudioCmdListIndex]) * sizeof(Acmd);
+    task->dramStack = 0;
+    task->dramStackSize = 0;
+    task->outputBuff = 0;
+    task->outputBuffSize = 0;
+    task->yieldDataPtr = 0;
+    task->yieldDataSize = 0;
+    return task;
 }
 
 /* __amDMA: return a physical address holding [addr, addr + len). */

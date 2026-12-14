@@ -6,17 +6,17 @@
    even integer, or -1 when half of it exceeds 2^31. */
 s32 MathAngleFromFloat(float *value)
 {
-    float v = *value;
+    float raw = *value;
     float half;
 
-    if (v > 8589934592.0f) {
+    if (raw > 8589934592.0f) {
         *value = 0.0f;
-    } else if (v < -8589934592.0f) {
+    } else if (raw < -8589934592.0f) {
         *value = 0.0f;
-    } else if (v > 4294967296.0f) {
-        *value = v - 4294967296.0f;
-    } else if (v < -4294967296.0f) {
-        *value = v + 4294967296.0f;
+    } else if (raw > 4294967296.0f) {
+        *value = raw - 4294967296.0f;
+    } else if (raw < -4294967296.0f) {
+        *value = raw + 4294967296.0f;
     }
     half = *value / 2.0f;
     if (half > 2147483648.0f) {

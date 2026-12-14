@@ -7,6 +7,8 @@ extern RacerVec3 *gXformVertsPtr;
 extern s32 AngleAtan2Lerp(float, float);
 extern float AngleSinCosLerp(s32, float *);
 
+/* Point the racer's velocity (speed 31.29) at the road centre three path points
+   ahead. gXformVertsPtr is borrowed as scratch for the offset. */
 void RacerVelTowardPath(Racer *racer)
 {
     s32 index = racer->pathPoint + 3;

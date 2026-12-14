@@ -1,7 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-/* Settle a flagged object: snap or rescale its position words, then clear its pending bits. */
+/* Put a prop that was already knocked (its gPropKnockedBits bit is set) in
+   its fallen pose: tilt pitch and roll by the knocked angle against its yaw,
+   or with flag 4 set the yaw and pitch it by -90 degrees; then stop its anim
+   and task. */
 extern u32 gPropKnockedBits[], gPropKnockedAngle[];
 extern u32 gObjFlagHasAnim, gPropFallEndClear, gObjFlagHasTask;
 extern float AngleSinCosLerp(s32, float *);

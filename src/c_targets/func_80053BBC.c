@@ -13,7 +13,7 @@ void SeqDoPauseAll(s32 silence, s32 saveFlags)
     SeqInstance *inst;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
     SeqTrack *track;
 
     if (SeqIsOpen() != 0) {
@@ -30,8 +30,8 @@ void SeqDoPauseAll(s32 silence, s32 saveFlags)
                     left = inst->numTracks;
                     inst->pausePending = 0;
                     id = inst->tracks;
-                    m = gSeqPlayer->tracksPerInstance;
-                    while (m--) {
+                    slots = gSeqPlayer->tracksPerInstance;
+                    while (slots--) {
                         if (*id != SEQ_NO_TRACK) {
                             track = &gSeqPlayer->tracks[*id];
                             if (silence == 1) {

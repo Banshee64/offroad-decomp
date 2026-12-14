@@ -9,17 +9,17 @@ extern void CollShapeHeightLocal(float, float, TrackItem *, s32, TrackItem *, Sc
 
 /* Record the query point, then test it against shape: flag 1 shapes
    relative to their origin via CollShapeHeightLocal, the rest via CollShapeHeightRot. */
-void CollShapeHeight(float x, float y, TrackItem *shape, s32 d)
+void CollShapeHeight(float x, float z, TrackItem *shape, s32 normalOut)
 {
     s32 flag = shape->flags;
 
-    gCollNormalOut = d;
+    gCollNormalOut = normalOut;
     gCollProbeX = x;
-    gCollProbeZ = y;
+    gCollProbeZ = z;
     if (flag & 1) {
-        SceneModel *n = shape->model;
-        CollShapeHeightLocal(shape->pos.x - x, shape->pos.z - y, shape, d, shape, n);
+        SceneModel *model = shape->model;
+        CollShapeHeightLocal(shape->pos.x - x, shape->pos.z - z, shape, normalOut, shape, model);
     } else {
-        CollShapeHeightRot(x, y, shape, d, shape);
+        CollShapeHeightRot(x, z, shape, normalOut, shape);
     }
 }

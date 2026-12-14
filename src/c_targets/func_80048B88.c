@@ -3,6 +3,8 @@
 extern u8 gSectionFlags[];
 extern u32 *gTrackSections;
 extern void ObjFreeTagged(u32, u32);
+/* Free the objects of every section that is loaded (flag 1) but no longer in a
+   window (flag 2), and clear its flags. */
 void TrackUnloadSections(void)
 {
     s32 i;

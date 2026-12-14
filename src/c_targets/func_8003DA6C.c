@@ -8,7 +8,7 @@
  *   loads it into v1 at entry and keeps all of those values in v1.
  * - `key` is reused for the reloaded gCollNormalOut argument (retail loads it
  *   straight into a3, early, which needs a multiply-set variable).
- * - `e` carries &gCollPointScratch into both calls; being set twice keeps the
+ * - `pointOut` carries &gCollPointScratch into both calls; being set twice keeps the
  *   la early in the cached block, as in retail.
  * - The radius load is written in both loop predecessors; jump2 merges the
  *   two tails, so the back edge jumps to the shared load (retail's
@@ -39,7 +39,7 @@ float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
 {
     TrackSection *saved = gStepSection;
     float r;
-    s32 *e;
+    s32 *pointOut;
     s32 i;
     float az;
     TrackItem *cur;
@@ -84,9 +84,9 @@ float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
             cell = ((s32 *)i)[-1] - cell;
             cell--;
             gCollHitCellIndex = cell;
-            e = &gCollPointScratch;
+            pointOut = &gCollPointScratch;
             key = gCollNormalOut;
-            r = CollContactHeight(ax, az, cur, key, e);
+            r = CollContactHeight(ax, az, cur, key, pointOut);
             cell = gCollHitFaceOffset;
             *(s32 *)gCollFaceOut = cell;
             if (r != 1.1754942e-38f) {
@@ -126,9 +126,9 @@ next:
     z = az;
     x = ax;
     if (!(r < dz)) {
-        e = &gCollPointScratch;
+        pointOut = &gCollPointScratch;
         key = gCollNormalOut;
-        r = CollContactHeight(x, z, (TrackItem *)p, key, e);
+        r = CollContactHeight(x, z, (TrackItem *)p, key, pointOut);
         cell = gCollHitFaceOffset;
         q = gCollFaceOut;
         *(s32 *)q = cell;

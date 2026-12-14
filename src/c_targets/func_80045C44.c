@@ -20,19 +20,19 @@ extern s32 TrackSectionAt(float, float, s32);
    near edge A (toward outerLeft) and, if PickupSpawnRing accepts it, one near
    edge B (toward outerRight) up to a point further on. Returns 0 when too far
    ahead or when the first placement fails. */
-s32 PickupSpawnAhead(s32 arg0)
+s32 PickupSpawnAhead(s32 kind)
 {
-    Racer *r;
+    Racer *leader;
     s32 i;
     s32 cell;
     s32 end;
     s32 flag;
-    float s;
+    float fraction;
 
-    r = gRacersByPlace;
-    PathSelectCurrent(r);
-    i = r->pathPoint;
-    cell = r->section;
+    leader = gRacersByPlace;
+    PathSelectCurrent(leader);
+    i = leader->pathPoint;
+    cell = leader->section;
     end = i + 40;
     do {
         i += 10;
@@ -55,10 +55,10 @@ s32 PickupSpawnAhead(s32 arg0)
     }
     gPickupSpawnPos.x -= gPickupScratchVec.x;
     gPickupSpawnPos.z -= gPickupScratchVec.z;
-    s = RandAbs();
-    gPickupSpawnPos.x = s * gPickupSpawnPos.x + gPickupScratchVec.x + gPathEdgeA[i].x;
-    gPickupSpawnPos.z = s * gPickupSpawnPos.z + gPickupScratchVec.z + gPathEdgeA[i].z;
-    if (PickupSpawnRing(gPickupSpawnPos.x, gPickupSpawnPos.z, cell, arg0, 1) == 0) {
+    fraction = RandAbs();
+    gPickupSpawnPos.x = fraction * gPickupSpawnPos.x + gPickupScratchVec.x + gPathEdgeA[i].x;
+    gPickupSpawnPos.z = fraction * gPickupSpawnPos.z + gPickupScratchVec.z + gPathEdgeA[i].z;
+    if (PickupSpawnRing(gPickupSpawnPos.x, gPickupSpawnPos.z, cell, kind, 1) == 0) {
         return 0;
     }
     i += RandRange(1);
@@ -75,8 +75,8 @@ s32 PickupSpawnAhead(s32 arg0)
     }
     gPickupSpawnPos.x += gPickupScratchVec.x;
     gPickupSpawnPos.z += gPickupScratchVec.z;
-    s = RandAbs();
-    gPickupScratchVec.x = s * gPickupSpawnPos.x + gPathEdgeB[i].x - gPickupScratchVec.x;
-    gPickupScratchVec.z = s * gPickupSpawnPos.z + gPathEdgeB[i].z - gPickupScratchVec.z;
-    return PickupSpawnRing(gPickupScratchVec.x, gPickupScratchVec.z, cell, arg0, 1);
+    fraction = RandAbs();
+    gPickupScratchVec.x = fraction * gPickupSpawnPos.x + gPathEdgeB[i].x - gPickupScratchVec.x;
+    gPickupScratchVec.z = fraction * gPickupSpawnPos.z + gPathEdgeB[i].z - gPickupScratchVec.z;
+    return PickupSpawnRing(gPickupScratchVec.x, gPickupScratchVec.z, cell, kind, 1);
 }

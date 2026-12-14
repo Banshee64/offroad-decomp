@@ -12,6 +12,10 @@ extern void *gFramebuffers[];
 extern void osViSetSpecialFeatures(u32), osViBlack(s32), osViSwapBuffer(void *);
 extern void VideoKick(void);
 
+/* DP done: the framebuffer just drawn becomes the waiting one. On the first
+   frame also set the VI special features, save the mode's xScale/hStart (and
+   PAL yScale/vStart), switch to the game's values and unblank the screen. Then
+   swap to that framebuffer and kick the next task. */
 void VideoOnDpDone(void)
 {
     s32 framebuffer = gFbDrawing;
@@ -24,33 +28,33 @@ void VideoOnDpDone(void)
         gViFirstFrame = 0;
         if (osTvType == 1) {
             u32 *word = &osViModeNtscLpn1.comRegs.xScale;
-            u32 a = *word;
-            u32 b = osViModeNtscLpn1.comRegs.hStart;
+            u32 xScale = *word;
+            u32 hStart = osViModeNtscLpn1.comRegs.hStart;
             *word = 0x21A;
-            gViSavedHStart = b;
-            gViSavedXScale = a;
-            osViModeNtscLpn1.comRegs.hStart = b + 0xFFFF0;
+            gViSavedHStart = hStart;
+            gViSavedXScale = xScale;
+            osViModeNtscLpn1.comRegs.hStart = hStart + 0xFFFF0;
         } else if (osTvType == 2) {
             u32 *word = &osViModeMpalLpn1.comRegs.xScale;
-            u32 a = *word;
-            u32 b = osViModeMpalLpn1.comRegs.hStart;
+            u32 xScale = *word;
+            u32 hStart = osViModeMpalLpn1.comRegs.hStart;
             *word = 0x21A;
-            gViSavedHStart = b;
-            gViSavedXScale = a;
-            osViModeMpalLpn1.comRegs.hStart = b + 0xFFFF0;
+            gViSavedHStart = hStart;
+            gViSavedXScale = xScale;
+            osViModeMpalLpn1.comRegs.hStart = hStart + 0xFFFF0;
         } else {
             u32 *word = &osViModePalLpn1.comRegs.xScale;
-            u32 a = *word;
-            u32 b = osViModePalLpn1.comRegs.hStart;
-            u32 c = osViModePalLpn1.fldRegs[0].yScale;
-            u32 d = osViModePalLpn1.fldRegs[0].vStart;
-            gViSavedXScale = a;
+            u32 xScale = *word;
+            u32 hStart = osViModePalLpn1.comRegs.hStart;
+            u32 yScale = osViModePalLpn1.fldRegs[0].yScale;
+            u32 vStart = osViModePalLpn1.fldRegs[0].vStart;
+            gViSavedXScale = xScale;
             *word = 0x21A;
-            gViSavedHStart = b;
-            gViSavedYScale = c;
+            gViSavedHStart = hStart;
+            gViSavedYScale = yScale;
             osViModePalLpn1.fldRegs[0].yScale = 0x358;
-            gViSavedVStart = d;
-            osViModePalLpn1.comRegs.hStart = b + 0xFFFF0;
+            gViSavedVStart = vStart;
+            osViModePalLpn1.comRegs.hStart = hStart + 0xFFFF0;
             osViModePalLpn1.fldRegs[0].vStart = 0x320258;
         }
         gViUnblanked = 1;

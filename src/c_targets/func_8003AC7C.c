@@ -15,31 +15,31 @@ extern void GfxDrawSprite(DrawBlit *);
    in-struct stores keep the sprite-table reloads in retail order. */
 void HudDrawCentredSprite(s32 id, float scale)
 {
-    DrawSprite *def = &gHudSprites[gCountdownSpriteIds[id]];
-    float w = scale * def->width;
-    float h = scale * def->height;
+    DrawSprite *sprite = &gHudSprites[gCountdownSpriteIds[id]];
+    float scaledWidth = scale * sprite->width;
+    float scaledHeight = scale * sprite->height;
     s32 left, top, right, bottom;
 
-    gBlitCmd.flags = def->flags | 0x200;
-    gBlitCmd.palette = gHudPaletteBase + def->palette * 2;
-    left = 256.0f - w * 0.5f;
-    gBlitCmd.texture = gHudImageBase + (def->row << 7);
-    top = 200.0f - h * 0.5f;
+    gBlitCmd.flags = sprite->flags | 0x200;
+    gBlitCmd.palette = gHudPaletteBase + sprite->palette * 2;
+    left = 256.0f - scaledWidth * 0.5f;
+    gBlitCmd.texture = gHudImageBase + (sprite->row << 7);
+    top = 200.0f - scaledHeight * 0.5f;
     gBlitCmd.x0 = left;
     gBlitCmd.x3 = left;
     gBlitCmd.y0 = top;
     gBlitCmd.y1 = top;
-    right = left + w - 1.0f;
+    right = left + scaledWidth - 1.0f;
     gBlitCmd.x1 = right;
     gBlitCmd.x2 = right;
-    bottom = top + h - 1.0f;
+    bottom = top + scaledHeight - 1.0f;
     gBlitCmd.y2 = bottom;
     gBlitCmd.y3 = bottom;
-    gBlitCmd.st[0] = def->s;
-    gBlitCmd.st[1] = def->s + def->width - 1;
-    gBlitCmd.st[2] = ((def->height - 1) << 8) | (def->s + def->width - 1);
+    gBlitCmd.st[0] = sprite->s;
+    gBlitCmd.st[1] = sprite->s + sprite->width - 1;
+    gBlitCmd.st[2] = ((sprite->height - 1) << 8) | (sprite->s + sprite->width - 1);
     gTextX = left;
     gTextY = top;
-    gBlitCmd.st[3] = ((def->height - 1) << 8) | def->s;
+    gBlitCmd.st[3] = ((sprite->height - 1) << 8) | sprite->s;
     GfxDrawSprite(&gBlitCmd);
 }

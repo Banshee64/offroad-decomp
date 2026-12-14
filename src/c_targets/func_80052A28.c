@@ -2,7 +2,9 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-void SeqRequestStopAll(s32 on, s32 arg1)
+/* Mark every active instance stop-pending and queue a stop-all command (with
+ * a voice release time when useRelease is set). */
+void SeqRequestStopAll(s32 useRelease, s32 release)
 {
     u8 count;
     SeqInstance *inst;
@@ -26,9 +28,9 @@ void SeqRequestStopAll(s32 on, s32 arg1)
                 inst++;
             }
         }
-        if (on) {
+        if (useRelease) {
             SeqQueueCommand(SEQ_CMD_STOP_ALL_RELEASE);
-            SeqQueueArgs(&arg1, 4);
+            SeqQueueArgs(&release, 4);
         } else {
             SeqQueueCommand(SEQ_CMD_STOP_ALL);
         }

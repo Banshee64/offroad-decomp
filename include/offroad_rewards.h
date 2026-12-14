@@ -3,6 +3,7 @@
 
 #include "offroad_scheduler_matching.h"
 #include "offroad_racer.h"
+#include "offroad_sound.h"
 
 enum OffroadRewardKind { REWARD_NITRO, REWARD_CASH, REWARD_SUPERNITRO, REWARD_HELMET };
 
@@ -22,7 +23,7 @@ extern int D_80097168[];
 extern int func_8003142C(Racer *);
 extern void func_8002FB10(int);
 extern void func_80030B00(int, int, int, const char *);
-extern void func_800475FC(int, int, float, int);
+
 extern void func_80043EBC(void *, int);
 extern OffroadSchedulerItem *func_80043E6C(OffroadSchedulerCallback, u32);
 extern void func_800462F8(void);

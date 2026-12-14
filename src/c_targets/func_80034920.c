@@ -12,6 +12,8 @@ extern void TextSetFont(s32);
 extern void TextDraw(s32, s32, void *);
 extern void TextDrawIntSuffix(s32, s32, s32, void *);
 
+/* Join-in prompt: blink "join" / "now" (task word 5 counts down, re-armed to
+ * 20 below -20) around the count in word 6 with the way suffix. */
 void HudJoinNowStep(void)
 {
     s32 remaining;

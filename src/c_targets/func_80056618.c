@@ -18,108 +18,108 @@ extern void SeqRequestTrackControl(s32, s32, s32, void (*)(SeqTrack *, s32));
 /* Start a note on one track of a held handle. */
 void SeqDoTrackNoteOn(s32 handle, s32 index, u8 key, u8 velocity)
 {
-    SeqTrack *t;
+    SeqTrack *track;
     u8 *saved;
 
     if (SeqIsOpen() != 0) {
         SeqLock();
-        t = SeqGetTrack(handle, index);
-        if (t != 0) {
-            saved = t->cmd;
-            t->cmd = gSeqPatchCmd;
+        track = SeqGetTrack(handle, index);
+        if (track != 0) {
+            saved = track->cmd;
+            track->cmd = gSeqPatchCmd;
             gSeqPatchCmd[0] = SEQ_OP_NOTE_ON;
-            t->cmd[1] = key;
-            t->cmd[2] = velocity;
-            gSeqDrivers[t->driver][SEQ_OP_NOTE_ON](t);
-            t->cmd = saved;
+            track->cmd[1] = key;
+            track->cmd[2] = velocity;
+            gSeqDrivers[track->driver][SEQ_OP_NOTE_ON](track);
+            track->cmd = saved;
         }
         SeqUnlock();
     }
 }
 
-void SeqTrackNoteOff(SeqTrack *t, s32 value)
+void SeqTrackNoteOff(SeqTrack *track, s32 value)
 {
-    t->cmd[0] = SEQ_OP_NOTE_OFF;
-    t->cmd[1] = value;
-    gSeqDrivers[t->driver][SEQ_OP_NOTE_OFF](t);
+    track->cmd[0] = SEQ_OP_NOTE_OFF;
+    track->cmd[1] = value;
+    gSeqDrivers[track->driver][SEQ_OP_NOTE_OFF](track);
 }
 
-void SeqHandleNoteOff(s32 arg0, s32 arg1, u8 value)
+void SeqHandleNoteOff(s32 handle, s32 index, u8 value)
 {
-    SeqRequestTrackControl(arg0, arg1, value, SeqTrackNoteOff);
+    SeqRequestTrackControl(handle, index, value, SeqTrackNoteOff);
 }
 
-void SeqHandleSetPitchBend(s32 arg0, s32 arg1, s16 value)
+void SeqHandleSetPitchBend(s32 handle, s32 index, s16 value)
 {
-    SeqRequestTrackControl(arg0, arg1, value, SeqTrackSetPitchBend);
+    SeqRequestTrackControl(handle, index, value, SeqTrackSetPitchBend);
 }
 
-void SeqTrackOp0A(SeqTrack *t, s32 value)
+void SeqTrackOp0A(SeqTrack *track, s32 value)
 {
-    t->cmd[0] = SEQ_OP_0A;
-    t->cmd[1] = value;
-    gSeqDrivers[t->driver][SEQ_OP_0A](t);
+    track->cmd[0] = SEQ_OP_0A;
+    track->cmd[1] = value;
+    gSeqDrivers[track->driver][SEQ_OP_0A](track);
 }
 
-void SeqHandleOp0A(s32 arg0, s32 arg1, u8 value)
+void SeqHandleOp0A(s32 handle, s32 index, u8 value)
 {
-    SeqRequestTrackControl(arg0, arg1, value, SeqTrackOp0A);
+    SeqRequestTrackControl(handle, index, value, SeqTrackOp0A);
 }
 
-void SeqTrackOp0B(SeqTrack *t, s32 value)
+void SeqTrackOp0B(SeqTrack *track, s32 value)
 {
-    t->cmd[0] = SEQ_OP_0B;
-    t->cmd[1] = value;
-    gSeqDrivers[t->driver][SEQ_OP_0B](t);
+    track->cmd[0] = SEQ_OP_0B;
+    track->cmd[1] = value;
+    gSeqDrivers[track->driver][SEQ_OP_0B](track);
 }
 
-void SeqHandleOp0B(s32 arg0, s32 arg1, u8 value)
+void SeqHandleOp0B(s32 handle, s32 index, u8 value)
 {
-    SeqRequestTrackControl(arg0, arg1, value, SeqTrackOp0B);
+    SeqRequestTrackControl(handle, index, value, SeqTrackOp0B);
 }
 
-void SeqHandleSetVolume(s32 arg0, s32 arg1, u8 value)
+void SeqHandleSetVolume(s32 handle, s32 index, u8 value)
 {
-    SeqRequestTrackControl(arg0, arg1, value, SeqTrackSetVolume);
+    SeqRequestTrackControl(handle, index, value, SeqTrackSetVolume);
 }
 
-void SeqHandleSetPan(s32 arg0, s32 arg1, u8 value)
+void SeqHandleSetPan(s32 handle, s32 index, u8 value)
 {
-    SeqRequestTrackControl(arg0, arg1, value, SeqTrackSetPan);
+    SeqRequestTrackControl(handle, index, value, SeqTrackSetPan);
 }
 
-void SeqTrackSetSustain(SeqTrack *t, s32 value)
+void SeqTrackSetSustain(SeqTrack *track, s32 value)
 {
-    t->cmd[0] = SEQ_OP_SUSTAIN;
-    t->cmd[1] = value;
-    gSeqDrivers[t->driver][SEQ_OP_SUSTAIN](t);
+    track->cmd[0] = SEQ_OP_SUSTAIN;
+    track->cmd[1] = value;
+    gSeqDrivers[track->driver][SEQ_OP_SUSTAIN](track);
 }
 
-void SeqHandleSetSustain(s32 arg0, s32 arg1, u8 value)
+void SeqHandleSetSustain(s32 handle, s32 index, u8 value)
 {
-    SeqRequestTrackControl(arg0, arg1, value, SeqTrackSetSustain);
+    SeqRequestTrackControl(handle, index, value, SeqTrackSetSustain);
 }
 
-void SeqTrackSetReverb(SeqTrack *t, s32 value)
+void SeqTrackSetReverb(SeqTrack *track, s32 value)
 {
-    t->cmd[0] = SEQ_OP_REVERB;
-    t->cmd[1] = value;
-    gSeqDrivers[t->driver][SEQ_OP_REVERB](t);
+    track->cmd[0] = SEQ_OP_REVERB;
+    track->cmd[1] = value;
+    gSeqDrivers[track->driver][SEQ_OP_REVERB](track);
 }
 
-void SeqHandleSetReverb(s32 arg0, s32 arg1, u8 value)
+void SeqHandleSetReverb(s32 handle, s32 index, u8 value)
 {
-    SeqRequestTrackControl(arg0, arg1, value, SeqTrackSetReverb);
+    SeqRequestTrackControl(handle, index, value, SeqTrackSetReverb);
 }
 
-void SeqTrackOp10(SeqTrack *t, s32 value)
+void SeqTrackOp10(SeqTrack *track, s32 value)
 {
-    t->cmd[0] = SEQ_OP_10;
-    t->cmd[1] = value;
-    gSeqDrivers[t->driver][SEQ_OP_10](t);
+    track->cmd[0] = SEQ_OP_10;
+    track->cmd[1] = value;
+    gSeqDrivers[track->driver][SEQ_OP_10](track);
 }
 
-void SeqHandleOp10(s32 arg0, s32 arg1, u8 value)
+void SeqHandleOp10(s32 handle, s32 index, u8 value)
 {
-    SeqRequestTrackControl(arg0, arg1, value, SeqTrackOp10);
+    SeqRequestTrackControl(handle, index, value, SeqTrackOp10);
 }

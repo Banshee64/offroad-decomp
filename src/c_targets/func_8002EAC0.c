@@ -2,6 +2,8 @@
 #include "offroad_dma_matching.h"
 extern u32 *gCurrentTask,gObjFlagHasTask;
 extern void ObjReleaseEnd(void),TaskSetNext(u32,s32);
+/* Detach the object from its task, keep 128 and the object's progress in task
+   words 6/7 and end through ObjReleaseEnd. */
 void ObjReleaseATask(void)
 {
     u32 * context=gCurrentTask;

@@ -3,6 +3,7 @@
 
 extern int gCountdownActive;
 
+/* Stop the start countdown. */
 void ClockStopCountdown(void) {
     gCountdownActive = 0;
 }

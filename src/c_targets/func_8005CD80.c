@@ -1,9 +1,10 @@
 #include "offroad_libaudio.h"
+#include "offroad_audio.h"
 
 extern ALParam *__allocParam(void);
 
 /* alSynStopVoice: enqueue a physical-voice stop parameter when allocated. */
-void func_8005CD80(drvr, voice)
+void alSynStopVoice(drvr, voice)
 ALSynth *drvr;
 ALVoice *voice;
 {

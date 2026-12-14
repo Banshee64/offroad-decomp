@@ -3,6 +3,9 @@
 extern s32 D_801A9DC8[];
 extern s32 *gTextGlyphs;
 extern float gTextScale;
+/* Text width: sum over the characters of (s32)(gTextScale * glyph width
+ * + 1.5). D_801A9DC8 is gTextCharMap minus 0x80 bytes, indexed by the raw
+ * character. */
 u32 TextMeasure(unsigned char *text)
 {
     u32 byte=*text;

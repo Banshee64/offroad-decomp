@@ -8,7 +8,7 @@ extern s32 gFrameTicks;
 extern s32 gFrameTicksMax;
 extern s32 gScreenBlanked;
 
-/* Clear the shared runtime flags and report the reset result. */
+/* Zero the retrace and frame-tick counters, D_80105EDC and gScreenBlanked; returns 0. */
 s32 FrameCountersReset(void) {
     gRetraceCount = 0;
     D_80105EDC = 0;

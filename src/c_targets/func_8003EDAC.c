@@ -13,23 +13,23 @@ extern void CollContactHeightRot(float, float, TrackItem *, s32, s32, TrackItem 
    CollItemHeightYaw, flag 1 shapes relative to their origin via CollContactHeightLocal,
    the rest via CollContactHeightRot. Records the query in gCollNormalOut/gCollPointOut
    and the point in gCollProbeX/gCollProbeZ. */
-void CollContactHeight(float x, float z, TrackItem *shape, s32 key, s32 arg4)
+void CollContactHeight(float x, float z, TrackItem *shape, s32 key, s32 pointOut)
 {
     u32 flags = shape->flags;
-    SceneModel *n;
+    SceneModel *model;
 
     gCollNormalOut = key;
-    gCollPointOut = arg4;
+    gCollPointOut = pointOut;
     if (flags & 8) {
-        CollItemHeightYaw(x, z, shape, key, arg4, flags);
+        CollItemHeightYaw(x, z, shape, key, pointOut, flags);
         return;
     }
     gCollProbeX = x;
     gCollProbeZ = z;
     if (flags & 1) {
-        n = shape->model;
-        CollContactHeightLocal(shape->pos.x - x, shape->pos.z - z, shape, key, arg4, shape, n);
+        model = shape->model;
+        CollContactHeightLocal(shape->pos.x - x, shape->pos.z - z, shape, key, pointOut, shape, model);
     } else {
-        CollContactHeightRot(x, z, shape, key, arg4, shape);
+        CollContactHeightRot(x, z, shape, key, pointOut, shape);
     }
 }

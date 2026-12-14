@@ -40,7 +40,7 @@ extern s32 SeqAlloc(s32);
 s32 SeqOpen(s32 rom, s32 memory, s32 len)
 {
     s32 i;
-    u8 *p;
+    u8 *trackSlot;
     u32 n;
     u32 size;
     s32 datalen;
@@ -137,11 +137,11 @@ s32 SeqOpen(s32 rom, s32 memory, s32 len)
         ALIGN4_BITS(size);
         n = gSeqPlayer->tracksPerInstance;
         gSeqPlayer->instances[i].tracks = (u8 *)size;
-        p = (u8 *)size;
+        trackSlot = (u8 *)size;
         size += n;
         ALIGN4_BITS(size);
         while (n--) {
-            *p++ = SEQ_NO_TRACK;
+            *trackSlot++ = SEQ_NO_TRACK;
         }
     }
     gSeqPlayer->stackDepth = gSeqStackDepth;

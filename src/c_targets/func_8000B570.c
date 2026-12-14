@@ -7,11 +7,11 @@
  *   loop 1's movables so 1.0 stays inline and 0.15/31.288889 are hoisted.
  * - RandSignedA takes no arguments (random sample); a stray argument
  *   left a redundant `move a0` in a jal slot.
- * - Header: `count = *p++; p += 2; prop = (TrackItem *)(p + 1); ...;
- *   i = *p - i;` (retail p += 12, prop = p + 4, load *p into a temp).
- *   Loop 2's header advances p by 3 after count (prop = base + 28; the old
+ * - Header: `count = *cursor++; cursor += 2; prop = (TrackItem *)(cursor + 1); ...;
+ *   i = *cursor - i;` (retail cursor += 12, prop = cursor + 4, load *cursor into a temp).
+ *   Loop 2's header advances cursor by 3 after count (prop = base + 28; the old
  *   draft used + 32) and sums its second count in its own local b2, so b
- *   is block-local and takes v1, leaving a0 to p.
+ *   is block-local and takes v1, leaving a0 to cursor.
  * - The sound search is a goto-written list walk: as a for loop its refs
  *   are weighted by loop depth and pobj outranks kind for s0 (retail kind
  *   s0, pobj s1).
@@ -81,7 +81,7 @@ extern void MtxEuler(s32 *, float *);
 extern void MtxRotateVecs(RacerVec3 *, float *, RacerVec3 *, s32);
 extern SceneObject *ObjSpawnDropAt(s32 *, s32, void *);
 extern s32 SoundPlayAtPlayerBody(s32, SceneObject *, s32);
-extern void func_80007AB0(SceneObject *, Racer *);
+extern void RacerHitObjStub(SceneObject *, Racer *);
 extern void RacerStartRecovery(Racer *, s32);
 extern float RandSignedA(void);
 extern void RacerStartSpinOut(Racer *, s32);
@@ -93,7 +93,7 @@ extern float sqrtf(float);
 /* Collide the racer at `pos` with the solid track props: first the props
    flagged gObjFlagRound (round posts, tested against the car's footprint),
    then the fences (line segments tested against the car's corners). */
-s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
+s32 RacerCollideProps(Racer *racer, RacerVec3 *pos)
 {
     float reach;
     float e8c;
@@ -102,13 +102,13 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
     float blend2;
     float blend;
     s32 count;
-    s32 *p;
+    s32 *cursor;
     s32 kind;
     SceneModel *model;
     SceneObject *pobj;
     s32 result;
     SceneTask *debris; /* the hit effect's motion task */
-    RacerVec3 *c;
+    RacerVec3 *vert;
     s32 ready;
     SceneObject *spark;
     float dz;
@@ -118,7 +118,7 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
     s32 i;
     s32 j;
     s32 d;
-    s32 a;
+    s32 angle;
     s32 b;
     s32 b2;
     u32 tag;
@@ -130,17 +130,17 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
 
     result = 0;
     ready = 0;
-    p = gCollSectionProps;
-    i = *p++;
-    b = *p++;
-    d = *p++;
-    count = *p++;
-    p += 2;
-    prop = (TrackItem *)(p + 1);
+    cursor = gCollSectionProps;
+    i = *cursor++;
+    b = *cursor++;
+    d = *cursor++;
+    count = *cursor++;
+    cursor += 2;
+    prop = (TrackItem *)(cursor + 1);
     i += b;
     i += d;
     prop += i;
-    i = *p - i;
+    i = *cursor - i;
     for (count--; count != -1; prop++, count--) {
         i--;
         if (!(prop->flags & gObjFlagRound)) {
@@ -223,29 +223,29 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
             }
         }
         result = 8;
-        if (r->speed < 70.4f) {
-            gCollVelDelta.x = -((r->vel.x < 0.0f ? -r->vel.x : r->vel.x) * 0.15f + 31.288889f) * AngleSinCosLerp(AngleAtan2Lerp(dx, dz), &gCollVelDelta.z);
-            gCollVelDelta.z = gCollVelDelta.z * -((r->vel.z < 0.0f ? -r->vel.z : r->vel.z) * 0.15f + 31.288889f);
-            gCollVelDelta.x -= r->vel.x;
-            gCollVelDelta.z -= r->vel.z;
+        if (racer->speed < 70.4f) {
+            gCollVelDelta.x = -((racer->vel.x < 0.0f ? -racer->vel.x : racer->vel.x) * 0.15f + 31.288889f) * AngleSinCosLerp(AngleAtan2Lerp(dx, dz), &gCollVelDelta.z);
+            gCollVelDelta.z = gCollVelDelta.z * -((racer->vel.z < 0.0f ? -racer->vel.z : racer->vel.z) * 0.15f + 31.288889f);
+            gCollVelDelta.x -= racer->vel.x;
+            gCollVelDelta.z -= racer->vel.z;
         } else {
-            if (r->roadPos < 0.5f) {
-                dx = gPathEdgeB[r->pathPoint].x - pos->x;
-                dz = gPathEdgeB[r->pathPoint].z - pos->z;
+            if (racer->roadPos < 0.5f) {
+                dx = gPathEdgeB[racer->pathPoint].x - pos->x;
+                dz = gPathEdgeB[racer->pathPoint].z - pos->z;
             } else {
-                dx = gPathEdgeA[r->pathPoint].x - pos->x;
-                dz = gPathEdgeA[r->pathPoint].z - pos->z;
+                dx = gPathEdgeA[racer->pathPoint].x - pos->x;
+                dz = gPathEdgeA[racer->pathPoint].z - pos->z;
             }
             gCollVelDelta.x = AngleSinCosLerp(AngleAtan2Lerp(dx, dz), &gCollVelDelta.z) * 70.4f;
             gCollVelDelta.z *= 70.4f;
-            gCollVelDelta.x -= r->vel.x;
-            gCollVelDelta.z -= r->vel.z;
-            if (r->angVel.y >= 0.0f) {
-                r->angVel.y = 0.36f;
+            gCollVelDelta.x -= racer->vel.x;
+            gCollVelDelta.z -= racer->vel.z;
+            if (racer->angVel.y >= 0.0f) {
+                racer->angVel.y = 0.36f;
             } else {
-                r->angVel.y = -0.36f;
+                racer->angVel.y = -0.36f;
             }
-            RacerStartSpinOut(r, 1);
+            RacerStartSpinOut(racer, 1);
         }
         tag = (gCollSection << 16) | 0x8000 | (i << 24);
         i = 0;
@@ -270,19 +270,19 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
             }
             if (pobj != 0) {
                 kind = pobj->kind & gLow16Mask;
-                if (r->flags & 2) {
+                if (racer->flags & 2) {
                     if ((u32)kind < 13) {
                         SoundPlayAtPlayerBody(gPropHitSounds[kind], gCollObj, 0xFF);
                     }
-                    if (r->flags & 2) {
+                    if (racer->flags & 2) {
                         spark = ObjSpawnDropAt(&gHitEffectTemplate, gCollSection, pobj);
                         if (spark != 0) {
                             spark->tag = (gCollSection << 16) | 0x8000;
                             debris = spark->task;
                             if (debris != 0) {
-                                debris->vel[0] = r->vel.x * 0.9f;
-                                debris->vel[1] = r->vel.y * 0.9f;
-                                debris->vel[2] = r->vel.z * 0.9f;
+                                debris->vel[0] = racer->vel.x * 0.9f;
+                                debris->vel[1] = racer->vel.y * 0.9f;
+                                debris->vel[2] = racer->vel.z * 0.9f;
                             }
                         }
                     }
@@ -293,9 +293,9 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                         spark->pos.y += 96.0f;
                         debris = spark->task;
                         if (debris != 0) {
-                            debris->vel[0] = r->vel.x * 0.8f;
+                            debris->vel[0] = racer->vel.x * 0.8f;
                             debris->vel[1] = 7.822222f;
-                            debris->vel[2] = r->vel.z * 0.8f;
+                            debris->vel[2] = racer->vel.z * 0.8f;
                             spark->pos.x += gFrameTicks * debris->vel[0];
                             spark->pos.y += gFrameTicks * debris->vel[1];
                             spark->pos.z += gFrameTicks * debris->vel[2];
@@ -303,29 +303,29 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                     }
                 }
                 if (!(prop->flags & gObjFlagBreakable)) {
-                    func_80007AB0(pobj, r);
+                    RacerHitObjStub(pobj, racer);
                 }
             }
         }
-        r->vel.x += gCollVelDelta.x;
-        r->vel.z += gCollVelDelta.z;
-        r->accel.x = gCollVelDelta.x;
-        r->accel.z = gCollVelDelta.z;
-        if ((gCollTmp14 = r->vel.x * r->vel.x + r->vel.z * r->vel.z) < 1529.679f) {
-            RacerStartRecovery(r, 0x1E);
-        } else if (r->flags & 2) {
+        racer->vel.x += gCollVelDelta.x;
+        racer->vel.z += gCollVelDelta.z;
+        racer->accel.x = gCollVelDelta.x;
+        racer->accel.z = gCollVelDelta.z;
+        if ((gCollTmp14 = racer->vel.x * racer->vel.x + racer->vel.z * racer->vel.z) < 1529.679f) {
+            RacerStartRecovery(racer, 0x1E);
+        } else if (racer->flags & 2) {
             SoundPlayInOwnSlot(RandSignedA() > 0.0f ? 0x501 : 0x525);
         }
     }
 
     ready = 0;
-    p = gCollSectionProps;
-    i = *p++;
-    b2 = *p++;
-    n2 = *p++;
-    count = *p++;
-    p += 3;
-    prop = (TrackItem *)p;
+    cursor = gCollSectionProps;
+    i = *cursor++;
+    b2 = *cursor++;
+    n2 = *cursor++;
+    count = *cursor++;
+    cursor += 3;
+    prop = (TrackItem *)cursor;
     i += b2;
     i += n2;
     prop += i;
@@ -335,9 +335,9 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
         }
         len = prop->pos.x;
         reach = prop->pos.z;
-        dx = len - r->pos.x;
-        dz = reach - r->pos.z;
-        if (dx * r->vel.x + dz * r->vel.z < 0.0f) {
+        dx = len - racer->pos.x;
+        dz = reach - racer->pos.z;
+        if (dx * racer->vel.x + dz * racer->vel.z < 0.0f) {
             continue;
         }
         dx = len - pos->x;
@@ -406,23 +406,23 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
         gCollTmp2 = -1.0f;
         gCollTmp0 = gCollPoints[0].z * gCollPoints[1].x - gCollPoints[0].x * gCollPoints[1].z;
         for (i = 0; i < 2; i++) {
-            c = &gSubXformVertsPtr[i];
-            gCollPoints[1].x = c->x + pos->x - gCollPoints[3].x;
-            gCollPoints[1].z = c->z + pos->z - gCollPoints[3].z;
+            vert = &gSubXformVertsPtr[i];
+            gCollPoints[1].x = vert->x + pos->x - gCollPoints[3].x;
+            gCollPoints[1].z = vert->z + pos->z - gCollPoints[3].z;
             gCollTmp1 = gCollPoints[0].z * gCollPoints[1].x - gCollPoints[0].x * gCollPoints[1].z;
             if ((gCollTmp1 < 0.0f) != (gCollTmp0 < 0.0f)) {
                 if (DOT <= 0.0f && gTrack != 1) {
-                    gCollPoints[1].x = (c + 2)->x + pos->x - gCollPoints[3].x;
-                    gCollPoints[1].z = (c + 2)->z + pos->z - gCollPoints[3].z;
+                    gCollPoints[1].x = (vert + 2)->x + pos->x - gCollPoints[3].x;
+                    gCollPoints[1].z = (vert + 2)->z + pos->z - gCollPoints[3].z;
                     if (!(DOT >= 0.0f)) {
-                        gCollPoints[1].x = c->x + pos->x - gCollPoints[2].x;
-                        gCollPoints[1].z = c->z + pos->z - gCollPoints[2].z;
+                        gCollPoints[1].x = vert->x + pos->x - gCollPoints[2].x;
+                        gCollPoints[1].z = vert->z + pos->z - gCollPoints[2].z;
                         if (!(DOT >= 0.0f)) {
-                            gCollPoints[1].x = (c + 2)->x + pos->x - gCollPoints[3].x;
-                            gCollPoints[1].z = (c + 2)->z + pos->z - gCollPoints[3].z;
+                            gCollPoints[1].x = (vert + 2)->x + pos->x - gCollPoints[3].x;
+                            gCollPoints[1].z = (vert + 2)->z + pos->z - gCollPoints[3].z;
                             if (!(DOT <= 0.0f)) {
-                                gCollPoints[1].x = (c + 2)->x + pos->x - gCollPoints[2].x;
-                                gCollPoints[1].z = (c + 2)->z + pos->z - gCollPoints[2].z;
+                                gCollPoints[1].x = (vert + 2)->x + pos->x - gCollPoints[2].x;
+                                gCollPoints[1].z = (vert + 2)->z + pos->z - gCollPoints[2].z;
                             }
                         }
                         continue;
@@ -436,12 +436,12 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
             }
         }
         if (n1 >= 0) {
-            gCollRelVel.x = r->vel.x + gSubXformVertsPtr[n1].z * r->angVel.y + gSubXformVertsPtr[n1].y * r->angVel.z;
+            gCollRelVel.x = racer->vel.x + gSubXformVertsPtr[n1].z * racer->angVel.y + gSubXformVertsPtr[n1].y * racer->angVel.z;
             gCollTmp1 = (gCollPoints[0].x * dz - gCollPoints[0].z * dx) * gCollTmp15;
-            gCollRelVel.z = r->vel.z - gSubXformVertsPtr[n1].x * r->angVel.y - gSubXformVertsPtr[n1].y * r->angVel.x;
-            a = AngleAtan2(gCollRelVel.x, gCollRelVel.z);
+            gCollRelVel.z = racer->vel.z - gSubXformVertsPtr[n1].x * racer->angVel.y - gSubXformVertsPtr[n1].y * racer->angVel.x;
+            angle = AngleAtan2(gCollRelVel.x, gCollRelVel.z);
             b = AngleAtan2(gCollPoints[0].x, gCollPoints[0].z);
-            if (b - a < 0) {
+            if (b - angle < 0) {
                 b -= 0x80000000;
             }
             gCollPoints[1].x = AngleSinCosLerp(b + 0x40000000, &gCollPoints[1].z);
@@ -474,7 +474,7 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                 gCollPosFix.x = gCollTmp2 * gCollPoints[1].x;
                 gCollPosFix.z = gCollTmp2 * gCollPoints[1].z;
                 gCollTmp3 = gCollTmp2;
-                if (r->flags & 2) {
+                if (racer->flags & 2) {
                     spark = ObjSpawnDropAt(&gHitEffectTemplate, gCollSection, gCollObj);
                     if (spark != 0) {
                         spark->tag = (gCollSection << 16) | 0x8000;
@@ -483,9 +483,9 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                         spark->pos.z = gSubXformVertsPtr[n1].z + gCollPosFix.z;
                         debris = spark->task;
                         if (debris != 0) {
-                            debris->vel[0] = r->vel.x * 0.9f;
-                            debris->vel[1] = r->vel.y * 0.9f;
-                            debris->vel[2] = r->vel.z * 0.9f;
+                            debris->vel[0] = racer->vel.x * 0.9f;
+                            debris->vel[1] = racer->vel.y * 0.9f;
+                            debris->vel[2] = racer->vel.z * 0.9f;
                         }
                     }
                 }
@@ -506,18 +506,18 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                 gCollPoints[1].x = gCollRelVel.x * gCollRacerMtx[0] + gCollRelVel.z * gCollRacerMtx[8];
                 gCollPoints[1].y = gCollRelVel.x * gCollRacerMtx[1] + gCollRelVel.z * gCollRacerMtx[9];
                 gCollPoints[1].z = gCollRelVel.x * gCollRacerMtx[2] + gCollRelVel.z * gCollRacerMtx[10];
-                gCollSpinImpulse.x += (gCollPoints[1].y * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].y) * r->params->bodyMass * r->params->invInertiaX;
+                gCollSpinImpulse.x += (gCollPoints[1].y * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].y) * racer->params->bodyMass * racer->params->invInertiaX;
                 gCollTmp14 = blend;
-                gCollSpinImpulse.y += (gCollPoints[1].x * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].x) * r->params->bodyMass * r->params->invInertiaY;
-                gCollSpinImpulse.z += (gCollPoints[1].x * gXformVertsPtr[n1].y - gCollPoints[1].y * gXformVertsPtr[n1].x) * r->params->bodyMass * r->params->invInertiaZ;
+                gCollSpinImpulse.y += (gCollPoints[1].x * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].x) * racer->params->bodyMass * racer->params->invInertiaY;
+                gCollSpinImpulse.z += (gCollPoints[1].x * gXformVertsPtr[n1].y - gCollPoints[1].y * gXformVertsPtr[n1].x) * racer->params->bodyMass * racer->params->invInertiaZ;
             }
         }
         n1 = -1;
         gCollTmp2 = -1.0f;
         for (i = 2; i < 4; i++) {
-            c = &gSubXformVertsPtr[i];
-            gCollPoints[1].x = c->x + pos->x - gCollPoints[3].x;
-            gCollPoints[1].z = c->z + pos->z - gCollPoints[3].z;
+            vert = &gSubXformVertsPtr[i];
+            gCollPoints[1].x = vert->x + pos->x - gCollPoints[3].x;
+            gCollPoints[1].z = vert->z + pos->z - gCollPoints[3].z;
             gCollTmp1 = gCollPoints[0].z * gCollPoints[1].x - gCollPoints[0].x * gCollPoints[1].z;
             if ((gCollTmp1 < 0.0f) != (gCollTmp0 < 0.0f)) {
                 if (DOT <= 0.0f) {
@@ -528,18 +528,18 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                     }
                     continue;
                 } else {
-                    gCollPoints[1].x = c->x + pos->x - gCollPoints[2].x;
-                    gCollPoints[1].z = c->z + pos->z - gCollPoints[2].z;
+                    gCollPoints[1].x = vert->x + pos->x - gCollPoints[2].x;
+                    gCollPoints[1].z = vert->z + pos->z - gCollPoints[2].z;
                     if (DOT >= 0.0f) {
                         continue;
                     }
-                    gCollPoints[1].x = (c - 2)->x + pos->x - gCollPoints[3].x;
-                    gCollPoints[1].z = (c - 2)->z + pos->z - gCollPoints[3].z;
+                    gCollPoints[1].x = (vert - 2)->x + pos->x - gCollPoints[3].x;
+                    gCollPoints[1].z = (vert - 2)->z + pos->z - gCollPoints[3].z;
                     if (DOT <= 0.0f) {
                         continue;
                     }
-                    gCollPoints[1].x = (c - 2)->x + pos->x - gCollPoints[2].x;
-                    gCollPoints[1].z = (c - 2)->z + pos->z - gCollPoints[2].z;
+                    gCollPoints[1].x = (vert - 2)->x + pos->x - gCollPoints[2].x;
+                    gCollPoints[1].z = (vert - 2)->z + pos->z - gCollPoints[2].z;
                     if (DOT >= 0.0f) {
                         continue;
                     }
@@ -553,12 +553,12 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
             }
         }
         if (n1 >= 0) {
-            gCollRelVel.x = r->vel.x + gSubXformVertsPtr[n1].z * r->angVel.y + gSubXformVertsPtr[n1].y * r->angVel.z;
+            gCollRelVel.x = racer->vel.x + gSubXformVertsPtr[n1].z * racer->angVel.y + gSubXformVertsPtr[n1].y * racer->angVel.z;
             gCollTmp1 = (gCollPoints[0].x * dz - gCollPoints[0].z * dx) * gCollTmp15;
-            gCollRelVel.z = r->vel.z - gSubXformVertsPtr[n1].x * r->angVel.y - gSubXformVertsPtr[n1].y * r->angVel.x;
-            a = AngleAtan2(gCollRelVel.x, gCollRelVel.z);
+            gCollRelVel.z = racer->vel.z - gSubXformVertsPtr[n1].x * racer->angVel.y - gSubXformVertsPtr[n1].y * racer->angVel.x;
+            angle = AngleAtan2(gCollRelVel.x, gCollRelVel.z);
             b = AngleAtan2(gCollPoints[0].x, gCollPoints[0].z);
-            if (b - a < 0) {
+            if (b - angle < 0) {
                 b -= 0x80000000;
             }
             gCollPoints[3].x = AngleSinCosLerp(b + 0x40000000, &gCollPoints[3].z);
@@ -607,48 +607,48 @@ s32 RacerCollideProps(Racer *r, RacerVec3 *pos)
                 gCollPoints[3].x = gCollRelVel.x * gCollRacerMtx[0] + gCollRelVel.z * gCollRacerMtx[8];
                 gCollPoints[3].y = gCollRelVel.x * gCollRacerMtx[1] + gCollRelVel.z * gCollRacerMtx[9];
                 gCollPoints[3].z = gCollRelVel.x * gCollRacerMtx[2] + gCollRelVel.z * gCollRacerMtx[10];
-                gCollSpinImpulse.x += (gCollPoints[3].y * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].y) * r->params->bodyMass * r->params->invInertiaX;
+                gCollSpinImpulse.x += (gCollPoints[3].y * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].y) * racer->params->bodyMass * racer->params->invInertiaX;
                 gCollTmp14 = blend2;
-                gCollSpinImpulse.y += (gCollPoints[3].x * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].x) * r->params->bodyMass * r->params->invInertiaY;
-                gCollSpinImpulse.z += (gCollPoints[3].x * gXformVertsPtr[n1].y - gCollPoints[3].y * gXformVertsPtr[n1].x) * r->params->bodyMass * r->params->invInertiaZ;
+                gCollSpinImpulse.y += (gCollPoints[3].x * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].x) * racer->params->bodyMass * racer->params->invInertiaY;
+                gCollSpinImpulse.z += (gCollPoints[3].x * gXformVertsPtr[n1].y - gCollPoints[3].y * gXformVertsPtr[n1].x) * racer->params->bodyMass * racer->params->invInertiaZ;
             }
         }
         if (hits != 0) {
-            gCollVelDelta.x -= r->vel.x;
-            gCollVelDelta.z -= r->vel.z;
-            r->pos.x += gCollPosFix.x;
-            r->pos.z += gCollPosFix.z;
+            gCollVelDelta.x -= racer->vel.x;
+            gCollVelDelta.z -= racer->vel.z;
+            racer->pos.x += gCollPosFix.x;
+            racer->pos.z += gCollPosFix.z;
             if (gCollSpinImpulse.y > 0.15f) {
                 gCollSpinImpulse.y = 0.15f;
             } else if (gCollSpinImpulse.y < -0.15f) {
                 gCollSpinImpulse.y = -0.15f;
             }
-            r->angVel.x += gCollSpinImpulse.x * 0.15f;
-            r->angVel.y += gCollSpinImpulse.y * 0.2f;
-            r->angVel.z += gCollSpinImpulse.z * 0.15f;
-            if (r->flags & 2) {
+            racer->angVel.x += gCollSpinImpulse.x * 0.15f;
+            racer->angVel.y += gCollSpinImpulse.y * 0.2f;
+            racer->angVel.z += gCollSpinImpulse.z * 0.15f;
+            if (racer->flags & 2) {
                 kind = prop->kind & gLow16Mask;
                 if ((u32)kind < 13) {
                     SoundPlayAtPlayerBody(gPropHitSounds[kind], gCollObj, 0xFF);
                 }
             }
-            r->vel.x += gCollVelDelta.x;
-            r->vel.z += gCollVelDelta.z;
-            r->accel.x = gCollVelDelta.x;
-            r->accel.z = gCollVelDelta.z;
-            if (r->roadPos < 0.5f) {
-                dx = gPathEdgeB[r->pathPoint + 3].x;
-                dz = gPathEdgeB[r->pathPoint + 3].z;
-                r->angVel.y = -0.36f;
+            racer->vel.x += gCollVelDelta.x;
+            racer->vel.z += gCollVelDelta.z;
+            racer->accel.x = gCollVelDelta.x;
+            racer->accel.z = gCollVelDelta.z;
+            if (racer->roadPos < 0.5f) {
+                dx = gPathEdgeB[racer->pathPoint + 3].x;
+                dz = gPathEdgeB[racer->pathPoint + 3].z;
+                racer->angVel.y = -0.36f;
             } else {
-                dx = gPathEdgeA[r->pathPoint + 3].x;
-                dz = gPathEdgeA[r->pathPoint + 3].z;
-                r->angVel.y = 0.36f;
+                dx = gPathEdgeA[racer->pathPoint + 3].x;
+                dz = gPathEdgeA[racer->pathPoint + 3].z;
+                racer->angVel.y = 0.36f;
             }
-            a = AngleAtan2Lerp(dx - r->pos.x, dz - r->pos.z);
-            gCollTmp0 = r->speed * 0.33f + 31.288889f;
-            r->vel.x = gCollTmp0 * AngleSinCosLerp(a, &r->vel.z);
-            r->vel.z = r->vel.z * gCollTmp0;
+            angle = AngleAtan2Lerp(dx - racer->pos.x, dz - racer->pos.z);
+            gCollTmp0 = racer->speed * 0.33f + 31.288889f;
+            racer->vel.x = gCollTmp0 * AngleSinCosLerp(angle, &racer->vel.z);
+            racer->vel.z = racer->vel.z * gCollTmp0;
             break;
         }
     }

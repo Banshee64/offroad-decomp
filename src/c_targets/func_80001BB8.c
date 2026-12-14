@@ -10,6 +10,8 @@ extern void RacerPhysicsPreRace(Racer *);
 extern void AiStartControl(Racer *);
 extern void RacerControlFromLink(Racer *);
 
+/* Race start: pre-race physics for every racer; local racers get the AI start
+   controller with a difficulty-scaled delay, link racers the link controller. */
 void RacerInitRaceControls(void)
 {
     s32 i;

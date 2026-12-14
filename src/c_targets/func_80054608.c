@@ -2,7 +2,9 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-void SeqRequestStopTag(s32 seqId, s32 on, s32 arg2)
+/* Mark the instances started with tag stop-pending and queue a stop-tag
+ * command (with a voice release time when useRelease is set). */
+void SeqRequestStopTag(s32 tag, s32 useRelease, s32 release)
 {
     u8 count;
     SeqInstance *inst;
@@ -16,7 +18,7 @@ void SeqRequestStopTag(s32 seqId, s32 on, s32 arg2)
         if (count != 0) {
             while (i--) {
                 if (inst->active) {
-                    if (seqId == inst->tag) {
+                    if (tag == inst->tag) {
                         inst->stopPending = 1;
                         inst->pausePending = 0;
                         inst->resumePending = 0;
@@ -28,13 +30,13 @@ void SeqRequestStopTag(s32 seqId, s32 on, s32 arg2)
                 inst++;
             }
         }
-        if (on) {
+        if (useRelease) {
             SeqQueueCommand(SEQ_CMD_STOP_TAG_RELEASE);
-            SeqQueueArgs(&arg2, 4);
+            SeqQueueArgs(&release, 4);
         } else {
             SeqQueueCommand(SEQ_CMD_STOP_TAG);
         }
-        SeqQueueArgs(&seqId, 4);
+        SeqQueueArgs(&tag, 4);
         SeqUnlock();
     }
 }

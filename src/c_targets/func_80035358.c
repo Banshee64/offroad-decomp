@@ -32,16 +32,19 @@ extern void TaskSetNext(u32 callback, s32 delay);
 
 #define CTX gCurrentTask
 
-/* Race-finish task: waits for gRaceEndReady (or aborts to RaceTimerStep when
-   the race was quit), then ranks the remaining racers by place, awards
-   each player's score (context word 7, from gPlacePrizes by place) and the
-   time bonus (word 6), and hands over to RaceResultsStep. */
+/* Race-finish task: waits for gRaceEndReady (or goes back to RaceTimerStep
+   when a link race resumes), then ranks the unfinished racers by place,
+   awards each finished player's prize (context word 7, from gPlacePrizes by
+   place, none past the qualifying limit), stores the average speed (word 6,
+   progress / finish time in mph or km/h; retail reads gPlayerRacers[1]
+   here), sets the results time (word 8: 300, +120) and hands over to
+   RaceResultsStep. */
 void RaceFinishTask(void)
 {
     s32 i;
     s32 j;
-    Racer *r;
-    float f;
+    Racer *racer;
+    float avgSpeed;
 
     if (gRaceEndReady == 0) {
         if (gLinkSession != 0 && gPlayerFinished == 0 && gRaceTimeLeft != 0) {
@@ -64,14 +67,14 @@ void RaceFinishTask(void)
         if (gRacersByPlace[i]->flags & 4) {
             continue;
         }
-        r = gRacersByPlace[i];
-        if (gNumFinished < r->place) {
-            for (j = r->place - 1; j >= gNumFinished; j--) {
+        racer = gRacersByPlace[i];
+        if (gNumFinished < racer->place) {
+            for (j = racer->place - 1; j >= gNumFinished; j--) {
                 gRacersByPlace[j]->place++;
                 gRacersByPlace[j + 1] = gRacersByPlace[j];
             }
-            gRacersByPlace[gNumFinished] = r;
-            r->place = gNumFinished;
+            gRacersByPlace[gNumFinished] = racer;
+            racer->place = gNumFinished;
         }
         gNumFinished++;
     }
@@ -93,14 +96,14 @@ void RaceFinishTask(void)
     CTX[8] = 300;
     gMasterVolumeTarget = gMasterVolume;
     if (gNumPlayers == 1) {
-        f = FloatRecipSafe(((float)(u32)gFinishTime.minutes * 60.0f + (float)(u32)gFinishTime.seconds + (float)(u32)gFinishTime.hundredths * 0.01f) * 60.0f);
-        f = f * (float)gRacers[gPlayerRacers[1]].progress;
+        avgSpeed = FloatRecipSafe(((float)(u32)gFinishTime.minutes * 60.0f + (float)(u32)gFinishTime.seconds + (float)(u32)gFinishTime.hundredths * 0.01f) * 60.0f);
+        avgSpeed = avgSpeed * (float)gRacers[gPlayerRacers[1]].progress;
         if (gSpeedInMph != 0) {
-            f *= 0.584406853f;
+            avgSpeed *= 0.584406853f;
         } else {
-            f *= 0.940310657f;
+            avgSpeed *= 0.940310657f;
         }
-        CTX[6] = f;
+        CTX[6] = avgSpeed;
         if (gRaceWinner != 0 && (*gRaceWinner & 1)) {
             CTX[8] += 120;
         }

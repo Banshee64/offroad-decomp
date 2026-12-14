@@ -3,6 +3,8 @@
 extern int __osPfsSelectBank(OSPfs *pfs);
 extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
+/* __osClearPage: write the 32-byte buffer over the 8 blocks of one page in
+ * the given bank, then reselect bank 0. */
 int __osClearPage(OSPfs *pfs, int page_number,
                   unsigned char *data, unsigned char bank) {
     int i;

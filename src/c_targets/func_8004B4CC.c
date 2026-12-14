@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 
-/* Grow the floats at +0x24 and +0x2C by a tenth of factor. */
+/* Grow a task context's x and z spin rates (+0x24, +0x2C) by factor / 10. */
 void ObjSpinBoost(u8 *record, float factor)
 {
     float scale = factor * 0.1f;
-    float *v = (float *)record;
+    float *spin = (float *)record;
 
-    v[9] = scale * v[9] + v[9];
-    v[11] = scale * v[11] + v[11];
+    spin[9] = scale * spin[9] + spin[9];
+    spin[11] = scale * spin[11] + spin[11];
 }

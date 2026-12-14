@@ -3,6 +3,8 @@
 extern int __osCheckId(OSPfs *pfs);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
+/* osPfsFindFile: search the Controller Pak directory for a matching
+ * company/game code and (optional) names; file number or -1. */
 int osPfsFindFile(OSPfs *pfs, unsigned short company_code,
                   unsigned int game_code, unsigned char *game_name,
                   unsigned char *ext_name, int *file_number) {

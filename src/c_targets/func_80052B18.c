@@ -5,6 +5,7 @@
 extern void SeqRequestStopAll(s32, s32);
 extern void SeqDoStopAll(s32, s32);
 
+/* Stop every sequence (queued; SeqRunStopAll runs it from the command queue). */
 void SeqStopAll(void)
 {
     SeqRequestStopAll(0, 0);

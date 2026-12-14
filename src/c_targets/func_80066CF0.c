@@ -3,6 +3,10 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 extern OSPifRam __osPfsPifRam;
 extern unsigned char __osContAddressCrc(unsigned short address);
+/*
+ * __osPackRamWriteData: builds the PIF command block for a Controller Pak write
+ * (command 3, address with its CRC, 32 data bytes) on channel in __osPfsPifRam.
+ */
 void __osPackRamWriteData(int channel, unsigned short address, unsigned char *buffer) {
     unsigned char *ptr;
     __OSContRamReadFormat packet;

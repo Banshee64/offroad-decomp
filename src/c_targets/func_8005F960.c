@@ -7,6 +7,8 @@ extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 extern int __osPfsRWInode(OSPfs *pfs, __OSInode *inode,
                         unsigned char flag, unsigned char bank);
+/* osPfsFileState: count a file's pages and copy its directory entry
+ * (size, company/game codes, names) to state. */
 int osPfsFileState(OSPfs *pfs, int file_number,
                   OSPfsState *state) {
     int result;

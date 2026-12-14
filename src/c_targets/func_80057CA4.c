@@ -7,6 +7,8 @@ extern void SeqCopyBytes(void *, void *, s32);
 
 #define sNextArg gSeqCmdNextArg
 
+/* Copy the next len bytes of queued command arguments into dst (used by the
+ * SeqRun* command handlers). */
 void SeqReadArgs(void *dst, s32 len)
 {
     SeqCopyBytes(dst, sNextArg, len);

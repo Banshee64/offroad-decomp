@@ -6,6 +6,8 @@ extern void SeqDoTrackNoteOn(s32, s32, u8, u8);
 extern void SeqTrackSetProgram(SeqTrack *, s32);
 extern void SeqRequestTrackControl(s32, s32, s32, void (*)(SeqTrack *, s32));
 
+/* Set the program of one track of a held handle (queued through
+ * SeqRequestTrackControl). */
 void SeqHandleSetProgram(s32 handle, s32 index, u16 program)
 {
     SeqRequestTrackControl(handle, index, program, SeqTrackSetProgram);

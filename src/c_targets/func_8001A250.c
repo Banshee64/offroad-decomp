@@ -11,19 +11,19 @@ extern s32 AngleAtan2(float, float);
    lists) and racer->angle[1] (yaw, 2^32 units per turn). */
 float RacerTrackHeadingDiff(Racer *racer)
 {
-    float d;
+    float diff;
 
     gXformVertsPtr->x = ((gPathEdgeA[racer->pathPoint].x + gPathEdgeB[racer->pathPoint].x)
                      - (gPathEdgeA[racer->prevPathPoint].x + gPathEdgeB[racer->prevPathPoint].x)) * 0.5f;
     gXformVertsPtr->z = ((gPathEdgeA[racer->pathPoint].z + gPathEdgeB[racer->pathPoint].z)
                      - (gPathEdgeA[racer->prevPathPoint].z + gPathEdgeB[racer->prevPathPoint].z)) * 0.5f;
-    d = AngleAtan2(gXformVertsPtr->x, gXformVertsPtr->z);
-    d = (d - racer->angle[1]) * 8.38190317e-08f;
-    if (d < -180.0f) {
-        d += 360.0f;
+    diff = AngleAtan2(gXformVertsPtr->x, gXformVertsPtr->z);
+    diff = (diff - racer->angle[1]) * 8.38190317e-08f;
+    if (diff < -180.0f) {
+        diff += 360.0f;
     }
-    if (d > 180.0f) {
-        d -= 360.0f;
+    if (diff > 180.0f) {
+        diff -= 360.0f;
     }
-    return d;
+    return diff;
 }

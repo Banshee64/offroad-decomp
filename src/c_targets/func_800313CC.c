@@ -3,13 +3,15 @@
 extern s32 gNumRacers;
 extern RacerFunc gSavedPhysicsFuncs[], gSavedControlFns[];
 extern Racer gRacers[];
+/* Put back every racer's physics and control callbacks from the saved
+ * copies. */
 void RacerRestoreCallbacks(void)
 {
     s32 i;
-    Racer *rec;
+    Racer *racer;
     for (i = 0; i < gNumRacers; i++) {
-        rec = &gRacers[i];
-        rec->physicsFunc = gSavedPhysicsFuncs[i];
-        rec->controlFunc = gSavedControlFns[i];
+        racer = &gRacers[i];
+        racer->physicsFunc = gSavedPhysicsFuncs[i];
+        racer->controlFunc = gSavedControlFns[i];
     }
 }

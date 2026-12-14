@@ -1,25 +1,25 @@
 /* kmc-flags: -g */
-/* arg0 minus gCameraTrackDist[0]; with two players (gNumPlayers == 2), the
-   smaller of that and arg0 minus gCameraTrackDist[1]. `best = a` is written in both
+/* Distance of a progress value ahead of the camera: progress minus gCameraTrackDist[0]; with two players (gNumPlayers == 2), the
+   smaller of that and progress minus gCameraTrackDist[1]. `best = gap` is written in both
    arms: one copy before the branch is propagated away, but per-arm copies
-   keep `a` and `best` apart (retail's move in the bne delay slot). */
+   keep `gap` and `best` apart (retail's move in the bne delay slot). */
 #include "offroad_types.h"
 extern s32 gCameraTrackDist[];
 extern s32 gNumPlayers;
 
-s32 CameraProgressDelta(s32 arg0)
+s32 CameraProgressDelta(s32 progress)
 {
-    s32 a = arg0 - gCameraTrackDist[0];
+    s32 gap = progress - gCameraTrackDist[0];
     s32 best;
 
     if (gNumPlayers == 2) {
-        best = a;
-        arg0 -= gCameraTrackDist[1];
-        if (arg0 < best) {
-            best = arg0;
+        best = gap;
+        progress -= gCameraTrackDist[1];
+        if (progress < best) {
+            best = progress;
         }
     } else {
-        best = a;
+        best = gap;
     }
     return best;
 }

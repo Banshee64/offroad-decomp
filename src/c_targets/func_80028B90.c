@@ -22,7 +22,7 @@ void ObjFlySpinTask(void)
     ObjFlySpinCtx *ctx = gCurrentTask;
     SceneObject *obj = ctx->obj;
     float step;
-    float d;
+    float dist;
     s32 k;
     s32 n;
 
@@ -42,10 +42,10 @@ fly:
         return;
     }
     step = (float)gFrameTicks * 109.51f;
-    d = (float)ctx->dist + step;
-    ctx->dist = (s32)d;
+    dist = (float)ctx->dist + step;
+    ctx->dist = (s32)dist;
     n = obj->angle[2];
-    if (!(d < 11520.0f)) {
+    if (!(dist < 11520.0f)) {
         for (k = 0; k < gFrameTicks; k++) {
             n += 0x02222223;
         }

@@ -1,10 +1,11 @@
 #include "offroad_libaudio.h"
+#include "offroad_audio.h"
 
 extern ALFreeParam *__allocParam(void);
 extern void _freePVoice(ALSynth *drvr, PVoice *pvoice);
 
 /* alSynFreeVoice: queue or immediately release a physical voice. */
-void func_8005CB00(drvr, voice)
+void alSynFreeVoice(drvr, voice)
 ALSynth *drvr;
 ALVoice *voice;
 {

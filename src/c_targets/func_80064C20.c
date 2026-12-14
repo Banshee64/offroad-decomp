@@ -1,10 +1,11 @@
 #include "offroad_names.h"
-double _ldexpf(double input, int exponent) {
+/* _ldexpf: value * 2^exponent (exponent 0 returns value unchanged). */
+double _ldexpf(double value, int exponent) {
     int scale;
 
     if (exponent) {
         scale = 1 << exponent;
-        input *= (double)scale;
+        value *= (double)scale;
     }
-    return input;
+    return value;
 }

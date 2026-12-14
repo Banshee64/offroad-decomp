@@ -5,7 +5,7 @@
 extern u8 gPakFs[][104];
 extern s32 PakRepairId(void *);
 
-/* Map the Controller Pak status for `port` to the game's pak result code. */
+/* Repair the pak ID on `port` (osPfsRepairId) and map the status to the game's pak result code. */
 s32 PakCheckRepair(s32 port)
 {
     switch (PakRepairId(gPakFs[port])) {

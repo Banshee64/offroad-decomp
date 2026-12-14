@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
+/* Push node on the front of a DMA request queue, with interrupts masked. */
 OffroadDmaRequest *DmaQueuePushFront(OffroadDmaRequestQueue *queue, OffroadDmaRequest *node)
 {
     s32 mask;

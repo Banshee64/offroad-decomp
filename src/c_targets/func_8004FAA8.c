@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_dma_matching.h"
+#include "offroad_audio.h"
 
 extern void * volatile gAudioTaskNew, * volatile gAudioTaskQueued;
 /* gFramebuffers is {address, free}[2]: D_800971AC is gFramebuffers[0][1], D_800971B0 is
@@ -11,7 +12,7 @@ extern volatile s32 gFbShown, gFbWaiting, gSoundReady, osTvType;
 extern u32 D_800971AC[];
 extern void (* volatile gTickCallback)(void);
 extern void VideoStartNextTask(void), VideoKick(void);
-extern void *osViGetCurrentFramebuffer(void), *func_800509CC(void);
+extern void *osViGetCurrentFramebuffer(void), *AudioNextTask(void);
 
 void VideoOnRetrace(void)
 {
@@ -32,7 +33,7 @@ void VideoOnRetrace(void)
         gFbWaiting = -1;
         VideoKick();
     }
-    if (gSoundReady) gAudioTaskNew = func_800509CC();
+    if (gSoundReady) gAudioTaskNew = AudioNextTask();
     if (osTvType) {
         void (*callback)(void) = gTickCallback;
         if (callback) callback();

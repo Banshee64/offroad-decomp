@@ -22,17 +22,19 @@ extern s32 gContinuing;
 extern void TextSetFont(s32);
 extern void TextDraw(s32, s32, char *);
 extern void TextDrawBonus(s32, s32, s32);
-extern void func_80034524(void);
+extern void CreditsAuxDrawStub(void);
 extern s32 CreditsSpend(void);
 extern void ArcadeStubCount(s32);
 extern void ArcadeStubSet(s32, s32);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Race HUD task: refresh the time values, blink the status message
-   (context word 6 counts down, wrapping at -20 to 20), draw the score
-   lines, and finish the race (sounds, add gContinueBonus to the player's
-   total, stop the task) when CreditsSpend agrees after the time is up or
-   the player pressed the 0x20 button. */
+/* Continue screen step: refresh the credit and coin counts, blink the
+   prompt (task word 6 counts down by gFrameTicks and wraps from -20 to 20;
+   shown while >= 0), draw the continue texts and bonus, and call the empty
+   stub CreditsAuxDrawStub. Continue (arcade counters, add gContinueBonus to the
+   player's cash, set gContinuing, end the task) when a credit arrived since
+   the task started and CreditsSpend agrees, or when the continuing player
+   presses button 0x20 and CreditsSpend agrees. */
 void ContinueStep(void)
 {
     gCreditsAvail = gCredits + gExtraCredits;
@@ -62,7 +64,7 @@ void ContinueStep(void)
     gTextPalette = 32;
     gCreditsAuxX = gCreditsTextX;
     gCreditsAuxY = gTextY + gTextLineHeight + 8;
-    func_80034524();
+    CreditsAuxDrawStub();
     TextSetFont(1);
     gTextPalette = 96;
     gTextFlags |= 4;

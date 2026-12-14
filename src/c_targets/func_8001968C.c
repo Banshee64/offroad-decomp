@@ -16,7 +16,7 @@ extern s32 gRaceStarted, gRaceEndReady;
 extern u32 gLinkInitMask, gRacerInitMask;
 extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
 extern u32 gFrameFunc, gFrameFuncDefault;
-extern void func_80048330(void);
+extern void LinkSendStub(void);
 extern u32 *TaskFind(Task);
 extern void TaskKill(u32 *);
 extern u32 *TaskCreate(Task, u32);
@@ -24,7 +24,7 @@ extern u32 *TaskCreateRaw(Task, u32);
 extern void TaskKillClass(s32, s32);
 extern void ClockStop(void);
 extern void GfxFullScreenQuad(void);
-extern void HudJoinNowStep(void), func_80048360(void), func_80048320(void);
+extern void HudJoinNowStep(void), DemoExitTask(void), LinkStubTask(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Link-play slot task: publishes this machine's state in its gLinkPackets
@@ -42,7 +42,7 @@ void LinkWaitTask(void)
     s32 i;
     s32 mask;
     u32 state;
-    u32 *t;
+    u32 *task;
 
     if (gLinkDisabled != 0) {
         TaskSetNext(gCurrentTask[1], -1);
@@ -58,7 +58,7 @@ void LinkWaitTask(void)
     }
     gLinkPackets[cur].timeRand = (gRaceTimeLeft << 16) | gRandIndex;
     gLinkSyncTimeLeft = gRaceTimeLeft;
-    func_80048330();
+    LinkSendStub();
     for (i = 3, mask = 8; i >= 0; i--, mask >>= 1) {
         if (!(gLinkPresentMask & mask)) {
             if (gLinkSlotMask & mask) {
@@ -92,10 +92,10 @@ void LinkWaitTask(void)
     gRaceStarted = ready == gLinkPlayerCount;
     gRaceEndReady = done == gLinkPlayerCount;
     gLinkInitMask = gRacerInitMask;
-    t = TaskFind(HudJoinNowStep);
-    if (t != 0) {
+    task = TaskFind(HudJoinNowStep);
+    if (task != 0) {
         if (waiting == 0) {
-            TaskKill(t);
+            TaskKill(task);
             goto end;
         }
         goto set;
@@ -104,7 +104,7 @@ void LinkWaitTask(void)
 quit:
     TaskKillClass(2048, 2048);
     TaskKillClass(2560, 2560);
-    TaskCreateRaw(func_80048320, 17);
+    TaskCreateRaw(LinkStubTask, 17);
     ClockStop();
     GfxFullScreenQuad();
     D_800CF620 = 8;
@@ -113,16 +113,16 @@ quit:
     return;
 spawn:
     if (waiting != 0) {
-        t = TaskFind(func_80048360);
-        if (t != 0) {
-            TaskKill(t);
+        task = TaskFind(DemoExitTask);
+        if (task != 0) {
+            TaskKill(task);
         }
-        t = TaskCreate(HudJoinNowStep, 0x8800);
-        if (t != 0) {
-            t[5] = 20;
+        task = TaskCreate(HudJoinNowStep, 0x8800);
+        if (task != 0) {
+            task[5] = 20;
         }
     set:
-        t[6] = waiting + gLinkPlayerCount;
+        task[6] = waiting + gLinkPlayerCount;
     }
 end:
     TaskSetNext(gCurrentTask[1], 1);

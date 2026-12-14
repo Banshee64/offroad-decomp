@@ -9,21 +9,26 @@ extern void __osEnqueueAndYield(OSThread **queue);
 extern void __osEnqueueThread(OSThread **queue, OSThread *thread);
 extern OSThread *__osPopThread(OSThread **queue);
 extern void __osDispatchThread(void);
-void osStartThread(OSThread *thread) {
-    register unsigned int saved = __osDisableInt();
-    switch (thread->state) {
+/*
+ * osStartThread: makes a waiting or stopped thread runnable (a stopped thread with
+ * its own wait queue moves the queue head to the run queue instead), then
+ * dispatches or yields if the run queue now has a higher priority.
+ */
+void osStartThread(OSThread *t) {
+    register unsigned int savedMask = __osDisableInt();
+    switch (t->state) {
     case 8:
-        thread->state = 2;
-        __osEnqueueThread(&D_80085AD8, thread);
+        t->state = 2;
+        __osEnqueueThread(&D_80085AD8, t);
         break;
     case 1:
-        if (thread->queue == 0 || thread->queue == &D_80085AD8) {
-            thread->state = 2;
-            __osEnqueueThread(&D_80085AD8, thread);
+        if (t->queue == 0 || t->queue == &D_80085AD8) {
+            t->state = 2;
+            __osEnqueueThread(&D_80085AD8, t);
         } else {
-            thread->state = 8;
-            __osEnqueueThread(thread->queue, thread);
-            __osEnqueueThread(&D_80085AD8, __osPopThread(thread->queue));
+            t->state = 8;
+            __osEnqueueThread(t->queue, t);
+            __osEnqueueThread(&D_80085AD8, __osPopThread(t->queue));
         }
         break;
     }
@@ -33,5 +38,5 @@ void osStartThread(OSThread *thread) {
         D_80085AE0->state = 2;
         __osEnqueueAndYield(&D_80085AD8);
     }
-    __osRestoreInt(saved);
+    __osRestoreInt(savedMask);
 }

@@ -121,3 +121,19 @@ Settled (2026-12-13):
   two-argument call was our prototype (the one-argument call is byte-exact).
 - `gTruckStats` has 12 pointers (one per truck) to 11 distinct `RacerParams`
   tables: trucks 2 and 9 share one.
+- `TaskCreateRawAfter` (80043D68) stores `item->next` into
+  `activeSchedulerItemHead->next` where `TaskCreateAfter` moves the head to
+  `item->next`; when the item is the head, its link is written onto itself and
+  the item stays at the head of the list.
+- `SurfaceSoundStart` (8003B0AC) writes 255 into words 9 and 12 of the task
+  that calls it, not of the tasks it creates.
+- `RewardDisplayTask` (800462F8) draws the two-player banner only when
+  `gViewIndex != slot`, so each player sees the other's reward.
+- `RaceFinishTask` reads `gPlayerRacers[1]` for the single-player average
+  speed.
+- `ObjDriftAlongMtxTask` (80029890) stores the y term and then the y term
+  times the matrix z into the same task word 9, and passes an uninitialised
+  float.
+- `SoundPlayAtRacer` (80017F10) calls `SoundPlayScaledForPlayer` with four
+  arguments; our earlier prototype had three, and the fourth (`found`) was
+  already in a3 in retail.

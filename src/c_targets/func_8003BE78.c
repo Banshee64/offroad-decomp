@@ -4,6 +4,11 @@ extern u32 gParticlePaletteTable, gParticleImageBase, gParticlePaletteBase, gSur
 extern u32 *ParticleAlloc(u32 *, u32 *, u32);
 extern void ObjLink(u32 *);
 extern float AngleSinCosLerp(s32, float *);
+/* Set up a wheel particle: bind it to the surface's particle palette and the
+ * particle image, attach it to the owner's wheel slot (or link it free when
+ * the owner has gParticleDetachFlag), and give it a velocity along the
+ * model's heading (scaled by -10.56 or -28.8, lift 0 / 5.94 / 9.68 by object
+ * flags 1 / 2 / neither). */
 u32 *ParticleInitWheel(u32 *object, u32 *model, u32 *owner, s32 slot, u32 flags)
 {
     u32 offset = slot * 104 + 280;
@@ -14,12 +19,12 @@ u32 *ParticleInitWheel(u32 *object, u32 *model, u32 *owner, s32 slot, u32 flags)
     object[18] = gParticlePaletteTable;
     {
         u32 index = part[18];
-        u32 palette = gParticleImageBase;
-        u32 image = gParticlePaletteBase;
+        u32 image = gParticleImageBase;
+        u32 palette = gParticlePaletteBase;
         u32 base = gSurfaceParticlePaletteOffs[index];
 
-        object[20] = palette;
-        object[19] = image + base;
+        object[20] = image;
+        object[19] = palette + base;
     }
     mode = gSurfaceParticleMode[part[18]];
     object[23] = mode;

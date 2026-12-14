@@ -8,6 +8,9 @@ extern char gTextPaused[], gTextContinue[], gTextQuit[];
 extern char gTextQuitQuery[], gTextNo[], gTextYes[];
 extern void TextSetFont(s32), TextDraw(s32, s32, const char *);
 
+/* Draw the pause menu ("paused" continue/quit, or the quit query no/yes)
+ * with the selection highlighted in palette 32; in two-player mode (mode
+ * set) only on the other player's view. */
 void PauseMenuDraw(s32 mode)
 {
     s32 pause = gPausePlayer;

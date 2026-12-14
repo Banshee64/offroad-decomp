@@ -14,15 +14,15 @@ void RacerStartNitro(Racer *racer)
     racer->nitroCount--;
     timer = racer->nitroTimer;
     if (!timer) {
-        float a, b, c;
+        float torque, boost, grip;
         if (racer->flags & 0x1000000) racer->nitroTimer = 360;
         else racer->nitroTimer = 180;
-        a = racer->torqueScale + 0.67f;
-        b = racer->boost + 0.3f;
-        c = racer->gripScale - 0.15f;
-        racer->torqueScale = a;
-        racer->boost = b;
-        racer->gripScale = c;
+        torque = racer->torqueScale + 0.67f;
+        boost = racer->boost + 0.3f;
+        grip = racer->gripScale - 0.15f;
+        racer->torqueScale = torque;
+        racer->boost = boost;
+        racer->gripScale = grip;
         racer->driveRatio = RacerDriveRatioAddTopSpeed(racer, 39.11111068725586f);
     } else {
         racer->nitroTimer = timer + ((racer->flags & 0x1000000) ? 360 : 180);

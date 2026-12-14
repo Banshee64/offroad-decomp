@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
+#include "offroad_names.h"
 
 /* Empty stub. */
-void func_80034524(void)
+void CreditsAuxDrawStub(void)
 {
 }

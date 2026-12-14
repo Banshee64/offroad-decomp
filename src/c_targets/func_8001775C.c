@@ -16,11 +16,11 @@ extern void GfxDrawSprite(DrawBlit *);
    four pairs of 256x256 texture quads rotated by the view roll. */
 void SkyDraw(s32 mode)
 {
-    float v[8];
-    float c;
+    float corners[8];
+    float rollCos;
     float s;
     float pitch;
-    DrawBlit *q;
+    DrawBlit *quad;
     DrawBlit *fill;
     s32 i;
     s32 row;
@@ -68,18 +68,18 @@ void SkyDraw(s32 mode)
             y = -0xA0;
         }
     }
-    s = AngleSinCosLerp(-gCameras[gViewIndex].angle[2], &c);
+    s = AngleSinCosLerp(-gCameras[gViewIndex].angle[2], &rollCos);
     y -= 200;
-    v[0] = y * c;
-    v[2] = s * 288.0f;
-    v[1] = v[0] - v[2] + 200.0f;
-    v[3] = v[0] + v[2] + 200.0f;
-    if (v[1] > 0.0f || v[3] > 0.0f) {
+    corners[0] = y * rollCos;
+    corners[2] = s * 288.0f;
+    corners[1] = corners[0] - corners[2] + 200.0f;
+    corners[3] = corners[0] + corners[2] + 200.0f;
+    if (corners[1] > 0.0f || corners[3] > 0.0f) {
         fill = &gSkyQuads[8];
-        if (v[1] < 0.0f) {
-            v[1] = 0.0f;
-        } else if (v[3] < 0.0f) {
-            v[3] = 0.0f;
+        if (corners[1] < 0.0f) {
+            corners[1] = 0.0f;
+        } else if (corners[3] < 0.0f) {
+            corners[3] = 0.0f;
         }
         fill->x0 = 0;
         fill->y0 = 0;
@@ -87,47 +87,47 @@ void SkyDraw(s32 mode)
         fill->y1 = 0;
         fill->x2 = 0x200;
         fill->x3 = 0;
-        fill->y2 = (s32)v[3] + 2;
-        fill->y3 = (s32)v[1] + 2;
+        fill->y2 = (s32)corners[3] + 2;
+        fill->y3 = (s32)corners[1] + 2;
         GfxDrawSprite(fill);
     }
-    for (i = 0, q = gSkyQuads; i < 4; i++) {
-        v[0] = x;
-        v[1] = y;
-        v[2] = x + 0x100;
-        v[3] = y;
-        v[4] = x + 0x100;
-        v[5] = y + 0x100;
-        v[6] = x;
-        v[7] = y + 0x100;
-        q->x0 = (s32)(v[0] * c - v[1] * s) + 256;
-        q->y0 = (s32)(v[1] * c + v[0] * s) + 200;
-        q->x1 = (s32)(v[2] * c - v[3] * s) + 256;
-        q->y1 = (s32)(v[3] * c + v[2] * s) + 200;
-        q->x2 = (s32)(v[4] * c - v[5] * s) + 256;
-        q->y2 = (s32)(v[5] * c + v[4] * s) + 200;
-        q->x3 = (s32)(v[6] * c - v[7] * s) + 256;
-        q->y3 = (s32)(v[7] * c + v[6] * s) + 200;
+    for (i = 0, quad = gSkyQuads; i < 4; i++) {
+        corners[0] = x;
+        corners[1] = y;
+        corners[2] = x + 0x100;
+        corners[3] = y;
+        corners[4] = x + 0x100;
+        corners[5] = y + 0x100;
+        corners[6] = x;
+        corners[7] = y + 0x100;
+        quad->x0 = (s32)(corners[0] * rollCos - corners[1] * s) + 256;
+        quad->y0 = (s32)(corners[1] * rollCos + corners[0] * s) + 200;
+        quad->x1 = (s32)(corners[2] * rollCos - corners[3] * s) + 256;
+        quad->y1 = (s32)(corners[3] * rollCos + corners[2] * s) + 200;
+        quad->x2 = (s32)(corners[4] * rollCos - corners[5] * s) + 256;
+        quad->y2 = (s32)(corners[5] * rollCos + corners[4] * s) + 200;
+        quad->x3 = (s32)(corners[6] * rollCos - corners[7] * s) + 256;
+        quad->y3 = (s32)(corners[7] * rollCos + corners[6] * s) + 200;
         row = tex >> 8;
-        q->texture = gSkyTexture + row * 0x4D00;
-        GfxDrawSprite(q++);
-        v[1] += 256.0f;
-        v[3] += 256.0f;
-        v[5] += 256.0f;
-        v[7] += 256.0f;
-        q->x0 = (s32)(v[0] * c - v[1] * s) + 256;
-        q->y0 = (s32)(v[1] * c + v[0] * s) + 200;
-        q->x1 = (s32)(v[2] * c - v[3] * s) + 256;
-        q->y1 = (s32)(v[3] * c + v[2] * s) + 200;
-        q->x2 = (s32)(v[4] * c - v[5] * s) + 256;
-        q->y2 = (s32)(v[5] * c + v[4] * s) + 200;
-        q->x3 = (s32)(v[6] * c - v[7] * s) + 256;
-        q->y3 = (s32)(v[7] * c + v[6] * s) + 200;
-        q->texture = gSkyTexture + 0xE700;
+        quad->texture = gSkyTexture + row * 0x4D00;
+        GfxDrawSprite(quad++);
+        corners[1] += 256.0f;
+        corners[3] += 256.0f;
+        corners[5] += 256.0f;
+        corners[7] += 256.0f;
+        quad->x0 = (s32)(corners[0] * rollCos - corners[1] * s) + 256;
+        quad->y0 = (s32)(corners[1] * rollCos + corners[0] * s) + 200;
+        quad->x1 = (s32)(corners[2] * rollCos - corners[3] * s) + 256;
+        quad->y1 = (s32)(corners[3] * rollCos + corners[2] * s) + 200;
+        quad->x2 = (s32)(corners[4] * rollCos - corners[5] * s) + 256;
+        quad->y2 = (s32)(corners[5] * rollCos + corners[4] * s) + 200;
+        quad->x3 = (s32)(corners[6] * rollCos - corners[7] * s) + 256;
+        quad->y3 = (s32)(corners[7] * rollCos + corners[6] * s) + 200;
+        quad->texture = gSkyTexture + 0xE700;
         if (mode != 0) {
-            q->texture += (s32)(row * 13440.0f);
+            quad->texture += (s32)(row * 13440.0f);
         }
-        GfxDrawSprite(q++);
+        GfxDrawSprite(quad++);
         x += 0x100;
         tex += 0x100;
         if (tex >= 0x300) {

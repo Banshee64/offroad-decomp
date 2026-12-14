@@ -4,7 +4,7 @@ extern u32 *gObjDormantSentinel;
 extern u32 gObjFreeList, gObjFlagPersistent, gObjFlagHasAnim, gObjFlagHasTask;
 extern void AnimStop(u32 *), ObjKillTask(u32 *), ObjDListUnlink(u32 *);
 
-/* Release every matching object on the second list unless it is pinned. */
+/* Free every dormant object whose tag & mask == id, unless it is gObjFlagPersistent. */
 void ObjFreeTaggedDormant(u32 id, u32 mask)
 {
     u32 *current = gObjDormantSentinel;

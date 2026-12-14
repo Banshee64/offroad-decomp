@@ -31,9 +31,9 @@ void ObjPathLeaderStep(void)
     TrackObjKey *n;
     float t;
     s32 type;
-    SceneObject *o;
+    SceneObject *puff;
     register u32 mask;
-    s32 unused[2];
+    s32 unused[2]; /* unused; reproduces the retail 8-byte frame slot */
 
     gCurrentTask->timer += gFrameTicks;
     while (gCurrentTask->timer >= 2) {
@@ -112,29 +112,29 @@ void ObjPathLeaderStep(void)
     gCurrentTask->obj->tag &= 0xFF00FFFF;
     gCurrentTask->obj->tag |= gCurrentTask->section << 16;
     if (step > 0) {
-        o = ObjSpawnDropAtCurrent(gFxPuffTemplate, gCurrentTask->section);
-        if (o != 0) {
+        puff = ObjSpawnDropAtCurrent(gFxPuffTemplate, gCurrentTask->section);
+        if (puff != 0) {
             if (gCurrentTask->obj->flags & gObjFlagActive) {
                 SoundPlayScaled(48, 255, 1.0f);
             }
             n -= 2;
-            o->pos.x = n->pos.x;
-            o->pos.y = n->pos.y;
-            o->pos.z = n->pos.z;
-            o->paletteTable = (s32)gFxPaletteTable;
-            o->paletteBase = gFxPaletteBase;
-            o->imageBase = gFxImageBase;
+            puff->pos.x = n->pos.x;
+            puff->pos.y = n->pos.y;
+            puff->pos.z = n->pos.z;
+            puff->paletteTable = (s32)gFxPaletteTable;
+            puff->paletteBase = gFxPaletteBase;
+            puff->imageBase = gFxImageBase;
         }
     } else if (step < 0) {
-        o = ObjSpawnDropAtCurrent(gFxPuffTemplate, gCurrentTask->section);
-        if (o != 0) {
+        puff = ObjSpawnDropAtCurrent(gFxPuffTemplate, gCurrentTask->section);
+        if (puff != 0) {
             n -= 1;
-            o->pos.x = n->pos.x;
-            o->pos.y = n->pos.y;
-            o->pos.z = n->pos.z;
-            o->paletteTable = (s32)gFxPaletteTable;
-            o->paletteBase = gFxPaletteBase;
-            o->imageBase = gFxImageBase;
+            puff->pos.x = n->pos.x;
+            puff->pos.y = n->pos.y;
+            puff->pos.z = n->pos.z;
+            puff->paletteTable = (s32)gFxPaletteTable;
+            puff->paletteBase = gFxPaletteBase;
+            puff->imageBase = gFxImageBase;
         }
     }
     TaskSetNext(gCurrentTask->callback, 1);

@@ -8,6 +8,8 @@ extern s32 gGameMode;
 extern void RacerPhysicsDrive(Racer *);
 extern void AiStartControl(Racer *);
 
+/* Demo mode: give every racer the drive physics and the AI controller; the AI
+   starts after 7 seconds when pacing is on in mode 1, else staggered by racer index. */
 void RacerInitDemoControls(void)
 {
     s32 i;

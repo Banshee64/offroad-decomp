@@ -1,6 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_object.h"
 
+/* Link node into a doubly linked object list right after head. */
 void ObjListPushDouble(ObjDListNode *head, ObjDListNode *node) {
     ObjDListNode *next = head->next;
 

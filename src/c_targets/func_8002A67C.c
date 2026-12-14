@@ -2,16 +2,16 @@
  * - The time loop is a do-while entered by goto (retail j + bgezl; a while
  *   loop's exit test would be duplicated by jump.c).
  * - The time scale goes through dx (`dx = context[6]; rate *= dx;`) and the
- *   list base through a (`a = context[7]; ... a = a + index`): both
+ *   list base through point (`point = context[7]; ... point = point + index`): both
  *   variables are set more than once, so sched1 does not give their loads
  *   the birthing-insn maximum priority, and they stay at the top of the
  *   block as in retail.
  * - `index *= 12` (a byte offset added to the u32 base) puts the offset in
  *   index's register (a1).
  * - Each difference loads the current point into its own variable first
- *   (`dx = *a; dx = *b++ - dx;`); reassigning it makes CSE forget the load,
- *   so the sums reload a[-1], a[0], a[1] as retail does. Only one increment
- *   per pointer (b inside the first difference, then a).
+ *   (`dx = *point; dx = *nextPoint++ - dx;`); reassigning it makes CSE forget the load,
+ *   so the sums reload point[-1], point[0], point[1] as retail does. Only one increment
+ *   per pointer (nextPoint inside the first difference, then point).
  * - The z product and sum reuse rate (retail mul.s f8,f8,f2 into rate's
  *   register; `dz *= rate` gives the operands the other way round). */
 /* kmc-flags: -g */
@@ -27,8 +27,8 @@ s32 ObjFollowPoints(s32 period, float rate)
     u32 *context = gCurrentTask;
     s32 time;
     s32 index;
-    float *a;
-    float *b;
+    float *point;
+    float *nextPoint;
     float dx;
     float dy;
     float dz;
@@ -48,26 +48,26 @@ s32 ObjFollowPoints(s32 period, float rate)
         index = context[8] - 2;
     }
     context[9] = index;
-    a = (float *)context[7];
+    point = (float *)context[7];
     dx = (s32)context[6];
     rate *= dx;
     index *= 12;
-    b = (float *)((u32)a + index);
-    b += 3;
-    a = (float *)((u32)a + index);
-    dx = *a;
-    dx = *b++ - dx;
-    a++;
+    nextPoint = (float *)((u32)point + index);
+    nextPoint += 3;
+    point = (float *)((u32)point + index);
+    dx = *point;
+    dx = *nextPoint++ - dx;
+    point++;
     dx *= rate;
-    dy = a[0];
-    dy = b[0] - dy;
+    dy = point[0];
+    dy = nextPoint[0] - dy;
     dy *= rate;
-    dz = a[1];
-    dz = b[1] - dz;
+    dz = point[1];
+    dz = nextPoint[1] - dz;
     rate *= dz;
-    dx += a[-1];
-    dy += a[0];
-    rate += a[1];
+    dx += point[-1];
+    dy += point[0];
+    rate += point[1];
     obj = (float *)context[5];
     obj[12] = dx;
     obj[13] = dy;

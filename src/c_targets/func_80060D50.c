@@ -6,6 +6,8 @@ extern int osPiRawReadIo(unsigned int address, unsigned int *value);
 extern void bzero(void *address, int size);
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
+/* osCartRomInit: build the cartridge ROM PI handle from the ROM header's
+ * timing word and add it to the PI handle table (once). */
 OSPiHandle *osCartRomInit(void) {
     unsigned int domain = 0;
     unsigned int saved_mask;

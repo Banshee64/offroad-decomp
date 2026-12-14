@@ -23,12 +23,12 @@ extern char gTextInsertCoins[];
 extern void TextSetFont(s32);
 extern void TextDrawTruncated(char *, s32, u32, u32, u32);
 extern void TextDrawIntSuffix(u32, u32, u32, u32);
-extern void func_80034524(void);
+extern void CreditsAuxDrawStub(void);
 extern void HudDrawMessageLines(void);
 extern void CreditsPromptHide(void);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* HUD task: counts down context word 6 and then hands over to
+/* Credits prompt, shown phase: counts down task word 6 and then hands over to
    CreditsPromptHide (re-arming the count at 30 and clearing bit 0 of
    gCabinetLamps). While running, either shows the gTextPressStart message (sound
    1209 once, sets bit 0 of gCabinetLamps) when gFreePlay is set or
@@ -65,7 +65,7 @@ void CreditsPromptShow(void)
             TextDrawTruncated(gTextInsertCoins, 1, gCreditsTextX, gCreditsTextY, gCreditsTextFlags);
         }
     }
-    func_80034524();
+    CreditsAuxDrawStub();
     if (gPromptMsgEnabled == 0) {
         gPromptMsgTimer = 0;
     }

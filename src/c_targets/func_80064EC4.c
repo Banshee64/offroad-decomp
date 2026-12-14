@@ -1,7 +1,8 @@
 #include "offroad_names.h"
+/* _getVol: applies a 16.16 ramp rate once per 8 samples: volume * rate^(samples/8). */
 float _getVol(
-    float initial_volume, int samples, short rate_high,
-    unsigned short rate_low
+    float volume, int samples, short rateHigh,
+    unsigned short rateLow
 ) {
     float rate;
     float factor;
@@ -9,9 +10,9 @@ float _getVol(
 
     samples >>= 3;
     if (samples == 0) {
-        return initial_volume;
+        return volume;
     }
-    rate = ((float)(rate_high << 16) + (float)rate_low) / 65536;
+    rate = ((float)(rateHigh << 16) + (float)rateLow) / 65536;
     factor = 1.0;
     for (i = 0; i < 32; i++) {
         if (samples & 1) {
@@ -23,6 +24,6 @@ float _getVol(
         }
         rate *= rate;
     }
-    initial_volume *= factor;
-    return initial_volume;
+    volume *= factor;
+    return volume;
 }

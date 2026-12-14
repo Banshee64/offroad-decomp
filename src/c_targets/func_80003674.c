@@ -29,7 +29,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void RacerPhysicsTask(void)
 {
     s32 i;
-    Racer *p;
+    Racer *racer;
 
     D_800CF608 = 0;
     gIdleRpm = gIdleRpmWobble[gIdleRpmWobbleIndex] + 750.0f;
@@ -55,64 +55,64 @@ void RacerPhysicsTask(void)
         }
     }
     for (i = 0; i < gNumRacers; i++) {
-        p = &gRacers[i];
-        p->prevPos = p->pos;
+        racer = &gRacers[i];
+        racer->prevPos = racer->pos;
     }
     for (i = 0; i < gNumRacers; i++) {
-        p = &gRacers[i];
-        if (gCatchUpActive != 0 && !(p->flags & 8) && gLeadHuman != 0) {
-            if ((gCatchUpWork = gLeadHuman->progress - p->progress) < 0.0f) {
+        racer = &gRacers[i];
+        if (gCatchUpActive != 0 && !(racer->flags & 8) && gLeadHuman != 0) {
+            if ((gCatchUpWork = gLeadHuman->progress - racer->progress) < 0.0f) {
                 gCatchUpWork = 0.0f;
             }
             if ((gCatchUpWork *= 2.6041667e-5f) > 1.0f) {
                 gCatchUpWork = 1.0f;
             }
-            if (gAiPacing == 0 && !(p->flags & 1)) {
+            if (gAiPacing == 0 && !(racer->flags & 1)) {
                 gCatchUpWork *= gDifficulty * 0.65f + 0.35f;
             }
-            if ((gCatchUpWork -= p->catchUpBoost) < 0.0f) gCatchUpWork *= 0.01f; else gCatchUpWork *= 0.3f;
-            p->catchUpBoost += gCatchUpWork;
+            if ((gCatchUpWork -= racer->catchUpBoost) < 0.0f) gCatchUpWork *= 0.01f; else gCatchUpWork *= 0.3f;
+            racer->catchUpBoost += gCatchUpWork;
         } else {
-            p->catchUpBoost = 0.0f;
+            racer->catchUpBoost = 0.0f;
         }
-        gPrevCheckpointA = p->wheel[0].cell;
-        gPrevCheckpointB = p->wheel[1].cell;
-        PathSelectCurrent(p);
-        gCatchUpWork = p->catchUpBoost;
-        p->torqueScale += gCatchUpWork * 0.1f;
-        p->boost += gCatchUpWork * 0.3f;
-        p->droopRate += gCatchUpWork * 0.25f;
-        p->gripScale -= gCatchUpWork * 0.2f;
+        gPrevCheckpointA = racer->wheel[0].cell;
+        gPrevCheckpointB = racer->wheel[1].cell;
+        PathSelectCurrent(racer);
+        gCatchUpWork = racer->catchUpBoost;
+        racer->torqueScale += gCatchUpWork * 0.1f;
+        racer->boost += gCatchUpWork * 0.3f;
+        racer->droopRate += gCatchUpWork * 0.25f;
+        racer->gripScale -= gCatchUpWork * 0.2f;
         if (gAiPacing == 0) {
-            p->speedBonus += gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
+            racer->speedBonus += gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
         }
-        if (p->physicsFunc != 0) {
-            p->physicsFunc(p);
+        if (racer->physicsFunc != 0) {
+            racer->physicsFunc(racer);
         }
-        p->torqueScale -= gCatchUpWork * 0.1f;
-        p->boost -= gCatchUpWork * 0.3f;
-        p->droopRate -= gCatchUpWork * 0.25f;
-        p->gripScale += gCatchUpWork * 0.2f;
+        racer->torqueScale -= gCatchUpWork * 0.1f;
+        racer->boost -= gCatchUpWork * 0.3f;
+        racer->droopRate -= gCatchUpWork * 0.25f;
+        racer->gripScale += gCatchUpWork * 0.2f;
         if (gAiPacing == 0) {
-            p->speedBonus -= gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
+            racer->speedBonus -= gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
         }
-        PathUpdateProgress(p);
-        p->roadPos = PathRoadFraction(p);
-        p->body->progress = p->pathDist;
-        if (!(p->flags & 8)) {
-            if (gPrevCheckpointA != p->wheel[0].cell) {
-                RacerCheckCheckpoint(p, p->wheel[0].cell);
-                if (gPrevCheckpointA > p->wheel[0].cell && (p->flags & 0x100)) {
-                    RacerStartWrongWayTurn(p);
+        PathUpdateProgress(racer);
+        racer->roadPos = PathRoadFraction(racer);
+        racer->body->progress = racer->pathDist;
+        if (!(racer->flags & 8)) {
+            if (gPrevCheckpointA != racer->wheel[0].cell) {
+                RacerCheckCheckpoint(racer, racer->wheel[0].cell);
+                if (gPrevCheckpointA > racer->wheel[0].cell && (racer->flags & 0x100)) {
+                    RacerStartWrongWayTurn(racer);
                 }
-            } else if (gPrevCheckpointB != p->wheel[1].cell) {
-                RacerCheckCheckpoint(p, p->wheel[1].cell);
-                if (gPrevCheckpointB > p->wheel[1].cell && (p->flags & 0x100)) {
-                    RacerStartWrongWayTurn(p);
+            } else if (gPrevCheckpointB != racer->wheel[1].cell) {
+                RacerCheckCheckpoint(racer, racer->wheel[1].cell);
+                if (gPrevCheckpointB > racer->wheel[1].cell && (racer->flags & 0x100)) {
+                    RacerStartWrongWayTurn(racer);
                 }
             }
-            if (gTrackSections[p->section].flags & 8) {
-                RacerVelTowardPath(p);
+            if (gTrackSections[racer->section].flags & 8) {
+                RacerVelTowardPath(racer);
             }
         }
     }

@@ -1,44 +1,48 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
 
-int alEnvmixerParam(void *filter, int parameter_id, void *parameter) {
-    ALFilter *audio_filter = (ALFilter *)filter;
+/*
+ * alEnvmixerParam: queues parameter updates (ADD_UPDATE), resets or starts the mixer,
+ * sets its source, and passes other parameters on to the source filter.
+ */
+int alEnvmixerParam(void *filter, int paramID, void *param) {
+    ALFilter *audioFilter = (ALFilter *)filter;
     ALEnvMixer *mixer = (ALEnvMixer *)filter;
 
-    switch (parameter_id) {
+    switch (paramID) {
     case AL_FILTER_ADD_UPDATE:
         if (mixer->ctrlTail) {
-            mixer->ctrlTail->next = (ALParam *)parameter;
+            mixer->ctrlTail->next = (ALParam *)param;
         } else {
-            mixer->ctrlList = (ALParam *)parameter;
+            mixer->ctrlList = (ALParam *)param;
         }
-        mixer->ctrlTail = (ALParam *)parameter;
+        mixer->ctrlTail = (ALParam *)param;
         break;
     case AL_FILTER_RESET:
         mixer->first = 1;
         mixer->motion = 0;
         mixer->volume = 1;
-        if (audio_filter->source) {
-            audio_filter->source->setParam(
-                audio_filter->source, AL_FILTER_RESET, parameter
+        if (audioFilter->source) {
+            audioFilter->source->setParam(
+                audioFilter->source, AL_FILTER_RESET, param
             );
         }
         break;
     case AL_FILTER_START:
         mixer->motion = 1;
-        if (audio_filter->source) {
-            audio_filter->source->setParam(
-                audio_filter->source, AL_FILTER_START, parameter
+        if (audioFilter->source) {
+            audioFilter->source->setParam(
+                audioFilter->source, AL_FILTER_START, param
             );
         }
         break;
     case AL_FILTER_SET_SOURCE:
-        audio_filter->source = (ALFilter *)parameter;
+        audioFilter->source = (ALFilter *)param;
         break;
     default:
-        if (audio_filter->source) {
-            audio_filter->source->setParam(
-                audio_filter->source, parameter_id, parameter
+        if (audioFilter->source) {
+            audioFilter->source->setParam(
+                audioFilter->source, paramID, param
             );
         }
         break;

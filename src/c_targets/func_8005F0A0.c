@@ -15,6 +15,8 @@ extern int __osPfsReleasePages(OSPfs *pfs, __OSInode *inode,
                         int flag);
 extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
+/* osPfsDeleteFile: free every page of a Controller Pak file across banks
+ * and clear its directory entry. */
 int osPfsDeleteFile(OSPfs *pfs, unsigned short company_code,
                   unsigned int game_code, unsigned char *game_name,
                   unsigned char *ext_name) {

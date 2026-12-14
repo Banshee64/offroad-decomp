@@ -35,7 +35,7 @@ void ObjSlideTask(void)
     u32 cell;
     u32 hi;
     s32 v;
-    s32 n;
+    s32 templateId;
     s32 node;
     float dt;
     float h;
@@ -106,11 +106,11 @@ loop:
             } else if ((u32)spawned->next & gObjDoubleListMask) {
                 /* Retail tests spawned before assigning it (s3 holds the
                    object spawned on an earlier frame). */
-                n = gSlideSpawnTemplates[v];
+                templateId = gSlideSpawnTemplates[v];
                 v++;
                 v &= 3;
                 ctx->spawn = v;
-                spawned = ObjAlloc(n);
+                spawned = ObjAlloc(templateId);
                 spawned->slot = obj->slot;
                 spawned->tag = obj->tag;
                 spawned->progress = obj->progress;

@@ -26,7 +26,7 @@ void AudioStartup(void)
     SeqConfig unused; /* gives retail's stack frame; the limits stay at their defaults */
     u32 size;
     u32 tableSize;
-    void *data;
+    void *buffer;
 
     alHeapInit(gAudioHeap, gAudioHeapMem, 0x38400);
     {
@@ -47,11 +47,11 @@ void AudioStartup(void)
     SeqSetEffectVolume(0);
     SeqSetMusicVolume(0);
     size = SeqGetMemorySize((u32)(unsigned long)D_00C75030);
-    data = alHeapDBAlloc(0, 0, gAudioHeap, 1, size);
-    SeqOpen((u32)(unsigned long)D_00C75030, data, size);
+    buffer = alHeapDBAlloc(0, 0, gAudioHeap, 1, size);
+    SeqOpen((u32)(unsigned long)D_00C75030, buffer, size);
     tableSize = SeqGetTableSize(SeqGetPlayer(), (u32)(unsigned long)D_00C84340);
-    data = alHeapDBAlloc(0, 0, gAudioHeap, 1, tableSize);
-    SeqLoadTable(SeqGetPlayer(), (u32)(unsigned long)D_00C84340, 0, data, tableSize);
+    buffer = alHeapDBAlloc(0, 0, gAudioHeap, 1, tableSize);
+    SeqLoadTable(SeqGetPlayer(), (u32)(unsigned long)D_00C84340, 0, buffer, tableSize);
     SeqStopAll();
     SeqLoadAll();
 }

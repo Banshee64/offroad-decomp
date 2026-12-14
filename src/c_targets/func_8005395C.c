@@ -4,6 +4,7 @@
 
 extern void SeqTrackResume(SeqTrack *, SeqInstance *);
 
+/* Resume every track of the resume-pending instances of seqId. */
 void SeqDoResume(s32 seqId)
 {
     s32 count;
@@ -11,7 +12,7 @@ void SeqDoResume(s32 seqId)
     u32 n;
     s32 left;
     u8 *id;
-    s32 m;
+    s32 slots;
 
     if (SeqIsLoaded(seqId) != 0) {
         SeqLock();
@@ -25,8 +26,8 @@ void SeqDoResume(s32 seqId)
                         left = inst->numTracks;
                         inst->resumePending = 0;
                         id = inst->tracks;
-                        m = gSeqPlayer->tracksPerInstance;
-                        while (m--) {
+                        slots = gSeqPlayer->tracksPerInstance;
+                        while (slots--) {
                             if (*id != SEQ_NO_TRACK) {
                                 SeqTrackResume(&gSeqPlayer->tracks[*id], inst);
                                 if (--left == 0) {

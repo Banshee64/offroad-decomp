@@ -1,2 +1,4 @@
-void func_80048380(void) {
+#include "offroad_names.h"
+/* Empty stub, called by GameModeStartTask, DemoRaceStartTask and RaceStartTask. */
+void RaceStartStub(void) {
 }

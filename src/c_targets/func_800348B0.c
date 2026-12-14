@@ -8,6 +8,7 @@ extern void TextSetFont(s32);
 extern void TextDraw(s32, s32, void *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
+/* Draw the centred "free race!" banner every frame. */
 void HudFreeRaceBanner(void)
 {
     TextSetFont(0);

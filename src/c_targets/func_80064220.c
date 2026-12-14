@@ -12,26 +12,31 @@ extern Acmd *_pullSubFrame(
 extern float _getVol(float, int, short, unsigned short);
 extern void __freeParam(ALParam *);
 extern void _freePVoice(ALSynth *, PVoice *);
+/*
+ * alEnvmixerPull: walks the envelope mixer's queued parameter updates in sample
+ * order, mixing the sub-frame before each one (start/stop/free voice, volume,
+ * pan, fx amount), then mixes the rest of the frame.
+ */
 Acmd *alEnvmixerPull(
-    void *filter, short *output, int output_count, int sample_offset,
+    void *filter, short *output, int outputCount, int sampleOffset,
     Acmd *commands
 ) {
     Acmd *ptr = commands;
     ALEnvMixer *mixer = (ALEnvMixer *)filter;
     short input;
-    int last_offset;
-    int this_offset = sample_offset;
+    int lastOffset;
+    int thisOffset = sampleOffset;
     int samples;
-    short local_output = 0;
-    int squared_volume;
-    ALParam *this_control;
+    short outPos = 0;
+    int volumeSq;
+    ALParam *thisParam;
 
     input = 0;
     while (mixer->ctrlList != 0) {
-        last_offset = this_offset;
-        this_offset = mixer->ctrlList->delta;
-        samples = this_offset - last_offset;
-        if (samples > output_count) {
+        lastOffset = thisOffset;
+        thisOffset = mixer->ctrlList->delta;
+        samples = thisOffset - lastOffset;
+        if (samples > outputCount) {
             break;
         }
         if (samples < 0) {
@@ -44,26 +49,26 @@ Acmd *alEnvmixerPull(
         switch (mixer->ctrlList->type) {
         case AL_FILTER_START_VOICE_ALT:
         {
-            ALStartParamAlt *parameter =
+            ALStartParamAlt *param =
                 (ALStartParamAlt *)mixer->ctrlList;
-            ALFilter *audio_filter = (ALFilter *)mixer;
-            int temporary;
+            ALFilter *audioFilter = (ALFilter *)mixer;
+            int startVolumeSq;
 
-            if (parameter->unity) {
+            if (param->unity) {
                 mixer->filter.setParam(&mixer->filter, AL_FILTER_SET_UNITY_PITCH, 0);
             }
-            mixer->filter.setParam(&mixer->filter, AL_FILTER_SET_WAVETABLE, parameter->wave);
+            mixer->filter.setParam(&mixer->filter, AL_FILTER_SET_WAVETABLE, param->wave);
             mixer->filter.setParam(&mixer->filter, AL_FILTER_START, 0);
             mixer->first = 1;
             mixer->delta = 0;
-            mixer->segEnd = parameter->samples;
-            temporary = ((int)parameter->volume * (int)parameter->volume) >> 15;
-            mixer->volume = (short)temporary;
-            mixer->pan = parameter->pan;
-            mixer->dryamt = eqpower[parameter->fxMix];
-            mixer->wetamt = eqpower[127 - parameter->fxMix];
+            mixer->segEnd = param->samples;
+            startVolumeSq = ((int)param->volume * (int)param->volume) >> 15;
+            mixer->volume = (short)startVolumeSq;
+            mixer->pan = param->pan;
+            mixer->dryamt = eqpower[param->fxMix];
+            mixer->wetamt = eqpower[127 - param->fxMix];
 
-            if (parameter->samples) {
+            if (param->samples) {
                 mixer->cvolL = 1;
                 mixer->cvolR = 1;
             } else {
@@ -72,14 +77,14 @@ Acmd *alEnvmixerPull(
                 mixer->cvolR =
                     (mixer->volume * eqpower[127 - mixer->pan]) >> 15;
             }
-            if (audio_filter->source) {
+            if (audioFilter->source) {
                 union {
                     float f;
                     int i;
-                } data;
-                data.f = parameter->pitch;
-                audio_filter->source->setParam(
-                    audio_filter->source, AL_FILTER_SET_PITCH, (void *)data.i
+                } pitchBits;
+                pitchBits.f = param->pitch;
+                audioFilter->source->setParam(
+                    audioFilter->source, AL_FILTER_SET_PITCH, (void *)pitchBits.i
                 );
             }
         }
@@ -88,7 +93,7 @@ Acmd *alEnvmixerPull(
         case AL_FILTER_SET_PAN:
         case AL_FILTER_SET_VOLUME:
             ptr = _pullSubFrame(
-                mixer, &input, &local_output, samples, sample_offset, ptr
+                mixer, &input, &outPos, samples, sampleOffset, ptr
             );
             if (mixer->delta >= mixer->segEnd) {
                 mixer->ltgt =
@@ -119,9 +124,9 @@ Acmd *alEnvmixerPull(
             }
             if (mixer->ctrlList->type == AL_FILTER_SET_VOLUME) {
                 mixer->delta = 0;
-                squared_volume = mixer->ctrlList->data.i;
-                squared_volume = (squared_volume * squared_volume) >> 15;
-                mixer->volume = (short)squared_volume;
+                volumeSq = mixer->ctrlList->data.i;
+                volumeSq = (volumeSq * volumeSq) >> 15;
+                mixer->volume = (short)volumeSq;
                 mixer->segEnd = mixer->ctrlList->moredata.i;
             }
             if (mixer->ctrlList->type == AL_FILTER_SET_FXAMT) {
@@ -133,33 +138,33 @@ Acmd *alEnvmixerPull(
             break;
         case AL_FILTER_START_VOICE:
         {
-            ALStartParam *parameter =
+            ALStartParam *param =
                 (ALStartParam *)mixer->ctrlList;
-            if (parameter->unity) {
+            if (param->unity) {
                 mixer->filter.setParam(&mixer->filter, AL_FILTER_SET_UNITY_PITCH, 0);
             }
-            mixer->filter.setParam(&mixer->filter, AL_FILTER_SET_WAVETABLE, parameter->wave);
+            mixer->filter.setParam(&mixer->filter, AL_FILTER_SET_WAVETABLE, param->wave);
             mixer->filter.setParam(&mixer->filter, AL_FILTER_START, 0);
         }
             break;
         case AL_FILTER_STOP_VOICE:
             ptr = _pullSubFrame(
-                mixer, &input, &local_output, samples, sample_offset, ptr
+                mixer, &input, &outPos, samples, sampleOffset, ptr
             );
             mixer->filter.setParam(&mixer->filter, AL_FILTER_RESET, 0);
             break;
         case AL_FILTER_FREE_VOICE:
         {
             ALSynth *driver = &alGlobals->drvr;
-            ALFreeParam *parameter =
+            ALFreeParam *param =
                 (ALFreeParam *)mixer->ctrlList;
-            parameter->pvoice->offset = 0;
-            _freePVoice(driver, parameter->pvoice);
+            param->pvoice->offset = 0;
+            _freePVoice(driver, param->pvoice);
         }
             break;
         default:
             ptr = _pullSubFrame(
-                mixer, &input, &local_output, samples, sample_offset, ptr
+                mixer, &input, &outPos, samples, sampleOffset, ptr
             );
             mixer->filter.setParam(
                 &mixer->filter, mixer->ctrlList->type,
@@ -167,18 +172,18 @@ Acmd *alEnvmixerPull(
             );
             break;
         }
-        local_output += samples << 1;
-        output_count -= samples;
-        this_control = mixer->ctrlList;
+        outPos += samples << 1;
+        outputCount -= samples;
+        thisParam = mixer->ctrlList;
         mixer->ctrlList = mixer->ctrlList->next;
         if (mixer->ctrlList == 0) {
             mixer->ctrlTail = 0;
         }
-        __freeParam(this_control);
+        __freeParam(thisParam);
     }
 
     ptr = _pullSubFrame(
-        mixer, &input, &local_output, output_count, sample_offset, ptr
+        mixer, &input, &outPos, outputCount, sampleOffset, ptr
     );
     if (mixer->delta > mixer->segEnd) {
         mixer->delta = mixer->segEnd;

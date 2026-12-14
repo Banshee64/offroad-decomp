@@ -12,17 +12,16 @@ extern void AiUpdateCatchUp(void);
 extern void PathSelectCurrent(Racer *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
-/* Per-frame racer task: after AiUpdateCatchUp, set the frame step
-   gPhysicsSubsteps (ticks, capped at 4) and gPhysicsStep = 1, then for every
-   record run down its timers (word 0x30 only once gRaceStarted is set,
-   clearing flags 0xC00000 when it expires; word 0x2BC adjusts four
-   floats on expiry; word 0x2C0), clear flag 0x2000, call PathSelectCurrent
-   and the record's callback (unless flag 0x40000000), and zero word 0x24
-   for flag 0x200 records. */
+/* Per-frame racer task: after AiUpdateCatchUp, set gPhysicsSubsteps (frame
+   ticks, capped at 4) and gPhysicsStep = 1, then for every racer run down
+   controlTimer (only once gRaceStarted is set; flags 0xC00000 clear when it
+   expires), nitroTimer (undoing the nitro tuning on expiry) and helmetValue,
+   clear flag 0x2000, call PathSelectCurrent and controlFunc (unless flag
+   0x40000000), and zero the throttle of flag 0x200 racers. */
 void RacerControlTask(void)
 {
     s32 i;
-    Racer *rec;
+    Racer *racer;
 
     AiUpdateCatchUp();
     gPhysicsSubsteps = gFrameTicks;
@@ -31,39 +30,39 @@ void RacerControlTask(void)
         gPhysicsSubsteps = 4;
     }
     for (i = 0; i < gNumRacers; i++) {
-        rec = &gRacers[i];
-        if (gRaceStarted != 0 && rec->controlTimer != 0) {
-            rec->controlTimer -= gFrameTicks;
-            if (rec->controlTimer < 0) {
-                rec->controlTimer = 0;
+        racer = &gRacers[i];
+        if (gRaceStarted != 0 && racer->controlTimer != 0) {
+            racer->controlTimer -= gFrameTicks;
+            if (racer->controlTimer < 0) {
+                racer->controlTimer = 0;
             }
         }
-        if ((rec->flags & 0xC00000) && rec->controlTimer == 0) {
-            rec->flags &= ~0xC00000;
+        if ((racer->flags & 0xC00000) && racer->controlTimer == 0) {
+            racer->flags &= ~0xC00000;
         }
-        rec->flags &= ~0x2000;
-        if (rec->nitroTimer != 0) {
-            rec->nitroTimer -= gFrameTicks;
-            if (rec->nitroTimer <= 0) {
-                rec->nitroTimer = 0;
-                rec->torqueScale -= 0.67f;
-                rec->boost -= 0.3f;
-                rec->gripScale += 0.15f;
-                rec->driveRatio = rec->baseDriveRatio;
+        racer->flags &= ~0x2000;
+        if (racer->nitroTimer != 0) {
+            racer->nitroTimer -= gFrameTicks;
+            if (racer->nitroTimer <= 0) {
+                racer->nitroTimer = 0;
+                racer->torqueScale -= 0.67f;
+                racer->boost -= 0.3f;
+                racer->gripScale += 0.15f;
+                racer->driveRatio = racer->baseDriveRatio;
             }
         }
-        if (rec->helmetValue != 0) {
-            rec->helmetValue -= gFrameTicks;
-            if (rec->helmetValue < 0) {
-                rec->helmetValue = 0;
+        if (racer->helmetValue != 0) {
+            racer->helmetValue -= gFrameTicks;
+            if (racer->helmetValue < 0) {
+                racer->helmetValue = 0;
             }
         }
-        PathSelectCurrent(rec);
-        if (!(rec->flags & 0x40000000) && rec->controlFunc != 0) {
-            rec->controlFunc(rec);
+        PathSelectCurrent(racer);
+        if (!(racer->flags & 0x40000000) && racer->controlFunc != 0) {
+            racer->controlFunc(racer);
         }
-        if (rec->flags & 0x200) {
-            rec->throttle = 0;
+        if (racer->flags & 0x200) {
+            racer->throttle = 0;
         }
     }
     TaskSetNext(gCurrentTask[1], 1);

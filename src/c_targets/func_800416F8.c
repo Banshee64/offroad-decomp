@@ -19,6 +19,10 @@ extern void ObjDrawAll(void), ObjDeactivateOutside(s32), ObjChildrenUnresolve(vo
 extern void HudDrawRace2P(u32), TextFlushBatch(void), PauseMenuDraw(s32);
 extern s32 GfxWaitIdle(s32);
 extern void GfxEndList(void), FrameEndStub(void);
+/* Two-player frame: pads, pause check and tasks, then draw the view selected
+ * by the frame parity (its camera, objects, sky and 2P HUD) and the pause
+ * menu; wait for gMinRetraces retraces, end the list and flip the parity so
+ * the views alternate. */
 void FrameTwoPlayer(void)
 {
     s32 elapsed = gRetraceCount;
@@ -33,30 +37,30 @@ void FrameTwoPlayer(void)
     PadStartRead();
     if (gFrameFunc == FrameTwoPlayer) {
         u32 frame;
-        u8 *selected;
+        u8 *camera;
         u8 *base;
-        s32 argument;
+        s32 view;
         frame = gFrameParity;
         base = gCameras;
-        selected = (u8 *)(frame * 72 + (unsigned long)base);
+        camera = (u8 *)(frame * 72 + (unsigned long)base);
         gViewIndex = frame;
-        gCamera = selected;
+        gCamera = camera;
         {
             s32 searchCount = ObjActivateInside(frame);
             ObjResolveLinks(searchCount, gViewIndex);
         }
-        argument = gViewIndex;
-        RacerUpdateCells(argument);
+        view = gViewIndex;
+        RacerUpdateCells(view);
         if (gTrackSections[gPlayerSectionId[gViewIndex] * 4] & 4) SpriteDrawFullScreen();
         else SkyDraw(0);
-        argument = gViewIndex;
-        ObjSortAll(argument);
+        view = gViewIndex;
+        ObjSortAll(view);
         ObjDrawAll();
         ObjDeactivateOutside(1 - gViewIndex);
         ObjChildrenUnresolve();
         if (!gPausePlayer && gGameMode - 3 < 2) {
-            argument = gFrameParity;
-            HudDrawRace2P(argument);
+            view = gFrameParity;
+            HudDrawRace2P(view);
         }
         TextFlushBatch();
         PauseMenuDraw(1);
@@ -73,9 +77,9 @@ void FrameTwoPlayer(void)
         FrameEndStub();
         {
             u32 frames = gFrameCount;
-            u32 display = gFrameParity;
+            u32 parity = gFrameParity;
             gFrameCount = frames + 1;
-            gFrameParity = display ^ 1;
+            gFrameParity = parity ^ 1;
         }
     }
 }

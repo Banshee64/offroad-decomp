@@ -14,36 +14,36 @@ extern void RacerSyncBody(Racer *, RacerBody *);
 void RacerUpdateWheels(void)
 {
     s32 i;
-    Racer *r;
-    RacerBody *b;
-    float *m;
-    float t;
+    Racer *racer;
+    RacerBody *body;
+    float *mtx;
+    float axleOfs;
 
     for (i = 0; i < gNumRacers; i++) {
-        r = &gRacers[i];
-        b = r->body;
-        m = gRacerMatrices + r->index * 12;
-        t = m[2] * b->frontZ + r->pos.x;
-        r->wheel[0].worldPos.x = m[0] * r->wheel[0].localX + m[1] * (r->wheel[0].localY - b->frontY) + t;
-        r->wheel[1].worldPos.x = m[0] * r->wheel[1].localX + m[1] * (r->wheel[1].localY - b->frontY) + t;
-        t = m[6] * b->frontZ + r->pos.y;
-        r->wheel[0].worldPos.y = m[4] * r->wheel[0].localX + m[5] * (r->wheel[0].localY - b->frontY) + t;
-        r->wheel[1].worldPos.y = m[4] * r->wheel[1].localX + m[5] * (r->wheel[1].localY - b->frontY) + t;
-        t = m[10] * b->frontZ + r->pos.z;
-        r->wheel[0].worldPos.z = m[8] * r->wheel[0].localX + m[9] * (r->wheel[0].localY - b->frontY) + t;
-        r->wheel[1].worldPos.z = m[8] * r->wheel[1].localX + m[9] * (r->wheel[1].localY - b->frontY) + t;
-        t = m[2] * b->rearZ + r->pos.x;
-        r->wheel[2].worldPos.x = m[0] * r->wheel[2].localX + m[1] * (r->wheel[2].localY - b->rearY) + t;
-        r->wheel[3].worldPos.x = m[0] * r->wheel[3].localX + m[1] * (r->wheel[3].localY - b->rearY) + t;
-        t = m[6] * b->rearZ + r->pos.y;
-        r->wheel[2].worldPos.y = m[4] * r->wheel[2].localX + m[5] * (r->wheel[2].localY - b->rearY) + t;
-        r->wheel[3].worldPos.y = m[4] * r->wheel[3].localX + m[5] * (r->wheel[3].localY - b->rearY) + t;
-        t = m[10] * b->rearZ + r->pos.z;
-        r->wheel[2].worldPos.z = m[8] * r->wheel[2].localX + m[9] * (r->wheel[2].localY - b->rearY) + t;
-        r->wheel[3].worldPos.z = m[8] * r->wheel[3].localX + m[9] * (r->wheel[3].localY - b->rearY) + t;
-        b->angle[0] = MathAngleFromFloat(&r->angle[0]);
-        b->angle[1] = MathAngleFromFloat(&r->angle[1]);
-        b->angle[2] = MathAngleFromFloat(&r->angle[2]);
-        RacerSyncBody(r, b);
+        racer = &gRacers[i];
+        body = racer->body;
+        mtx = gRacerMatrices + racer->index * 12;
+        axleOfs = mtx[2] * body->frontZ + racer->pos.x;
+        racer->wheel[0].worldPos.x = mtx[0] * racer->wheel[0].localX + mtx[1] * (racer->wheel[0].localY - body->frontY) + axleOfs;
+        racer->wheel[1].worldPos.x = mtx[0] * racer->wheel[1].localX + mtx[1] * (racer->wheel[1].localY - body->frontY) + axleOfs;
+        axleOfs = mtx[6] * body->frontZ + racer->pos.y;
+        racer->wheel[0].worldPos.y = mtx[4] * racer->wheel[0].localX + mtx[5] * (racer->wheel[0].localY - body->frontY) + axleOfs;
+        racer->wheel[1].worldPos.y = mtx[4] * racer->wheel[1].localX + mtx[5] * (racer->wheel[1].localY - body->frontY) + axleOfs;
+        axleOfs = mtx[10] * body->frontZ + racer->pos.z;
+        racer->wheel[0].worldPos.z = mtx[8] * racer->wheel[0].localX + mtx[9] * (racer->wheel[0].localY - body->frontY) + axleOfs;
+        racer->wheel[1].worldPos.z = mtx[8] * racer->wheel[1].localX + mtx[9] * (racer->wheel[1].localY - body->frontY) + axleOfs;
+        axleOfs = mtx[2] * body->rearZ + racer->pos.x;
+        racer->wheel[2].worldPos.x = mtx[0] * racer->wheel[2].localX + mtx[1] * (racer->wheel[2].localY - body->rearY) + axleOfs;
+        racer->wheel[3].worldPos.x = mtx[0] * racer->wheel[3].localX + mtx[1] * (racer->wheel[3].localY - body->rearY) + axleOfs;
+        axleOfs = mtx[6] * body->rearZ + racer->pos.y;
+        racer->wheel[2].worldPos.y = mtx[4] * racer->wheel[2].localX + mtx[5] * (racer->wheel[2].localY - body->rearY) + axleOfs;
+        racer->wheel[3].worldPos.y = mtx[4] * racer->wheel[3].localX + mtx[5] * (racer->wheel[3].localY - body->rearY) + axleOfs;
+        axleOfs = mtx[10] * body->rearZ + racer->pos.z;
+        racer->wheel[2].worldPos.z = mtx[8] * racer->wheel[2].localX + mtx[9] * (racer->wheel[2].localY - body->rearY) + axleOfs;
+        racer->wheel[3].worldPos.z = mtx[8] * racer->wheel[3].localX + mtx[9] * (racer->wheel[3].localY - body->rearY) + axleOfs;
+        body->angle[0] = MathAngleFromFloat(&racer->angle[0]);
+        body->angle[1] = MathAngleFromFloat(&racer->angle[1]);
+        body->angle[2] = MathAngleFromFloat(&racer->angle[2]);
+        RacerSyncBody(racer, body);
     }
 }

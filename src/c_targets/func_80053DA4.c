@@ -4,6 +4,7 @@
 
 extern void SeqDoResumeAll(s32);
 
+/* Mark every active instance resume-pending and queue a resume-all command. */
 void SeqRequestResumeAll(s32 restore)
 {
     s32 count;

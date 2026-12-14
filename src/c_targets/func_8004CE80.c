@@ -3,6 +3,8 @@
 extern u32 gCameraMode[], gCameraEasing[], gObjFlagCameraSettled;
 extern u32 *gCameraTargets[];
 extern void TaskWait(s32, s32), TaskExit(void);
+/* Wait frame by frame until player index's camera has eased in (then mark its
+   camera target settled) or its mode changes; then exit the task. */
 void CameraMode0Wait(u32 index)
 {
     do {

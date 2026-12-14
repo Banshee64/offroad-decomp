@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-/* Not a generic success flag: low space or sixteen successful file-state queries returns one. */
+/* 1 when port's pak is ready, has no note of ours and cannot take one: less
+   than 0x800 bytes free, or all 16 note slots answer osPfsFileState. Else 0. */
 extern u32 osTvType, gPakReady[];
 extern u8 gPakFs[][104], gPakExtName[], gPakGameName[];
 extern s32 PakFindFile(void *, u32, u32, void *, void *, s32 *);

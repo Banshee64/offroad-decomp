@@ -11,6 +11,8 @@ extern void TextSetFont(s32);
 extern void TextDraw(s32, s32, void *);
 extern void TaskSetNext(u32 callback, s32 delay);
 
+/* Draw the centred "free race" / "for first place" lines while task word 5
+ * (counted down by gFrameTicks) is non-negative, then end the task. */
 void HudFreeRaceStep(void)
 {
     s32 remaining = gCurrentTask[5];

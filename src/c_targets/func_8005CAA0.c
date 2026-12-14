@@ -1,2 +1,3 @@
 #include "offroad_names.h"
-void alSynDelete(int *state) { *state = 0; }
+/* alSynDelete: clear the synthesizer's player list head (its first word). */
+void alSynDelete(int *drvr) { *drvr = 0; }

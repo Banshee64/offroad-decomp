@@ -24,9 +24,10 @@ static int slot, fail, allocations, sounds, draws, toggles, delay, drawnY, drawn
 static const char *drawnLabel;
 
 int func_8003142C(Racer *entity) { (void)entity; return slot; }
-void func_800475FC(int id, int volume, float pitch, int owner) {
+s32 func_800475FC(u32 id, u8 volume, float pitch, s32 owner) {
     assert(id == 0x43B && volume == 255 && pitch == 1.0f && owner == slot);
     sounds++;
+    return 0;
 }
 OffroadSchedulerItem *func_80043E6C(OffroadSchedulerCallback callback, u32 mask) {
     assert(callback == func_800462F8 && mask == 0x2800);

@@ -30,12 +30,12 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void ObjToppleStep(void)
 {
     s32 i;
-    s32 *p;
+    s32 *debrisList;
     s32 model;
     s32 angle;
-    SceneObject *o;
-    SceneTask *d;
-    float *m;
+    SceneObject *piece;
+    SceneTask *pieceTask;
+    float *mtx;
 
     for (i = 0; i < gFrameTicks; i++) {
         if ((gCurrentTask->speed -= 596523.25f) < -71582792.0f) gCurrentTask->speed = -71582792.0f;
@@ -43,67 +43,67 @@ void ObjToppleStep(void)
             gCurrentTask->angle = -715827904.0f;
             gCurrentTask->obj->angle[0] = 0xD5555540;
             MtxEuler(gCurrentTask->obj->angle, gScratchMtx);
-            m = gScratchMtx;
-            gXformVertsPtr->x = m[0] * 0.0f + m[1] * 3840.0f + m[2] * 1280.0f + gCurrentTask->obj->pos.x;
-            gXformVertsPtr->y = m[4] * 0.0f + m[5] * 3840.0f + m[6] * 1280.0f + gCurrentTask->obj->pos.y;
-            gXformVertsPtr->z = m[8] * 0.0f + m[9] * 3840.0f + m[10] * 1280.0f + gCurrentTask->obj->pos.z;
-            p = gToppleDebris;
-            while ((model = *p++) != 0) {
-                angle = gCurrentTask->obj->angle[1] - 0x80000000 + *p++;
-                o = ObjAlloc(model);
-                if (o == 0) {
+            mtx = gScratchMtx;
+            gXformVertsPtr->x = mtx[0] * 0.0f + mtx[1] * 3840.0f + mtx[2] * 1280.0f + gCurrentTask->obj->pos.x;
+            gXformVertsPtr->y = mtx[4] * 0.0f + mtx[5] * 3840.0f + mtx[6] * 1280.0f + gCurrentTask->obj->pos.y;
+            gXformVertsPtr->z = mtx[8] * 0.0f + mtx[9] * 3840.0f + mtx[10] * 1280.0f + gCurrentTask->obj->pos.z;
+            debrisList = gToppleDebris;
+            while ((model = *debrisList++) != 0) {
+                angle = gCurrentTask->obj->angle[1] - 0x80000000 + *debrisList++;
+                piece = ObjAlloc(model);
+                if (piece == 0) {
                     continue;
                 }
-                o->pos = *gXformVertsPtr;
-                o->angle[0] = 0;
-                o->angle[1] = 0;
-                o->angle[2] = 0;
-                o->slot = gCurrentTask->obj->slot;
-                o->progress = gCurrentTask->obj->progress;
-                o->tag = gCurrentTask->obj->tag;
-                o->kind = 7;
-                o->paletteTable = gObjSheetPaletteTables[1];
-                o->paletteBase = gObjSheetPaletteBases[1];
-                o->imageBase = gObjSheetImageBases[1];
-                o->flags |= 0x10801000;
-                ObjAdd(o);
+                piece->pos = *gXformVertsPtr;
+                piece->angle[0] = 0;
+                piece->angle[1] = 0;
+                piece->angle[2] = 0;
+                piece->slot = gCurrentTask->obj->slot;
+                piece->progress = gCurrentTask->obj->progress;
+                piece->tag = gCurrentTask->obj->tag;
+                piece->kind = 7;
+                piece->paletteTable = gObjSheetPaletteTables[1];
+                piece->paletteBase = gObjSheetPaletteBases[1];
+                piece->imageBase = gObjSheetImageBases[1];
+                piece->flags |= 0x10801000;
+                ObjAdd(piece);
                 gSectionObjCounts[gCurrentTask->section]++;
-                d = TaskCreateRaw(ObjDebrisTask, 0x2800);
-                if (d == 0) {
+                pieceTask = TaskCreateRaw(ObjDebrisTask, 0x2800);
+                if (pieceTask == 0) {
                     continue;
                 }
-                o->flags |= gObjFlagHasTask;
-                o->task = d;
-                d->obj = o;
-                d->vel[0] = AngleSinCos(angle, &d->vel[2]) * 39.111111f;
-                d->vel[2] *= 39.111111f;
-                d->vel[1] = -31.288889f;
-                d->spin[0] = RandSigned() * 59652324.0f;
-                d->spin[1] = RandSigned() * 59652324.0f;
-                d->spin[2] = RandSigned() * 59652324.0f;
-                d->sound = 417;
-                d->volume = 255;
-                o->pos.x += gFrameTicks * d->vel[0];
-                o->pos.y += gFrameTicks * d->vel[1];
-                o->pos.z += gFrameTicks * d->vel[2];
+                piece->flags |= gObjFlagHasTask;
+                piece->task = pieceTask;
+                pieceTask->obj = piece;
+                pieceTask->vel[0] = AngleSinCos(angle, &pieceTask->vel[2]) * 39.111111f;
+                pieceTask->vel[2] *= 39.111111f;
+                pieceTask->vel[1] = -31.288889f;
+                pieceTask->spin[0] = RandSigned() * 59652324.0f;
+                pieceTask->spin[1] = RandSigned() * 59652324.0f;
+                pieceTask->spin[2] = RandSigned() * 59652324.0f;
+                pieceTask->sound = 417;
+                pieceTask->volume = 255;
+                piece->pos.x += gFrameTicks * pieceTask->vel[0];
+                piece->pos.y += gFrameTicks * pieceTask->vel[1];
+                piece->pos.z += gFrameTicks * pieceTask->vel[2];
             }
-            p = gToppleDebris2;
-            while ((model = *p++) != 0) {
-                angle = gCurrentTask->obj->angle[1] - 0x80000000 + *p++;
-                o = ObjSpawnDropAtCurrent(model, gCurrentTask->section);
-                if (o == 0) {
+            debrisList = gToppleDebris2;
+            while ((model = *debrisList++) != 0) {
+                angle = gCurrentTask->obj->angle[1] - 0x80000000 + *debrisList++;
+                piece = ObjSpawnDropAtCurrent(model, gCurrentTask->section);
+                if (piece == 0) {
                     continue;
                 }
-                o->pos = *gXformVertsPtr;
-                o->paletteBase += 32;
-                d = o->task;
-                if (d == 0) {
+                piece->pos = *gXformVertsPtr;
+                piece->paletteBase += 32;
+                pieceTask = piece->task;
+                if (pieceTask == 0) {
                     continue;
                 }
-                d->vel[0] = AngleSinCos(angle, &d->vel[2]) * 62.577778f;
-                d->vel[2] *= 62.577778f;
-                o->pos.x += gFrameTicks * d->vel[0];
-                o->pos.z += gFrameTicks * d->vel[2];
+                pieceTask->vel[0] = AngleSinCos(angle, &pieceTask->vel[2]) * 62.577778f;
+                pieceTask->vel[2] *= 62.577778f;
+                piece->pos.x += gFrameTicks * pieceTask->vel[0];
+                piece->pos.z += gFrameTicks * pieceTask->vel[2];
             }
             if (--gCurrentTask->timer > 0) {
                 gCurrentTask->speed *= -0.15f;

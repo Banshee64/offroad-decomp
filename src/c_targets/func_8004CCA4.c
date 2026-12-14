@@ -4,7 +4,7 @@
  * - The y row and the sign share one variable: `y` is live across the
  *   branch, so it is not local, and local-alloc cannot tie the partial sum
  *   to it; (P + Q) + R then lands in R's register as in retail.
- * - y's row is summed in two statements (`y = P + Q + R; y += m->mtx[0][3];`), as is
+ * - y's row is summed in two statements (`y = P + Q + R; y += cam->mtx[0][3];`), as is
  *   x's; z's is one expression.
  * - px is reused for the unscaled x row (`px = x;`), giving retail's mov.s;
  *   the sign test reads it.
@@ -19,7 +19,7 @@ extern float gOneOver32;
 
 s32 ObjViewDistSq(SceneObject *object, s32 slot)
 {
-    Camera *m;
+    Camera *cam;
     float px;
     float py;
     float pz;
@@ -30,13 +30,13 @@ s32 ObjViewDistSq(SceneObject *object, s32 slot)
 
     py = object->pos.y;
     pz = object->pos.z;
-    m = gCamera;
+    cam = gCamera;
     px = object->pos.x;
-    y = px * m->mtx[0][0] + py * m->mtx[0][1] + pz * m->mtx[0][2];
-    y += m->mtx[0][3];
-    x = px * m->mtx[2][0] + py * m->mtx[2][1] + pz * m->mtx[2][2];
-    x += m->mtx[2][3];
-    z = px * m->mtx[1][0] + py * m->mtx[1][1] + pz * m->mtx[1][2] + m->mtx[1][3];
+    y = px * cam->mtx[0][0] + py * cam->mtx[0][1] + pz * cam->mtx[0][2];
+    y += cam->mtx[0][3];
+    x = px * cam->mtx[2][0] + py * cam->mtx[2][1] + pz * cam->mtx[2][2];
+    x += cam->mtx[2][3];
+    z = px * cam->mtx[1][0] + py * cam->mtx[1][1] + pz * cam->mtx[1][2] + cam->mtx[1][3];
     px = x;
     x *= gOneOver32;
     y *= gOneOver32;

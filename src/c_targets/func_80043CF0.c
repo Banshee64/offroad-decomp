@@ -4,6 +4,9 @@ extern OffroadSchedulerItem *activeSchedulerItemHead;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 extern void *gTaskGp;
 
+/* Take a free task item, push it on the active list and prepare it to start
+ * at entry (class mask, stack and frame at the end of the item, gp). Returns
+ * 0 when the pool is empty. */
 OffroadSchedulerItem *TaskCreateRaw(OffroadSchedulerCallback entry, u32 mask) {
     OffroadSchedulerItem *item;
     if (freeSchedulerItemHead != 0) {

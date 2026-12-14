@@ -2,9 +2,11 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
+/* State of the instances started with tag: 1 none, 2 stopped, 3 playing (the
+ * last match wins). */
 s32 SeqGetTagState(s32 tag)
 {
-    s32 pad[2];
+    s32 pad[2]; /* stack padding: retail frame size */
     s32 result;
     u8 i;
     u8 count;

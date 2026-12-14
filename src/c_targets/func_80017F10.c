@@ -1,9 +1,10 @@
 /* Racer sound trigger. The return-0 layout comes from jump2 cross-jumping:
  * the `mode != 3 || !mask` then-block is labelled (the mode test jumps to
  * it), so it merges into the distance-fail block, and the mode branch is
- * threaded there. The distance test is `if (t <= 9600) { ...; return 1; }
+ * threaded there. The distance test is `if (dist <= 9600) { ...; return 1; }
  * return 0;`, which keeps that block ahead of the play path. */
 /* kmc-flags: -g */
+#include "offroad_sound.h"
 #include "offroad_scene.h"
 
 extern Racer gRacers[];
@@ -13,23 +14,21 @@ extern s32 gNumPlayers;
 extern u32 gObjFlagActive;
 extern RacerBody *gCameraTargets[];
 extern s32 gCameraMode[];
-extern void func_800475FC(s32, u8, float);
-extern void func_800475D4(s32, u8, float);
 
 /* In mode 3, for a racer whose body is flagged in gObjFlagActive: if the
-   body is a player's object, play sound `a` at full volume (level lowered
+   body is a player's object, play sound `soundId` at full volume (level lowered
    by 8 or 16 for gCameraMode kinds 1 and 2); otherwise play it when the
    racer's pathDist is within reach of the nearest player
    (distances behind count double, plus 1920, up to 9600), fading with
    distance. Returns 1 when a sound was started. */
-s32 SoundPlayAtRacer(s32 a, Racer *r, s32 level)
+s32 SoundPlayAtRacer(s32 soundId, Racer *racer, s32 level)
 {
-    RacerBody *target = r->body;
+    RacerBody *target = racer->body;
     s32 found;
     s32 i;
-    float d;
-    float d2;
-    float t;
+    float gap;
+    float gap2;
+    float dist;
 
     if (gGameMode != 3 || !(target->flags & gObjFlagActive)) {
         return 0;
@@ -47,25 +46,25 @@ s32 SoundPlayAtRacer(s32 a, Racer *r, s32 level)
         } else if (gCameraMode[found] == 1) {
             level -= 8;
         }
-        func_800475FC(a, level, 1.0f);
+        SoundPlayScaledForPlayer(soundId, level, 1.0f, found);
         return 1;
     }
-    d = (float)(r->pathDist - gRacers[gPlayerRacers[0]].pathDist);
+    gap = (float)(racer->pathDist - gRacers[gPlayerRacers[0]].pathDist);
     if (gNumPlayers == 2) {
-        d2 = (float)(r->pathDist - gRacers[gPlayerRacers[1]].pathDist);
-        if (d < d2) {
-            d2 = d;
+        gap2 = (float)(racer->pathDist - gRacers[gPlayerRacers[1]].pathDist);
+        if (gap < gap2) {
+            gap2 = gap;
         }
-        d = d2;
+        gap = gap2;
     }
-    t = d;
-    if (t < 0.0f) {
-        t *= -2.0f;
+    dist = gap;
+    if (dist < 0.0f) {
+        dist *= -2.0f;
     }
-    t += 1920.0f;
-    if (t <= 9600.0f) {
-        t *= 1.04166669e-4f;
-        func_800475D4(a, level - (s32)(t * 224.0f), (1.0f - t) * 0.8f + 0.2f);
+    dist += 1920.0f;
+    if (dist <= 9600.0f) {
+        dist *= 1.04166669e-4f;
+        SoundPlayScaled(soundId, level - (s32)(dist * 224.0f), (1.0f - dist) * 0.8f + 0.2f);
         return 1;
     }
     return 0;

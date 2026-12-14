@@ -1,8 +1,13 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
 
-extern void init_lpfilter(ALLowPass *);
+extern void _init_lpfilter(ALLowPass *);
 
+/*
+ * alFxParamHdl: sets one reverb section parameter: paramID - 2 encodes section
+ * (s = / 8) and field (p = % 8: input, output, fbcoef, ffcoef, gain, chorus
+ * rate, chorus depth, low-pass cutoff).
+ */
 int alFxParamHdl(void *filter, int paramID, void *param) {
     ALFx *f = (ALFx *)filter;
     int p = (paramID - 2) % 8;
@@ -36,7 +41,7 @@ int alFxParamHdl(void *filter, int paramID, void *param) {
         case 7:
             if (f->delay[s].lp) {
                 f->delay[s].lp->fc = (short)val;
-                init_lpfilter(f->delay[s].lp);
+                _init_lpfilter(f->delay[s].lp);
             }
             break;
     }

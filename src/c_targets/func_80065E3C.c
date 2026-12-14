@@ -3,6 +3,7 @@
 
 extern unsigned int osVirtualToPhysical(void *);
 
+/* _filterBuffer: runs the reverb section's low-pass (one-pole) filter over DMEM buff. */
 Acmd *_filterBuffer(
     ALLowPass *lp, int buff, int count, Acmd *p
 ) {

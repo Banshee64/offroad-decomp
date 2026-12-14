@@ -7,6 +7,8 @@ extern volatile u8 gStickSatMargin[2];
 extern u32 gPadViewFlag[];
 extern volatile u32 gRaceInputActive; /* volatile, as in RaceStartTask: the store stays last */
 
+/* Reset the four pads' button maps to the defaults, the stick margin to 4 and both
+   view flags to 0x400000, and turn race input off. */
 void PadInit(void) {
     int i;
 

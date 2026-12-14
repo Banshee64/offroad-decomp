@@ -8,6 +8,9 @@ extern s16 gRumbleOnStep[], gRumbleOffStep[], gRumbleOnRepeat[], gRumbleOffRepea
 extern s32 osMotorStart(void *), osMotorStop(void *), osMotorInit(void *, void *, s32);
 extern void TaskWait(u32, s32), TaskExit(void);
 
+/* Rumble task for the port in word 5: alternate motor on and off for the on/off
+   times (each grows by its step every repeat-count pulses) until the duration
+   runs out, then reset the priority and stop the motor. */
 void RumbleTask(void)
 {
     u32 port = gCurrentTask[5];

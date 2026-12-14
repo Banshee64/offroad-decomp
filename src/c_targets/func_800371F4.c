@@ -61,61 +61,61 @@ extern void CameraForceMode4(s32);
    result, spawns the result tasks and sets gAnnouncerEvents bits from how close
    the finish was (in hundredths of a second). Flag 0x40000000 is cleared
    at the end. */
-void RacerFinish(Racer *r)
+void RacerFinish(Racer *racer)
 {
-    Task *t;
+    Task *task;
     s32 i;
     s32 n;
     s32 delay;
     float scale;
 
-    if (r->flags & 8) {
+    if (racer->flags & 8) {
         return;
     }
-    if (!(r->flags & 2)) {
+    if (!(racer->flags & 2)) {
         if (!(gRacers[gPlayerRacers].flags & 8)) {
             gFinishedBeforePlayer++;
         }
     }
-    if (r->flags & 4) {
-        r->flags |= 8;
-        r->controlFunc = RacerStopControl;
+    if (racer->flags & 4) {
+        racer->flags |= 8;
+        racer->controlFunc = RacerStopControl;
         return;
     }
-    if (gPlayerFinished == 0 && (r->flags & 1)) {
+    if (gPlayerFinished == 0 && (racer->flags & 1)) {
         gPlayerFinished = 1;
-        t = TaskCreate((void *)RaceFinishCountdownTask, 0xC00);
-        if (t) {
-            t->count = 180;
+        task = TaskCreate((void *)RaceFinishCountdownTask, 0xC00);
+        if (task) {
+            task->count = 180;
         }
     }
-    RacerCheckOvertake(r);
+    RacerCheckOvertake(racer);
     if (gNumFinished == 0) {
-        gRaceWinner = r;
+        gRaceWinner = racer;
         gWinnerTime = gRaceTime;
     }
-    if (gNumFinished < r->place) {
-        for (n = r->place - 1; n >= gNumFinished; n--) {
+    if (gNumFinished < racer->place) {
+        for (n = racer->place - 1; n >= gNumFinished; n--) {
             gRacersByPlace[n]->place++;
             gRacersByPlace[n + 1] = gRacersByPlace[n];
         }
-        gRacersByPlace[gNumFinished] = r;
-        r->place = gNumFinished;
+        gRacersByPlace[gNumFinished] = racer;
+        racer->place = gNumFinished;
     }
-    r->flags |= 8;
-    r->nitroTimer = 0;
+    racer->flags |= 8;
+    racer->nitroTimer = 0;
     gNumFinished++;
-    if (r->flags & 2) {
-        SoundUpdateEngine(0, 0, 0, RacerPlayerIndex(r));
-        SoundStopPlayer(RacerPlayerIndex(r));
+    if (racer->flags & 2) {
+        SoundUpdateEngine(0, 0, 0, RacerPlayerIndex(racer));
+        SoundStopPlayer(RacerPlayerIndex(racer));
         ArcadeStubCount(gTrack * 4 + 0xB5);
         gFinishTime = gRaceTime;
         gRecordTrack = gTrack;
         gNewRecordRank = ScoreBestTimeRank();
         if (gNewRecordRank != -1) {
-            t = TaskCreate((void *)HudNewRecordStep, 0xC01);
-            if (t) {
-                t->count = 20;
+            task = TaskCreate((void *)HudNewRecordStep, 0xC01);
+            if (task) {
+                task->count = 20;
             }
         }
         TaskCreate((void *)FinishLoopSoundTask, 0x2801)->delay = 2;
@@ -127,7 +127,7 @@ void RacerFinish(Racer *r)
             n -= ((gLastFinishTime.minutes * 60 + gLastFinishTime.seconds) * 100 + gLastFinishTime.hundredths);
             n = (n < 0) ? -n : n;
             if (n < 71) {
-                if (r->place == 1) {
+                if (racer->place == 1) {
                     if (n < 31) {
                         gAnnouncerEvents |= 0x10;
                     } else if (n < 51) {
@@ -145,7 +145,7 @@ void RacerFinish(Racer *r)
             delay = 20;
             gHudBlinkTimer = delay;
             ArcadeStubCount(gTrack * 4 + 0xB6);
-            ArcadeStubCount(r->truck + 0xA4);
+            ArcadeStubCount(racer->truck + 0xA4);
             if (gLinkSession != 0) {
                 n = ArcadeValueGet(0x82) + 1;
                 ArcadeStubSet(0x82, n);
@@ -154,14 +154,14 @@ void RacerFinish(Racer *r)
                 n = ArcadeValueGet(0x29);
                 if (gFreePlay == 0 && n != 0 && gLinkSession >= n) {
                     gFreeRaceWon = 1;
-                    t = TaskCreate((void *)HudFreeRaceBanner, 0xC01);
-                    if (t) {
-                        t->count = delay;
+                    task = TaskCreate((void *)HudFreeRaceBanner, 0xC01);
+                    if (task) {
+                        task->count = delay;
                     }
                 }
             }
         }
-    } else if (gRaceWinner == &gRacers[gPlayerRacers] && r->place == 1) {
+    } else if (gRaceWinner == &gRacers[gPlayerRacers] && racer->place == 1) {
         n = ((gRaceTime.minutes * 60 + gRaceTime.seconds) * 100 + gRaceTime.hundredths);
         n -= ((gFinishTime.minutes * 60 + gFinishTime.seconds) * 100 + gFinishTime.hundredths);
         if (n < 31) {
@@ -170,17 +170,17 @@ void RacerFinish(Racer *r)
             gAnnouncerEvents |= 0x20;
         }
     }
-    r->controlFunc = RacerStopControl;
-    r->flags &= ~0x40000000;
+    racer->controlFunc = RacerStopControl;
+    racer->flags &= ~0x40000000;
     for (i = 0; i < gNumPlayers; i++) {
-        if (r->body == gCameraTargets[i]) {
+        if (racer->body == gCameraTargets[i]) {
             gSavedCameraModes[i] = gCameraModeChoice[i];
             CameraForceMode4(i);
         }
     }
     if (gGameMode == 1) {
         gDemoSegment = 0;
-        if (r->body == gCameraTargets[0] && gRaceTimeLeft >= 4) {
+        if (racer->body == gCameraTargets[0] && gRaceTimeLeft >= 4) {
             gRaceTimeLeft = 3;
         }
     }

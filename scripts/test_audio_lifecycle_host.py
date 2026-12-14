@@ -10,7 +10,7 @@ HARNESS = r'''
 #include "src/c_targets/func_8005C2D0.c"
 #include "src/c_targets/func_8005C2FC.c"
 
-void *alGlobals;
+ALGlobals *alGlobals; // offroad_libaudio.h type (the files include offroad_audio.h)
 static int initializes, deletes;
 static void *expected_object, *expected_config, *expected_global;
 
@@ -31,9 +31,9 @@ int main(void) {
     expected_object = &first;
     expected_config = &config;
     func_8005C2D0(&first, &config);
-    assert(initializes == 1 && alGlobals == &first);
+    assert(initializes == 1 && (void *)alGlobals == &first);
     func_8005C2D0(&second, 0);
-    assert(initializes == 1 && alGlobals == &first);
+    assert(initializes == 1 && (void *)alGlobals == &first);
 
     /* The ROM forwards the argument, even if it differs from alGlobals. */
     expected_object = &second;
@@ -44,7 +44,7 @@ int main(void) {
     assert(deletes == 1);
 
     func_8005C2D0(&second, &config);
-    assert(initializes == 2 && alGlobals == &second);
+    assert(initializes == 2 && (void *)alGlobals == &second);
     expected_global = &second;
     func_8005C2FC(&second);
     assert(deletes == 2 && alGlobals == 0);

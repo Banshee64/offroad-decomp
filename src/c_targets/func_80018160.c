@@ -10,7 +10,7 @@ extern s32 gCameraMode[];
 
 /* In mode 3, find the player whose truck body is `key` and forward `level`
    (reduced by 16 or 8 for slot states 2 and 1) to SoundPlayScaledForPlayer. */
-s32 SoundPlayAtPlayerBody(s32 a, s32 key, s32 level)
+s32 SoundPlayAtPlayerBody(s32 soundId, s32 key, s32 level)
 {
     s32 slot;
     s32 i;
@@ -33,6 +33,6 @@ s32 SoundPlayAtPlayerBody(s32 a, s32 key, s32 level)
     } else if (gCameraMode[slot] == 1) {
         level -= 8;
     }
-    SoundPlayScaledForPlayer(a, level, 1.0f, slot);
+    SoundPlayScaledForPlayer(soundId, level, 1.0f, slot);
     return 1;
 }

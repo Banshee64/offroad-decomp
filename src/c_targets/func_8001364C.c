@@ -57,7 +57,7 @@ void ModelDrawBsp(RacerBody *ctx, s32 *nodes)
     s32 idx;
     s32 other;
     s32 stride;
-    float d;
+    float planeDist;
     float x;
     float y;
     float e;
@@ -87,13 +87,13 @@ visit:
     y -= *v;
     other = ((DrawBspNode *)node)->face.normal;
     n += other * 4;
-    d = y * (n[2] * 0.0078125f);
+    planeDist = y * (n[2] * 0.0078125f);
     cnt = -16;
     e = eye[1] - v[1];
-    d += e * (n[1] * 0.0078125f);
+    planeDist += e * (n[1] * 0.0078125f);
     eye--;
     depth++;
-    if (!(x * (n[3] * 0.0078125f) + d >= 0.0f)) {
+    if (!(x * (n[3] * 0.0078125f) + planeDist >= 0.0f)) {
         *sp++ = cnt;
         idx = ((DrawBspNode *)node)->children;
         other = (u32)idx >> 16;

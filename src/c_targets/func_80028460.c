@@ -1,5 +1,7 @@
 /* kmc-flags: -g */
-/* Dispatch the first matching unsigned object ID; the failure mask is not inverted. */
+/* Start an object's behaviour: find its tag's high half in gObjBehaviorMap and call
+   that entry's starter. With no entry, flags &= gObjFlagHasTask (retail does not
+   invert the mask, so this keeps only that bit). */
 #include "offroad_object.h"
 
 extern ObjBehaviorEntry *gObjBehaviorMap;

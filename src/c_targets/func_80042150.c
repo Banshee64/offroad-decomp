@@ -8,14 +8,14 @@ extern float *gSinTablePtr; /* quarter-wave table */
 float AngleSin(s32 angle)
 {
     s32 i = angle << 1;
-    float f;
+    float sine;
 
     i >>= 17;
     i = (i < 0) ? -i : i;
     if (angle >= 0) {
-        f = gSinTablePtr[i];
+        sine = gSinTablePtr[i];
     } else {
-        f = -gSinTablePtr[i];
+        sine = -gSinTablePtr[i];
     }
-    return f;
+    return sine;
 }

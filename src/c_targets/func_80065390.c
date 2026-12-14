@@ -21,6 +21,12 @@ extern Acmd *_filterBuffer(
     input = temporary; \
 }
 
+/*
+ * alFxPull: the reverb: mixes the aux sends into the delay line input, then for
+ * each delay section loads its taps, applies feed-forward and feedback gains,
+ * the optional low-pass and chorus resampler, and sums the output into the
+ * right aux buffer, which is finally copied to the left.
+ */
 Acmd *alFxPull(
     void *filter, short *outp, int outCount, int sampleOffset, Acmd *p
 ) {
