@@ -1,14 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_race.h"
 
 extern s16 gAiPacing;
-extern s32 gTrackFinishSection;
-extern s32 gGameMode;
-extern s32 gFinishLinePos;
-extern Racer *gRacersByPlace[];
 extern float gAiThrottleScale;
 extern s32 AiPaceMode(Racer *);
-extern void RacerRequestNitro(Racer *);
 
 /* CPU racer throttle. Picks a mode from the race situation (1: push
  * harder, 2: ease off), moves the aggression byte (aiState bits 16-23) by

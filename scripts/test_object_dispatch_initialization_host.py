@@ -13,15 +13,21 @@ HARNESS = r'''
 #include <string.h>
 #define OFFROAD_HOST_TEST
 @SOURCES@
-u32 D_800D52D0, D_8009636C, D_80101F84[2];
-u8 D_800959A0[2];
-u8 *D_800928E0;
+s32 D_800D52D0;
+u32 D_8009636C;
+RewardTask *D_80101F84[2];
+signed char D_800959A0[2];
+u32 D_800928E0; /* gHudPaletteBase: an address word */
 u8 *D_8015E640[4];
-u32 D_80102228[8], D_8012C594, D_800806E8[8], D_801001A8;
+u32 D_80102228[8], D_800806E8[8];
+s32 D_8012C594;
+PickupEvent *D_801001A8;
 u32 D_800970C4[8], D_80095988[8], D_8015E688[8], D_801067B8[8], D_800970B0[8], D_8007F994;
-u32 *D_80106000, D_80101B28;
+GameTask *D_80106000; s32 D_80101B28;
 RacerBody *D_80105F18[4]; /* -m32: retail record layouts */
-u32 D_8010227C[4], D_800D52D8[4], D_801067C4[4], D_8007F974;
+s32 D_8010227C[4], D_801067C4[4];
+u32 D_8007F974;
+s32 D_800D52D8[4];
 u8 D_80094960;
 DrawBlit *D_800827E0;
 static u8 arena[1024];
@@ -30,11 +36,11 @@ static u32 seen_a, seen_b, seen_mask, *seen_head;
 static s32 seen_axis;
 static unsigned calls;
 void func_80045A90(void) {}
-void func_80043EBC(u32 entry, u32 flag) {
-    assert(D_80106000[5] == 0); seen_a = entry; seen_b = flag; calls++;
+void func_80043EBC(u32 entry, s32 flag) {
+    assert(((u32 *)D_80106000)[5] == 0); seen_a = entry; seen_b = flag; calls++;
 }
-void func_800454B4(u32 mask, u32 *head, s32 axis) {
-    seen_mask = mask; seen_head = head; seen_axis = axis; calls++;
+void func_800454B4(u32 mask, SceneObject *head, s32 axis) {
+    seen_mask = mask; seen_head = (u32 *)head; seen_axis = axis; calls++;
 }
 void func_8004CFA4(u32 code, u32 value) {
     seen_a = code; seen_b = value; calls++;
@@ -54,9 +60,10 @@ int main(void) {
     u32 *heads[] = {D_800970C4, D_80095988, D_8015E688, D_801067B8, D_800970B0};
     assert((uintptr_t)func_80045A90 <= UINT32_MAX);
     for (seed = 0; seed < 256; seed++) {
-        D_800D52D0 = D_8009636C = D_80101F84[1] = D_80101F84[0] = seed + 1;
+        D_800D52D0 = D_8009636C = seed + 1;
+        D_80101F84[1] = D_80101F84[0] = (RewardTask *)(uintptr_t)(seed + 1);
         D_800959A0[1] = D_800959A0[0] = seed;
-        D_800928E0 = arena + seed;
+        D_800928E0 = (u32)(uintptr_t)(arena + seed);
         memset(D_80102228, 0xa5, sizeof(D_80102228));
         for (i = 0; i < 8; i++) D_800806E8[i] = (seed << 16) | i;
         D_8012C594 = seed % 8;
@@ -66,8 +73,8 @@ int main(void) {
         assert(D_8015E640[0] == arena + seed + 0x1e0 && D_8015E640[1] == arena + seed + 0x240);
         assert(D_8015E640[2] == arena + seed + 0x200 && D_8015E640[3] == arena + seed + 0x260);
         for (i = 0; i < 8; i++) assert(!D_80102228[i]);
-        assert(D_801001A8 == ((seed << 16) | (seed % 8))); resets++;
-        D_80106000 = contexts; contexts[1] = 0x80001234 + seed;
+        assert((u32)(uintptr_t)D_801001A8 == ((seed << 16) | (seed % 8))); resets++;
+        D_80106000 = (GameTask *)contexts; contexts[1] = 0x80001234 + seed;
         for (i = 0; i < 2; i++) {
             D_80101B28 = i ? seed + 1 : 0; contexts[5] = 0xffffffff;
             before = calls; func_80045A40(); assert(calls == before + 1);

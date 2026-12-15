@@ -2,8 +2,6 @@
 #include "offroad_sound.h"
 #include "offroad_sequencer.h"
 
-extern volatile SoundSlot gSoundSlots[];
-
 /* The slot playing a sound, or -1. */
 s32 SoundFindSlot(s32 id)
 {

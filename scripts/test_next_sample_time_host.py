@@ -12,7 +12,7 @@ HARNESS = r'''#include "FUNC_SOURCE"
 
 u8 synthesizer_rodata_0020;
 u8 synthesizer_rodata_0024;
-void func_80062DC0(void *file, void *expression, int line) {
+void func_80062DC0(char *expression, char *file, s32 line) {
     (void)file; (void)expression; (void)line;
 }
 

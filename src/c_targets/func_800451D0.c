@@ -1,9 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_draw.h"
+#include "offroad_race.h"
 
-extern SceneObject *gObjActiveList, *gObjActiveSentinel;
-extern u32 gObjSortEnabled, gFrameParity, gScreenBlanked;
-extern u32 gObjList2000[], gPickupList[], gObjChildLinked[];
+extern SceneObject *gObjActiveSentinel;
+extern u32 gObjSortEnabled;
+extern u32 gObjList2000[];
 extern void ObjListBubblePass(SceneObject *, SceneObject *, SceneObject *, s32);
 extern void ObjRelinkChildrenSel(s32), ObjRelinkList2000(s32), ObjRelinkList4000(s32);
 extern void ObjRelinkPickups(s32), ObjRelinkList1000(s32), ObjRelinkChildren(s32);

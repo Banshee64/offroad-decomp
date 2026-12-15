@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
-extern ObjPointPathCtx *gCurrentTask; /* current scheduler context */
-extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 *gSpinPathPoints;
 extern void ObjSpinPathStep(void);
 
@@ -11,7 +9,7 @@ extern void ObjSpinPathStep(void);
  * continue with ObjSpinPathStep after two ticks. */
 void ObjSpinPathTask(void)
 {
-    ObjPointPathCtx *context = gCurrentTask;
+    ObjPointPathCtx *context = TASK_CTX(ObjPointPathCtx);
     s32 *list = gSpinPathPoints;
     s32 count;
     SceneObject *object;

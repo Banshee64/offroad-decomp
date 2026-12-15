@@ -1,12 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern u32 gNumParticles;
 extern u16 gObjSerial;
 extern u32 *gSurfaceParticleTemplates[];
 extern u32 gSurfaceParticleFlags[];
 extern u32 gSurface9TemplateA[], gSurface9TemplateB[];
 extern ParticleSprite *ParticleSpawnTemplate(Racer *, RacerBody *, s32, u32 *);
-extern ParticleSprite *ObjAlloc(u32);
 extern Particle *ParticleInitWheel(ParticleSprite *, Racer *, RacerBody *, s32, u32);
 /* Successful creation returns the variant table, not the allocated object. */
 u32 *ParticleSpawnSurface(Racer *racer, u32 slot)
@@ -33,7 +31,7 @@ u32 *ParticleSpawnSurface(Racer *racer, u32 slot)
     }
     variants = gSurfaceParticleTemplates[wheel->surface];
     if (variants) {
-        object = ObjAlloc(variants[gObjSerial & 3]);
+        object = ObjAlloc((u32 *)variants[gObjSerial & 3]); /* the table holds template addresses */
         if (object) {
             ParticleInitWheel(object, racer, owner, slot, gSurfaceParticleFlags[wheel->surface]);
         } else {

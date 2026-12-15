@@ -14,12 +14,12 @@ ALGlobals *alGlobals; // offroad_libaudio.h type (the files include offroad_audi
 static int initializes, deletes;
 static void *expected_object, *expected_config, *expected_global;
 
-void func_8005C410(void *globals, void *config) {
+void func_8005C410(ALSynth *globals, ALSynConfig *config) {
     assert(globals == expected_object && config == expected_config);
     assert(alGlobals == globals);
     ++initializes;
 }
-void func_8005CAA0(void *globals) {
+void func_8005CAA0(ALSynth *globals) {
     assert(globals == expected_object && alGlobals == expected_global);
     ++deletes;
 }

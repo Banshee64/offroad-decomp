@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-
-extern float AngleSinCosLerp(s32, float *);
+#include "offroad_draw.h"
 
 /* Rotate an integer vector by the three-angle basis and truncate with a bias. */
 void VecRotEulerInt(s32 *output, s32 *vector, s32 *angles)

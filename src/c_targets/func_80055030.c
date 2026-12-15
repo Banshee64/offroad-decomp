@@ -4,11 +4,10 @@
 
 extern void SeqTrackResume(SeqTrack *, SeqInstance *);
 extern SeqInstance *SeqGetInstance(s32);
-extern void SeqTrackSetParams(SeqTrack *, s32);
 
 /* Resume every track of a held handle and apply params to it; the instance
  * becomes playing. */
-void SeqHandlePlayWithParams(s32 handle, s32 params)
+void SeqHandlePlayWithParams(s32 handle, SeqTrackParams *params)
 {
     SeqInstance *inst;
     s32 left;

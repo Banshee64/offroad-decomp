@@ -1,4 +1,5 @@
 #include "offroad_types.h"
+#include "offroad_os.h"
 
 /* __osSetFpcCsr: replace the FPU control/status register and return its old value. */
 u32 __osSetFpcCsr(u32 value) {

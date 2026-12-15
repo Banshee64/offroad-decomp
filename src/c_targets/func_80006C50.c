@@ -1,26 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_camera.h"
+extern s32 gCameraEasing[];
 
-extern Camera gCameras[];
-extern s32 gCameraMode[];
-extern s32 gCameraModeChoice[];
-extern Camera *gCamera;
 extern CameraParams *gCameraPresets[];
-extern CameraParams gCameraSmoothed[];
-extern CameraParams gCameraTarget[];
-extern CameraParams gCameraKeyParams[];
 extern CameraParams gCameraPreset5;
 extern s32 gCameraTrackDist[];
-extern s32 gCameraPitchDist[];
-extern s32 gCameraGroundCell[];
 extern s32 gCameraGroundHit[];
-extern s32 gCameraTerrainFlags[];
-extern s32 gCameraNitroPull[];
-extern s32 gCameraTargets[];
 extern s32 gCameraRacer[];
-extern s32 gCameraEasing[];
-extern s32 gCameraRoadClearance[];
-extern s32 gNitroCamFrames;
 extern RacerVec3 gCameraPrevPos[];
 
 /* Reset both players' state records and per-player tables. */

@@ -1,21 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_collision.h"
-
-typedef signed char s8;
+#include "offroad_draw.h"
 
 extern float gCollLocalProbe[3];
 extern float gCollItemBaseY;
 extern s32 gCollNormalsOffset;
-extern float *gCollNormalOut;
-extern float *gCollPointOut;
-extern float *gXformVertsPtr;
-extern float *gScratchMtx;
 extern CollFace *gCollHitFace;
-extern float *gCollHitVertex;
-extern s8 *gStepSection;
 extern float gCollProbeX;
 extern float gCollProbeZ;
-extern s32 CollFindFace24Cached(float *);
 extern float FloatRecipSafe(float);
 
 /* Model-surface variant of CollShapeHeightLocal for bodies with flag 1: (x, z) is
@@ -27,7 +19,7 @@ extern float FloatRecipSafe(float);
    As in CollShapeHeightLocal the retail source reuses a few float temporaries
    (and the level pointer as the matrix walker); the partial products are
    stored to the output rows and reloaded once their temporary is reused. */
-float CollObjMeshHeight(float x, float z, s32 *unusedRecord, s32 unusedNormalOut, s32 unusedPointOut, SceneObject *body, float *p)
+float CollObjMeshHeight(float x, float z, SceneObject *unusedBody, float *unusedNormalOut, float *unusedPointOut, SceneObject *body, float *p)
 {
     s32 outside;
     s32 n;
@@ -66,17 +58,17 @@ float CollObjMeshHeight(float x, float z, s32 *unusedRecord, s32 unusedNormalOut
                 n = ((s32 *)p)[7];
                 n++;
                 gCollNormalsOffset = n * 12;
-                hit = CollFindFace24Cached(p);
+                hit = CollFindFace24Cached((SceneModel *)p); /* p holds the model here */
                 n = COLL_FACE_NORMAL(gCollHitFace);
-                level = gCollHitVertex;
-                normal = gStepSection;
+                level = &gCollHitVertex->x;
+                normal = (s8 *)gStepSection; /* CollPointInFace left the vertex base here */
                 n = gCollNormalsOffset + n * 4;
                 if (hit != 0) {
                     normal += n;
                     n = body->flags;
                     p = gCollNormalOut;
                     out = gCollPointOut;
-                    xformVert = gXformVertsPtr;
+                    xformVert = &gXformVertsPtr->x;
                     if (n & 1) {
                         base = level[1];
                         b = normal[2] * 0.0078125f;
@@ -100,7 +92,7 @@ float CollObjMeshHeight(float x, float z, s32 *unusedRecord, s32 unusedNormalOut
                         z = normal[3] * 0.0078125f;
                         dx = normal[2] * 0.0078125f;
                         base = normal[1] * 0.0078125f;
-                        mtx = gScratchMtx;
+                        mtx = gScratchMtx->m[0];
                         a = z * *mtx++;
                         b = dx * *mtx++;
                         *p = a;
@@ -129,7 +121,7 @@ float CollObjMeshHeight(float x, float z, s32 *unusedRecord, s32 unusedNormalOut
                         *p = b;
                         z = xformVert[0];
                         dx = level[1];
-                        level = gScratchMtx;
+                        level = gScratchMtx->m[0];
                         z -= gCollLocalProbe[0];
                         a = z * *level++;
                         b = dx * *level++;

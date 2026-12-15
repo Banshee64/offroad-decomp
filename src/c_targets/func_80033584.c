@@ -1,11 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern s32 gCreditsAvail, gCreditsNeeded, gCoins, gCredits, gExtraCredits;
-extern s32 *gCoinSettings;
-extern u32 *gCurrentTask;
+#include "offroad_race.h"
+extern s32 gCoins;
 extern s32 gPlayerCash[];
 extern s16 gContinuePlayer;
-extern void ArcadeStubCount(s32), ArcadeStubSet(s32, s32);
 
 /* Spend the current cost from the player's funds (whole units in gCredits
    and gExtraCredits, change in gCoins); returns 0 when they can't afford it. */
@@ -33,7 +31,7 @@ s32 CreditsSpendCoins(void)
     ArcadeStubCount(0x6D);
     gPlayerCash[gContinuePlayer] += 20;
     SoundPlay(0x43B);
-    child = (u32 *)gCurrentTask[6];
+    child = (u32 *)TASK_CTX(u32)[6];
     if (child) child[5] = 0;
     return 1;
     }

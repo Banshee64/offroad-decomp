@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_draw.h"
 
 extern RacerParams *gCurRacerParams;
 extern RacerWheel *gCurWheel;
 extern float gRearPitchGain;
 extern RacerVec3 gWheel0WorldPos, gWheel1WorldPos, gWheelPos2, gWheelPos3, gBodyScratchVec;
 extern s32 BodyAngleStep(u32, float, RacerBody *, float);
-extern s32 AngleAtan2Lerp(float, float);
 
 /* Copy a racer's state into its body record (called from RacerUpdateWheels):
    position, wheel heights, two BodyAngleStep adjustments (front and rear

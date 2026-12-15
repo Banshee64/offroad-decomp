@@ -1,11 +1,10 @@
 #include "offroad_types.h"
 #include "offroad_audio.h"
+#include "offroad_os.h"
 
 extern u8 sprawdma_rodata_0000;
 extern u8 sprawdma_rodata_0004;
-extern void func_80062DC0(void *expression, void *file, s32 line); /* __assert */
 extern s32 __osSpDeviceBusy(void);
-extern u32 osVirtualToPhysical(u32 address);
 
 #define OFFROAD_SP_MEM_ADDRESS (*(volatile u32 *)0xA4040000)
 #define OFFROAD_SP_DRAM_ADDRESS (*(volatile u32 *)0xA4040004)
@@ -26,7 +25,7 @@ s32 __osSpRawStartDma(s32 direction, u32 devAddr, void *dramAddr, u32 size)
     if (__osSpDeviceBusy())
         return -1;
     OFFROAD_SP_MEM_ADDRESS = devAddr;
-    OFFROAD_SP_DRAM_ADDRESS = osVirtualToPhysical((u32)dramAddr);
+    OFFROAD_SP_DRAM_ADDRESS = osVirtualToPhysical(dramAddr);
     if (direction == 0)
         OFFROAD_SP_WRITE_LENGTH = size - 1;
     else

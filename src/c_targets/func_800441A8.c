@@ -2,7 +2,6 @@
 #include "offroad_types.h"
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
-extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 
 /* First task other than the current one whose class mask matches value under

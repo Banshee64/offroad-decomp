@@ -1,25 +1,22 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern ObjEmitterCtx *gCurrentTask; /* current scheduler context */
 extern u8 gLaunchedPieceTemplate[];
-extern s32 gFrameTicks;
-extern SceneObject *ObjSpawnDropAtCurrent(u8 *model, s32 slot);
 extern float RandSignedA(void);
-extern float AngleSinCosLerp(s32, float *);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Spawn a piece (model gLaunchedPieceTemplate) and give its task a random launch
    velocity (task vel) along the context angle, then move it one
    step. */
 void ObjEmitLaunchedPiece(void)
 {
-    SceneObject *object = ObjSpawnDropAtCurrent(gLaunchedPieceTemplate, gCurrentTask->section);
+    SceneObject *object = ObjSpawnDropAtCurrent(gLaunchedPieceTemplate, TASK_CTX(ObjEmitterCtx)->section);
     SceneTask *task;
 
     if (object != 0 && (task = object->task) != 0) {
         float f = RandSignedA() /* launch speed, later reused for elapsed time */ * 23.466667f + 31.288889f;
-        float yawSin = AngleSinCosLerp(gCurrentTask->angle, &task->vel[0]);
+        float yawSin = AngleSinCosLerp(TASK_CTX(ObjEmitterCtx)->angle, &task->vel[0]);
 
         task->vel[1] = yawSin;
         task->vel[2] = task->vel[0] * -11.733334f - f * yawSin;
@@ -30,5 +27,5 @@ void ObjEmitLaunchedPiece(void)
         object->pos.y += f * task->vel[1] + object->model->max.y * 0.67f;
         object->pos.z += f * task->vel[2];
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(ObjEmitterCtx)->callback, 1);
 }

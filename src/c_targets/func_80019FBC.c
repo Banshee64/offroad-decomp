@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
+#include "offroad_race.h"
+#include "offroad_camera.h"
 
-extern void ArcadeStubCount(u32), RumbleRacerNitro(Racer *, u32);
 extern float RacerDriveRatioAddTopSpeed(Racer *, float);
-extern u32 gNitroCamFrames;
 
 /* Use one nitro: start or extend nitroTimer (180 or 360 frames). */
 void RacerStartNitro(Racer *racer)

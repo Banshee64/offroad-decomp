@@ -13,8 +13,8 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_scene.h"
+#include "offroad_camera.h"
 
-extern Camera *gCamera;
 extern float gOneOver32;
 
 s32 ObjViewDistSq(SceneObject *object, s32 slot)

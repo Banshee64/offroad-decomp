@@ -12,37 +12,15 @@
 #include "offroad_sound.h"
 #include "offroad_collision.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-/* RacerSurfaceSoundTask's thread (one file; PlayerTask extended). */
-typedef struct Ctx Ctx;
-struct Ctx {
-    GAME_TASK_HEAD
-    /* 0x14 */ s32 player;
-    /* 0x18 */ s32 timer;
-    /* 0x1C */ s32 voice1;
-    /* 0x20 */ s32 id1;
-    /* 0x24 */ s32 vol1;
-    /* 0x28 */ s32 voice2;
-    /* 0x2C */ s32 id2;
-    /* 0x30 */ s32 vol2;
-}; /* 0x34 bytes */
-
-extern Ctx *gCurrentTask; /* current scheduler context */
-extern Racer gRacers[];
-extern s32 gPlayerRacers[];
-extern s32 gGameMode, gAirTimeRecord, gAnnouncerEvents, gFrameTicks;
 extern u32 gAirTimeBonus;
 extern s32 gSurfaceSoundPriority[]; /* surface priority */
-extern signed char gSurfaceLooseFlags[];
 extern s32 gSurfaceRollSounds[], gSurfaceRearSlipSounds[], gSurfaceSlideSounds[], gSurfaceBrakeSounds[];
-extern TrackSection *gTrackSections;
-extern SoundSlot *gSoundSlotsPtr;
-extern u32 RandUpToA(s32);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 void RacerSurfaceSoundTask(void)
 {
-    s32 i = gCurrentTask->player;
+    s32 i = TASK_CTX(RacerSurfaceSoundCtx)->player;
     Racer *racer = &gRacers[gPlayerRacers[i]];
     s32 slideSound = 0;
     s32 rollSound = 0;
@@ -165,78 +143,78 @@ void RacerSurfaceSoundTask(void)
                 slideSound = 75;
             }
         }
-        if ((gCurrentTask->timer -= gFrameTicks) < 0) {
-            gCurrentTask->timer = 0;
+        if ((TASK_CTX(RacerSurfaceSoundCtx)->timer -= gFrameTicks) < 0) {
+            TASK_CTX(RacerSurfaceSoundCtx)->timer = 0;
         }
     }
     if (slideSound != 0) {
-        if (slideSound != gCurrentTask->id1) {
-            if (gCurrentTask->voice1 != 0 && gCurrentTask->id1 == gSoundSlotsPtr[gCurrentTask->voice1].id) {
-                SoundStopSlot(gCurrentTask->voice1);
+        if (slideSound != TASK_CTX(RacerSurfaceSoundCtx)->id1) {
+            if (TASK_CTX(RacerSurfaceSoundCtx)->voice1 != 0 && TASK_CTX(RacerSurfaceSoundCtx)->id1 == gSoundSlotsPtr[TASK_CTX(RacerSurfaceSoundCtx)->voice1].id) {
+                SoundStopSlot(TASK_CTX(RacerSurfaceSoundCtx)->voice1);
             }
-            gCurrentTask->voice1 = SoundPlayForPlayer(slideSound, i);
+            TASK_CTX(RacerSurfaceSoundCtx)->voice1 = SoundPlayForPlayer(slideSound, i);
         }
-        if (gCurrentTask->voice1 != 0) {
-            gCurrentTask->id1 = gSoundSlotsPtr[gCurrentTask->voice1].id;
+        if (TASK_CTX(RacerSurfaceSoundCtx)->voice1 != 0) {
+            TASK_CTX(RacerSurfaceSoundCtx)->id1 = gSoundSlotsPtr[TASK_CTX(RacerSurfaceSoundCtx)->voice1].id;
         } else {
-            gCurrentTask->id1 = 0;
+            TASK_CTX(RacerSurfaceSoundCtx)->id1 = 0;
         }
-        if (slideSound == gCurrentTask->id1) {
-            gCurrentTask->timer = 10;
+        if (slideSound == TASK_CTX(RacerSurfaceSoundCtx)->id1) {
+            TASK_CTX(RacerSurfaceSoundCtx)->timer = 10;
             if (slideVolume < 0.0f) {
                 slideVolume = -slideVolume;
             }
             if (slideVolume > 1.0f) {
                 slideVolume = 1.0f;
             }
-            gCurrentTask->vol1 = slideVolume * 128.0f + 64.0f;
-            SoundSetVolume(gCurrentTask->voice1, gCurrentTask->vol1);
+            TASK_CTX(RacerSurfaceSoundCtx)->vol1 = slideVolume * 128.0f + 64.0f;
+            SoundSetVolume(TASK_CTX(RacerSurfaceSoundCtx)->voice1, TASK_CTX(RacerSurfaceSoundCtx)->vol1);
         } else {
-            gCurrentTask->voice1 = 0;
-            gCurrentTask->id1 = 0;
-            gCurrentTask->vol1 = 255;
+            TASK_CTX(RacerSurfaceSoundCtx)->voice1 = 0;
+            TASK_CTX(RacerSurfaceSoundCtx)->id1 = 0;
+            TASK_CTX(RacerSurfaceSoundCtx)->vol1 = 255;
         }
-    } else if (gCurrentTask->voice1 != 0 && gCurrentTask->timer == 0) {
-        if (gCurrentTask->id1 == gSoundSlotsPtr[gCurrentTask->voice1].id) {
-            SoundStopSlot(gCurrentTask->voice1);
+    } else if (TASK_CTX(RacerSurfaceSoundCtx)->voice1 != 0 && TASK_CTX(RacerSurfaceSoundCtx)->timer == 0) {
+        if (TASK_CTX(RacerSurfaceSoundCtx)->id1 == gSoundSlotsPtr[TASK_CTX(RacerSurfaceSoundCtx)->voice1].id) {
+            SoundStopSlot(TASK_CTX(RacerSurfaceSoundCtx)->voice1);
         }
-        gCurrentTask->voice1 = 0;
-        gCurrentTask->id1 = 0;
-        gCurrentTask->vol1 = 255;
+        TASK_CTX(RacerSurfaceSoundCtx)->voice1 = 0;
+        TASK_CTX(RacerSurfaceSoundCtx)->id1 = 0;
+        TASK_CTX(RacerSurfaceSoundCtx)->vol1 = 255;
     }
     if (rollSound != 0) {
-        if (rollSound != gCurrentTask->id2) {
-            if (gCurrentTask->voice2 != 0 && gCurrentTask->id2 == gSoundSlotsPtr[gCurrentTask->voice2].id) {
-                SoundStopSlot(gCurrentTask->voice2);
+        if (rollSound != TASK_CTX(RacerSurfaceSoundCtx)->id2) {
+            if (TASK_CTX(RacerSurfaceSoundCtx)->voice2 != 0 && TASK_CTX(RacerSurfaceSoundCtx)->id2 == gSoundSlotsPtr[TASK_CTX(RacerSurfaceSoundCtx)->voice2].id) {
+                SoundStopSlot(TASK_CTX(RacerSurfaceSoundCtx)->voice2);
             }
-            gCurrentTask->voice2 = SoundPlayInOwnSlot(rollSound);
+            TASK_CTX(RacerSurfaceSoundCtx)->voice2 = SoundPlayInOwnSlot(rollSound);
         }
-        if (gCurrentTask->voice2 != 0) {
-            gCurrentTask->id2 = gSoundSlotsPtr[gCurrentTask->voice2].id;
+        if (TASK_CTX(RacerSurfaceSoundCtx)->voice2 != 0) {
+            TASK_CTX(RacerSurfaceSoundCtx)->id2 = gSoundSlotsPtr[TASK_CTX(RacerSurfaceSoundCtx)->voice2].id;
         } else {
-            gCurrentTask->id2 = 0;
+            TASK_CTX(RacerSurfaceSoundCtx)->id2 = 0;
         }
-        if (rollSound == gCurrentTask->id2) {
+        if (rollSound == TASK_CTX(RacerSurfaceSoundCtx)->id2) {
             if (rollVolume < 0.0f) {
                 rollVolume = -slideVolume; /* sic: retail negates slideVolume here */
             }
             if (rollVolume > 1.0f) {
                 rollVolume = 1.0f;
             }
-            gCurrentTask->vol2 = rollVolume * 128.0f + 127.0f;
-            SoundSetVolume(gCurrentTask->voice2, gCurrentTask->vol2);
+            TASK_CTX(RacerSurfaceSoundCtx)->vol2 = rollVolume * 128.0f + 127.0f;
+            SoundSetVolume(TASK_CTX(RacerSurfaceSoundCtx)->voice2, TASK_CTX(RacerSurfaceSoundCtx)->vol2);
         } else {
-            gCurrentTask->voice2 = 0;
-            gCurrentTask->id2 = 0;
-            gCurrentTask->vol2 = 255;
+            TASK_CTX(RacerSurfaceSoundCtx)->voice2 = 0;
+            TASK_CTX(RacerSurfaceSoundCtx)->id2 = 0;
+            TASK_CTX(RacerSurfaceSoundCtx)->vol2 = 255;
         }
-    } else if (gCurrentTask->voice2 != 0) {
-        if (gCurrentTask->id2 == gSoundSlotsPtr[gCurrentTask->voice2].id) {
-            SoundStopSlot(gCurrentTask->voice2);
+    } else if (TASK_CTX(RacerSurfaceSoundCtx)->voice2 != 0) {
+        if (TASK_CTX(RacerSurfaceSoundCtx)->id2 == gSoundSlotsPtr[TASK_CTX(RacerSurfaceSoundCtx)->voice2].id) {
+            SoundStopSlot(TASK_CTX(RacerSurfaceSoundCtx)->voice2);
         }
-        gCurrentTask->voice2 = 0;
-        gCurrentTask->id2 = 0;
-        gCurrentTask->vol2 = 255;
+        TASK_CTX(RacerSurfaceSoundCtx)->voice2 = 0;
+        TASK_CTX(RacerSurfaceSoundCtx)->id2 = 0;
+        TASK_CTX(RacerSurfaceSoundCtx)->vol2 = 255;
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(RacerSurfaceSoundCtx)->callback, 1);
 }

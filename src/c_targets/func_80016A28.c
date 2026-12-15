@@ -1,12 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_names.h"
-#define _LANGUAGE_C
-#include <PR/ultratypes.h>
-#include <PR/mbi.h>
-#include <PR/gbi.h>
-#include <PR/os.h>
+#include "offroad_types.h"
+#include "offroad_gfx.h"
+#include "offroad_os.h"
+#include "offroad_camera.h"
+#include "offroad_draw.h"
 
-extern Gfx *gDisplayListHead;
 extern s32 GfxBeginList(void);
 extern void guFrustumF(float mf[4][4], float l, float r, float b, float t, float n, float f, float scale);
 extern void guMtxF2L(float mf[4][4], Mtx *m);
@@ -15,10 +14,7 @@ extern void guMtxIdent(Mtx *m);
 extern volatile s32 gGfxBufferIndex;
 extern s32 D_800969A8; /* write-only: set to -1 here, never read */
 extern s32 D_8012C344; /* write-only: set to -1 here, never read */
-extern u8 *gVtxHead;
-extern u8 gVtxBuffers[][0x19000];
-extern s32 gViewIndex;
-extern s32 gScreenBlanked;
+extern u8 gVtxBuffers[][0x19000]; /* byte areas, one per graphics buffer: GfxBeginFrame casts the start to gVtxHead's Vtx * */
 extern float gFocalLength;
 extern s32 gTexFilterSetting;
 extern s32 gDitherSetting;
@@ -51,7 +47,7 @@ void GfxBeginFrame(s32 mode)
     }
     D_800969A8 = -1;
     D_8012C344 = -1;
-    gVtxHead = gVtxBuffers[gGfxBufferIndex];
+    gVtxHead = (Vtx *)gVtxBuffers[gGfxBufferIndex];
     gSPSegment(gDisplayListHead++, 1, 0);
     gSPSegment(gDisplayListHead++, 2, 0);
     gSPSegment(gDisplayListHead++, 0, 0);

@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
+#include "offroad_race.h"
 
 extern DrawBlit gFullScreenQuad;
-extern u32 gMinRetraces, gScreenBlanked, gLinkDisabled;
-extern void GfxDrawSprite(DrawBlit *), LinkSendStub(void);
+extern void LinkSendStub(void);
 
 /* Clear the full 512x400 screen rectangle (twice, around the optional
    LinkSendStub step) as a flat quad of colour 0 from palette address 0, and

@@ -4,7 +4,7 @@
 
 /* Reset a track and take its settings from the song header, or from the
  * params fields that params->flags selects. */
-void SeqInitTrack(SeqTrack *track, SeqTrackHeader **song, SeqTrackParams *params)
+void SeqInitTrack(SeqTrack *track, SeqTrackData *data, SeqTrackParams *params)
 {
     s32 flags;
 
@@ -13,17 +13,17 @@ void SeqInitTrack(SeqTrack *track, SeqTrackHeader **song, SeqTrackParams *params
     track->looped = 0;
     track->jumped = 0;
     track->noSustain = 1;
-    track->soundClass = (*song)->soundClass;
+    track->soundClass = data->header->soundClass;
     track->driver = 1;
     track->numVoices = 0;
-    track->ticksPerBeat = (*song)->ticksPerBeat;
+    track->ticksPerBeat = data->header->ticksPerBeat;
     track->tickFrac = 0;
     track->ticks = 0;
     track->time = 0;
     track->stack = track->stackBase;
-    track->numLabels = (*song)->numLabels;
-    track->dataSize = (*song)->dataSize;
-    track->muteGroups = (*song)->muteGroups;
+    track->numLabels = data->header->numLabels;
+    track->dataSize = data->header->dataSize;
+    track->muteGroups = data->header->muteGroups;
     if (params == 0 || params->flags == 0) {
         flags = 0;
     } else {
@@ -32,22 +32,22 @@ void SeqInitTrack(SeqTrack *track, SeqTrackHeader **song, SeqTrackParams *params
     if (flags & SEQ_PARAM_VOLUME) {
         track->volume = params->volume;
     } else {
-        track->volume = (*song)->volume;
+        track->volume = data->header->volume;
     }
     if (flags & SEQ_PARAM_PAN) {
         track->pan = params->pan;
     } else {
-        track->pan = (*song)->pan;
+        track->pan = data->header->pan;
     }
     if (flags & SEQ_PARAM_PROGRAM) {
         track->program = params->program;
     } else {
-        track->program = (*song)->program;
+        track->program = data->header->program;
     }
     if (flags & SEQ_PARAM_PITCH_BEND) {
         track->pitchBend = params->pitchBend;
     } else {
-        track->pitchBend = (*song)->pitchBend;
+        track->pitchBend = data->header->pitchBend;
     }
     if (flags & SEQ_PARAM_MUTE_GROUP) {
         if (track->muteGroups & (1 << params->muteGroup)) {
@@ -61,7 +61,7 @@ void SeqInitTrack(SeqTrack *track, SeqTrackHeader **song, SeqTrackParams *params
     if (flags & SEQ_PARAM_TEMPO) {
         track->tempo = params->tempo;
     } else {
-        track->tempo = (*song)->tempo;
+        track->tempo = data->header->tempo;
     }
     track->tickRate = SeqCalcTickRate(SeqGetFrameRate(), track->ticksPerBeat, track->tempo);
     if (flags & SEQ_PARAM_DURATION) {
@@ -78,6 +78,6 @@ void SeqInitTrack(SeqTrack *track, SeqTrackHeader **song, SeqTrackParams *params
     if (flags & SEQ_PARAM_REVERB) {
         track->reverb = params->reverb;
     } else {
-        track->reverb = (*song)->reverb;
+        track->reverb = data->header->reverb;
     }
 }

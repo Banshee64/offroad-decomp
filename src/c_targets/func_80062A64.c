@@ -3,7 +3,6 @@
 extern OSTimer *D_80085AF0; /* __osTimerList */
 extern unsigned int __osTimerCounter;
 extern unsigned int osGetCount(void);
-extern int osSendMesg(void *queue, void *message, int flags);
 extern void __osSetTimerIntr(unsigned long long time);
 extern unsigned long long __osInsertTimer(OSTimer *timer);
 extern void __osSetCompare(unsigned int count);

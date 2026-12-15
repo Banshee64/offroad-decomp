@@ -1,14 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_race.h"
 /* Copy the four fixed slot words, then map each active entrant into the slot
    table (flags 0xB0000000 | slot, 0x40000000 when selected), announce it and
    record its slot; finally set the racer counts for one or two players. */
-extern u32 gRacerTrucks[], gDefaultRacerTrucks[], gGridEntryFlags[], gTruckPickMap[], gPlayerRacers[], gPlayerTruckPick[];
-extern s32 gNumPlayers, gLinkSlot, gShifterInverted, gManualShift[], gBitCount2[];
+extern u32 gTruckPickMap[];
+extern s32 gLinkSlot, gManualShift[], gBitCount2[];
 extern s16 gContinuePlayer;
-extern u32 gPadInput[];
-extern s32 gNumHumanRacers, gNumRacers, gHudRacerCount;
-extern void ArcadeStubCount(u32);
+extern s32 gNumHumanRacers, gHudRacerCount;
 
 void RaceSetupEntrants(void)
 {

@@ -3,7 +3,6 @@
 #include "offroad_sequencer.h"
 
 extern u8 *gSeqCmdNextArg;
-extern void SeqCopyBytes(void *, void *, s32);
 
 #define sNextArg gSeqCmdNextArg
 

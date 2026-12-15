@@ -1,16 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
-
-extern ObjDelayedFlyCtx *gCurrentTask; /* current scheduler context */
-extern u32 gObjFlagActive, gObjFlagHasTask;
-extern SoundSlot *gSoundSlotsPtr;
-extern float *gScratchMtx; /* 3x4 matrix */
-extern s32 gFrameTicks;
-extern void ObjFree(SceneObject *);
-extern s32 ObjFindTagged(s32, s32);
-extern void MtxEuler(s32 *, float *);
-extern void TaskSetNext(u32 callback, s32 delay);
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
 /* Scheduler task moving its object 273.8 units per tick along the third
    column of the matrix MtxEuler builds from the object's angle (into
@@ -22,24 +14,24 @@ void ObjFlyStraightStep(void)
 {
     float step;
 
-    if (gCurrentTask->dist >= 38400.0f && !(gCurrentTask->obj->flags & gObjFlagActive)) {
-        gCurrentTask->obj->flags &= ~gObjFlagHasTask;
-        gCurrentTask->obj->task = 0;
-        ObjFree(gCurrentTask->obj);
-        TaskSetNext(gCurrentTask->callback, -1);
+    if (TASK_CTX(ObjDelayedFlyCtx)->dist >= 38400.0f && !(TASK_CTX(ObjDelayedFlyCtx)->obj->flags & gObjFlagActive)) {
+        TASK_CTX(ObjDelayedFlyCtx)->obj->flags &= ~gObjFlagHasTask;
+        TASK_CTX(ObjDelayedFlyCtx)->obj->task = 0;
+        ObjFree(TASK_CTX(ObjDelayedFlyCtx)->obj);
+        TaskSetNext(TASK_CTX(ObjDelayedFlyCtx)->callback, -1);
         return;
     }
-    if ((s32)gCurrentTask->obj->slot >= 0) {
-        gCurrentTask->obj->slot = ObjFindTagged(gCurrentTask->obj->slot, gCurrentTask->section);
+    if ((s32)TASK_CTX(ObjDelayedFlyCtx)->obj->slot >= 0) {
+        TASK_CTX(ObjDelayedFlyCtx)->obj->slot = ObjFindTagged(TASK_CTX(ObjDelayedFlyCtx)->obj->slot, TASK_CTX(ObjDelayedFlyCtx)->section);
     }
-    if (gCurrentTask->sound == 0 && gSoundSlotsPtr[0].id != 138) {
-        gCurrentTask->sound = SoundPlayScaled(138, 192, 1.0f);
+    if (TASK_CTX(ObjDelayedFlyCtx)->sound == 0 && gSoundSlotsPtr[0].id != 138) {
+        TASK_CTX(ObjDelayedFlyCtx)->sound = SoundPlayScaled(138, 192, 1.0f);
     }
     step = (float)gFrameTicks * 273.777771f;
-    gCurrentTask->dist += step;
-    MtxEuler(gCurrentTask->obj->angle, gScratchMtx);
-    gCurrentTask->obj->pos.x += gScratchMtx[2] * step;
-    gCurrentTask->obj->pos.y += gScratchMtx[6] * step;
-    gCurrentTask->obj->pos.z += gScratchMtx[10] * step;
-    TaskSetNext(gCurrentTask->callback, 1);
+    TASK_CTX(ObjDelayedFlyCtx)->dist += step;
+    MtxEuler(TASK_CTX(ObjDelayedFlyCtx)->obj->angle, gScratchMtx->m);
+    TASK_CTX(ObjDelayedFlyCtx)->obj->pos.x += gScratchMtx->m[0][2] * step;
+    TASK_CTX(ObjDelayedFlyCtx)->obj->pos.y += gScratchMtx->m[1][2] * step;
+    TASK_CTX(ObjDelayedFlyCtx)->obj->pos.z += gScratchMtx->m[2][2] * step;
+    TaskSetNext(TASK_CTX(ObjDelayedFlyCtx)->callback, 1);
 }

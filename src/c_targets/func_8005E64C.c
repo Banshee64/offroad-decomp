@@ -2,7 +2,6 @@
 #include "offroad_os.h"
 
 extern u8 D_800970E4;
-extern OSPifRam D_80094B00; /* __osContPifRam */
 
 /* __osPackReadData: build one controller-read PIF command for each channel. */
 void __osPackReadData(void)

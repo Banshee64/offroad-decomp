@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
-extern s32 gNumPlayers;
-extern u32 gTrackSectionCount, gWindowAheadCount[], gWindowBackCount[], gWindowBackEndId[];
-extern SceneObject *gObjActiveList;
+#include "offroad_object.h"
+#include "offroad_race.h"
 
 /* Finds the first player whose timer window has not closed and returns the live
    object tagged with id, or id itself when there is none. */

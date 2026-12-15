@@ -10,10 +10,7 @@ typedef struct OffroadWheelModel {
 } OffroadWheelModel;
 
 extern s32 gObjLod, gDrawModelRadius;
-extern OffroadProjectedRecord gSubXformVerts[];
-extern void GfxDrawMesh(u8 *, void *, OffroadProjectedRecord *);
-extern void GfxDrawFace(u8 *, void *, OffroadProjectedRecord *);
-extern void ObjDrawSpriteList(void *);
+extern OffroadProjectedRecord gSubXformVerts[]; /* the face renderers take it as DrawVertex records / words */
 
 /* The third argument points to the body's BodyWheel on entry. Its home slot is
  * then reused as the projection cursor (passed by address) and finally as the
@@ -21,7 +18,7 @@ extern void ObjDrawSpriteList(void *);
  * offset 0): the member form compiles to a different schedule. `selected`
  * is a u32 word: the LOD index, then the selected record address, then the
  * sprite list. */
-void ObjDrawWheel(float height, void *unusedResource, void *cursor, float transform[][4], u8 *owner) {
+void ObjDrawWheel(float height, s32 unusedResource, void *cursor, float transform[][4], SceneObject *owner) {
     BodyWheel *wheel;
     u32 selected;
     u32 *scan;
@@ -58,10 +55,10 @@ void ObjDrawWheel(float height, void *unusedResource, void *cursor, float transf
     face = (u8 *)(unsigned long)*scan;
     /* The batch renderer expects the selected record minus the header size. */
     if (((s32 *)(unsigned long)selected)[OFFROAD_SUBMESH_LOD_OFFSET / 4] < 32) {
-        GfxDrawMesh(owner, (void *)(unsigned long)selected, output);
+        GfxDrawMesh(owner, (void *)(unsigned long)selected, (DrawVertex *)output);
     } else {
         for (; last >= 0; last--) {
-            GfxDrawFace(owner, face, gSubXformVerts);
+            GfxDrawFace(owner, (DrawFace *)face, (s32 *)gSubXformVerts);
             face += 24;
         }
     }

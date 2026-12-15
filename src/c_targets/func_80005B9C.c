@@ -2,13 +2,10 @@
 #include "offroad_camera.h"
 #include "offroad_track.h"
 
-extern s32 gCameraView;
 extern Racer gCameraFollower[];
 extern struct RacerPath *gCurPath;
 extern RacerVec3 *gPathEdgeA;
 extern RacerVec3 *gPathEdgeB;
-extern float gCameraRoadClearance[];
-extern Camera *gCamera;
 extern float FloatRecipSafe(float);
 
 /* Interpolate a height between the view's current path nodes

@@ -1,6 +1,5 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
-extern OSPifRam __osPfsPifRam;
 extern unsigned char D_800970E4; /* __osMaxControllers */
 /*
  * __osPfsGetInitData: reads each controller's status reply from __osPfsPifRam into

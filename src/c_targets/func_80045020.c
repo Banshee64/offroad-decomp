@@ -2,7 +2,6 @@
 #include "offroad_object.h"
 
 extern s32 gObjActivateNear, gObjActivateFar;
-extern u32 gObjDormantHead, gObjActiveList, gObjFlagActive;
 extern s32 ObjViewDistSq(SceneObject *, s32);
 
 /* Walk the list behind gObjDormantHead and move every node whose signed distance

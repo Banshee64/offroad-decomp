@@ -33,10 +33,10 @@ static int ai_busy, translates;
 static u32 translated[16];
 
 s32 func_800660E0(void) { return ai_busy; }
-u32 func_80062D10(u32 address) {
+u32 func_80062D10(void *address) {
     assert(translates < 16);
-    translated[translates++] = address;
-    return address;
+    translated[translates++] = (u32)(uintptr_t)address;
+    return (u32)(uintptr_t)address;
 }
 
 static void test_ai_buffers(void) {
@@ -92,7 +92,7 @@ void func_80061E40(void *address, s32 size) {
     assert(address == &D_8008DF60 && size == 0x40);
     ++cache_calls;
 }
-void func_80066130(s32 status) {
+void func_80066130(u32 status) {
     assert(status == 0x2b00);
     ++status_calls;
 }

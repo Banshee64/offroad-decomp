@@ -17,9 +17,7 @@
  *   GCC's loop notes let jump.c copy the exit tests (11 words more). */
 /* kmc-flags: -g */
 #include "offroad_object.h"
-
-extern s32 gFrameTicks;
-extern ObjKeyCtx *gCurrentTask;
+#include "offroad_race.h"
 
 /* Advance the current keyframe animation by the frame time and write the
    interpolated position and rotation (degrees) to the object. Returns how
@@ -38,7 +36,7 @@ s32 ObjFollowKeyframes(s32 period, float scale, s32 flags)
     float dz;
     s32 n;
 
-    ctx = gCurrentTask;
+    ctx = TASK_CTX(ObjKeyCtx);
     frame = ctx->frame;
     time = ctx->timer + gFrameTicks;
     ctx->timer = time;

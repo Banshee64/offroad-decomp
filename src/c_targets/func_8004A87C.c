@@ -7,23 +7,13 @@
    (here the reused p) and d carries the ground sum and the bounce. */
 #include "offroad_collision.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern void SoundPlayAtObject(s32, SceneObject *, s32);
-extern s32 MathAngleFromFloat(float *);
-extern float CollGroundHeightSkip(float, float, s32 *, void *, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
-extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern float *ObjBoxLowestCorner(SceneObject *);
 extern float gGravity;
-extern s32 gObjFlagHasTask;
-extern s32 *gSectionObjCounts;
-extern s32 gCollHitCellIndex[];
-extern s32 gFrameTicks;
-extern ObjBounceCtx *gCurrentTask;
 
 extern RacerVec3 gObjLowCorner;
-extern RacerVec3 gObjGroundNormal;
 
 void ObjDebrisTask(void)
 {
@@ -40,7 +30,7 @@ void ObjDebrisTask(void)
     s32 id;
     s32 n;
 
-    self = gCurrentTask;
+    self = TASK_CTX(ObjBounceCtx);
     obj = self->obj;
     id = *(u16 *)&obj->tag;
     obj->task = (SceneTask *)self;
@@ -80,7 +70,7 @@ fall:
     f = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        obj->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, obj->slot);
+        obj->slot = ObjFindTaggedInList(self->tri, COLL_HIT_CELL_ELEM, self->cell, obj->slot);
     } else {
         self->tri = 0;
         self->surface = -1;

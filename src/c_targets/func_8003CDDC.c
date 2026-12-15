@@ -1,12 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 extern u32 gTrackSpriteKey;
-extern s32 gTrackSpriteTimer;
-extern s32 gFrameTicks;
 extern float gTrackSpriteSlideY[];
 extern float gTrackSpriteY;
-extern s32 gTrackSprite;
-extern void HudDrawSpriteScaled(s32, float, float);
 
 /* Slide the track sprite in: step through the eight gTrackSpriteSlideY keys
  * every 10 ticks, interpolating gTrackSpriteY, then draw it with

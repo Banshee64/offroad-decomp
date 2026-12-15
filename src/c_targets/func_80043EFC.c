@@ -2,7 +2,6 @@
 #include "offroad_scheduler_matching.h"
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
-extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerContext rootSchedulerContext;
 extern u32 gTaskScratch[16];
 extern u32 D_8012C25C;

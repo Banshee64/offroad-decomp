@@ -3,7 +3,6 @@
 #include "offroad_sequencer.h"
 
 extern s32 gSeqTableLoaded;
-extern void SeqUnload(s32);
 
 #define sTableLoaded gSeqTableLoaded
 

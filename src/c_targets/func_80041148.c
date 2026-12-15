@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern volatile s32 gRetraceCount, gFrameTicks, gFrameTicksMax, gMinRetraces;
+#include "offroad_race.h"
+extern volatile s32 gRetraceCount;
 extern volatile s32 D_8009639C; /* write-only: set to 1 at every frame end, never read */
-extern volatile u32 gFrameCount, gFrameParity;
+extern volatile u32 gFrameCount;
 extern void GfxBeginFrame(s32), PadUpdateControls(void), PadRaceViewRadioButtons(void);
-extern void TaskRunAll(void), PadStartRead(void), TextFlushBatch(void);
-extern s32 GfxWaitIdle(s32);
+extern void TaskRunAll(void), TextFlushBatch(void);
 extern void GfxEndList(void), FrameEndStub(void);
 
 /* Frame function without a 3D scene: run the tasks and pads, flush the text

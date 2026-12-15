@@ -13,8 +13,9 @@ HARNESS = r'''
 #include <string.h>
 #define OFFROAD_HOST_TEST
 @SOURCES@
-u32 *D_80106000;
-u32 D_80101F90[2048], D_80100200[65536];
+GameTask *D_80106000;
+u32 D_80101F90[2048];
+s32 D_80100200[65536]; /* gPropKnockedAngle */
 s32 D_800969AC;
 u32 D_8007F970 = 0x80, D_8007F9AC = 0x100, D_8007F9A8 = 0x200, D_8007F96C = 0x400;
 static u32 object[32], contexts[2][8];
@@ -31,7 +32,7 @@ static u32 pointer(void *p) { assert((uintptr_t)p <= UINT32_MAX); return (u32)(u
 float func_8004239C(s32 phase, float *out) {
     event(1, phase, 0, 0); *out = companion; return sine_value;
 }
-u32 func_8002837C(float *value) {
+s32 func_8002837C(float *value) {
     u32 result;
     assert(*value > -2147483648.0f && *value < 2147483648.0f);
     result = (u32)(s32)*value;
@@ -45,30 +46,32 @@ u32 func_8002837C(float *value) {
     *value = 0.125f;
     return result;
 }
-void func_80004278(u32 *p) {
+AnimState *func_80004278(SceneObject *o) {
+    u32 *p = (u32 *)o;
     assert(p == object);
     event(3, p[5], p[15], p[17]);
     p[5] ^= 0x1800;
     if (mode & 2) { D_8007F9AC = 0x180; D_8007F96C = 0x8400; }
+    return 0;
 }
-void func_80043FBC(u32 a, u32 b) {
+void func_80043FBC(s32 a, s32 b) {
     assert(a == 0 && b == 1);
-    event(4, object[15], object[17], D_80106000[6]);
+    event(4, object[15], object[17], ((u32 *)D_80106000)[6]);
     assert(++yields < 64);
     D_800969AC = 1 + yields % 4;
     if (mode & 2) {
-        D_80106000 = contexts[yields & 1];
+        D_80106000 = (GameTask *)contexts[yields & 1];
         ((float *)D_80106000)[6] = (float)(yields * 6);
         object[15] ^= 0x12345678;
         object[17] ^= 0x87654321;
     }
 }
 void func_80043FF0(void) {
-    event(5, object[5], object[22], D_80106000[6]);
+    event(5, object[5], object[22], ((u32 *)D_80106000)[6]);
 }
 static void cleanup(int finish) {
     u32 flags;
-    if (object[5] & D_8007F970) func_80004278(object);
+    if (object[5] & D_8007F970) func_80004278((SceneObject *)object);
     flags = object[5] & ~D_8007F9AC;
     object[22] = 0;
     object[5] = flags;
@@ -96,12 +99,12 @@ static void transition_oracle(int paired) {
     u32 x = object[15], z = object[17], phase, converted;
     float first = 0, second = 0, progress, value;
     object[5] &= ~D_8007F9A8;
-    D_80100200[id] = D_80106000[6];
-    phase = object[16] - D_80106000[6];
-    if (!paired) object[16] = D_80106000[6];
+    D_80100200[id] = ((u32 *)D_80106000)[6];
+    phase = object[16] - ((u32 *)D_80106000)[6];
+    if (!paired) object[16] = ((u32 *)D_80106000)[6];
     D_80101F90[id / 32] |= 1U << (id % 32);
     if (paired) second = func_8004239C(phase, &first);
-    D_80106000[6] = 0;
+    ((u32 *)D_80106000)[6] = 0;
     for (;;) {
         value = (float)D_800969AC * 9.0f;
         progress = ((float *)D_80106000)[6] + value;
@@ -126,7 +129,7 @@ static void reset(unsigned id, unsigned flags, unsigned selected, int step) {
     memset(contexts, 0, sizeof(contexts));
     contexts[0][5] = contexts[1][5] = pointer(object);
     contexts[0][6] = 0x76543210;
-    D_80106000 = contexts[0]; D_800969AC = step;
+    D_80106000 = (GameTask *)contexts[0]; D_800969AC = step;
     D_80101F90[id / 32] = selected ? 0xffffffffU : ~(1U << (id % 32));
     D_80100200[id] = 0xfedcba98;
     D_8007F970 = 0x80; D_8007F9AC = 0x100; D_8007F9A8 = 0x200; D_8007F96C = 0x400;
@@ -146,7 +149,7 @@ static void snapshot(Snapshot *s, unsigned id) {
     memcpy(s->events, events, sizeof(events)); s->saved = D_80100200[id];
     s->bits = D_80101F90[id / 32]; s->masks[0] = D_8007F9AC; s->masks[1] = D_8007F96C;
     s->event_count = event_count; s->conversions = conversions; s->yields = yields;
-    s->context_index = D_80106000 == contexts[1]; s->step = D_800969AC;
+    s->context_index = D_80106000 == (GameTask *)contexts[1]; s->step = D_800969AC;
 }
 int main(void) {
     unsigned id, flags, selected, cases = 0, transitions = 0, i, kind;
@@ -184,8 +187,13 @@ def main():
     args = parser.parse_args()
     directory = 'src/nonmatching/state' if args.candidates else 'src/c_targets'
     includes = f'#include "{directory}/func_80049620.c"\n'
+    # The drafts declare gPropKnockedAngle (D_80100200) as u32[]; give them a
+    # u32 view of the same words.
+    includes += '#define D_80100200 D_80100200_u32_view\n'
     includes += '\n'.join(f'#include "src/nonmatching/state/func_{address}.c"'
                           for address in ('8004976C', '80049910'))
+    includes += '\n#undef D_80100200\n'
+    includes += '__asm__(".globl D_80100200_u32_view\\n.set D_80100200_u32_view, D_80100200");\n'
     with tempfile.TemporaryDirectory(prefix='saved-object-transitions-') as tmp:
         source, binary = Path(tmp) / 'test.c', Path(tmp) / 'test'
         source.write_text(HARNESS.replace('@SOURCES@', includes))
@@ -197,6 +205,8 @@ def main():
                         # func_80049620 tests bit 31 with (1 << bit), as the
                         # target's sllv does; only that shift base check is off.
                         '-fno-sanitize=shift-base',
+                        # The s32 angle updates wrap, as the target's subu/addu do.
+                        '-fwrapv',
                         '-I', str(ROOT), '-I', str(ROOT / 'include'),
                         str(source), '-o', str(binary)], check=True)
         subprocess.run([str(binary)], check=True)

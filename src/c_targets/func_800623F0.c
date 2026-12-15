@@ -6,8 +6,6 @@ extern OSThread *D_80085AE0; /* __osRunningThread */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 extern void __osEnqueueAndYield(OSThread **queue);
-extern OSThread *__osPopThread(OSThread **queue);
-extern void osStartThread(OSThread *thread);
 /*
  * osRecvMesg: takes the oldest message from mq into *msg (if msg is not null);
  * with flags 0 returns -1 when empty, otherwise blocks. Wakes a blocked sender.

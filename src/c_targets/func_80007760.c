@@ -1,10 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
-extern s32 gTrack, gNextCheckpoint, gCheckpointBonusIdx, gRaceTimeLeft;
-extern u32 gAnnouncerEvents;
+#include "offroad_race.h"
+extern s32 gNextCheckpoint, gCheckpointBonusIdx;
 extern u32 *gCheckpointSections[], *gCheckpointBonuses[];
 extern s32 gCheckpointCounts[], gCheckpointBonusCounts[];
-extern u32 ArcadeValueGet(u32);
 
 /* Advance the event sequence and add a tier award plus the selector-32 setting. */
 void RacerCheckCheckpoint(Racer *racer, u32 event)

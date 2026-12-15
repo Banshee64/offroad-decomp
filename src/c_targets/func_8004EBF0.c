@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_os.h"
 /* Split a ROM-to-RAM transfer into 0x6000-byte requests, submitting each one;
    unless flag 0x20 is set, wait until the last request reports completion.
    Returns the nonzero 0x20 flag or the completion bit. */

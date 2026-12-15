@@ -1,18 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
 
-extern s32 gRacerTrucks[];
-extern s32 gNumPlayers;
 extern RaceTruckChance gAiTruckChances[][4][3];
-extern s32 gDefaultRacerTrucks[];
-extern s32 gGridEntryFlags[];
-extern s32 gPlayerTruckPick[];
-extern s32 gNumRacers;
-extern s32 gLinkSession;
-extern s32 gTrack;
-extern s32 TimeGetLow32(void);
-extern void AiTruckGroupMark(s32 *, u8);
-extern void RandSetIndex(s32);
 extern float RandAbs(void);
 
 /* Choose the computer opponents' cars: mark the player cars (one, or two in

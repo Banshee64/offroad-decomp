@@ -5,7 +5,7 @@ extern __OSEventState D_8012C178[]; /* __osEventStateTab */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 /* osSetEventMesg: registers the queue and message sent when OS event `event` fires. */
-void osSetEventMesg(int event, void *mq, void *msg) {
+void osSetEventMesg(OSEvent event, OSMesgQueue *mq, OSMesg msg) {
     __OSEventState *es;
     unsigned int savedMask = __osDisableInt();
     es = &D_8012C178[event];

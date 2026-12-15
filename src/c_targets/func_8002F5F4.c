@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *gCurrentTask; /* current scheduler context */
-extern void TaskSetNext(u32 callback, s32 delay);
+#include "offroad_object.h"
 extern s32 RaceAnyPlayerAtSector(s32);
 extern void ObjHoverRunStep(void);
 
@@ -9,9 +8,9 @@ extern void ObjHoverRunStep(void);
    start ObjHoverRunStep. */
 void ObjHoverRunWait(void)
 {
-    if (RaceAnyPlayerAtSector(gCurrentTask[8] - 1) != 0) {
+    if (RaceAnyPlayerAtSector(TASK_CTX(u32)[8] - 1) != 0) {
         TaskSetNext((u32)ObjHoverRunStep, 0);
         return;
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(TASK_CTX(u32)[1], 1);
 }

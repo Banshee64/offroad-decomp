@@ -8,18 +8,11 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
+#include "offroad_camera.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern ObjFlyBankCtx *gCurrentTask; /* current scheduler context */
-extern Camera *gCamera;
-extern s32 gTrackStartCamPos[];
-extern s32 gFrameTicks;
-extern s32 gRaceStarted;
-extern s32 gTrack;
-extern float *gScratchMtx; /* 3x4 matrix */
-extern float AngleSinCosLerp(s32, float *);
-extern void TaskWait(s32, s32);
 extern void ObjFreeAndExit(SceneObject *);
-extern void MtxEuler(s32 *, float *);
 
 /* Thread for an object launched past the camera: places it 12800 units
    back along its heading, waits for gRaceStarted, plays sound 84, then flies
@@ -28,7 +21,7 @@ extern void MtxEuler(s32 *, float *);
    direction by gTrack), until 80000, then hands it to ObjFreeAndExit. */
 void ObjFlyBankTask(void)
 {
-    ObjFlyBankCtx *ctx = gCurrentTask;
+    ObjFlyBankCtx *ctx = TASK_CTX(ObjFlyBankCtx);
     SceneObject *obj;
     float yawCos;
     float yawSin;
@@ -107,9 +100,9 @@ start:
         }
         ctx->bank = bank;
     }
-    MtxEuler(obj->angle, gScratchMtx);
-    obj->pos.x += gScratchMtx[2] * step;
-    obj->pos.y += gScratchMtx[6] * step;
-    obj->pos.z += gScratchMtx[10] * step;
+    MtxEuler(obj->angle, gScratchMtx->m);
+    obj->pos.x += gScratchMtx->m[0][2] * step;
+    obj->pos.y += gScratchMtx->m[1][2] * step;
+    obj->pos.z += gScratchMtx->m[2][2] * step;
     goto fly;
 }

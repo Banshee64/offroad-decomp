@@ -1,10 +1,8 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-extern int osTvType;
 extern __OSViContext __osViContexts[2];
 extern __OSViContext *D_80085E10; /* __osViCurr */
-extern __OSViContext *D_80085E14; /* __osViNext */
 extern OSViMode osViModeNtscLan1;
 extern OSViMode osViModePalLan1;
 extern OSViMode osViModeMpalLan1;

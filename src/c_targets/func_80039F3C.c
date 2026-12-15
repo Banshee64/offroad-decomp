@@ -2,23 +2,17 @@
 #include "offroad_draw.h"
 #include "offroad_racer.h"
 
-extern u32 gTextFlags; /* text flags */
-
 extern DrawBlit gBlitCmd;
 extern float gTextScale; /* text scale */
-extern u32 gHudPaletteBase;
-extern s32 gNumRacers;
-extern Racer gRacers[];
 extern void TextSetFont(s32);
 extern void HudFillRect(s32, s32, s32, s32, s32);
-extern void TextDrawChar(s32, s32, signed char);
 
 /* Draw the progress strip: a background box, then one marker per racer
    placed by its progress relative to `self` (within 16384 ahead or 32768
    behind, scaled differently each way) and its road position difference.
    Racers flagged 2 get a fixed marker; human racers (flag 1) are drawn with
    TextDrawChar as character 52 - slot, the others as small boxes. */
-void HudDrawProgressStrip(s32 unused, Racer *self)
+void HudDrawProgressStrip(DrawSprite *unused, Racer *self)
 {
     s32 i;
     s32 delta;

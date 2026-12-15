@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern volatile u32 gPadInputPressed[]; /* controller words, volatile as elsewhere */
-extern u32 gGameOptionBits, gFrameTicksMax, gShifterInverted;
-extern u8 gCabinetLamps;
+#include "offroad_race.h"
+extern u32 gGameOptionBits;
 extern void func_80040DC0(void), CameraResetAll(void), AnimInitPool(void), ClockClear(void);
 /* Reset per-race state: keep only the 0xC083 bits of both pads' pressed
  * words, run func_80040DC0, clear the cabinet lamps, cameras, animation pool

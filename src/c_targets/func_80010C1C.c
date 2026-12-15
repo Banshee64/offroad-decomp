@@ -1,16 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_draw.h"
 
-extern TrackSection *gTrackSections;
-extern float *gRacerMatrices, *gCollRacerMtx;
-extern RacerBody *gCollObj;
 extern s32 *gCollSectionProps;
 extern int gCollSection;
 extern SceneModel *gCollBounds;
 extern float gCollRadius, gCollRadiusSq;
 extern float gCollYawCos, gCollYawSin;
 extern RacerVec3 gCollProposedPos;
-extern float AngleSinCosLerp(u32, float *);
 extern void RacerStepPosition(Racer *, RacerVec3 *);
 extern int RacerCollideEdge(Racer *, RacerVec3 *);
 extern int RacerCollideCeiling(Racer *, RacerVec3 *);
@@ -29,9 +26,9 @@ int RacerMoveCollide(Racer *entity) {
 
     gCollSection = entity->section;
     gCollSectionProps = gTrackSections[gCollSection].data->groupCount;
-    gCollObj = entity->body;
+    gCollObj = (SceneObject *)entity->body; /* the racer body's object head */
     gCollBounds = gCollObj->model;
-    gCollRacerMtx = gRacerMatrices + entity->index * 12;
+    gCollRacerMtx = &gRacerMatrices[entity->index];
     gCollRadius = gCollBounds->radius;
     gCollRadiusSq = gCollRadius * gCollRadius;
     gCollYawSin = AngleSinCosLerp(gCollObj->angle[1], &gCollYawCos);

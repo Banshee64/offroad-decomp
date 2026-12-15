@@ -11,19 +11,21 @@ SceneObject *D_8007F834, *D_8007F838, *D_8007F848, *D_8007F84C;
 SceneObject *D_8007F864, *D_8007F868, *D_8007F86C;
 SceneObject *D_8007F870, *D_8007F874, *D_8007F878;
 u32 D_8007F95C, D_8007F96C, D_8007F970;
-int *D_80082784, D_800D52D0;
+int *D_80082784;
+s32 D_800D52D0;
 static SceneObject heads[8], object, before, after, oldFree, oldSpecial;
 static int counts[256], calls[3], order, mutate;
 
-void func_80004278(SceneObject *o) {
+AnimState *func_80004278(SceneObject *o) {
     assert(o == &object); calls[0]++; order = order * 10 + 1;
     if (mutate) o->flags &= ~D_8007F96C;
+    return 0;
 }
 void func_800284F0(SceneObject *o) {
     assert(o == &object); calls[1]++; order = order * 10 + 2;
 }
-void func_8004CC7C(SceneObject *o) {
-    assert(o == &object); calls[2]++; order = order * 10 + 3;
+void func_8004CC7C(ObjDListNode *o) {
+    assert((SceneObject *)o == &object); calls[2]++; order = order * 10 + 3;
 }
 static void reset(void) {
     int i;

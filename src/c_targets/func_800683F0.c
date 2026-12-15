@@ -1,6 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_audio.h"
-extern unsigned int osVirtualToPhysical(void *address);
+#include "offroad_os.h"
 /*
  * osPiRawStartDma: waits for the PI, then starts a DMA of size bytes between cartridge
  * address devAddr (relative to osRomBase) and dramAddr; direction 0 reads the

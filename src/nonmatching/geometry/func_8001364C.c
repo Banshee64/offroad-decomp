@@ -25,19 +25,16 @@ typedef float (*OffroadGroupTransform)[4];
 extern s32 D_800959E0[];
 extern OffroadGroupRecord *D_80096420[];
 extern float D_80101F20[3];
-extern float *D_8007F7C8, *D_8007F7D4;
+extern float *D_8007F7C8;
 extern u8 *D_800903F8;
 extern s32 D_80103AC8[4];
 extern void *D_8007F814, *D_8007F818;
-extern float D_80105F70[3][4], D_801021C8[3][4];
-extern u8 D_800FE110[];
-extern void func_80013E7C(u8 *, OffroadGroupRecord *, void *);
-extern void func_80013908(float, void *, OffroadProjectedRecord *, float (*)[4], u8 *);
 
 /* Build the complete visible-node queue before invoking any renderer. */
-void func_8001364C(u8 *incomingEntity, OffroadGroupRecord *incomingGroup) {
-    GROUP_REG(u8 *, entity, "$17") = incomingEntity;
-    GROUP_REG(OffroadGroupRecord *, group, "$18") = incomingGroup;
+/* Declared as ModelDrawBsp(RacerBody *, s32 *) in offroad_draw.h. */
+void func_8001364C(RacerBody *incomingEntity, s32 *incomingGroup) {
+    GROUP_REG(u8 *, entity, "$17") = (u8 *)incomingEntity;
+    GROUP_REG(OffroadGroupRecord *, group, "$18") = (OffroadGroupRecord *)incomingGroup;
     GROUP_REG(OffroadGroupRecord **, output, "$12") = D_80096420;
     GROUP_REG(s32, count, "$10") = 0;
     GROUP_REG(s32, current, "$16") = 0;
@@ -208,7 +205,7 @@ emit:
 #ifndef OFFROAD_HOST_TEST
             __asm__ volatile("" : "=r"(face) : "0"(face));
 #endif
-            func_80013E7C(entity, face, D_800FE110);
+            func_80013E7C((SceneObject *)entity, (DrawFace *)face, D_800FE110);
             continue;
         }
         slot = ~marker;
@@ -255,7 +252,7 @@ emit:
             height = *(float *)(entity + 0x78);
             transform = D_801021C8;
         }
-        func_80013908(height, resource, (OffroadProjectedRecord *)descriptor, transform, entity);
+        func_80013908(height, (s32)resource, (OffroadProjectedRecord *)descriptor, transform, (SceneObject *)entity);
     }
 done:
     SCHEDULER_VOID_RETURN_BARRIER();

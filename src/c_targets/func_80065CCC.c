@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
+#include "offroad_os.h"
 
-extern unsigned int osVirtualToPhysical(void *);
 
 /*
  * _saveBuffer: stores count samples from DMEM buff into the circular delay line at

@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
-extern s32 RacerFindPlayer(Racer *);
-extern void RumbleStart(s32, s32, s32, s32, s32, s32, s32, s32, s32);
+#include "offroad_os.h"
 
 /* If racer is a player's, rumble that pad: RumbleStart priority value, duration value / 3. */
 void RumbleRacerNitro(Racer *racer, s32 value)

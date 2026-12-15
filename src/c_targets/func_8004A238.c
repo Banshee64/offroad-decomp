@@ -4,7 +4,8 @@
    return the transformed corner with the lowest y.
 
    Source shape (matched 2026-10-27, pass 44):
-   - The corner list gXformVerts is written through two pointers: p for the
+   - The corner list gXformVerts (the projected-vertex buffer, borrowed here
+     as 24 floats: hence (float *)) is written through two pointers: p for the
      first corner and every even word after it, q (copied from p, then
      stepped before each store) for the odd words. Copying q from p and
      incrementing it separately (p changes in between, so combine cannot
@@ -24,12 +25,7 @@
      *o (retail's reload after the m2*z store); row 0/2 sums accumulate in
      c, which lifts c above b and a in global-alloc (f4/f6/f8). */
 #include "offroad_object.h"
-
-extern void MtxEuler(s32 *, float *);
-extern float gObjRotMtx[12];
-extern float gXformVerts[24];
-extern float gObjBoxCorners[24];
-extern float gReciprocals;
+#include "offroad_draw.h"
 
 float *ObjBoxLowestCorner(SceneObject *obj)
 {
@@ -50,7 +46,7 @@ float *ObjBoxLowestCorner(SceneObject *obj)
     a = box->min.x;
     c = box->min.z;
     b = box->min.y;
-    p = gXformVerts;
+    p = (float *)gXformVerts;
     *p++ = a;
     v = box->max.x;
     *p++ = b;
@@ -99,12 +95,12 @@ float *ObjBoxLowestCorner(SceneObject *obj)
     q += 2;
     *q = w;
     *p = u;
-    best = o = gObjBoxCorners;
-    lo = gReciprocals;
+    best = o = &gObjBoxCorners[0].x;
+    lo = gReciprocals[0];
     q -= 22;
     k = 2;
     for (i = 7; i >= 0; i--) {
-        p = gObjRotMtx;
+        p = gObjRotMtx[0];
         u = q[0];
         v = q[1];
         q += k;

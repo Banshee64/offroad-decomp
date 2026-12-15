@@ -24,29 +24,15 @@
 /* kmc-flags: -g */
 #include "offroad_camera.h"
 #include "offroad_track.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
+extern s32 gCameraEasing[];
 
-extern s32 gCameraView;
-extern s32 gPlayerRacers[];
-extern Racer gRacers[];
 extern Racer gCameraFollower[];
 extern s32 gCameraRoadHeading[];
-extern SceneObject *gCameraTargets[];
-extern u32 gCameraTerrainFlags[];
-extern TrackSection *gTrackSections;
-extern float gCameraRoadWidth[];
-extern CameraParams gCameraTarget[];
-extern s32 gCameraEasing[];
-extern s32 gCameraMode[];
 extern s32 *gCameraModePitchAdj[];
-extern float *gScratchMtx;
 extern float gCameraProbeOffset;
-extern Camera *gCamera;
-extern TrackItem *gCameraGroundCell[]; /* CameraProbeGround's ground item */
-extern float gCameraPitchDist[];
-extern s32 gTrack;
 extern void CameraLoadParams(CameraParams *, s32);
-extern s32 AngleAtan2Lerp(float, float);
-extern float CameraProbeGround(float, float, s32 *);
 
 void CameraAdjustToRoad(CameraParams *src)
 {
@@ -133,7 +119,7 @@ void CameraAdjustToRoad(CameraParams *src)
     startCell = gCameraFollower[gCameraView].section;
     i = gCameraProbeOffset;
     camDist = gCameraTarget[gCameraView].dist;
-    mtx = gScratchMtx;
+    mtx = gScratchMtx->m[0];
     reach = camDist - gCameraProbeOffset;
     gCameraTerrainFlags[gCameraView] = 0;
     cx = gCamera->eye.x - mtx[1] * 215.00002f + mtx[2] * i;

@@ -17,29 +17,22 @@
      sll v0,v1,2 into a fresh register).
    - `seen` holds the loaded flag and then the 1 stored back (retail v0 for
      both, and the 1 is not hoisted out of the draw loop).
-   - GfxDrawFace takes three arguments (see its source).
+   - GfxDrawFace takes three arguments (see its source). The normals are
+     gXformSrcCursor read as s8 (it points past the transformed vertices).
    The draw loop is a do-while (loop notes weight its references, which
    orders node before n in global-alloc). */
 #include "offroad_object.h"
 #include "offroad_draw.h"
+#include "offroad_projection.h"
 
-typedef signed char s8;
-
-
-extern void ObjDrawWheel(float, s32, void *, s32 *, RacerBody *);
-extern void GfxDrawFace(RacerBody *, DrawFace *, s32 *);
 extern float *gBspVerts;
-extern s8 *D_8007F7D4;
 extern s32 gFrontWheelDrawFlag;
 extern s32 gRearWheelDrawFlag;
 extern RacerBody *gDrawObj;
 extern s32 gBspStack[];
 extern DrawBspNode *gBspLeafList[];
-extern s32 gXformVerts[];
 extern float gEyeObjSpace[3];
-extern s32 gRearWheelMtx[];
 extern s32 gWheelDrawn[];
-extern s32 gFrontWheelMtx[];
 
 /* Walk the BSP tree in `nodes` from the camera position gEyeObjSpace, list
    the leaves back to front in gBspLeafList and draw them. Special leaves
@@ -79,7 +72,7 @@ next:
     node = nodes + other;
 visit:
     v = gBspVerts;
-    n = D_8007F7D4;
+    n = (s8 *)gXformSrcCursor;
     v += BSP_CORNER0((DrawBspNode *)node);
     x = *eye++;
     x -= *v++;
@@ -130,7 +123,7 @@ pop:
             node = (s32 *)*nodes++;
             other = BSP_LEAF_TYPE((DrawBspNode *)node);
             if ((u32)(other + 4) >= 4) {
-                GfxDrawFace(ctx, &((DrawBspNode *)node)->face, gXformVerts);
+                GfxDrawFace((SceneObject *)ctx, &((DrawBspNode *)node)->face, gXformVerts);
             } else {
                 other = ~other;
                 ctx = gDrawObj;
@@ -153,7 +146,7 @@ pop:
                         y = ctx->rearZ;
                         n = (s8 *)gRearWheelMtx;
                     }
-                    ObjDrawWheel(y, cnt, v, (s32 *)n, ctx);
+                    ObjDrawWheel(y, cnt, v, (float (*)[4])n, (SceneObject *)ctx);
                 }
             }
             idx--;

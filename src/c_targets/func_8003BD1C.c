@@ -1,7 +1,5 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern s32 gNumParticles;
-extern ParticleSprite *ObjAlloc(u32 *);
 extern Particle *ParticleInitWheel(ParticleSprite *, Racer *, RacerBody *, s32, u32);
 /* Spawn a particle from template at the racer's wheel `slot`
  * (ParticleInitWheel), unless 90 particles already exist. Returns it or 0. */

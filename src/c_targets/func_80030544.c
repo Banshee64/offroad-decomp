@@ -1,11 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_draw.h"
 
-extern u32 gTextFlags; /* text flags */
 extern char gTextBuf[];
-extern void TextFormatHex(s32, char *);
-extern void TextDraw(s32, s32, char *);
-extern void TextPrependDigits(char **cursor, u32 value);
 
 /* Draw `value` as decimal text at (x, y). Text flag 0x10 hands the value
    to TextFormatHex instead; flag 0x20 prints negative values unsigned.

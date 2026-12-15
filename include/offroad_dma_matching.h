@@ -1,7 +1,7 @@
 #ifndef OFFROAD_DMA_MATCHING_H
 #define OFFROAD_DMA_MATCHING_H
 #include "offroad_scheduler_matching.h"
-extern s32 func_80061B70(void), func_80061DA0(s32);
+#include "offroad_os.h" /* osGetIntMask, osSetIntMask */
 extern OffroadDmaRequest *func_8004E8E0(OffroadDmaRequestQueue *, OffroadDmaRequest *);
 extern OffroadDmaRequest *func_8004E960(OffroadDmaRequestQueue *, OffroadDmaRequest *);
 extern OffroadDmaRequest *func_8004E9E0(OffroadDmaRequestQueue *, OffroadDmaRequest *);

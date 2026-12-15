@@ -3,7 +3,6 @@
 #include "offroad_draw.h"
 
 extern DrawBlit gBlitCmd;
-extern void GfxDrawSprite(DrawBlit *);
 
 /* Blit a solid rectangle (flags 0 selects mode 0x2000). */
 void HudFillRect(s32 flags, s32 x, s32 y, s32 width, s32 height)

@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
 
-extern Racer gRacers[];
-extern s32 gNumRacers;
 extern s32 gCatchUpTimer;
 extern float gDifficulty;
 extern void AiInitCatchUp(void);

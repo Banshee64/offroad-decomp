@@ -3,10 +3,7 @@
    values 1-4: each loses 13% plus a random amount up to 17.8%, floored at 0. */
 #include "offroad_dma_matching.h"
 #include "offroad_racer.h"
-extern u32 gPlayerRacers[];
-extern Racer gRacers[];
-extern s32 gPlayerTuning[][6];
-extern s32 RandUpTo(u32);
+#include "offroad_race.h"
 void RacerDecayTuning(u32 index)
 {
     s32 * values;
@@ -19,7 +16,7 @@ void RacerDecayTuning(u32 index)
     bias = 0.001f;
     i = 1;
     fraction = 0.13f;
-    values = gPlayerTuning[index];
+    values = (s32 *)gPlayerTuning[index].value; /* decayed as signed words */
     values[0] = gRacers[gPlayerRacers[index]].nitroCount;
     value = values + 1;
     for (; i < 5; i++) {

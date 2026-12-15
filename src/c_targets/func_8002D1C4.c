@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-extern ObjPathSpawnerCtx *gCurrentTask; /* current scheduler context */
-extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 *gSpawnerPath;
 extern s32 gPathSpawnerSoundTimes[];
 extern s32 gPathSpawnerDropTimes[];
@@ -14,8 +12,8 @@ extern void ObjPathSpawnerStep(void);
  * store the object's section (tag byte 1) and continue with ObjPathSpawnerStep. */
 void ObjPathSpawnerTask(void)
 {
-    if (RaceAnyPlayerPast(gCurrentTask->path.obj->progress - 0xE100) != 0) {
-        ObjPathSpawnerCtx *context = gCurrentTask;
+    if (RaceAnyPlayerPast(TASK_CTX(ObjPathSpawnerCtx)->path.obj->progress - 0xE100) != 0) {
+        ObjPathSpawnerCtx *context = TASK_CTX(ObjPathSpawnerCtx);
         s32 *list = gSpawnerPath;
         s32 count;
         SceneObject *object;
@@ -37,5 +35,5 @@ void ObjPathSpawnerTask(void)
         TaskSetNext((u32)ObjPathSpawnerStep, 0);
         return;
     }
-    TaskSetNext(gCurrentTask->path.callback, 1);
+    TaskSetNext(TASK_CTX(ObjPathSpawnerCtx)->path.callback, 1);
 }

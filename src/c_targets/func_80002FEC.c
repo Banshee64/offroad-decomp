@@ -1,10 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
 
-extern s32 gNumRacers;
-extern Racer gRacers[];
-extern float *gRacerMatrices; /* 3x4 matrices */
-extern s32 MathAngleFromFloat(float *);
 extern void RacerSyncBody(Racer *, RacerBody *);
 
 /* For every racer: place its four wheels in the world through its
@@ -22,7 +18,7 @@ void RacerUpdateWheels(void)
     for (i = 0; i < gNumRacers; i++) {
         racer = &gRacers[i];
         body = racer->body;
-        mtx = gRacerMatrices + racer->index * 12;
+        mtx = gRacerMatrices[racer->index].m[0];
         axleOfs = mtx[2] * body->frontZ + racer->pos.x;
         racer->wheel[0].worldPos.x = mtx[0] * racer->wheel[0].localX + mtx[1] * (racer->wheel[0].localY - body->frontY) + axleOfs;
         racer->wheel[1].worldPos.x = mtx[0] * racer->wheel[1].localX + mtx[1] * (racer->wheel[1].localY - body->frontY) + axleOfs;

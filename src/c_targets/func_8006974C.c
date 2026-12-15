@@ -3,7 +3,6 @@
 
 extern __OSEventState D_8012C178[]; /* __osEventStateTab */
 extern OSThread *D_80085AD8; /* __osRunQueue */
-extern OSThread *__osPopThread(OSThread **queue);
 extern void __osEnqueueThread(OSThread **queue, OSThread *thread);
 
 /* __osLeoResume: post the PI event and wake one waiting message receiver. */

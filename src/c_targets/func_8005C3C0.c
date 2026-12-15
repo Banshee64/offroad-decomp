@@ -2,7 +2,7 @@
 #include "offroad_audio.h"
 
 /* alHeapDBAlloc: 16-byte aligned bump allocation; 0 when the heap is full. */
-void *alHeapDBAlloc(void *file, int line, ALHeap *heap, int count, int size) {
+void *alHeapDBAlloc(u8 *file, s32 line, ALHeap *heap, s32 count, s32 size) {
     unsigned int bytes = (count * size + 0xF) & ~0xF;
     unsigned char *ptr = heap->cur;
     unsigned char *next = ptr + bytes;

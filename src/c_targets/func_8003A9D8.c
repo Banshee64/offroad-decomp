@@ -1,9 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
 
-extern s32 gHudBlitMode, gTextX;
 extern DrawBlit gBlitCmd;
-extern void GfxDrawSprite(DrawBlit *);
 
 /* Blit a sprite into the rectangle at (x, y) of the given size. */
 void HudDrawSpriteSized(s32 x, s32 y, s32 width, s32 height, DrawSprite *sprite,

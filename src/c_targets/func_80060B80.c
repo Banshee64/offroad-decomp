@@ -2,7 +2,6 @@
 #include "offroad_os.h"
 #include "offroad_audio.h"
 extern OSPiHandle *__osCurrentHandle[2];
-extern unsigned int osVirtualToPhysical(void *address);
 /* osEPiRawStartDma: wait for the PI, load the handle's domain timings if
  * they changed, then start a DMA in the given direction. */
 int osEPiRawStartDma(

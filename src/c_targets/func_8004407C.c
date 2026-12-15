@@ -1,12 +1,11 @@
 #include "offroad_types.h"
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
-extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 
 /* Kill another task: unlink item from the active list and free it (ignored
  * for 0 or the current task). */
-void TaskKill(OffroadSchedulerItem *item) {
+void TaskKill(void *item) {
     OffroadSchedulerItem *cursor;
     OffroadSchedulerItem *next;
     if (item != 0 && item != currentSchedulerItem) {

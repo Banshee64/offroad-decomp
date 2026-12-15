@@ -20,27 +20,19 @@
  *   (no task type yet; the float words need the CF cast form above). */
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_collision.h"
+#include "offroad_draw.h"
 
-extern s32 *gCurrentTask;
 extern s32 *gTwoPointPathNodes;
 extern s32 gPathObjStarted;
 extern s32 gPathObjKnocked;
-extern s32 gLinkSession;
-extern s32 gFrameTicks;
-extern s32 gCollHitCellIndex;
-extern s32 *gSectionObjCounts;
 extern float gKnockedObjVel, D_801020A4, D_801020A8;
 extern s32 gObjPathGroundNormal;
-extern void TaskWait(s32, s32);
-extern void TaskRestart(s32 *, void (*)(void));
 extern s32 RaceAnyPlayerPast(s32);
-extern float AngleSinCosLerp(s32, float *);
 extern float FloatRecipSafe(float);
-extern s32 AngleAtan2Lerp(float, float);
 extern float RandSigned(void);
-extern float CollGroundHeightSkip(float, float, s32 *, void *, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
-extern s32 TrackObjSectionAt(SceneObject *, s32);
 extern void ObjFreeAndExit(SceneObject *);
 extern void ObjTumbleTask(void);
 
@@ -72,7 +64,7 @@ void ObjFollowPathTwoPointTask(void)
     float c;
     float w;
 
-    ctx = gCurrentTask;
+    ctx = TASK_CTX(s32);
     rear = (TrackObjPoint *)gTwoPointPathNodes;
     obj = ((SceneObject *)ctx[5]);
     gPathObjStarted = 0;
@@ -196,7 +188,7 @@ run:
         obj->angle[2] += n;
         ctx[12] = 750;
         ctx[13] = 255;
-        TaskRestart(ctx, ObjTumbleTask);
+        TaskRestart((OffroadSchedulerItem *)ctx, ObjTumbleTask);
         TaskWait(0, 1);
         return;
     }

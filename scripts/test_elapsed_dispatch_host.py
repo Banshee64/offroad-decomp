@@ -12,26 +12,26 @@ HARNESS = r'''
 #include "src/c_targets/func_80044C14.c"
 #include "src/c_targets/func_80047030.c"
 
-u32 *D_8012C270;
+SceneObject *D_8012C270;
 s32 D_8012C368[3], D_8010389C[3], D_80102058;
-u32 D_8015E688, D_8010223C, D_800970B0, D_801067B8;
+u32 D_8015E688[2], D_8010223C[2], D_800970B0[2], D_801067B8[2]; /* list sentinels */
 s32 D_8012C2D0, D_800969AC;
 volatile u32 D_800903BC[2], D_801021FC[2];
 static int calls, expectedIndex, action;
 static s32 expectedElapsed;
 static s32 expectedCount;
 
-void func_80044CE0(void *list, s32 searchCount, s32 elapsed, s32 index) {
+void func_80044CE0(SceneObject *list, s32 searchCount, s32 elapsed, s32 index) {
     assert(searchCount == expectedCount && index == expectedIndex && elapsed == expectedElapsed);
-    assert((calls == 0 && list == &D_8015E688) || (calls == 2 && list == &D_801067B8));
+    assert((calls == 0 && (void *)list == D_8015E688) || (calls == 2 && (void *)list == D_801067B8));
     /* Later dispatches must retain the pre-callback index and elapsed value. */
     D_8012C368[index] = 999;
     D_8010389C[index] = -777;
     D_80102058 = 1;
     calls++;
 }
-void func_80044DE0(void *a, void *b, s32 searchCount, s32 elapsed) {
-    assert(calls++ == 1 && a == &D_8010223C && b == &D_800970B0);
+void func_80044DE0(SceneObject *a, SceneObject *b, s32 searchCount, s32 elapsed) {
+    assert(calls++ == 1 && (void *)a == D_8010223C && (void *)b == D_800970B0);
     assert(searchCount == expectedCount && elapsed == expectedElapsed);
 }
 void func_80047104(void) {
@@ -51,7 +51,7 @@ int main(void) {
         {0, 0}, {0, 14}, {0, 15}, {14, 1}, {15, 1}, {-1, 0},
         {INT_MAX, 1}, {INT_MIN, -1}
     };
-    u32 listHead[1];
+    SceneObject listHead;
     s32 counts[] = {-1, 1, 8};
     unsigned c, t, count;
     int index, bits, held, expectedAction;
@@ -59,10 +59,10 @@ int main(void) {
     D_8012C270 = 0; calls = 0;
     func_80044C14(0, -1);
     assert(calls == 0);
-    D_8012C270 = listHead; listHead[0] = 0;
+    D_8012C270 = &listHead; listHead.next = 0;
     func_80044C14(8, -1);
     assert(calls == 0);
-    listHead[0] = 1;
+    listHead.next = &listHead;
     for (count = 0; count < 3; count++) for (index = 0; index < 3; index++)
     for (c = 0; c < sizeof(cases)/sizeof(*cases); c++) {
         D_8012C368[index] = cases[c][0]; D_8010389C[index] = cases[c][1];

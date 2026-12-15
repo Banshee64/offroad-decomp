@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
-extern SceneObject *gObjActiveSentinel, *gObjFreeList;
-extern u32 gObjFlagPersistent, gObjFlagHasAnim, gObjFlagHasTask, gObjFlagActive;
-extern void AnimStop(SceneObject *), ObjKillTask(SceneObject *), ObjDListUnlink(SceneObject *);
+#include "offroad_object.h"
+extern SceneObject *gObjActiveSentinel;
 
 /* Free every active object whose tag & mask == id, unless it is gObjFlagPersistent. */
 void ObjFreeTaggedActive(u32 id, u32 mask)
@@ -31,7 +30,7 @@ void ObjFreeTaggedActive(u32 id, u32 mask)
             }
             if (flags & gObjFlagHasAnim) AnimStop(current);
             if (current->flags & gObjFlagHasTask) ObjKillTask(current);
-            if (current->flags & 0x300) ObjDListUnlink(current);
+            if (current->flags & 0x300) ObjDListUnlink((ObjDListNode *)current); /* the object is the list node */
             current->flags &= ~gObjFlagActive;
             current = current->next;
             old_free = gObjFreeList;

@@ -11,20 +11,20 @@ SPATIAL = r'''
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80048F2C.c"
 s32 D_8006DA10, D_80105978[4];
-float *D_80105F18[4];
+RacerBody *D_80105F18[4];
 TrackSection *D_80096A48[4], *D_8015E5CC;
 static TrackSection records[4][8];
-static float positions[4][2][16];
+static RacerBody positions[4][2];
 static int steps[4], calls[4], phase, marks, active, shrink;
 s32 func_8004904C(TrackSection *record, s32 x, s32 z) {
     int i = active;
     assert(phase == 0 && i < D_8006DA10);
     assert(record == &records[i][calls[i]]);
-    assert(x == (s32)positions[i][calls[i] & 1][12]);
-    assert(z == (s32)positions[i][calls[i] & 1][14]);
+    assert(x == (s32)positions[i][calls[i] & 1].pos.x);
+    assert(z == (s32)positions[i][calls[i] & 1].pos.z);
     calls[i]++;
     D_8015E5CC = &records[i][calls[i]];
-    D_80105F18[i] = positions[i][calls[i] & 1];
+    D_80105F18[i] = &positions[i][calls[i] & 1];
     if (shrink && i == 0) D_8006DA10 = 2;
     if (calls[i] > steps[i]) { active++; return 0; }
     return calls[i] & 1 ? 1 : -1;
@@ -50,10 +50,10 @@ int main(void) {
             D_80096A48[i] = records[i];
             D_80105978[i] = -7;
             for (j = 0; j < 2; j++) {
-                positions[i][j][12] = (i + seed * 2) * (j ? -1.25f : 0.75f);
-                positions[i][j][14] = (i + seed * 3) * (j ? 0.5f : -0.25f);
+                positions[i][j].pos.x = (i + seed * 2) * (j ? -1.25f : 0.75f);
+                positions[i][j].pos.z = (i + seed * 3) * (j ? 0.5f : -0.25f);
             }
-            D_80105F18[i] = positions[i][0];
+            D_80105F18[i] = &positions[i][0];
         }
         func_80048F2C();
         assert(phase == 3 && marks == (D_8006DA10 > 0 ? D_8006DA10 : 0));
@@ -121,7 +121,8 @@ typedef struct SortNode {
 #ifdef CALLER
 #include "src/c_targets/func_800451D0.c"
 SceneObject *D_8007F848;
-u32 D_8007F830, D_8009599C, D_8015E5B4;
+u32 D_8007F830, D_8009599C;
+s32 D_8015E5B4;
 u32 D_80095988[13], D_801067B8[13], D_800970B0[13];
 static int events, expected_axis;
 void func_80045344(SceneObject *unused0, SceneObject *unused1, SceneObject *list, s32 axis) {
@@ -251,21 +252,22 @@ REGISTRATION = r'''
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80044A50.c"
 u32 D_8007F970 = 4, D_8007F964 = 0x40, D_8007F9A0 = 0x80;
-u32 D_800D52D0, *D_8007F864;
+s32 D_800D52D0;
+SceneObject *D_8007F864, *D_801020B0;
 u32 D_8010223C[4], D_800970B0[4], D_8015E688[4], D_80095988[4];
-u32 D_800970C4[4], D_801020B0[4], D_80096140[4], D_80101F64[4], D_80103ABC[4];
+u32 D_800970C4[4], D_80096140[4], D_80101F64[4], D_80103ABC[4];
 static u32 object[24], special[4], *expected_list;
 static int expected_kind, calls, callback_calls;
-u32 func_800041AC(u32 *p, u32 value) {
-    assert(p == object && value == 0xaabbccdd);
+AnimState *func_800041AC(SceneObject *p, s32 *script) {
+    assert((u32 *)p == object && script == (s32 *)0xaabbccdd);
     callback_calls++; object[5] ^= 0xffffffff;
-    return 0x12345678;
+    return (AnimState *)0x12345678;
 }
-void func_80044BE0(u32 *list, u32 *p) {
-    assert(expected_kind == 1 && list == expected_list && p == object); calls++;
+void func_80044BE0(SceneObject *list, SceneObject *p) {
+    assert(expected_kind == 1 && (u32 *)list == expected_list && (u32 *)p == object); calls++;
 }
-void func_80044BF4(u32 *list, u32 *p) {
-    assert(expected_kind == 2 && list == expected_list && p == object); calls++;
+void func_80044BF4(ObjDListNode *list, ObjDListNode *p) {
+    assert(expected_kind == 2 && (u32 *)list == expected_list && (u32 *)p == object); calls++;
 }
 int main(void) {
     u32 flags, *reference;
@@ -274,13 +276,13 @@ int main(void) {
                      MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
     assert(reference != MAP_FAILED && (uintptr_t)reference == 0x90000000UL);
     assert((uintptr_t)object <= UINT32_MAX);
-    D_8007F864 = special;
+    D_8007F864 = (SceneObject *)special;
     for (flags = 0; flags < 0x8000; flags++) for (variant = 0; variant < 3; variant++) {
         memset(object, 0, sizeof(object));
         object[0] = 0xcccccccc; object[5] = flags; object[21] = 0xaabbccdd;
         object[2] = variant ? (u32)(uintptr_t)reference : 17;
         reference[5] = variant == 2 ? 0x80000000 : 0;
-        D_801020B0[0] = 0xabcdef; D_800D52D0 = UINT32_MAX;
+        D_801020B0 = (SceneObject *)0xabcdef; D_800D52D0 = -1;
         expected_list = 0; expected_kind = 1; calls = callback_calls = 0;
         if (flags & 0x400) expected_list = special;
         else if (flags & 0x800) expected_list = variant == 2 ? D_800970B0 : D_8010223C;
@@ -293,15 +295,15 @@ int main(void) {
             else if (flags & 0x100) expected_list = D_80101F64;
             else if (flags & 0x200) expected_list = D_80103ABC;
         }
-        func_80044A50(object);
+        func_80044A50((SceneObject *)object);
         assert(calls == (expected_list != 0));
         assert(callback_calls == !!(flags & 4));
         assert(object[22] == ((flags & 4) ? 0x12345678U : 0));
         assert(object[5] == ((flags & 4) ? ~flags : flags));
-        assert(D_800D52D0 == ((flags & 0x400) ? 0 : UINT32_MAX));
+        assert(D_800D52D0 == ((flags & 0x400) ? 0 : -1));
         if (!(flags & 0x7c00)) {
-            assert(object[0] == 0xabcdef && D_801020B0[0] == (u32)(uintptr_t)object);
-        } else assert(object[0] == 0xcccccccc && D_801020B0[0] == 0xabcdef);
+            assert(object[0] == 0xabcdef && D_801020B0 == (SceneObject *)object);
+        } else assert(object[0] == 0xcccccccc && D_801020B0 == (SceneObject *)0xabcdef);
         cases++;
     }
     assert(!munmap(reference, 4096));
@@ -320,7 +322,8 @@ def main():
             ("sort", SORT, ["-m32", "-fno-sanitize=bounds", "-Wno-array-bounds"]),
             ("sort-caller", SORT, ["-DCALLER", "-m32", "-fno-sanitize=bounds", "-Wno-array-bounds"]),
             ("pass", PASS, ["-m32", "-fno-sanitize=bounds"]),
-            ("registration", REGISTRATION, []),
+            # ObjAddDormant reads the object through SceneObject fields: -m32.
+            ("registration", REGISTRATION, ["-m32"]),
         ]:
             source = Path(temp) / (name + ".c")
             executable = Path(temp) / name

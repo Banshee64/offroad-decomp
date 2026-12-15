@@ -2,8 +2,6 @@
 #include "offroad_sound.h"
 #include "offroad_sequencer.h"
 
-extern volatile SoundSlot gSoundSlots[];
-
 /* Choose a slot from a list ended by -1: the first one that is not playing,
    otherwise the one with the lowest priority (255 for SOUND_KEEP). Also
    returns the state and priority of the sound there.

@@ -2,7 +2,6 @@
 #include "offroad_track.h"
 #include "offroad_racer.h"
 extern TrackPath *gCurPath;
-extern s32 gPathDirection;
 extern RacerVec3 *gPathEdgeA;
 extern RacerVec3 *gPathEdgeB;
 

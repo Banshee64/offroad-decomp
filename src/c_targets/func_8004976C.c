@@ -5,20 +5,14 @@
    angle-unit factor sits in its own local degToAngle, whose line break gives the
    extra hazard nop after its mtc1. */
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern PropFallCtx *gCurrentTask;
-extern u32 gPropFallStartClear, gObjFlagHasAnim, gPropFallEndClear, gObjFlagHasTask;
-extern s32 gPropKnockedAngle[];
-extern u32 gPropKnockedBits[];
-extern s32 gFrameTicks;
-extern s32 MathAngleFromFloat(float *);
-extern void TaskWait(s32, s32);
+extern u32 gPropFallStartClear, gPropFallEndClear;
 extern void TaskExit(void);
-extern void AnimStop(SceneObject *);
 
 void PropFallTask(void)
 {
-    PropFallCtx *ctx = gCurrentTask;
+    PropFallCtx *ctx = TASK_CTX(PropFallCtx);
     SceneObject *obj = ctx->obj;
     u32 id;
     s32 bit;
@@ -39,12 +33,12 @@ void PropFallTask(void)
     id >>= 5;
     gPropKnockedBits[id] |= bit;
     startPitch = obj->angle[0];
-    gCurrentTask->u18.dist = 0;
+    TASK_CTX(PropFallCtx)->u18.dist = 0;
 loop:
     step[0] = gFrameTicks;
     step[0] *= 9.0f;
     degToAngle = 11930465.0f;
-    swept = gCurrentTask->u18.dist += step[0];
+    swept = TASK_CTX(PropFallCtx)->u18.dist += step[0];
     step[0] = swept * degToAngle;
     bit = startPitch - MathAngleFromFloat(step);
     obj->angle[0] = bit;

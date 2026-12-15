@@ -1,21 +1,15 @@
 /* kmc-flags: -g */
 #include "offroad_collision.h"
-
-typedef signed char s8;
+#include "offroad_draw.h"
 
 extern float gCollLocalProbe[3];
 extern float gCollItemBaseY;
 extern s32 gCollNormalsOffset;
-extern float *gCollNormalOut;
-extern float *gXformVertsPtr;
 extern CollFace *gCollHitFace;
-extern RacerVec3 *gCollHitVertex;
-extern s8 *gStepSection;
 extern float gCollShapeCos;
 extern float gCollShapeSin;
 extern float gCollProbeX;
 extern float gCollProbeZ;
-extern s32 CollFindFace24(float *);
 extern float FloatRecipSafe(float);
 
 /* Ground height under (x, z) for a shape's surface: rejects points outside
@@ -26,7 +20,7 @@ extern float FloatRecipSafe(float);
    the yaw as the record). The retail source reuses a few float
    temporaries (and p: bounds, then the normal) for every role; the
    register allocation depends on that reuse. */
-float CollShapeHeightLocal(float x, float z, s32 *unusedRecord, s32 unusedNormalOut, TrackItem *shape, float *p)
+float CollShapeHeightLocal(float x, float z, TrackItem *unusedShape, float *unusedNormalOut, TrackItem *shape, float *p)
 {
     s32 outside;
     s32 n;
@@ -62,13 +56,13 @@ float CollShapeHeightLocal(float x, float z, s32 *unusedRecord, s32 unusedNormal
                 n = ((s32 *)p)[7];
                 n++;
                 gCollNormalsOffset = n * 12;
-                if (CollFindFace24(p) != 0) {
+                if (CollFindFace24((SceneModel *)p) != 0) { /* p holds the model here */
                     n = COLL_FACE_NORMAL(gCollHitFace);
-                    normal = gStepSection;
+                    normal = (s8 *)gStepSection; /* CollPointInFace left the vertex base here */
                     base = gCollHitVertex->y;
                     p = gCollNormalOut;
                     base += gCollItemBaseY;
-                    xformVert = gXformVertsPtr;
+                    xformVert = &gXformVertsPtr->x;
                     normal += n * 4;
                     n = shape->flags;
                     normal += gCollNormalsOffset;

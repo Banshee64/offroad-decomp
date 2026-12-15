@@ -15,19 +15,21 @@ HARNESS = r'''
 @SOURCES@
 OffroadDmaRequestQueue D_8008837C, D_80088384;
 volatile OffroadDmaRequest *volatile D_800849E0;
-u32 D_8012C208, D_80088368[4];
+s32 D_8012C208; /* gDmaStopped */
+u32 D_80088368[4];
 OffroadDmaRequest D_80106020[16];
-u8 D_80103950[64], D_80105EE8[64];
+OSIoMesg D_80103950; /* gDmaIoMesg */
+OSMesgQueue D_80105EE8; /* gDmaMesgQueue */
 static OffroadDmaRequest nodes[32], request;
-static s32 mask = 0x123456;
+static OSIntMask mask = 0x123456;
 static unsigned mask_gets, sets, cache_count, dma_count, cases, cache_mutation;
 static unsigned submit_mutation, probes, expected_probes;
 static u32 chunk_source, chunk_dest, chunk_remaining, chunk_flags;
 static unsigned chunk_mutation;
 static int cache_events[8];
-s32 func_80061B70(void) { mask_gets++; return mask; }
-s32 func_80061DA0(s32 value) {
-    s32 old = mask; mask = value; sets++;
+OSIntMask func_80061B70(void) { mask_gets++; return mask; }
+OSIntMask func_80061DA0(OSIntMask value) {
+    OSIntMask old = mask; mask = value; sets++;
     if (submit_mutation) {
         submit_mutation = 0;
         /* Queue selection precedes the mask change; insertion direction does not. */
@@ -47,12 +49,12 @@ static void cache_event(int event, void *address, u32 size) {
         D_8012C208 = cache_mutation == 2;
     }
 }
-void func_80061E40(void *a, u32 n) { cache_event(1, a, n); }
+void func_80061E40(void *a, s32 n) { cache_event(1, a, (u32)n); }
 void func_80061EC0(void) { cache_event(2, 0, 0); }
-void func_80061BD0(void *a, u32 n) { cache_event(3, a, n); }
-void func_80061C80(void *a, u32 n) { cache_event(4, a, n); }
-s32 func_800613C0(void *message, s32 priority, s32 direction, u32 rom, void *dram, u32 size, void *queue) {
-    assert(message == D_80103950 && !priority && queue == D_80105EE8);
+void func_80061BD0(void *a, s32 n) { cache_event(3, a, (u32)n); }
+void func_80061C80(void *a, s32 n) { cache_event(4, a, (u32)n); }
+s32 func_800613C0(OSIoMesg *message, s32 priority, s32 direction, u32 rom, void *dram, u32 size, OSMesgQueue *queue) {
+    assert(message == &D_80103950 && !priority && queue == &D_80105EE8);
     assert(D_800849E0 == &request && !D_8012C208);
     assert(direction == (s32)(request.flags & 1) && rom == request.romAddr);
     assert(dram == request.dramAddr && size == request.size);

@@ -1,11 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
-extern s32 gNumPlayers;
-extern float *gCameraTargets[];
-extern TrackSection *gPlayerSection[], *gStepSection;
-extern s32 gWindowForward[];
-extern s32 TrackSectionStep(TrackSection *, s32, s32);
-extern void TrackMarkWindow(TrackSection *, s32, s32);
+#include "offroad_camera.h"
+#include "offroad_race.h"
 extern void TrackUnloadSections(void), TrackLoadSections(void);
 
 /* Step each player's section until it holds the player's camera target
@@ -17,7 +13,7 @@ void TrackSettleSections(void)
 
     for (i = 0; i < gNumPlayers; i++) {
         do {
-            result = TrackSectionStep(gPlayerSection[i], gCameraTargets[i][12], gCameraTargets[i][14]);
+            result = TrackSectionStep(gPlayerSection[i], gCameraTargets[i]->pos.x, gCameraTargets[i]->pos.z);
             gPlayerSection[i] = gStepSection;
         } while (result);
     }

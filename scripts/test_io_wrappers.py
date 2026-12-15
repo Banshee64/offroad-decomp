@@ -27,8 +27,11 @@ def main():
         assert "OFFROAD_GAS_EXACT" not in source.read_text()
     with tempfile.TemporaryDirectory(prefix="offroad-io-") as tmp:
         binary = Path(tmp) / "test"
+        # gnu17: PadHasNoPak is declared without a prototype (as in retail),
+        # which C23 would read as (void). -m32: gRumbleFs is OSPfs[], 0x68
+        # bytes per port as in the u8[4][104] stub only on a 32-bit build.
         subprocess.run(shlex.split(os.environ.get("CC", "cc")) + [
-            "-O2", "-g", "-fsanitize=address,undefined", "-DOFFROAD_HOST_TEST",
+            "-m32", "-std=gnu17", "-O2", "-g", "-fsanitize=address,undefined", "-DOFFROAD_HOST_TEST",
             "-I", str(root / "include"), str(root / "tests/io_wrappers.c"),
             *map(str, sources), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)

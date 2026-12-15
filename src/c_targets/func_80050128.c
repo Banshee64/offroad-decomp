@@ -2,9 +2,7 @@
 #include "offroad_audio.h"
 #include "offroad_sound.h"
 
-extern u8 gAudioHeap[]; /* audio heap (ALHeap) */
 extern s32 gSoundReady;
-extern void *alHeapDBAlloc(void *file, s32 line, void *heap, s32 num, u32 size);
 extern u32 SeqGetRangeLoadSize(s32 firstId, s32 count);
 extern void SeqLoadRange(s32 firstId, s32 count, void *dst);
 
@@ -12,7 +10,7 @@ extern void SeqLoadRange(s32 firstId, s32 count, void *dst);
 void SeqLoadAll(void)
 {
     u32 size = SeqGetRangeLoadSize(0, SeqGetNumSequences());
-    void *memory = alHeapDBAlloc(0, 0, gAudioHeap, 1, size);
+    void *memory = alHeapDBAlloc(0, 0, &gAudioHeap, 1, size);
 
     SeqLoadRange(0, SeqGetNumSequences(), memory);
     gSoundReady = 1;

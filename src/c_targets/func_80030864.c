@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern char gTextNumBuf[16];
-extern void TextDraw(s32, s32, char *);
+#include "offroad_draw.h"
 
 /* Draw "$<value>" at (x, y); non-positive values print as "$0". */
 void TextDrawMoney(s32 x, s32 y, s32 value)

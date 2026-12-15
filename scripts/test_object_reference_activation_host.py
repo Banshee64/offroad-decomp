@@ -15,7 +15,8 @@ REFERENCES = r'''
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80044CE0.c"
 #include "src/c_targets/func_80044DE0.c"
-u32 D_8007F95C = 0x20, D_8012C270;
+u32 D_8007F95C = 0x20;
+SceneObject *D_8012C270;
 s32 D_80102058 = 16, D_8010389C[4];
 static u32 records[3][24], expected[3][24], head[24], dest[24]; /* sentinels sized as SceneObjects */
 static u32 pointer(void *p) { assert((uintptr_t)p <= UINT32_MAX); return (u32)(uintptr_t)p; }
@@ -29,7 +30,7 @@ int main(void) {
         pool[i][0] = i < 3 ? pointer(pool[i + 1]) : 0;
         pool[i][6] = ((u32)i << 16) | 0x8000;
     }
-    D_8012C270 = pointer(pool);
+    D_8012C270 = (SceneObject *)pool;
     options[0] = 0; options[1] = 1; options[2] = 2; options[3] = 3;
     options[4] = 7; options[5] = 99; options[6] = 0xffffffff; options[7] = pointer(pool[1]);
     options[8] = 0x10000; options[9] = 0x10001;
@@ -165,7 +166,8 @@ BOUNDS = r'''
 #include "src/c_targets/func_80045020.c"
 SceneObject *D_8007F848, *D_8007F84C;
 s32 D_8007F88C, D_8007F890, D_8007F898, D_8007F894;
-u32 D_8007F95C = 0x20, D_801020B0, D_8012C270;
+u32 D_8007F95C = 0x20;
+SceneObject *D_801020B0, *D_8012C270;
 static u32 nodes[6][24], expected[6][24], head[24], dest[24]; /* sentinels sized as SceneObjects */
 static float radii[6];
 static int calls, expected_axis;
@@ -211,10 +213,10 @@ int main(void) {
         }
         first = head[3]; head[3] = 0;
         if (mode) {
-            D_801020B0 = count ? pointer(nodes) : 0; D_8012C270 = 0x13579bdf;
+            D_801020B0 = count ? (SceneObject *)nodes : 0; D_8012C270 = (SceneObject *)0x13579bdf;
             expected_axis = axis; calls = 0;
             assert(func_80045020(axis) == moved && calls == count);
-            assert(D_801020B0 == wanted_head && D_8012C270 == wanted_dest);
+            assert(pointer(D_801020B0) == wanted_head && pointer(D_8012C270) == wanted_dest);
         } else {
             head[0] = count ? pointer(nodes) : 0; dest[0] = 0x13579bdf;
             D_8007F848 = (SceneObject *)head; D_8007F84C = (SceneObject *)dest;
@@ -250,7 +252,7 @@ int main(void) {
             float c = expected[matrix + row * 4 + 2] * expected[source + i * 3 + 2];
             expected[output + i * 3 + row] = (a + b) + c;
         }
-        func_80045808(actual + source, actual + matrix, actual + output, count);
+        func_80045808((RacerVec3 *)(actual + source), actual + matrix, (RacerVec3 *)(actual + output), count);
         assert(!memcmp(actual, expected, sizeof(actual))); cases++;
     }
     func_80045808(0, 0, 0, 0);

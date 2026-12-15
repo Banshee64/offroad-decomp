@@ -12,29 +12,19 @@
  * - The surface pointer is the matrix walker plus the cell offset. On the
  *   flags-bit-0 path it is never initialised in retail (original bug). */
 #include "offroad_collision.h"
-
-typedef signed char s8;
+#include "offroad_draw.h"
+#include "offroad_object.h"
 
 extern float gCollLocalProbe[3];
 extern float gCollItemBaseY;
 extern s32 gCollNormalsOffset;
-extern s32 gCollFaceCache;
-extern s32 gObjLastAlloc;
-extern float *gCollNormalOut;
-extern float *gCollPointOut;
-extern float *gXformVertsPtr;
-extern float *gScratchMtx;
 extern CollFace *gCollHitFace;
-extern float *gCollHitVertex;
 extern float gCollProbeX;
 extern float gCollProbeZ;
-extern void MtxEuler(s32 *, float *);
-extern void MtxSetRotY(s32);
-extern void CollFindFace28Cached(float *);
 extern float FloatRecipSafe(float);
 
 /* Sibling of CollObjMeshHeight for bodies flagged 8 (see CollObjContactHeight). */
-float CollObjHeightYaw(float x, float z, SceneObject *body, s32 key, s32 pointOut, s32 flags)
+float CollObjHeightYaw(float x, float z, SceneObject *body, float *key, float *pointOut, s32 flags)
 {
     s32 outside;
     s32 n;
@@ -53,7 +43,7 @@ float CollObjHeightYaw(float x, float z, SceneObject *body, s32 key, s32 pointOu
     float xlo;
     float a, b;
 
-    outside = gCollFaceCache;
+    outside = (s32)gCollFaceCache;
     gCollProbeX = x;
     gCollProbeZ = z;
     n = flags;
@@ -64,20 +54,20 @@ float CollObjHeightYaw(float x, float z, SceneObject *body, s32 key, s32 pointOu
     } else {
         outside |= body->angle[2];
         n = body->angle[0];
-        level = gScratchMtx;
+        level = gScratchMtx->m[0];
         if (flags & 0x10) {
-            MtxSetRotY(body->angle[1]);
-            m = gScratchMtx;
+            MtxSetRotY(body->angle[1], level);
+            m = gScratchMtx->m[0];
             base = gCollProbeX;
             dz = gCollProbeZ;
         } else if (outside != 0) {
-            MtxEuler(body->angle, level);
-            m = gScratchMtx;
+            MtxEuler(body->angle, (float (*)[4])level); /* level points at gScratchMtx rows here */
+            m = gScratchMtx->m[0];
             base = gCollProbeX;
             dz = gCollProbeZ;
         } else {
-            MtxSetRotY(body->angle[1]);
-            m = gScratchMtx;
+            MtxSetRotY(body->angle[1], level);
+            m = gScratchMtx->m[0];
             base = gCollProbeX;
             dz = gCollProbeZ;
         }
@@ -122,17 +112,17 @@ float CollObjHeightYaw(float x, float z, SceneObject *body, s32 key, s32 pointOu
                 n = ((s32 *)p)[7];
                 n++;
                 gCollNormalsOffset = n * 12;
-                CollFindFace28Cached(p);
+                CollFindFace28Cached((SceneModel *)p); /* p holds the body model here */
                 n = gCollHitFace->normal;
                 n >>= 16;
-                level = gCollHitVertex;
+                level = &gCollHitVertex->x;
                 n = gCollNormalsOffset + n * 4;
                 if (gObjLastAlloc != 0) {
                     m = (float *)((s8 *)m + n);
                     n = body->flags;
                     p = gCollNormalOut;
                     out = gCollPointOut;
-                    cam = gXformVertsPtr;
+                    cam = &gXformVertsPtr->x;
                     if (n & 1) {
                         base = level[1];
                         pz = ((s8 *)m)[2] * 0.0078125f;
@@ -156,7 +146,7 @@ float CollObjHeightYaw(float x, float z, SceneObject *body, s32 key, s32 pointOu
                         z = m[0];
                         dx = m[1];
                         base = m[2];
-                        mtx = gScratchMtx;
+                        mtx = gScratchMtx->m[0];
                         a = z * *mtx++;
                         b = dx * *mtx++;
                         *p = a;
@@ -185,7 +175,7 @@ float CollObjHeightYaw(float x, float z, SceneObject *body, s32 key, s32 pointOu
                         *p = b;
                         z = cam[0];
                         dx = level[1];
-                        level = gScratchMtx;
+                        level = gScratchMtx->m[0];
                         z -= gCollLocalProbe[0];
                         a = z * *level++;
                         b = dx * *level++;

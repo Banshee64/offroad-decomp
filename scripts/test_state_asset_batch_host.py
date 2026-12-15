@@ -24,7 +24,8 @@ STATE = r'''
 #include "src/c_targets/func_80040A78.c"
 #include "src/c_targets/func_80044894.c"
 RacerBody *D_80096A50[8];
-u32 D_800876B4[8], D_80096378[8];
+s32 D_800876B4[8];
+u32 D_80096378[8];
 s32 D_80101B1C;
 Racer D_80103BF0[8], record_expected[8];
 RacerFunc D_80090440[8], D_80101F30[8];
@@ -119,34 +120,42 @@ int main(void) {
 ASSET = r'''
 #include "src/c_targets/func_8003CD20.c"
 #include "src/c_targets/func_800332DC.c"
-u32 D_8006EB10[16], D_8006EB34[16];
-u32 D_8009708C,D_801001C8,D_800971B8,D_80090420,D_8010011C,D_8010012C,D_8015E63C,D_80096180;
+SheetDesc *D_8006EB10[16];
+DrawSprite *D_8006EB34[16];
+static SheetDesc sheets[16];
+static DrawSprite sprites[16][2];
+u32 D_8009708C,D_801001C8,D_800971B8,D_80090420,D_8010011C,D_8010012C;
+s32 D_8015E63C;
+DrawSprite *D_80096180;
 float D_800963D0,D_800963D4;
-volatile u32 D_80105D80,D_801032EC,D_80088298,D_800963B4,D_801021B8,D_800970A4,D_8012C20C,D_8015E638,D_80105EE0;
-u32 D_80087734[4];
+volatile u32 D_80105D80,D_800970A4;
+s32 D_801032EC,D_800963B4,D_801021B8,D_8012C20C,D_8015E638,D_80105EE0;
+char *D_80088298;
+char D_80087734[16];
 static u32 selected_index, returned, out;
-u32 func_80040DE8(u32 asset,u32 *output) {
+u32 func_80040DE8(SheetDesc *asset,u32 *output) {
     assert(asset==D_8006EB10[selected_index] && output==&D_801001C8);
     assert(D_8009708C==selected_index*2);
     *output=out;
-    D_8006EB34[selected_index]^=0xFFFFFF;
+    /* swap the sprite pointer: it must be read after the unpack */
+    D_8006EB34[selected_index]=&sprites[selected_index][D_8006EB34[selected_index]==&sprites[selected_index][0]];
     D_800971B8=0; D_80090420=0; D_8010011C=1; D_8010012C=1;
     return returned;
 }
 int main(void) {
     for(int trial=0;trial<4096;trial++) {
         selected_index=trial%16; returned=random32(); out=random32();
-        D_8006EB10[selected_index]=random32(); D_8006EB34[selected_index]=random32();
+        D_8006EB10[selected_index]=&sheets[random32()%16]; D_8006EB34[selected_index]=&sprites[selected_index][random32()&1];
         func_8003CD20(selected_index);
         assert(D_800971B8==returned && D_801001C8==out);
         assert(D_80096180==D_8006EB34[selected_index]);
         assert(D_80090420==5 && !D_8010011C && !D_8010012C && D_8015E63C==10);
         assert(D_800963D0==180.0f && D_800963D4==-154.0f);
-        D_80105D80=D_801032EC=D_80088298=D_800963B4=D_801021B8=random32();
+        D_80105D80=D_801032EC=D_800963B4=D_801021B8=random32(); D_80088298=0;
         D_800970A4=D_8012C20C=D_8015E638=D_80105EE0=random32();
         func_800332DC();
         assert(D_80105D80==4 && D_801032EC==20);
-        assert(D_80088298==(u32)(uintptr_t)D_80087734);
+        assert(D_80088298==D_80087734);
         assert(D_800963B4==256 && D_801021B8==352 && !D_800970A4);
         assert(D_8012C20C==352 && D_8015E638==256 && D_80105EE0==332);
     }
@@ -156,16 +165,18 @@ int main(void) {
 
 POOL = r'''
 #include "src/c_targets/func_80038040.c"
-u32 D_801DF530[4],D_801E3180[4],D_80103B78,D_80105FA4;
-u32 D_80097088,D_80096970,D_80096A34;
+SheetDesc D_801DF530,D_801E3180;
+u32 D_80103B78,D_80105FA4;
+u32 D_80097088,D_80096970;
+s32 D_80096A34;
 Particle D_800D4330[100],*D_800928E4,*D_80106720;
 static int calls;
 static u32 a,b,p,q,expected[1000];
-u32 func_80040DE8(u32 *asset,u32 *output) {
+u32 func_80040DE8(SheetDesc *asset,u32 *output) {
     if(calls++==0) {
-        assert(asset==D_801DF530 && output==&D_80103B78); *output=p; return a;
+        assert(asset==&D_801DF530 && output==&D_80103B78); *output=p; return a;
     }
-    assert(calls==2 && asset==D_801E3180 && output==&D_80105FA4);
+    assert(calls==2 && asset==&D_801E3180 && output==&D_80105FA4);
     assert(D_80097088==a); *output=q;
     D_80096A34=17; D_80106720=(Particle *)99; return b;
 }
@@ -194,11 +205,16 @@ DRAW = r'''
 #include "src/c_targets/func_8004CE2C.c"
 #include "src/c_targets/func_80046B78.c"
 volatile u32 D_800903BC[2];
-u32 D_80102334,D_8012C1F0,D_800D5920;
+u32 D_80102334;
+s32 D_800D5920;
+volatile s32 D_8012C1F0;
 u8 D_80094960;
 DrawBlit D_800D67F8, D_800CF630[16];
-u32 D_8015E5B0,D_8015E5B4,D_80082750;
-u32 D_800D52E0,*D_80106000,D_8010227C[8],D_801067C4[8];
+volatile s32 D_8015E5B0;
+s32 D_8015E5B4;
+s32 D_80082750;
+s32 D_800D52E0;
+s32 D_8010227C[8],D_801067C4[8];GameTask *D_80106000;
 static int mode,calls,alternate,limit,change;
 static u32 mask_a,mask_b,selected,context[8],snapshot[16*15];
 static s32 handle,id;
@@ -225,16 +241,16 @@ void func_80015160(DrawBlit *blit) {
 void func_80048330(void) { assert(mode==1 && calls==1 && !D_80082750); alternate++; }
 void func_8004CE80(u32 index) { assert(index==selected && !D_8010227C[index] && D_801067C4[index]==1); calls++; }
 void func_80043FF0(void) { assert(calls++==1); }
-s32 func_800469E0(s32 arg) { assert(arg==id); calls++; return handle; }
-void func_8004DC50(s32 a,s32 b,s32 c,s32 d,s32 e,s32 f,s32 g,s32 h,s32 i) {
-    assert(a==handle && b==10 && c==6 && d==2 && e==1 && f==1 && g==1 && h==1 && i==1);
+s32 func_800469E0(Racer *arg) { assert(arg==(Racer *)(uintptr_t)(u32)id); calls++; return handle; }
+void func_8004DC50(u32 a,s16 b,s16 c,s16 d,u16 e,u16 f,u16 g,u16 h,u16 i) {
+    assert(a==(u32)handle && b==10 && c==6 && d==2 && e==1 && f==1 && g==1 && h==1 && i==1);
     assert(calls++==1);
 }
 int main(void) {
     for(int trial=0;trial<4096;trial++) {
         D_800903BC[0]=random32();D_800903BC[1]=random32(); mask_a=D_800903BC[0]&0xC083;mask_b=D_800903BC[1]&0xC083;
         selected=random32(); calls=0; func_80030FD0();
-        assert(calls==4 && !D_8012C1F0 && D_800D5920==(selected&2));
+        assert(calls==4 && !D_8012C1F0 && D_800D5920==(s32)(selected&2));
         mode=1;calls=alternate=0;D_80082750=trial&1;D_8015E5B0=D_8015E5B4=0;
         u32 *quad=(u32 *)&D_800D67F8;
         for(int i=0;i<12;i++) quad[i]=random32();
@@ -249,12 +265,12 @@ int main(void) {
         func_80030C50(); assert(calls==expected_calls && !D_800D52E0);
         for(int i=0;i<expected_calls;i++) snapshot[i*15]|=0x200;
         assert(!memcmp(snapshot,D_800CF630,sizeof snapshot));
-        selected=trial%8;D_80106000=context;context[5]=selected;
+        selected=trial%8;D_80106000=(GameTask *)context;context[5]=selected;
         for(int i=0;i<8;i++) D_8010227C[i]=17,D_801067C4[i]=19;
         calls=0;func_8004CE2C();assert(calls==2);
-        for(int i=0;i<8;i++) assert(D_8010227C[i]==((u32)i==selected?0u:17u) && D_801067C4[i]==((u32)i==selected?1u:19u));
+        for(int i=0;i<8;i++) assert((u32)D_8010227C[i]==((u32)i==selected?0u:17u) && (u32)D_801067C4[i]==((u32)i==selected?1u:19u));
         handle=(trial%3==0)?-1:(s32)random32();id=(s32)random32();calls=0;
-        func_80046B78(id);assert(calls==(handle==-1?1:2));
+        func_80046B78((Racer *)(uintptr_t)(u32)id);assert(calls==(handle==-1?1:2));
     }
     puts("Draw/reset/dispatch: 20480 cases passed");
 }
@@ -264,17 +280,17 @@ TEXT = r'''
 #include "src/c_targets/func_80030A18.c"
 #include "src/c_targets/func_80030A94.c"
 char D_80106788[16],D_80087584[8];
-u32 D_801033E0;
+s32 D_801033E0;
 static int digits,draws;
 static s32 want_x,want_y;
 static char expected[32];
-s32 func_80030D98(char *s) { return strlen(s); }
-void func_80030CDC(char *dest,char *src) { strcpy(dest,src); }
-void func_80030718(char **text,s32 value) {
+s32 func_80030D98(const char *s) { return strlen(s); }
+void func_80030CDC(char *dest,const char *src) { strcpy(dest,src); }
+void func_80030718(char **text,u32 value) {
     assert(value>0); digits++;
     do { *--*text='0'+value%10;value/=10; } while(value);
 }
-void func_8002FDD0(s32 x,s32 y,char *text) {
+void func_8002FDD0(s32 x,s32 y,const char *text) {
     assert(x==want_x && y==want_y && D_801033E0==0x40);
     assert(!strcmp(text,expected)); draws++; D_801033E0=99;
 }
@@ -327,8 +343,8 @@ def main():
         mutations = (
             ("ground_key", STATE, "80040A78", "racer->wheel[i].groundKey = -1;", "racer->wheel[i].groundKey = 0;"),
             ("pool_link", POOL, "80038040", "next = pool + 99;", "next = pool + 98;"),
-            ("queue_reread", DRAW, "80030C50", "while (--gTextQuadCount != (u32)-1) {",
-             "u32 cached = D_800D52E0;\n    while ((D_800D52E0 = --cached) != (u32)-1) {"),
+            ("queue_reread", DRAW, "80030C50", "while (--gTextQuadCount != -1) {",
+             "s32 cached = D_800D52E0;\n    while ((D_800D52E0 = --cached) != -1) {"),
         )
         for name, harness, function, old, new in mutations:
             directory = "src/nonmatching/state" if args.draft else "src/c_targets"

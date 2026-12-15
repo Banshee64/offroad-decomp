@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_race.h"
 
-extern u32 gRacerInitMask, gTrackStartSection, gStartLineDist, gNumRacers;
 extern RacerParams *gTruckStats[];
 /* Resets racer record `racer` (0x2F4 bytes) for truck body `body` at grid
    slot `index`: marks the slot in gRacerInitMask, sets class flags from the

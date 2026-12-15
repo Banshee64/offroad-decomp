@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_object.h"
+#include "offroad_rewards.h"
 
 extern SceneObject *D_801067BC; /* pickup objects */
-extern Racer *gRacersByPlace[];
-extern s32 gNumRacers;
 extern s32 gCollSection;
 extern float gCollRadiusSq;
 extern SceneModel *gCollBounds;
@@ -17,8 +17,6 @@ extern float gCollTmp10, gCollTmp11, gCollTmp12, gCollTmp13;
 extern float gCollTmp14, gCollTmp15;
 extern float gCollTmp16, gCollTmp17, gCollTmp18, gCollTmp19;
 extern float FloatRecipSafe(float);
-extern void RewardGive(Racer *, u32, s32);
-extern void ObjFree(SceneObject *);
 
 /* Pickup collection: for each pickup in the racer's section (within one of
    gCollSection) and near the racer, tests the pickup position against the

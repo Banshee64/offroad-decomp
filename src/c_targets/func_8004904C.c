@@ -1,6 +1,5 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
-extern TrackSection *gTrackSections, *gStepSection;
 
 /* The section data's edge list is {count, count x {x0, z0, x1, z1}} for the
    forward edges, then the same for the backward edges.  If (x, z) is on the

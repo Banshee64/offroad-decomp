@@ -1,9 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern ObjDelayedFlyCtx *gCurrentTask; /* current scheduler context */
-extern s32 gRaceStarted;
-extern s32 gFrameTicks;
-extern void TaskSetNext(u32 callback, s32 delay);
+#include "offroad_race.h"
 extern void ObjFlyStraightStep(void);
 
 /* Count the task timer down by gFrameTicks; on expiry restore the object's slot
@@ -11,7 +8,7 @@ extern void ObjFlyStraightStep(void);
 void ObjDelayedFlyWait(void)
 {
     if (gRaceStarted != 0) {
-        ObjDelayedFlyCtx *context = gCurrentTask;
+        ObjDelayedFlyCtx *context = TASK_CTX(ObjDelayedFlyCtx);
         s32 remaining = context->timer - gFrameTicks;
 
         context->timer = remaining;
@@ -22,5 +19,5 @@ void ObjDelayedFlyWait(void)
             return;
         }
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(ObjDelayedFlyCtx)->callback, 1);
 }

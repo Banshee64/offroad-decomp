@@ -1,7 +1,6 @@
 #include "offroad_libaudio.h"
 #include "offroad_audio.h"
-
-extern u32 osSetIntMask(u32 mask);
+#include "offroad_os.h"
 
 /* alSynAddPlayer: atomically prepend a player to the synthesizer list. */
 void alSynAddPlayer(drvr, client)

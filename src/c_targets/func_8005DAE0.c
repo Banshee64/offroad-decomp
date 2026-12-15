@@ -1,7 +1,6 @@
 #include "offroad_types.h"
 #include "offroad_os.h"
 
-extern u32 __osSpGetStatus(void);
 
 /* osSpTaskYielded: report whether an SP task yielded (SP status 0x100) and,
    if a yield was requested (0x80), record it in the task flags and clear

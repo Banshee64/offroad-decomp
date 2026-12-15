@@ -5,12 +5,9 @@
 extern void SeqTrackResume(SeqTrack *, SeqInstance *);
 extern SeqInstance *SeqGetInstance(s32);
 extern SeqTrack *SeqGetTrack(s32, s32);
-extern void SeqTrackSetParams(SeqTrack *, s32);
-extern void SeqTrackGetParams(SeqTrack *, s32);
-extern u8 *SeqReadVarLen(u8 *, s32 *);
 
 /* Resume one track of a held handle and apply params to it. */
-void SeqHandlePlayTrackWithParams(s32 handle, s32 index, s32 params)
+void SeqHandlePlayTrackWithParams(s32 handle, s32 index, SeqTrackParams *params)
 {
     SeqInstance *inst;
     SeqTrack *track;
@@ -34,7 +31,7 @@ void SeqHandlePlayTrack(s32 handle, s32 index)
     SeqHandlePlayTrackWithParams(handle, index, 0);
 }
 
-void SeqHandleGetParams(s32 handle, s32 params)
+void SeqHandleGetParams(s32 handle, SeqTrackParams *params)
 {
     SeqInstance *inst;
     s32 left;
@@ -62,7 +59,7 @@ void SeqHandleGetParams(s32 handle, s32 params)
     }
 }
 
-void SeqHandleSetParams(s32 handle, s32 params)
+void SeqHandleSetParams(s32 handle, SeqTrackParams *params)
 {
     SeqInstance *inst;
     s32 left;

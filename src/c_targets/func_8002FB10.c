@@ -4,9 +4,7 @@
 extern s32 gTextFontCount, gTextFont, gFontSlotIds[];
 extern u32 gFontSlotTexels[], gFontSlotPalettes[];
 extern FontDesc gFontTable[];
-extern u32 gTextMode, gTextFontTexels, gTextFontPalette, D_8009617C;
-extern u32 gTextGlyphHeight, gTextCellWidth, gTextLineHeight, gTextGlyphs;
-extern s32 gTextFlags, gTextX, gTextY, gTextPalette;
+extern u32 D_8009617C;
 extern float gTextScale;
 
 /* TextSetFont makes font slot current: image, palette and the gFontTable metrics
@@ -15,7 +13,8 @@ extern float gTextScale;
    TextSetBatching, TextSetRenderMode and TextSetFlags set the mode bits and flags. */
 void TextSetFont(s32 argument)
 {
-    u32 word1, glyphHeight, cellWidth, lineHeight, glyphs;
+    u32 word1, glyphHeight, cellWidth, lineHeight;
+    TextGlyph *glyphs;
     s32 slot = argument;
     s32 index;
     u32 palette, image;

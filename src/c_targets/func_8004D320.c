@@ -1,11 +1,10 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
 extern s32 gSpritePingPongFrame;
-extern s32 gFrameTicks;
-extern s32 gSpriteQuadOffsetS;
-extern s32 gSpriteSrcY;
 extern s32 gSpriteFrameTimer;
 extern s32 gSpriteFrameReverse;
 

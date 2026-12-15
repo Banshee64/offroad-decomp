@@ -1,12 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 extern int __osCheckId(OSPfs *pfs);
-extern int osPfsFindFile(OSPfs *pfs,
-                        unsigned short company_code,
-                        unsigned int game_code,
-                        unsigned char *game_name,
-                        unsigned char *ext_name, int *file_number);
-extern int osPfsFreeBlocks(OSPfs *pfs, int *bytes_unused);
 extern int __osPfsRWInode(OSPfs *pfs,
                         __OSInode *inode,
                         unsigned char flag, unsigned char bank);

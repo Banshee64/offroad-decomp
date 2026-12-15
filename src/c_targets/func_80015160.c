@@ -1,32 +1,14 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_draw.h"
-#define _LANGUAGE_C
-#define F3DEX_GBI
-#include <PR/mbi.h>
-#include <PR/gbi.h>
+#include "offroad_gfx.h"
 
-extern s32 gScreenBlanked;
-extern Gfx *gDisplayListHead;
-extern Vtx *gVtxHead;
 extern float gFocalLength;
 extern u8 gPrimColorR;
 extern u8 gPrimColorG;
 extern u8 gPrimColorB;
 extern void GfxDrawFlatQuad();
 extern void GfxDrawSpriteCI8(DrawBlit *);
-extern void GfxLoadTileCI4(u8 *, s32, s32, s32, s32, u8 *);
-
-/* Fill one vertex: position, texture coordinates and opaque alpha. */
-static __inline__ void SetVtx(Vtx *vtx, s32 x, s32 y, s32 z, s32 s, s32 t)
-{
-    vtx->v.ob[0] = x;
-    vtx->v.ob[1] = y;
-    vtx->v.ob[2] = z;
-    vtx->v.tc[0] = s;
-    vtx->v.tc[1] = t;
-    vtx->v.cn[3] = 0xFF;
-}
 
 /* Draw a screen-space textured quad as a strip of quads, each small enough for
  * one texture load (at most 0x708 texels per strip). */

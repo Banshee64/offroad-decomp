@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_draw.h"
 extern char gTextBuf[];
-extern u32 gTextFlags;
-extern void TextDraw(s32, s32, char *);
 
 /* Draw text at (x, y) with extra flags set; when cut is non-zero, draw a copy
    with the last `cut` characters removed. */

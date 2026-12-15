@@ -1,11 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_os.h"
 
 extern void * volatile gAudioTaskActive, * volatile gAudioTaskQueued;
 extern volatile s32 gGfxListRunning, gFbDrawing, gGfxListReady;
-extern volatile u16 gGfxYielded, gAudioTaskRunning;
-extern volatile u32 gFramebuffers[][2]; /* {address, free}; free is set by the VI handler */
-extern OffroadOSTask gGfxTask;
+extern volatile u16 gGfxYielded;
 extern void osSpTaskYield(void *), RspStartTask(void *);
 extern void GfxPrepareTask(s32);
 
@@ -45,8 +44,8 @@ void VideoStartNextTask(void)
     }
     if (gFbDrawing < 0 && gGfxListRunning < 0 && gGfxListReady >= 0) {
         for (i = 0; i < 2; i++) {
-            if (gFramebuffers[i][1]) {
-                gFramebuffers[i][1] = 0;
+            if (gFramebuffers[i].free) {
+                gFramebuffers[i].free = 0;
                 gGfxListRunning = gGfxListReady;
                 gFbDrawing = i;
                 gGfxListReady = -1;

@@ -8,7 +8,6 @@
 #include "offroad_sound.h"
 #include "offroad_sequencer.h"
 
-extern volatile SoundSlot gSoundSlots[];
 extern s32 gSoundReady;
 
 /* Start a sound in its definition's slot at `volume` (0-255) and return the

@@ -1,11 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_draw.h"
 extern float gTextScale;
-extern s32 gTextFlags;
-extern s32 gTextPalette;
 extern u8 gTextAamaRating[];
 extern void TextSetFont(s32);
-extern void TextDraw(s32, s32, void *);
 
 /* Draw item 0x175 at scale 1.0, restoring the previous scale. */
 void TextDrawAamaRating(void)

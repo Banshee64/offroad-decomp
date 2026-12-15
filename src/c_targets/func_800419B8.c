@@ -1,9 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
 #include "offroad_sequencer.h"
-extern s32 gGameMode, gScreenBlanked, gPausePlayer, gPauseSelection;
-extern volatile u32 gPadInputPressed[2];
-extern void RumbleStop(s32), SeqRequestPauseAll(s32, s32);
+#include "offroad_race.h"
+#include "offroad_draw.h"
+#include "offroad_os.h"
+extern s32 gPausePlayer, gPauseSelection;
+extern void SeqRequestPauseAll(s32, s32);
 
 /* Pause check (race mode 3, screen shown): player 1's start button, or
  * either player's when allowSecond, stops the rumble, pauses the sequences

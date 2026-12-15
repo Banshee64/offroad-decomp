@@ -2,7 +2,6 @@
 #include "offroad_os.h"
 
 extern u8 D_800970E4;
-extern OSPifRam D_80094B00; /* __osContPifRam */
 
 /* Decode PIF status replies and return a bit for every present controller. */
 void __osContGetInitData(u8 *pattern, OSContStatus *data) {

@@ -2,86 +2,37 @@
 #include "offroad_sound.h"
 #include "offroad_racer.h"
 #include "offroad_draw.h"
+#include "offroad_camera.h"
+#include "offroad_race.h"
 
-typedef signed char s8;
-
-extern s32 gPlayerRacers[];
-extern Racer gRacers[];
-extern Racer *gRacersByPlace[];
-extern s32 gHudBlitMode;
-extern u32 gTextFlags;
-extern s32 gHudPaletteBase;
-extern s32 gHudImageBase;
-extern s32 gDigitPaletteBase;
-extern s32 gDigitImageBase;
 extern float gTextScale;
-extern s32 gTextPalette;
-extern s32 gTextX;
 extern s32 gHudRacerCount;
-extern s32 gRaceHudActive;
-extern float gTachLevel[];
 extern s32 gSpeedInMph;
-extern s32 gLinkSession;
-extern float gHudSpeed;
-extern s32 gNitroIconFrame;
-extern u8 gCabinetLamps;
-extern s32 gLeadLampTimer;
-extern s32 gNitroBlinkTimer;
-extern s8 gRoadFeelLevel;
 extern float gRoadFeelRate;
-extern s32 gRaceTime[];
-extern s32 gFinishTime[];
 
-extern s32 gGameMode;
-extern s32 gHudRateTimer;
-extern s32 gFrameTicks;
-extern s32 gRaceStarted;
-extern s32 gEngineSoundVolume;
 extern s32 gEnginePitchRange[];
 extern s32 gEnginePitchBase[];
 extern s32 gEngineVolumeBase[];
 extern s32 gEngineGearVolume[];
-extern s32 gCameraMode[];
-extern float gEngineVolCamBias;
 extern u8 D_8012C257;
-extern s32 gShiftSoundCooldown[];
 extern s32 gManualShift[];
-extern float gHudPrevGear[];
-extern float gPrevRpm[];
-extern float gHudPrevThrottle[];
 extern s32 gEngineRevSounds[];
 extern DrawPoint gGearSpritePos[];
 extern s32 gGearSpriteIds[];
-extern s32 gTextY;
-extern DrawSprite gHudGlyphSprites[];
 extern DrawSprite gHudSprites[];
 extern s32 D_8012C598[3]; /* zeroed at race HUD reset only; never read */
-extern s32 gFrontScrubSum;
 extern s32 D_8012C244; /* zeroed at race HUD reset only; never read */
-extern Racer *gRaceWinner;
 extern s32 gWinShowTrackSprite;
-extern s32 gNumPlayers;
-extern s32 gCountdownSprite;
-extern s32 gCountdownScale;
 extern void TextSetFont(s32);
-extern void TextDrawInt(s32, s32, s32);
-extern void TextDrawChar(s32, s32, s32);
-extern void HudDrawSprite(DrawSprite *, s32, s32, s32, s32);
 extern void HudDrawPlace(s32, s32, s32, s32, s32, s32);
 extern void HudDrawTachPanel(s32);
 extern void HudDrawTachNeedle(s32, float, s32);
 extern void HudDrawTrackSprite(void);
-extern void HudBlinkSprite(s32, s32);
-extern void HudDrawCentredSprite(s32, s32);
 extern void MarkerDraw(void);
 extern void HudDrawTimePanel(s32);
 extern void HudDrawTimeLeft(s32, s32);
-extern void HudDrawTime(u16, u16, u16, s32);
 extern void HudDrawSpeedoPanel(void);
-extern void HudDrawNumber(s32, s32, s32, s32, s32, s32);
 extern float RacerRpmPerSpeed(Racer *);
-extern void HudDrawProgressStrip(DrawSprite *, Racer *);
-
 
 /* Single-player race HUD for player `player`: time, lap and position counters, the
    engine sound pitch (same block as HudDrawRace2P), the speedometer
@@ -163,9 +114,9 @@ void HudDrawRace1P(s32 player)
     gTextX = 0x1D;
     gTextScale = 1.0f;
     if (!(racer->flags & 8)) {
-        HudDrawTime(gRaceTime[0], gRaceTime[1], gRaceTime[2], 0);
+        HudDrawTime(gRaceTime.minutes, gRaceTime.seconds, gRaceTime.hundredths, 0);
     } else {
-        HudDrawTime(gFinishTime[0], gFinishTime[1], gFinishTime[2], 0);
+        HudDrawTime(gFinishTime.minutes, gFinishTime.seconds, gFinishTime.hundredths, 0);
     }
     TextSetFont(0);
     if (gRaceHudActive != 0) {

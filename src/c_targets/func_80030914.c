@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_draw.h"
 extern float gTextScale;
-extern s32 gTextFlags;
-extern s32 gTextPalette;
 extern void TextDrawMoney(s32, s32, s32);
 
 /* Draw a money value centred at (366, 279) in palette 0x40 at scale 1.0,

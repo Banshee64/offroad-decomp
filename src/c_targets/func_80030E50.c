@@ -1,17 +1,15 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
+#include "offroad_race.h"
 
-extern s32 gGameMode, D_8006EBD4, D_8006EBDC, gMinRetraces;
-extern s32 D_8006EBD0, D_8006EBD8;
-extern s32 D_80096994, gRaceStarted, gLocalRaceStarted, gRaceEndReady;
+extern s32 D_80096994, gLocalRaceStarted, gRaceEndReady;
 extern s32 gRaceTimeUp, gTimeUpAll, gRaceEndedByTimeout, gTimeUpLocal;
-extern s32 gDemoRacer, D_8009616C, gPlayerTruckPick, gLinkSession;
-extern s32 D_801067D0, gDemoSegment, gNewRecordRank, D_80105FF8;
-extern s32 gTrack, gAttractTrack, D_8009577C, gContinueBonus, gPromptMsgTimer;
+extern s32 D_8009616C;
+extern s32 D_801067D0, gNewRecordRank, D_80105FF8;
+extern s32 gAttractTrack, D_8009577C, gContinueBonus, gPromptMsgTimer;
 extern float gArcadeValue30Frac;
 extern void RaceResetState(void), TextInit(void);
-extern void TextFontAdd(s32), TextSetFont(s32), RandSetIndex(s32);
-extern s32 ArcadeValueGet(s32);
+extern void TextFontAdd(s32), TextSetFont(s32);
 
 /* Initialize the game-state counters and retain the configured selections. */
 void GameStateInit(void)
@@ -41,7 +39,7 @@ void GameStateInit(void)
     gTimeUpLocal = 0;
     gDemoRacer = 0;
     D_8009616C = -1;
-    gPlayerTruckPick = -1;
+    gPlayerTruckPick[0] = -1;
     gLinkSession = 0;
     D_801067D0 = 0;
     gDemoSegment = 0;

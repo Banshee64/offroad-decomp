@@ -1,5 +1,5 @@
 #include "offroad_names.h"
-extern void __osSpSetStatus(int value);
+#include "offroad_os.h"
 
 /* osSpTaskYield: ask the running SP task to yield (SP status set-signal-0). */
 void osSpTaskYield(void) {

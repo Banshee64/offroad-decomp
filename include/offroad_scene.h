@@ -127,4 +127,37 @@ struct RacerBody {
 };
 typedef struct RacerBody RacerBody; /* 0xEC bytes */
 
+/* ---- Racer matrices (MtxEulerTransAndInv builds both per racer) ---- */
+
+/* Per-racer body-to-world matrices and their inverses, indexed by
+ * Racer.index (ROM pointers to the arrays), the per-racer pointers to
+ * them, and the current racer's pair during physics. */
+extern MtxF34 *gRacerMatrices;
+extern MtxF34 *gRacerInvMtx;
+extern MtxF34 **gRacerMtxPtrs;
+extern MtxF34 **gRacerInvMtxPtrs;
+extern MtxF34 *gCurRacerMtx;
+extern MtxF34 *gCurRacerInvMtx;
+extern RacerBody *gCurRacerBody; /* the current racer's body during physics */
+/* The colliding racer's matrix (&gRacerMatrices[index]) during collision. */
+extern MtxF34 *gCollRacerMtx;
+/* Shared scratch rotation (ROM pointer): MtxEuler fills it for collision,
+ * cameras and moving objects. */
+extern MtxF34 *gScratchMtx;
+
+/* Collision: the object being tested (a prop, or the moving racer's body
+ * in RacerMoveCollide). */
+extern SceneObject *gCollObj;
+/* The current racer's mean ground normal over its touching wheels (physics). */
+extern RacerVec3 gRacerGroundNormal;
+
+/* Sound helpers keyed by racer or body (mode 3 only): play soundId at
+ * `level` for the player driving `racer`, or whose truck body is `obj`
+ * (quieter in camera modes 1 and 2); 1 when a player matched. */
+extern s32 SoundPlayAtRacer(s32 soundId, Racer *racer, s32 level);
+extern s32 SoundPlayAtPlayerBody(s32 soundId, SceneObject *obj, s32 level);
+
+/* Box corners (0x8004C190) */
+extern RacerVec3 *BoxLowestCorner(SceneModel *model, MtxF34 *matrix); /* corners go to gSubXformVertsPtr; returns the lowest */
+
 #endif

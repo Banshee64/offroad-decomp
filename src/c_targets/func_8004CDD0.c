@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern PlayerTask *gCurrentTask; /* current scheduler context */
-extern u8 gCabinetLamps;
-extern s32 gCameraModeChoice[];
+#include "offroad_camera.h"
+#include "offroad_race.h"
 extern void CameraMode0Task(void);
 extern void TaskExit(void);
 
@@ -11,7 +10,7 @@ extern void TaskExit(void);
 void CameraPickMode0Task(void)
 {
     gCabinetLamps = (gCabinetLamps & 0xF1) | 2;
-    gCameraModeChoice[gCurrentTask->player] = 0;
+    gCameraModeChoice[TASK_CTX(PlayerTask)->player] = 0;
     CameraMode0Task();
     TaskExit();
 }

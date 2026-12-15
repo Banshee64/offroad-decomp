@@ -31,9 +31,9 @@ volatile u32 test_vi_v_start, test_vi_v_burst, test_vi_intr, test_vi_x_scale;
 volatile u32 test_vi_y_scale, test_vi_control;
 static int translate_calls;
 
-u32 func_80062D10(u32 address) {
+u32 func_80062D10(void *address) {
     ++translate_calls;
-    return address & 0x1fffffff;
+    return (u32)(uintptr_t)address & 0x1fffffff;
 }
 
 static OSViMode mode;

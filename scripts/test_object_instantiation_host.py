@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SDK_INC = ROOT / "sdk/os20i/extracted-20260903-1/usr/include"
 SPAWN = r'''
 #include <assert.h>
 #include <stdint.h>
@@ -74,12 +75,13 @@ void func_80049620(SceneObject *placed) {
     object[5] ^= 0x10;
     expected[index][5] ^= 0x10;
 }
-void func_80028460(SceneObject *placed) {
+s32 func_80028460(SceneObject *placed) {
     u32 *object = (u32 *)placed;
     unsigned index = object_index(object);
     assert(object[5] & D_8007F96C);
     assert(configured == index + 1);
     final_calls++;
+    return 0;
 }
 int main(void) {
     static const u32 references[] = {0x0000ffff, 0x00010002, 0xffff0003, 0x007fff00, 0x8000ffff, 0};
@@ -145,18 +147,18 @@ TASK = r'''
 #include <string.h>
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_8004F600.c"
-DrawGfxCmd *D_80103894;
+Gfx *D_80103894;
 volatile s32 D_801001E8;
 u32 D_80103AE0;
-u32 D_80105EB0[2][5];
+GfxListSlot D_80105EB0[2]; /* gGfxLists */
 volatile s32 D_80096998;
 static u32 commands[64], before[64], tables[2][5];
 static unsigned calls, offset;
 static s32 slot;
 void func_8004FE60(void) {
     assert(D_801001E8 == -1 && D_80096998 == slot);
-    assert(D_80103894 == (DrawGfxCmd *)(commands + offset + 4));
-    assert(D_80105EB0[slot][2] == (offset + 4) * 4);
+    assert(D_80103894 == (Gfx *)(commands + offset + 4));
+    assert(D_80105EB0[slot].length == (offset + 4) * 4);
     calls++;
 }
 int main(void) {
@@ -166,17 +168,17 @@ int main(void) {
     for (slot = 0; slot < 2; slot++) for (offset = 0; offset <= 60; offset += 4)
     for (k = 0; k < 4; k++) {
         for (i = 0; i < 64; i++) commands[i] = before[i] = 0xface0000 + i;
-        for (i = 0; i < 2; i++) for (j = 0; j < 5; j++) D_80105EB0[i][j] = 0x100 + 8 * i + j;
-        D_80105EB0[slot][0] = (u32)(uintptr_t)commands;
-        memcpy(tables, D_80105EB0, sizeof tables);
-        D_80103894 = (DrawGfxCmd *)(commands + offset); D_801001E8 = slot; D_80103AE0 = counts[k]; calls = 0;
+        for (i = 0; i < 2; i++) for (j = 0; j < 5; j++) ((u32 *)&D_80105EB0[i])[j] = 0x100 + 8 * i + j;
+        D_80105EB0[slot].start = (u32)(uintptr_t)commands;
+        memcpy(tables, (void *)D_80105EB0, sizeof tables);
+        D_80103894 = (Gfx *)(commands + offset); D_801001E8 = slot; D_80103AE0 = counts[k]; calls = 0;
         func_8004F600();
         assert(calls == 1 && D_80103AE0 == counts[k] + 1U);
         before[offset] = 0xe9000000; before[offset + 1] = 0;
         before[offset + 2] = 0xb8000000; before[offset + 3] = 0;
         tables[slot][2] = (offset + 4) * 4;
         assert(memcmp(before, commands, sizeof before) == 0);
-        assert(memcmp(tables, D_80105EB0, sizeof tables) == 0);
+        assert(memcmp(tables, (void *)D_80105EB0, sizeof tables) == 0);
         cases++;
     }
     printf("graphics task finalization: %u boundary/guard/counter cases passed\n", cases);
@@ -195,6 +197,7 @@ def main():
                 "cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                 "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
                 "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
+                "-I", str(SDK_INC), "-I", str(SDK_INC / "PR"),
                 str(source), "-o", str(executable),
             ], check=True)
             subprocess.run([str(executable)], check=True)

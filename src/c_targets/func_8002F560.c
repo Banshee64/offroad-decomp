@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-extern ObjHoverCtx *gCurrentTask; /* current scheduler context */
-extern void TaskSetNext(u32 callback, s32 delay);
 extern float RandSigned(void);
 extern void ObjHoverRunWait(void);
 
@@ -10,11 +8,11 @@ extern void ObjHoverRunWait(void);
    random), no ground hit or sound; then ObjHoverRunWait. */
 void ObjHoverRunTask(void)
 {
-    gCurrentTask->dist = 0;
-    gCurrentTask->section = OBJ_SECTION(gCurrentTask->obj);
-    gCurrentTask->speed = (RandSigned() * 0.5f + 1.25f) * -46.933334f;
-    gCurrentTask->groundHit = 0;
-    gCurrentTask->groundKey = -1;
-    gCurrentTask->sound = 0;
+    TASK_CTX(ObjHoverCtx)->dist = 0;
+    TASK_CTX(ObjHoverCtx)->section = OBJ_SECTION(TASK_CTX(ObjHoverCtx)->obj);
+    TASK_CTX(ObjHoverCtx)->speed = (RandSigned() * 0.5f + 1.25f) * -46.933334f;
+    TASK_CTX(ObjHoverCtx)->groundHit = 0;
+    TASK_CTX(ObjHoverCtx)->groundKey = -1;
+    TASK_CTX(ObjHoverCtx)->sound = 0;
     TaskSetNext((u32)ObjHoverRunWait, 0);
 }

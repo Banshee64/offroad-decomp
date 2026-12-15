@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 gRaceTimeLeft;
+#include "offroad_race.h"
 extern void TextDrawTwoDigits(float, s32, s32);
 
 /* Draw the race time left (unsigned gRaceTimeLeft) as two digits at (x, y). */

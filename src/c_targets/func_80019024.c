@@ -2,32 +2,17 @@
 #include "offroad_sound.h"
 #include "offroad_race.h"
 
-typedef void (*Task)(void);
-
-
-
-extern GameTask *gCurrentTask; /* current scheduler context */
-extern Racer gRacers[];
 extern RaceLinkPacket *gLinkPackets;
-extern SceneObject *gMarkers[];
-extern s32 gPlayerRacers[];
-extern s32 gLinkDisabled, gLinkSlot;
+extern s32 gLinkSlot;
 extern s32 gLocalRaceStarted, gRaceTimeUp;
-extern u32 gRaceTimeLeft, gRandIndex, gLinkSyncTimeLeft, gGameMode;
-extern u32 gLinkPresentMask, gLinkSlotMask, gLinkHeaderFlags;
-extern s32 gLinkPlayerCount, gNumHumanRacers, gHudRacerCount, gNumRacers;
-extern s32 gTimeUpLocal, gNumPlayers, gLinkSession;
+extern u32 gRandIndex, gLinkSyncTimeLeft;
+extern s32 gLinkPlayerCount, gNumHumanRacers, gHudRacerCount;
+extern s32 gTimeUpLocal;
 extern u32 gLow16Mask;
-extern s32 gRaceStarted, gRaceEndReady, gTimeUpAll;
-extern void AiControl(Racer *);
+extern s32 gRaceEndReady, gTimeUpAll;
 extern void PlayerUpdateInput(s32);
 extern void LinkSendStub(void);
-extern void ArcadeStubCount(s32);
-extern void ObjFree(SceneObject *);
-extern RaceCountdownTask *TaskCreate(Task, u32);
-extern u32 *TaskCreateRaw(Task, u32);
 extern void RaceEndCountdownTask(void);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Link-play host task: runs PlayerUpdateInput for each local player, then, while
    a link session is active (gLinkSession), scans the player slots: drops

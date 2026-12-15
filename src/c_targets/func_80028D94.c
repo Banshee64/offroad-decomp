@@ -2,10 +2,8 @@
 #include "offroad_object.h"
 #include "offroad_sound.h"
 /* Wait until the object is flagged and within range, release it, then play its sound. */
-extern u32 gObjFlagActive, gObjFlagHasTask;
-extern void TaskWait(s32, s32), TaskExit(void);
+extern void TaskExit(void);
 extern s32 CameraProgressDelta(s32);
-extern AnimState *AnimFind(SceneObject *);
 void ObjAwaitApproach(ObjApproachCtx *context, SceneObject *object)
 {
     AnimState *owner;

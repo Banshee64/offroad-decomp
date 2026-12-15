@@ -10,30 +10,16 @@
    landing height, and each `x = ...; x *= scale;` sits on two lines. */
 #include "offroad_collision.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern void SoundPlayAtObject(s32, SceneObject *, s32);
-extern s32 MathAngleFromFloat(float *);
-extern float CollGroundHeight(float, float, s32 *, void *, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
-extern float CollSectionItemsHeight(float, float, s32 *, void *, void *);
-extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern float *ObjBoxLowestCorner(SceneObject *);
 extern float ObjBoxTopY(void);
-extern s32 ObjSettleSpin(SceneObject *, ObjBounceCtx *);
-extern void ObjRailBounce(TrackItem *, SceneObject *, ObjBounceCtx *);
 extern float gGravity;
-extern s32 gObjFlagHasTask;
-extern s32 *gSectionObjCounts;
 extern s32 D_800959A8; /* only passed as a fifth argument that CollSectionItemsHeight (four parameters) ignores */
 extern RacerVec3 gBounceGroundNormal;
-extern s32 gCollHitCellIndex[];
-extern s32 gFrameTicks;
-extern TrackSection *gTrackSections;
-extern ObjBounceCtx *gCurrentTask;
 
 extern RacerVec3 gObjLowCorner;
-extern RacerVec3 gObjGroundNormal;
 
 void ObjBounceRun(s32 mode)
 {
@@ -60,7 +46,7 @@ void ObjBounceRun(s32 mode)
     if (mode == 0) {
         scale = 0.5f;
     }
-    self = gCurrentTask;
+    self = TASK_CTX(ObjBounceCtx);
     obj = self->obj;
     hi = *(u16 *)&obj->tag;
     obj->task = (SceneTask *)self;
@@ -94,7 +80,7 @@ fall:
     gObjLowCorner.z = pos[2];
     gSectionObjCounts[self->cell]--;
     f = CollGroundHeight(obj->pos.x, obj->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
-    k = gCollHitCellIndex[0];
+    k = COLL_HIT_CELL_ELEM;
     slot = obj->slot;
     cell = self->cell;
     if (f != 1.1754942e-38f) {
@@ -105,7 +91,7 @@ fall:
         self->tri = 0;
         self->surface = -1;
         if (k != 0) {
-            ObjRailBounce((TrackItem *)k, obj, self);
+            ObjRailBounce((TrackItem *)k, obj, (SceneTask *)self); /* SceneTask layout up to 0x48 */
             if (((gTrackSections[self->cell].flags >> 1) & 1) & (mode == 0)) {
                 if (self->sound > 0) {
                     SoundPlayAtObject(self->sound, obj, self->volume);
@@ -139,7 +125,7 @@ fall:
             self->prevDepth = f;
             self->depthDelta = d;
             if (!(d < 0.0f)) {
-                f = CollSectionItemsHeight(obj->pos.x, obj->pos.z, &self->cell, &gBounceGroundNormal, &D_800959A8);
+                f = CollSectionItemsHeight(obj->pos.x, obj->pos.z, &self->cell, &gBounceGroundNormal.x, &D_800959A8);
                 if (f != 1.1754942e-38f) {
                     t = ObjBoxTopY() + obj->pos.y;
                     if (!(t < f)) {
@@ -196,7 +182,7 @@ next:
         self->vel[0] = gObjGroundNormal.x;
         self->vel[1] = gObjGroundNormal.y;
         self->vel[2] = gObjGroundNormal.z;
-        n = ObjSettleSpin(obj, self);
+        n = ObjSettleSpin(obj, (SceneTask *)self); /* SceneTask layout up to 0x48 */
         do {
             TaskWait(0, 1);
             dt = gFrameTicks;

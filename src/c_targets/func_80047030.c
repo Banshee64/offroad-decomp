@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-
-extern s32 gFrameTicks; /* frames since the last update */
-extern volatile u32 gPadInputPressed[], gPadInput[]; /* buttons pressed, held */
+#include "offroad_race.h"
 
 /* Button 0x200 raises the volume and 0x100 lowers it; holding one repeats
    every 15 frames. */

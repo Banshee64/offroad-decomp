@@ -1,16 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_os.h"
 
-extern u32 osTvType;
-extern s32 gPakReady[];
 extern u8 gPakGameName[];
 extern u8 gPakExtName[];
-extern OSPfs gPakFs[];
 extern s32 PakInitPort(s32);
-extern s32 PakFindFile(OSPfs *, u32, u32, void *, void *, s32 *);
-extern s32 PakReadNote(OSPfs *, s32 *, u32 *);
 extern u32 PakSaveChecksum(u32 *);
-extern void PakSaveClear(u32 *);
 
 /* Find the game's Controller Pak note on `port` (company/game code
    0x3544 with game code "NOFE", or "NOFP" when osTvType is clear) and

@@ -1,12 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 #include "offroad_audio.h"
-extern volatile OffroadDmaRequest *volatile gDmaCurrent;
-extern u32 gDmaStopped;
-extern u8 gDmaIoMesg[], gDmaMesgQueue[];
-extern void osWritebackDCache(void *, u32), osWritebackDCacheAll(void);
-extern void osInvalDCache(void *, u32), osInvalICache(void *, u32);
-extern s32 osPiStartDma(void *, s32, s32, u32, void *, u32, void *);
+#include "offroad_os.h"
+extern void osWritebackDCacheAll(void);
 /* Start a DMA request (0 only clears gDmaCurrent): write back or invalidate the
    caches its flags ask for, then osPiStartDma unless DMA is stopped (pre-NMI). */
 void DmaStart(volatile OffroadDmaRequest *request)
@@ -32,9 +28,9 @@ void DmaStart(volatile OffroadDmaRequest *request)
             }
         }
         if (!gDmaStopped)
-            osPiStartDma(gDmaIoMesg, 0, ((OffroadDmaRequest *)request)->flags & 1,
+            osPiStartDma(&gDmaIoMesg, 0, ((OffroadDmaRequest *)request)->flags & 1,
                          ((OffroadDmaRequest *)request)->romAddr,
                          ((OffroadDmaRequest *)request)->dramAddr,
-                         ((OffroadDmaRequest *)request)->size, gDmaMesgQueue);
+                         ((OffroadDmaRequest *)request)->size, &gDmaMesgQueue);
     }
 }

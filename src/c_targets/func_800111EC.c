@@ -1,24 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
-
+#include "offroad_camera.h"
+#include "offroad_os.h"
 
 extern u32 gPadButtons[];
-extern volatile u32 gPadInput[];
-extern volatile u32 gPadInputPressed[];
 extern volatile u32 gPadInputPrev[];
 extern u32 gGearInputFlags[];
-extern u32 gPadViewFlag[];
 extern s32 gManualShift[];
 extern volatile RacerControls gPadControls[];
 extern RaceButtonMap gMenuButtonMaps[];
-extern RaceButtonMap gPadButtonMaps[];
-extern s32 gGameMode;
-extern s32 gRaceInputActive;
 extern s32 gPausePlayer;
-extern s32 gRaceStarted;
-extern s32 PadRead(u32 *);
 extern void PadReadSteering(u32 *, s32, RaceButtonMap *);
-extern void PlayerNitroButton(s32);
 
 /* Per-frame controller mapping for both players: reads the pads, maps the
    configured buttons (map[i], two layouts) to the input flags gPadInput and

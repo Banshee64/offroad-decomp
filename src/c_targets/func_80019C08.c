@@ -1,13 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-typedef RacerVec3 Vec3f;
-
-extern Vec3f gBodyScratchVec;
-extern u32 gPadEnableMask;
-extern u32 gPadInputPressed[];
-extern s32 RacerPlayerIndex(Racer *);
-extern s32 AngleAtan2Lerp(float, float);
+extern RacerVec3 gBodyScratchVec;
 extern float FloatRecipSafe(float);
 
 /* CPU steering: aims at the outer edge point three points behind

@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
+#include "offroad_os.h"
 
-extern unsigned int osVirtualToPhysical(void *);
 extern float _doModFunc(ALDelay *, int);
 extern Acmd *_loadBuffer(
     ALFx *, short *, int, int, Acmd *

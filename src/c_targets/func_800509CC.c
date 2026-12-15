@@ -2,8 +2,6 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_audio.h"
 
-extern OffroadOSTask *AudioBuildTask(AudioOutput *, s32 *);
-
 /* Build the next audio task and swap command lists; null before AudioInit. */
 OffroadOSTask *AudioNextTask(void)
 {
@@ -12,7 +10,7 @@ OffroadOSTask *AudioNextTask(void)
     if (gAudioReady == 0) {
         return 0;
     }
-    task = AudioBuildTask(gAudioManager.outputs[gAudioOutputIndex], &gAudioOutputIndex);
+    task = AudioBuildTask(gAudioManager.outputs[gAudioOutputIndex]);
     gAudioLastOutput = gAudioManager.outputs[gAudioOutputIndex];
     if (++gAudioOutputIndex == AUDIO_NUM_OUTPUTS) {
         gAudioOutputIndex = 0;

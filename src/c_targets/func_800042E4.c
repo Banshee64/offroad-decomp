@@ -1,10 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
 
 extern AnimState *gAnimActiveList;
-extern s32 gFrameTicks;
-extern void ObjFree(SceneObject *);
-extern void TaskWait(s32, s32);
 
 /* Thread running the gAnimActiveList list of object animation scripts. Each
    op word either waits (adds its value to the timer and then sets the

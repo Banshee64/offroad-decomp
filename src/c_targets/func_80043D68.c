@@ -5,8 +5,7 @@
    store writes item->next onto itself and the item stays at the head as
    well (as in retail; TaskCreateAfter sets the head to item->next). */
 
-extern OffroadSchedulerItem *activeSchedulerItemHead, *currentSchedulerItem;
-extern OffroadSchedulerItem *TaskCreateRaw(OffroadSchedulerCallback, u32);
+extern OffroadSchedulerItem *activeSchedulerItemHead;
 
 OffroadSchedulerItem *TaskCreateRawAfter(OffroadSchedulerCallback entry, u32 mask) {
     OffroadSchedulerItem *item = TaskCreateRaw(entry, mask);

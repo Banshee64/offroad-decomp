@@ -1,16 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_draw.h"
+#include "offroad_race.h"
 extern float gTextScale;   /* text scale */
-extern u32 gTextFlags;     /* text flags */
-extern s32 gCreditsTextX;
-extern s32 gTextX;     /* text x */
-extern s32 gCreditsCountY;
-extern s32 gTextY;     /* text y */
-extern s32 gCreditsAvail;
-extern s32 gCreditsNeeded;
-extern s32 gTextLineHeight;     /* line height */
 extern u8 *gPromptMsgRecord;
-extern void TextDraw(s32, s32, char *);
 
 /* Draw up to three lines (string pointers at +0x3C, +0x38, +0x34 of the
    record in gPromptMsgRecord) at 0.8125 scale, one line height apart. */

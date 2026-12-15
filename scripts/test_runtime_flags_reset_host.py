@@ -14,7 +14,7 @@ HARNESS = r'''#define OFFROAD_HOST_TEST
 s32 D_801001CC = 1;
 s32 D_80105EDC = 2;
 s32 D_800969AC = 3;
-s32 D_8012C1F0 = 4;
+volatile s32 D_8012C1F0 = 4;
 s32 D_8015E5B4 = 5;
 
 int main(void) {

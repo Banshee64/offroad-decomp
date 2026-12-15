@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
 
-/* Wrap the racer's three angles (Racer.angle, +0x94: pitch, yaw, roll) into
+/* Wrap the racer's three angles (Racer.angle: pitch, yaw, roll) into
    [-2^31, 2^31), then clamp pitch and roll to [-2^29, 2^29] (+-90 degrees). */
-void RacerWrapAngles(u8 *racer)
+void RacerWrapAngles(Racer *racer)
 {
-    float *angle = (float *)(racer + 0x94);
+    float *angle = racer->angle;
     float value;
 
     value = angle[0];

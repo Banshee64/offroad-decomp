@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 gTextMode;
-extern s32 gTextFontCount, gTextFont, gTextQuadCount, gTextFlags;
-extern s32 gTextPalette, gTextX, gTextY;
+#include "offroad_draw.h"
+extern s32 gTextFontCount, gTextFont;
 extern float gTextScale;
 
 /* Reset the text state: mode 0x10800, no fonts loaded, font 0, empty quad batch,

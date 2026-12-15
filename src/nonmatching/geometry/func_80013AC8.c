@@ -17,10 +17,9 @@ extern float D_801067F4, D_80106804, D_8010680C, D_80106814, D_8010681C;
 extern float D_8010207C, D_8010208C, D_8010209C;
 extern u8 D_800D5500;
 extern OffroadProjectedRecord D_801033F8[];
-extern void func_80013E7C(void *, void *, OffroadProjectedRecord *);
 
 /* Plane-gated model dispatch; the selected record is always at argument +0x1C. */
-void func_80013AC8(void *incomingOwner, OffroadModelSubmesh *incomingModel) {
+void func_80013AC8(SceneObject *incomingOwner, OffroadModelSubmesh *incomingModel) {
     PLANE_REG(void *, owner, "$19") = incomingOwner;
     PLANE_REG(float *, camera, "$4") = D_80100100;
     PLANE_REG(OffroadModelSubmesh *, model, "$17") = incomingModel;
@@ -146,7 +145,7 @@ void func_80013AC8(void *incomingOwner, OffroadModelSubmesh *incomingModel) {
         __asm__ volatile(".set noreorder\n\t.set reorder" : "=r"(last) : "0"(last), "r"(face));
 #endif
         for (; last >= 0; last--) {
-            func_80013E7C(owner, face, D_801033F8);
+            func_80013E7C(owner, (DrawFace *)face, (s32 *)D_801033F8);
             face += 24;
         }
 #ifdef OFFROAD_HOST_TEST

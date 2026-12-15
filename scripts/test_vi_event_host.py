@@ -29,7 +29,7 @@ void func_80061D20(u32 mask) {
 }
 
 int main(void) {
-    int queue;
+    OSMesgQueue queue;
     int message;
 
     manager.retraceCount = 0;

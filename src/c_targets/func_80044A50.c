@@ -1,34 +1,30 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 gObjFlagHasAnim, gObjFlagPersistent, gObjDoubleListMask;
-extern u32 gPickupCount;
-extern u32 *gPickupListPtr;
-extern u32 gObjOrphanList[], gObjChildLinked[], gTrackObjSentinel[];
-extern u32 gObjList2000[], gObjList4000[], gObjDormantHead[];
+#include "offroad_object.h"
+extern u32 gObjDoubleListMask;
+extern u32 gObjList2000[], gObjList4000[];
 extern u32 gObjPersistentList[], gObjList100[], gObjList200[];
-extern u32 AnimStart(u32 *, u32);
-extern void ObjListPush(u32 *, u32 *), ObjListPushDouble(u32 *, u32 *);
 
 /* Add an object to the dormant lists: start its animation when it has one,
  * then push it on the pickup, orphan/child, track, 0x2000 or 0x4000 list by
  * its flags; other objects go on the dormant list and, when persistent (and
  * double-listed) or flagged 0x100/0x200, also on that double list. */
-void ObjAddDormant(u32 *object)
+void ObjAddDormant(SceneObject *object)
 {
     /* Routing uses the flags captured before the optional callback. */
-    u32 flags = object[5];
+    u32 flags = object->flags;
     u32 *list;
     if (flags & gObjFlagHasAnim)
-        object[22] = AnimStart(object, object[21]);
+        object->task = (SceneTask *)AnimStart(object, (s32 *)object->model); /* the model word holds the script */
     if (flags & 0x400) {
         gPickupCount++;
         ObjListPush(gPickupListPtr, object);
         return;
     } else if (flags & 0x800) {
-        flags = object[2];
+        flags = object->slot; /* the parent object (flag 0x800) */
         list = gObjOrphanList;
         if ((s32)flags < 0) {
-            flags = ((u32 *)(unsigned long)flags)[5];
+            flags = ((SceneObject *)(unsigned long)flags)->flags;
             if ((s32)flags < 0) list = gObjChildLinked;
         }
     } else if (flags & 0x1000) {
@@ -40,14 +36,14 @@ void ObjAddDormant(u32 *object)
     } else {
         goto ordinary; /* retail block order: the dormant-list code comes last */
     }
-    ObjListPush(list, object);
+    ObjListPush((SceneObject *)list, object); /* list sentinels: listNext at word 1 */
     return;
 ordinary:
     {
         u32 mask;
-        list = gObjDormantHead;
+        list = (u32 *)&gObjDormantHead;
         mask = flags & gObjFlagPersistent;
-        object[0] = list[0];
+        object->next = (SceneObject *)(unsigned long)list[0];
         list[0] = (u32)(unsigned long)object;
         if (mask) {
             if (!(flags & gObjDoubleListMask)) return;
@@ -57,6 +53,6 @@ ordinary:
         } else if (flags & 0x200) {
             list = gObjList200;
         } else return;
-        ObjListPushDouble(list, object);
+        ObjListPushDouble((ObjDListNode *)list, (ObjDListNode *)object); /* the object is the list node */
     }
 }

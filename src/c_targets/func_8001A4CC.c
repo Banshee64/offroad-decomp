@@ -1,10 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern u32 gPadEnableMask;
-extern s32 RacerPlayerIndex(void);
 extern float RacerTrackHeadingDiff(Racer *);
-extern PlayerTask *TaskCreateRaw(void (*)(void), u32);
 extern void CameraMode4Task(void);
 
 /* Start a spin-out: spinAngle is the heading error to the track, turned the way the
@@ -12,7 +10,7 @@ extern void CameraMode4Task(void);
    CameraMode4Task and switch some pad input off. */
 void RacerStartSpinOut(Racer *racer, s32 turns)
 {
-    s32 player = RacerPlayerIndex();
+    s32 player = RacerPlayerIndex(racer);
     float angle;
 
     racer->flags |= 0x10;

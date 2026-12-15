@@ -43,7 +43,7 @@ static size_t sizes[7];
 static int allocs, effects, connections, voice_index, stage, save_connected;
 static PVoice *active;
 
-void *func_8005C3C0(void *file, int line, void *heap, int count, int size) {
+void *func_8005C3C0(u8 *file, s32 line, ALHeap *heap, s32 count, s32 size) {
     const int counts[] = {1, 1, config.maxPVoices, 1, config.maxPVoices,
                           config.maxPVoices, config.maxUpdates};
     const int widths[] = {sizeof(ALSave), sizeof(ALAuxBus), sizeof(void *), sizeof(ALMainBus),
@@ -67,7 +67,7 @@ void func_8006355C(ALMainBus *bus, void *sources, int count) {
     assert(allocs == 5 && bus == blocks[3] && sources == blocks[4]);
     assert(count == config.maxPVoices);
 }
-void *func_8005D0F0(ALSynth *driver, short bus, ALSynConfig *cfg, void *heap) {
+ALFx *func_8005D0F0(ALSynth *driver, s16 bus, ALSynConfig *cfg, ALHeap *heap) {
     assert(driver == &synth && bus == 0 && cfg == &config && heap == (void *)config.heap);
     assert(config.fxType && allocs == 5);
     effects++;
@@ -88,15 +88,14 @@ void func_8005C32C(ALLink *node, ALLink *head) {
     head->next = node;
     stage++;
 }
-void func_800633C4(ALLoadFilter *decoder, ALDMANew dma, void *heap) {
+void func_800633C4(ALLoadFilter *decoder, ALDMANew dma, ALHeap *heap) {
     assert(stage++ == 1 && decoder == &active->decoder);
     assert((void *)dma == config.dmaproc && heap == (void *)config.heap && active->vvoice == 0);
 }
-int func_80063DE0(void *decoder, int command, void *source) {
+void func_80063DE0(void *decoder, s32 command, void *source) {
     assert(stage++ == 2 && decoder == &active->decoder && command == 1 && !source);
-    return 0;
 }
-void func_80063474(ALResampler *resampler, void *heap) {
+void func_80063474(ALResampler *resampler, ALHeap *heap) {
     assert(stage++ == 3 && resampler == &active->resampler && heap == (void *)config.heap);
 }
 int func_800652CC(void *resampler, int command, void *source) {
@@ -104,7 +103,7 @@ int func_800652CC(void *resampler, int command, void *source) {
     assert(source == &active->decoder);
     return 0;
 }
-void func_8006330C(ALEnvMixer *mixer, void *heap) {
+void func_8006330C(ALEnvMixer *mixer, ALHeap *heap) {
     assert(stage++ == 5 && mixer == &active->envmixer && heap == (void *)config.heap);
 }
 int func_8006476C(void *mixer, int command, void *source) {

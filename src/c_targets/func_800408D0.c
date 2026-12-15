@@ -3,8 +3,8 @@
    takes its tag without bits 16-23 and keeps the parent in its slot word. */
 #include "offroad_dma_matching.h"
 #include "offroad_scene.h"
+#include "offroad_object.h"
 
-extern SceneObject *ObjAllocIndexed(u32);
 SceneObject *ObjCloneAttached(SceneObject *parent)
 {
     SceneObject *child = ObjAllocIndexed(0);

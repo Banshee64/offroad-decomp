@@ -8,13 +8,20 @@
  * against the offsets this ROM's code uses.
  *
  * Built by both compilers: KMC GCC for the SDK objects and IDO 5.3 for the
- * game's audio driver (through offroad_audio.h), so no f32/s8 typedefs here
- * (offroad_sequencer.h owns them) and no function prototypes (callers keep
- * their own externs).
+ * game's audio driver (through offroad_audio.h), so no f32 typedef here
+ * (offroad_sequencer.h owns it). The libaudio prototypes are at the end;
+ * alHeapDBAlloc and the alSyn voice calls are in offroad_audio.h.
  */
 #include "offroad_types.h"
 
 /* ---- Audio command list (abi.h) ---- */
+
+/* The command and state types are the SDK abi.h's (same layouts). This
+ * header takes abi.h's guard, so a file that also includes <PR/mbi.h> gets
+ * one copy: abi.h's if it came first, these otherwise. */
+#ifndef _ABI_H_
+#define _ABI_H_
+#define OFFROAD_ABI_TYPES
 
 typedef struct {
     /* 0x00 */ unsigned int w0;
@@ -25,6 +32,8 @@ typedef union {
     Awords words;
     long long force_union_align;
 } Acmd; /* 0x08 */
+
+#endif /* _ABI_H_ */
 
 /* Opcodes */
 #define A_SPNOOP 0
@@ -152,10 +161,12 @@ typedef struct ALPlayer_s {
 
 /* ---- Wave tables ---- */
 
+#ifdef OFFROAD_ABI_TYPES /* else from abi.h */
 typedef short ADPCM_STATE[16];
 typedef short POLEF_STATE[4];
 typedef short RESAMPLE_STATE[16];
 typedef short ENVMIX_STATE[40];
+#endif
 
 typedef struct {
     /* 0x00 */ u32 start;
@@ -199,8 +210,9 @@ typedef struct ALWaveTable_s {
     } waveInfo;
 } ALWaveTable; /* 0x14 */
 
-/* ALDMAproc, s32 (*)(s32 addr, s32 len, void *state), is not typedef'd
- * here: AudioDmaNew (80050A78) still declares its own copy. */
+/* The DMA callback an ALDMANew hands out: returns the RDRAM address of len
+ * bytes of sample data at ROM address addr. */
+typedef s32 (*ALDMAproc)(s32 romAddr, s32 length, void *dmaState); /* returns the RAM address of the data */
 typedef s32 (*(*ALDMANew)(void *state))(s32 addr, s32 len, void *dmaState);
 
 /* ---- Parameter updates ---- */
@@ -489,5 +501,31 @@ typedef struct {
 } ALGlobals;
 
 extern ALGlobals *alGlobals; /* 0x80084D00 */
+
+/* Synthesizer driver. */
+extern void alSynNew(ALSynth *drvr, ALSynConfig *config);
+extern void alSynDelete(ALSynth *drvr);
+extern ALParam *__allocParam(void);
+extern ALFx *alSynAllocFX(ALSynth *drvr, s16 bus, ALSynConfig *config, ALHeap *heap);
+
+/* Filters: constructors, command-list pulls (ALCmdHandler) and parameter
+ * setters (ALSetParam). alLoadParam returns nothing in this ROM. */
+extern void alFilterNew(ALFilter *f, ALCmdHandler handler, ALSetParam setParam, s32 type);
+extern void alLoadNew(ALLoadFilter *f, ALDMANew dmaNew, ALHeap *heap);
+extern void alResampleNew(ALResampler *r, ALHeap *heap);
+extern void alEnvmixerNew(ALEnvMixer *e, ALHeap *heap);
+extern Acmd *alAdpcmPull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset, Acmd *p);
+extern Acmd *alResamplePull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset, Acmd *p);
+extern Acmd *alEnvmixerPull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset, Acmd *p);
+extern Acmd *alAuxBusPull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset, Acmd *p);
+extern Acmd *alMainBusPull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset, Acmd *p);
+extern Acmd *alSavePull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset, Acmd *p);
+extern void alLoadParam(void *filter, s32 paramID, void *param);
+extern s32 alResampleParam(void *filter, s32 paramID, void *param);
+extern s32 alEnvmixerParam(void *filter, s32 paramID, void *param);
+extern s32 alAuxBusParam(void *filter, s32 paramID, void *param);
+extern s32 alMainBusParam(void *filter, s32 paramID, void *param);
+extern s32 alSaveParam(void *filter, s32 paramID, void *param);
+extern s32 alFxParam(void *filter, s32 paramID, void *param);
 
 #endif

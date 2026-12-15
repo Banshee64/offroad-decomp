@@ -2,7 +2,6 @@
 #include "offroad_sound.h"
 #include "offroad_sequencer.h"
 
-extern volatile SoundSlot gSoundSlots[];
 extern s32 gSoundReady;
 
 /* Change the volume (0-255) of the sound playing in a slot, scaled by the

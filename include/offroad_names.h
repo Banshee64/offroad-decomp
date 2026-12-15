@@ -1037,7 +1037,8 @@
 #define gSinTablePtr D_8007F668 /* Pointer to the 16384-entry quarter-wave sine table (0x8006EE54) */
 #define gDrawModelRadius D_8007F7C4 /* (medium) ObjDrawAll stores model->radius, ObjDrawWheel the wheel header value; no reader in C */
 #define gBspVerts D_8007F7C8 /* model->verts set by ObjDrawAll for ModelDrawBsp's node eye tests */
-#define gXformCursor D_8007F7D0 /* (medium) {dst, src} cursor pair passed to func_80017370; D_8007F7D4 is its src word */
+#define gXformCursor D_8007F7D0 /* (medium) output cursor of func_80017370 left after the last transform; D_8007F7D4 (gXformSrcCursor) is its source cursor */
+#define gXformSrcCursor D_8007F7D4 /* source cursor of func_80017370 left after the last transform (next vertex word, then the packed normals) */
 #define gObjLod D_8007F7F4 /* LOD 0-2 chosen by track distance in ObjDrawAll; selects model+0x14*lod */
 #define gObjDrawExtraPart D_8007F804 /* set 1 at race/demo start; ObjDrawAll copies it (0 if flag 0x20000000) to D_8007F808 */
 #define gObjDrawExtraPartCur D_8007F808 /* per-object copy of gObjDrawExtraPart; nonzero draws RacerBody.partModel (0xD0) of 0x2000 objects via ObjDrawPlaneCulledPart */

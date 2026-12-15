@@ -3,7 +3,7 @@
    default) decides the branch layout: retail keeps the beq for case 1 and a
    separate jump for default, which only survive when case 1 comes first. */
 #include "offroad_types.h"
-extern s32 PadHasNoPak(void);
+#include "offroad_os.h"
 
 s32 PakCheckNoPak(void)
 {

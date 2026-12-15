@@ -1,7 +1,6 @@
 #include "offroad_libaudio.h"
 #include "offroad_audio.h"
 
-extern ALParam *__allocParam(void);
 extern s32 _allocatePVoice(ALSynth *drvr, PVoice **pvoice, s16 priority);
 
 /* alSynAllocVoice: allocate or steal a physical voice for a logical voice. */

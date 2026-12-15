@@ -10,8 +10,8 @@ HARNESS = r'''
 #include <assert.h>
 #include "src/c_targets/func_8005E400.c"
 
-static u16 old_context, next_context;
-u16 *D_80085E14;
+static __OSViContext old_context, next_context;
+__OSViContext *D_80085E14;
 static u16 expected;
 static u32 saved_mask;
 static int phase;
@@ -26,7 +26,7 @@ u32 func_80061D00(void) {
 void func_80061D20(u32 mask) {
     assert(phase == 1);
     assert(mask == saved_mask);
-    assert(next_context == expected);
+    assert(next_context.state == expected);
     phase = 2;
 }
 
@@ -35,15 +35,15 @@ int main(void) {
     for (state = 0; state <= 0xffffU; state++) {
         for (active = 0; active < 3; active++) {
             u8 input = active == 2 ? 255 : active;
-            old_context = 0xa55a;
-            next_context = (u16)state;
+            old_context.state = 0xa55a;
+            next_context.state = (u16)state;
             D_80085E14 = &old_context;
             saved_mask = state ^ 0xa5a50000U;
             expected = (u16)((state & 0xffdfU) | (input ? 0x20U : 0));
             phase = 0;
             func_8005E400(input);
             assert(phase == 2);
-            assert(old_context == 0xa55a);
+            assert(old_context.state == 0xa55a);
         }
     }
     return 0;

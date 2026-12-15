@@ -1,13 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_object.h"
 
 extern SceneObject *gObjPool, *gObjActiveSentinel;
 extern SceneObject *D_8007F7A0; /* set to gObjActiveSentinel here; no other C reference */
 extern SceneObject **gObjFreeListPtr;
-extern u32 gObjSortEnabled, gObjActiveList, gObjDormantHead, D_80096144;
-extern u32 gObjList100[], gObjList200[], gPickupList[], gPropObjList;
-extern u32 gObjOrphanList[], gTrackObjList, gObjList2000[], gObjList4000[], D_80103AEC;
-extern u32 D_800949B8[16], gObjSlotRotMtx[16]; /* D_800949B8: only cleared here */
+extern u32 gObjSortEnabled, D_80096144;
+extern u32 gObjList100[], gObjList200[];
+extern u32 gObjList2000[], gObjList4000[], D_80103AEC;
+extern u32 D_800949B8[16]; /* D_800949B8: only cleared here */
 extern float D_8007F8F8, D_8007F8F0, D_8007F82C; /* only used here: 82C = 8F0, 824 = (s32)8F8 */
 extern s32 D_8007F824;
 

@@ -9,31 +9,15 @@
  */
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-/* This task's thread (one file; no shared type). */
-typedef struct Ctx Ctx;
-struct Ctx {
-    GAME_TASK_HEAD
-    /* 0x14 */ SceneObject *obj;
-    /* 0x18 */ SceneObject *child;
-    /* 0x1C */ s32 timer;
-    /* 0x20 */ s32 state;
-    /* 0x24 */ s32 height;
-}; /* 0x28 bytes */
-
-extern Ctx *gCurrentTask; /* current scheduler context */
-extern s32 gFrameTicks;
 extern u8 gSpinChildTemplate[];
-extern s32 gObjSheetPaletteTables[2], gObjSheetPaletteBases[2], gObjSheetImageBases[2];
-extern SceneObject *ObjAlloc(void *);
-extern void ObjAdd(SceneObject *);
-extern void ObjFree(SceneObject *);
-extern float AngleSinCos(s32, float *);
-extern void TaskWait(s32, s32);
+extern s32 gObjSheetImageBases[2];
 
 void ObjSpinWithChildTask(void)
 {
-    Ctx *ctx = gCurrentTask;
+    ObjSpinChildCtx *ctx = TASK_CTX(ObjSpinChildCtx);
     SceneObject *obj = ctx->obj;
     s32 state;
     s32 timer;
@@ -64,7 +48,7 @@ loop: /* goto loop: retail block order (the add block follows it) */
         ctx->state = state;
         switch (state) {
         case 0:
-            n = ObjAlloc(gSpinChildTemplate);
+            n = ObjAlloc((u32 *)gSpinChildTemplate); /* the template words */
             if (n != 0) {
                 ctx->child = n;
                 n->slot = obj->slot;

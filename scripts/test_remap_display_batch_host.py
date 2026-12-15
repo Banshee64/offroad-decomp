@@ -20,10 +20,10 @@ GLYPH = r'''
 #include "src/c_targets/func_80030DC0.c"
 s32 glyph_map[256];
 __asm__(".globl D_801A9DC8\n.set D_801A9DC8,glyph_map+512");
-s32 *D_801037B8;float D_8006D9A8;
+TextGlyph *D_801037B8;float D_8006D9A8;
 static s32 metrics[512];
 int main(void){
-    unsigned char text[65];D_801037B8=metrics;
+    unsigned char text[65];D_801037B8=(TextGlyph *)metrics;
     for(int t=0;t<2048;t++){
         int len=t%65;u32 expected=0;
         for(int i=0;i<256;i++){glyph_map[i]=(random32()>>16)%256;metrics[i*2]=123;metrics[i*2+1]=(s32)(random32()%1000)-500;}
@@ -41,12 +41,13 @@ int main(void){
 '''
 REMAP = r'''
 #include "src/c_targets/func_8003149C.c"
-u32 D_8006D9E8[8],D_800876B4[8],D_800959B0[8],D_80096378[8],D_800D5310[8],D_80096168[8];
+s32 D_8006D9E8[8],D_800876B4[8],D_800D5310[8],D_80096168[8];
+u32 D_800959B0[8],D_80096378[8];
 s32 D_8006DA10,D_8008274C,D_800D5920,D_80105D98[8],D_800873F0[16];
-s16 D_8006DA14;u32 D_801021FC[4];s32 D_8009632C,D_80101B1C,D_800971C8;
+s16 D_8006DA14;volatile u32 D_801021FC[4];s32 D_8009632C,D_80101B1C,D_800971C8;
 static int calls,change,new_count,new_offset;static u32 arguments[8];
-void func_80048410(u32 arg){
-    assert(calls<8 && arg==arguments[calls]);
+void func_80048410(s32 arg){
+    assert(calls<8 && (u32)arg==arguments[calls]);
     if(calls++==0 && change){D_8006DA10=new_count;D_8008274C=new_offset;}
 }
 int main(void){
@@ -82,21 +83,21 @@ int main(void){
 '''
 DISPLAY = r'''
 #include "src/c_targets/func_80033438.c"
-u32 *D_80106000,D_8015E638,D_80105EE0,D_80105D80,D_80088298,D_80100130,D_800969AC;
+GameTask *D_80106000;s32 D_8015E638,D_80105EE0,D_800969AC;u32 D_80105D80,D_80100130;char *D_80088298;
 char D_800877E8[8],D_800877F0[8];float D_8006D9A8;
 static u32 contexts[3][10],expected[3][10],flags;static int calls,enabled;
 void func_8002FB10(s32 mode){
-    if(mode){assert(calls++==0);D_80106000=contexts[1];D_80100130=flags;}
+    if(mode){assert(calls++==0);D_80106000=(GameTask *)contexts[1];D_80100130=flags;}
     else {assert(calls++==2);D_80100130^=0x20;flags^=0x20;}
 }
-void func_80030B00(u32 x,u32 y,u32 val,u32 text){
-    assert(calls++==1 && x==D_8015E638 && y==D_80105EE0 && val==contexts[1][6] && text==D_80088298);
+void func_80030B00(s32 x,s32 y,s32 val,const char *text){
+    assert(calls++==1 && x==D_8015E638 && y==D_80105EE0 && (u32)val==contexts[1][6] && text==D_80088298);
     flags|=D_80105D80;assert(D_80100130==flags && D_8006D9A8==0.8125f);
 }
-void func_8002FDD0(s32 x,s32 y,char *text){
+void func_8002FDD0(s32 x,s32 y,const char *text){
     assert(x==366 && D_8006D9A8==1.5f && D_80100130==(flags|4));
     assert(calls==3?y==114 && text==D_800877E8:y==166 && text==D_800877F0);
-    if(calls++==4)D_80106000=contexts[2];
+    if(calls++==4)D_80106000=(GameTask *)contexts[2];
 }
 void func_80043EBC(u32 callback,s32 delay){
     assert(delay==1 && callback==contexts[enabled?2:0][1]);
@@ -106,9 +107,9 @@ int main(void){
     for(int t=0;t<2048;t++){
         for(int i=0;i<3;i++)for(int j=0;j<10;j++)contexts[i][j]=random32();
         contexts[0][5]=(u32)(t%3-1);enabled=(s32)contexts[0][5]>0;
-        memcpy(expected,contexts,sizeof contexts);D_80106000=contexts[0];
+        memcpy(expected,contexts,sizeof contexts);D_80106000=(GameTask *)contexts[0];
         D_80100130=flags=random32();D_8006D9A8=-3;D_800969AC=random32();
-        D_8015E638=random32();D_80105EE0=random32();D_80105D80=random32();D_80088298=random32();
+        D_8015E638=random32();D_80105EE0=random32();D_80105D80=random32();D_80088298=(char *)(uintptr_t)random32();
         if(enabled){expected[2][5]-=D_800969AC;if((s32)expected[2][5]<0)expected[2][5]=0;}
         calls=0;func_80033438();assert(calls==(enabled?6:1));
         assert(!memcmp(expected,contexts,sizeof contexts));
@@ -122,7 +123,7 @@ COUNTER = r'''
 /* Types follow func_80033584's declarations (signed counters; -fwrapv models
    the target's wrapping addu/multu). */
 s32 D_8009615C,D_800D4264,D_8012C2E0,D_8012C268,D_80101F58;
-s32 *D_80082730,D_80097168[4];u32 *D_80106000;s16 D_8006DA14;
+s32 *D_80082730,D_80097168[4];GameTask *D_80106000;s16 D_8006DA14;
 #define U(x) ((u32)(x))
 static u32 params[10],context[8],child[8],a,b,c,total,bonus[4];static int calls,child_present;
 void func_80048410(s32 command){
@@ -144,7 +145,7 @@ s32 func_80047668(u32 command){
     return 0;
 }
 int main(void){
-    D_80082730=(s32 *)params;D_80106000=context;
+    D_80082730=(s32 *)params;D_80106000=(GameTask *)context;
     for(int t=0;t<2048;t++){
         a=D_8012C268=random32();b=D_80101F58=random32();c=D_8012C2E0=random32();
         total=D_8009615C=random32();D_800D4264=random32();params[5]=random32();
@@ -166,26 +167,27 @@ int main(void){
 INIT = r'''
 #include "src/c_targets/func_8003371C.c"
 /* Separate test symbols avoid conflicting volatile declarations in one translation unit. */
+extern u32 *wrapper_context;extern void wrapper_callback(u32 callback,s32 delay);
 #define D_80106000 wrapper_context
 #define func_80043EBC wrapper_callback
 #include "src/c_targets/func_800336E8.c"
 #undef D_80106000
 #undef func_80043EBC
 /* func_8003371C sees the task as a ContinueCtx (32-bit layout: built with -m32). */
-u32 *D_80082730;ContinueCtx *D_80106000;
-u32 D_8012C268,D_80101F58;
-u32 D_80101D58,D_8009615C,D_800D4264,*wrapper_context;
+s32 *D_80082730;GameTask *D_80106000;
+s32 D_8012C268,D_80101F58;
+s32 D_80101D58,D_8009615C,D_800D4264;u32 *wrapper_context;
 static u32 params[10],context[10],expected[10];static int calls;
 void func_80033794(void){}
 void func_80043EBC(u32 callback,s32 delay){assert(calls++==0 && callback==(u32)(uintptr_t)func_80033794 && delay==1);}
 void wrapper_callback(u32 callback,s32 delay){assert(calls++==1 && callback==context[1] && delay==-1);}
 int main(void){
-    D_80082730=params;D_80106000=(ContinueCtx *)context;wrapper_context=context;
+    D_80082730=(s32 *)params;D_80106000=(GameTask *)context;wrapper_context=context;
     for(int t=0;t<2048;t++){
         for(int i=0;i<10;i++)expected[i]=context[i]=random32();
         params[9]=random32();D_8012C268=random32();D_80101F58=random32();
         expected[5]=D_8012C268+D_80101F58;expected[6]=20;calls=0;
-        func_8003371C();assert(D_80101D58==UINT_MAX && D_8009615C==expected[5] && D_800D4264==params[9]);
+        func_8003371C();assert((u32)D_80101D58==UINT_MAX && (u32)D_8009615C==expected[5] && (u32)D_800D4264==params[9]);
         assert(!memcmp(expected,context,sizeof context));func_800336E8();assert(calls==2);
     }
     puts("Counter initialization and continuation wrapper: 4096 cases passed");
@@ -199,7 +201,7 @@ Particle *D_800928E4,*D_80106720;s32 D_80096A34;u16 D_80102208;
 static struct {Particle link;u32 guard[2];} slot;
 static Particle next,*old_head;
 static u32 object[24],owner[24],expected[24],result_value,flags;static s32 old_count;static u16 serial;static int calls;
-AnimState *func_800041AC(ParticleSprite *arg,u32 *value){
+AnimState *func_800041AC(SceneObject *arg,s32 *value){
     assert(calls++==0 && (u32 *)arg==object && (u32)(uintptr_t)value==expected[21]);
     assert(slot.link.next==old_head && (u32 *)slot.link.sprite==object && D_800928E4==&next);
     assert(D_80106720==&slot.link && D_80096A34==(s32)((u32)old_count+1) && D_80102208==(u16)(serial+1));
@@ -226,12 +228,12 @@ TRANSITIONS = r'''
    layout), so this harness is built with -m32. */
 #include "src/c_targets/func_8002EAC0.c"
 #include "src/c_targets/func_8002EB28.c"
-ObjReleaseCtx *D_80106000;u32 D_8007F96C;
+GameTask *D_80106000;u32 D_8007F96C;
 static u32 object[24],context[10],expected[24],context_expected[10];static int calls;
 void func_8002EB90(void){}
 void func_80043EBC(u32 callback,s32 delay){assert(callback==(u32)(uintptr_t)func_8002EB90 && delay==1);calls++;}
 int main(void){
-    D_80106000=(ObjReleaseCtx *)context;
+    D_80106000=(GameTask *)context;
     for(int t=0;t<2048;t++)for(int variant=0;variant<2;variant++){
         for(int i=0;i<24;i++)expected[i]=object[i]=random32();
         for(int i=0;i<10;i++)context_expected[i]=context[i]=random32();
@@ -245,7 +247,7 @@ int main(void){
 '''
 TRIGGER = r'''
 #include "src/c_targets/func_80019EF0.c"
-u32 D_8006DA10,D_800D5310[8];Racer D_80103BF0[8];
+s32 D_8006DA10,D_800D5310[8];Racer D_80103BF0[8];
 static u32 wanted;static int calls,eligible;
 s32 func_80019F80(Racer *model){assert(calls++==0 && model==&D_80103BF0[D_800D5310[wanted]]);return eligible;}
 s32 func_800475FC(u32 x,u8 y,float scale,s32 index){assert(calls++==1 && x==0x123 && y==0xEF && scale==1 && (u32)index==(u32)wanted);return 0;}

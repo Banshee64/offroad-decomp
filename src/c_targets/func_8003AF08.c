@@ -1,12 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_draw.h"
 extern float gTextScale;    /* text scale */
-extern s32 gTextX;      /* text x */
-extern s32 gTextY;      /* text y */
 extern char gTextOrdinalTh[];   /* default ("th") suffix text */
 extern char *gOrdinalSuffixes[];  /* suffix text by last digit */
-extern void TextDrawInt(s32, s32, u32);
-extern void TextDraw(s32, s32, char *);
 
 /* Draw an unsigned number, then its ordinal suffix at half scale. */
 void TextDrawOrdinal(s32 x, s32 y, u32 n)

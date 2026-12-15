@@ -12,6 +12,7 @@
 #include "offroad_sequencer.h"
 
 #include "offroad_libaudio.h" /* Acmd, ALLink, ALVoice, ALPlayer, ALSynConfig ... */
+#include "offroad_os.h" /* OSMesgQueue, OSIoMesg and the libultra prototypes */
 
 /* Settings passed to AudioInit. */
 typedef struct {
@@ -53,10 +54,6 @@ typedef struct {
     /* 0x14 */ u8 globals[0x4C]; /* ALGlobals */
 } AudioManager;
 
-typedef struct {
-    /* 0x00 */ u8 unk0[0x18];
-} AudioIoMesg; /* OSIoMesg */
-
 extern u32 D_80084A50;
 extern u32 D_80084A54;
 extern u32 D_80084A58;
@@ -72,11 +69,11 @@ extern u32 D_8008B584;
 extern u32 D_8008B588;
 extern u32 D_8008B58C;
 extern ALVoice *D_8008B590;
-extern s32 D_8008B598[];
-extern AudioIoMesg *D_8008B5B0;
-extern void **D_8008B5B4;
-extern s32 D_8008B5B8[];
-extern void *D_8008B5D0[];
+extern OSMesgQueue D_8008B598;
+extern OSIoMesg *D_8008B5B0;
+extern OSMesg *D_8008B5B4;
+extern OSMesgQueue D_8008B5B8;
+extern OSMesg D_8008B5D0[];
 
 #define gAudioFrame D_80084A50
 #define gAudioNumDmas D_80084A54        /* started this frame */
@@ -133,18 +130,21 @@ extern void *D_8008B5D0[];
 #define osAiGetLength func_8005D6A0
 #define osAiSetFrequency func_8005D6B0
 #define osAiSetNextBuffer func_8005D7E0
-#define osPiStartDma func_800613C0
-#define osInvalDCache func_80061BD0
-#define osCreateMesgQueue func_80061EF0
-#define osRecvMesg func_800623F0
-#define osVirtualToPhysical func_80062D10
 
+extern void AudioFillBytes(u8 *dst, u8 value, s32 len);
+extern s32 AudioReadRom(u32 romAddr, void *dst, s32 size);
+extern OffroadOSTask *AudioBuildTask(AudioOutput *output);
+extern ALDMAproc AudioDmaNew(void); /* takes no state argument, unlike ALDMANew */
+
+extern void *alHeapDBAlloc(u8 *file, s32 line, ALHeap *heap, s32 count, s32 size);
+extern ALHeap gAudioHeap; /* the game's audio heap (AudioStartup) */
 extern void alSynFreeVoice(ALSynth *synth, ALVoice *voice);
 extern s32 alSynAllocVoice(ALSynth *synth, ALVoice *voice, ALVoiceConfig *config);
 extern void alSynStopVoice(ALSynth *synth, ALVoice *voice);
 extern void alSynSetPitch(ALSynth *synth, ALVoice *voice, f32 pitch);
 extern void alSynSetVol(ALSynth *synth, ALVoice *voice, s16 volume, s32 usec);
-extern void alSynSetPan(ALSynth *synth, ALVoice *voice, u8 pan);
+/* alSynSetPan takes pan as an int and masks it to 8 bits itself (8005D050). */
+extern void alSynSetPan(ALSynth *synth, ALVoice *voice, s32 pan);
 extern void alSynSetPriority(ALSynth *synth, ALVoice *voice, s16 priority);
 
 #endif

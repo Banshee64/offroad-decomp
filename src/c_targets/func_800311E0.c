@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_race.h"
 /* Reset the eight racer body objects (VehObjReset): tag = 0x2000 | (i % 4) << 16,
    kind = gDefaultRacerTrucks[i]; gTruckPickMap becomes the identity. */
-extern RacerBody *gRacerObjs[];
-extern u32 gDefaultRacerTrucks[], gTruckPickMap[];
+extern u32 gTruckPickMap[];
 extern void VehObjReset(RacerBody *);
 void RacerObjsResetDefault(void)
 {

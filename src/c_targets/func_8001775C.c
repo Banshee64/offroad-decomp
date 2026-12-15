@@ -1,16 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
 #include "offroad_draw.h"
+#include "offroad_camera.h"
 
-extern s32 gViewIndex;
-extern Camera gCameras[];
-extern float gCameraRoadClearance[];
 extern float gSkyPitchScale;
 extern u32 gSkyTexture;
 extern DrawBlit gSkyQuads[];
-extern float AngleSinLerp(s32);
-extern float AngleSinCosLerp(s32, float *);
-extern void GfxDrawSprite(DrawBlit *);
 
 /* Draw the scrolling backdrop: an optional fill strip below the horizon and
    four pairs of 256x256 texture quads rotated by the view roll. */

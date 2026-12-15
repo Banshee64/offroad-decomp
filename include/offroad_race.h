@@ -32,15 +32,6 @@ typedef struct RaceLinkPacket {
 /* The race-time half of timeRand, read as a halfword. */
 #define LINK_PACKET_TIME(p) (*(u16 *)&(p)->timeRand)
 
-/* One controller's state (gContPads), as osContGetReadData fills it. */
-typedef struct RacePad {
-    /* 0x00 */ u16 button;
-    /* 0x02 */ signed char stick_x;
-    /* 0x03 */ signed char stick_y;
-    /* 0x04 */ u8 errnum; /* 4 or 8: no controller */
-    /* 0x05 */ u8 pad5;
-} RacePad; /* 6 bytes */
-
 /* One {N64 button, input bit} pair of gPadButtonRemap (PadRead). */
 typedef struct RaceButtonRemap {
     /* 0x00 */ u16 source;
@@ -144,5 +135,95 @@ typedef struct ContinueCtx {
     /* 0x14 */ s32 creditsAtStart; /* gCredits + gExtraCredits when the task started */
     /* 0x18 */ s32 blinkTimer; /* prompt shown while >= 0; wraps from -20 to 20 */
 } ContinueCtx;
+
+/* Arcade and link leftovers (0x80048328-0x80048430) */
+extern void ArcadeStubCount(s32 event); /* empty */
+extern void ArcadeStubSet(s32 id, s32 value); /* empty */
+extern void LinkStubSetState(s32 state); /* empty */
+extern s32 ArcadeValueGet(s32 selector);
+/* The arcade operator settings ArcadeValueGet returns (ids 30, 40, 31, 32). */
+extern s32 gArcadeValue30, gArcadeValue40, gArcadeValue31, gArcadeValue32;
+
+/* Race flow, players, link play, credits, countdown and frame timing. */
+extern s32 gNumPlayers; /* human players, 1 or 2 */
+extern s32 gGameMode; /* 0 race, 2 attract, 4 results ... */
+extern s32 gTrack; /* index of the per-track tables */
+extern s32 gDemoRacer;
+extern s32 gDemoSegment;
+extern s32 gLinkSession;
+extern s32 gLinkDisabled;
+extern s32 gShifterInverted;
+extern s32 gPlayerTruckPick[];
+extern s32 gTrackTimeLimit;
+extern u32 gAnnouncerEvents; /* event bits for the announcer */
+extern u32 gPadEnableMask;
+extern u32 gRaceTimeLeft; /* seconds; unsigned in the compares and the float conversion */
+extern u32 gLinkHeaderFlags;
+extern RaceTuning gPlayerTuning[];
+extern s32 gRacerTrucks[]; /* truck of each racer */
+extern s32 gDefaultRacerTrucks[];
+extern u32 gGridEntryFlags[];
+extern float gCarriedDifficulty;
+extern u16 gNumFinished; /* racers past the line */
+extern Racer *gRaceWinner;
+extern u16 gNumLaps;
+extern s32 gTrackStartCamPos[2];
+extern s8 gRoadFeelLevel; /* rumble strength (HudDrawRace1P reads it with lb) */
+extern RaceTime gRaceTime; /* the race clock */
+extern RaceTime gFinishTime;
+extern void (*gFrameFunc)(void); /* FrameOnePlayer or FrameTwoPlayer, run each frame */
+extern void (*gFrameFuncDefault)(void);
+extern volatile s32 gFrameTicksMax;
+extern u32 gFrameParity; /* frame buffer / display list being built */
+extern volatile s32 gMinRetraces; /* retraces to wait for before a frame ends */
+extern s32 *gCoinSettings; /* coins per credit and the other arcade settings */
+extern s32 gCredits;
+extern s32 gExtraCredits;
+extern s32 gCreditsAvail;
+extern s32 gCreditsNeeded;
+extern s32 gCreditsTextX;
+extern s32 gCreditsTextY;
+extern s32 gCreditsAuxX;
+extern s32 gCreditsAuxY;
+extern s32 gCreditsCountX;
+extern s32 gCreditsCountY;
+extern char *gCreditsPromptSuffix; /* text after the credit count */
+extern char gTextCreditsToStart[];
+extern s32 D_80101D58; /* write-only: set to -1 by CreditsStartWatchTask and ContinueTask, never read */
+extern s32 gAirTimeRecord;
+extern void RacerApplyTuning(Racer *racer, RaceTuning *tuning);
+extern void RacerDecayTuning(u32 index);
+extern volatile u32 gPadInputPressed[]; /* buttons pressed this frame, per pad (2) */
+extern u8 gCabinetLamps; /* arcade cabinet lamp bits; never read in C */
+extern u32 D_8006EBD0; /* D0/D8 keep D4/DC across RaceResetState; nothing else reads them */
+extern u32 D_8006EBD4;
+extern u32 D_8006EBD8;
+extern u32 D_8006EBDC;
+
+/* Frame timing: retraces since the previous frame (the frame functions
+ * copy gRetraceCount into it); moving objects, racers and timers scale
+ * their steps by it. */
+extern s32 gFrameTicks;
+
+/* Race clock. */
+extern s32 gRaceStarted; /* set when the countdown ends */
+extern float gClockFraction; /* hundredths not yet carried into gRaceTime */
+extern void ClockResetTime(s32 timeLeft);
+
+/* Pads in the race. */
+extern RaceButtonMap gPadButtonMaps[]; /* per pad */
+extern volatile u32 gPadInput[]; /* per pad: this frame's action bits (PadRead) */
+/* Per player: stick travel short of full lock. Volatile: PadInit stores
+ * [1] and reads it back for [0]. */
+extern volatile u8 gStickSatMargin[];
+/* Bit 0: race input on. Volatile: retail keeps the stores after the
+ * surrounding calls (PadInit, RaceStartTask). */
+extern volatile u32 gRaceInputActive;
+
+/* Link play bit masks, one bit per link slot. */
+extern u32 gLinkSlotMask; /* slots taking part in the session */
+extern u32 gLinkPresentMask; /* slots heard from this frame */
+extern u32 gLinkInitMask; /* racer-init bits gathered from the link packets */
+extern u32 gRacerInitMask; /* racers this machine has initialised (RacerInitSlot) */
 
 #endif

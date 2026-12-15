@@ -1,13 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-extern u32 gObjFlagHasTask;
 extern u32 gObjBehaviorTasks[];
 extern SoundZone *gObjSoundZones[];
 extern SoundZoneCtx *gObjSoundZoneTask;
-extern s32 SoundZoneTaskFind(SoundZone *);
 extern void ObjSoundZoneTask(void);
-extern void *TaskCreate(u32, u32);
 
 /* Same attachment protocol as 8002851C, using the alternate child allocator. */
 SoundZoneCtx *ObjStartTaskSoundZone(SceneObject *object, u32 slot, u32 group)
@@ -19,7 +16,7 @@ SoundZoneCtx *ObjStartTaskSoundZone(SceneObject *object, u32 slot, u32 group)
     SoundZoneCtx *zoneTask;
     u32 code;
     u32 token;
-    s32 present;
+    OffroadSchedulerItem *present;
     SoundZone *identity;
 
     object->flags &= ~gObjFlagHasTask;
@@ -27,7 +24,7 @@ SoundZoneCtx *ObjStartTaskSoundZone(SceneObject *object, u32 slot, u32 group)
     present = SoundZoneTaskFind(gObjSoundZones[index]);
     task = 0;
     if (!present) {
-        task = TaskCreate((u32)(unsigned long)ObjSoundZoneTask, packed);
+        task = TaskCreate(ObjSoundZoneTask, packed);
         if (!task) {
 failed:
             return 0;
@@ -36,7 +33,7 @@ failed:
     code = gObjBehaviorTasks[index];
     gObjSoundZoneTask = task;
     if (code) {
-        child = TaskCreate(code, packed);
+        child = TaskCreate((OffroadSchedulerCallback)code, packed);
         if (!child) {
             goto failed; /* retail shares one return-0 block */
         }

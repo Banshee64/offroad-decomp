@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_object.h"
 
 /* Shared with TrackSpawnPlacements.c / TrackSpawnSection.c (host tests include both). */
 #ifndef TRACK_PLACEMENT_TYPES
@@ -7,11 +8,10 @@
 /* Placed objects: unk8 and unk10 hold the packed IDs of the first and second
    linked objects; tag is (index << 24) | (section << 16) | 0x8000, or the
    stream's ID. */
-extern SceneObject *TrackObjCreate(TrackItem *);
-extern void ObjAddDormant(SceneObject *), PropApplyKnocked(SceneObject *), ObjStartBehavior(SceneObject *);
+extern void PropApplyKnocked(SceneObject *);
 #endif
 extern u8 gSectionFlags[];
-extern u32 gObjFlagPersistent, gLow16Mask, gObjFlagKnockable, gObjFlagHasTask;
+extern u32 gLow16Mask, gObjFlagKnockable;
 
 /* Spawn a section's objects (nine-word items): mark section id loaded (flag 1),
    then create, link and register each item not marked gObjFlagPersistent. */

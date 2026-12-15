@@ -1,13 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
 #include "offroad_projection.h"
+#include "offroad_camera.h"
 
 extern u8 gDrawAlpha;
-extern s32 gViewIndex;
-extern Camera *gCamera;
 extern float gBillboardMtx[3][4];
-extern OffroadProjectedRecord gSubXformVerts[];
-extern void GfxDrawFace(SceneObject *, DrawFace *, OffroadProjectedRecord *);
+extern OffroadProjectedRecord gSubXformVerts[]; /* GfxDrawFace takes it as words: (s32 *) */
 
 /* Draw a list of billboard objects (ObjDrawWheel's pending list): each is
  * placed at its position with the shared billboard rotation, its model's four
@@ -41,7 +39,7 @@ loop:
         destination = gSubXformVerts;
         VecTransformProject(gPartMtx, &source, 3, &destination);
         gDrawAlpha = item->alpha;
-        GfxDrawFace(item, model->faces, gSubXformVerts);
+        GfxDrawFace(item, model->faces, (s32 *)gSubXformVerts);
         next = item->next;
         item->next = 0;
         item = next;

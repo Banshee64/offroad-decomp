@@ -5,6 +5,7 @@
    and the sine load comes before the 16383 - i update in the first quadrant,
    which keeps the table base in a0 and j in a3. */
 #include "offroad_types.h"
+#include "offroad_draw.h"
 
 extern int abs(int);
 extern float *gSinTablePtr; /* quarter-wave sine table, 16384 entries */

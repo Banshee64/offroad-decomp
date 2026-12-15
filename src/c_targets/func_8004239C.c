@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_draw.h"
 
 extern float *gSinTablePtr; /* quarter-wave sine table, 16384 entries */
 

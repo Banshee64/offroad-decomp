@@ -2,30 +2,20 @@
 /* Thread that throws an object with a random speed and spin, lets it fall
    onto the collision grid and respawns it at its home triangle. The scratch
    float f is address-taken (sp+0x18); spin[0] is stored before f is set from
-   it, n carries the tri test and the walk counter, gCollHitCellIndex is read as an
-   array element and the bounce factor through a pointer, which keeps the
+   it, n carries the tri test and the walk counter, gCollHitCellIndex is read in
+   a record view (COLL_HIT_CELL_ELEM) and the bounce factor through a pointer, which keeps the
    retail order of those loads against the stores before them. */
 #include "offroad_collision.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern s32 MathAngleFromFloat(float *);
 extern s32 RaceAnyPlayerBetween(s32, s32);
-extern float CollGroundHeightSkip(float, float, s32 *, void *, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
-extern float AngleCos(s32);
-extern float AngleSin(s32);
-extern void TaskWait(s32, s32);
 extern float RandSigned(void);
 extern float *ObjBoxLowestCorner(SceneObject *);
 extern float gGravity;
-extern s32 *gSectionObjCounts;
-extern s32 gCollHitCellIndex[];
-extern s32 gFrameTicks;
-extern TrackSection *gTrackSections;
-extern ObjHopCtx *gCurrentTask;
 
 extern RacerVec3 gObjLowCorner;
-extern s32 gObjGroundNormal;
 
 void ObjHopTask(void)
 {
@@ -42,7 +32,7 @@ void ObjHopTask(void)
     s32 itemCount;
     float *bounce;
 
-    self = gCurrentTask;
+    self = TASK_CTX(ObjHopCtx);
     obj = self->obj;
     obj->task = (SceneTask *)self;
     f = (RandSigned() * 0.5f + 1.0f) * 24.9f;
@@ -102,7 +92,7 @@ fall:
             f = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
             if (f != 1.1754942e-38f) {
                 self->ground = f;
-                obj->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, obj->slot);
+                obj->slot = ObjFindTaggedInList(self->tri, COLL_HIT_CELL_ELEM, self->cell, obj->slot);
             } else {
                 self->tri = 0;
                 self->surface = -1;

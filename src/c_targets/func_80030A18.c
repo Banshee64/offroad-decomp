@@ -1,11 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern char gTextNumBuf[16];
-extern s32 StrLen(char *);
-extern void StrCopy(char *, char *), TextPrependDigits(char **, s32);
+#include "offroad_draw.h"
 /* Format value followed by suffix into the end of gTextNumBuf ("0" when
  * value <= 0); returns the start of the text. */
-char *TextFormatIntSuffix(s32 value, char *suffix)
+char *TextFormatIntSuffix(s32 value, const char *suffix)
 {
     char *text;
     char * result;

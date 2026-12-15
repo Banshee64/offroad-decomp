@@ -2,7 +2,6 @@
 #include "offroad_race.h"
 
 extern RaceLinkPacket *gLinkPackets;
-extern u32 gLinkInitMask;
 extern float gLinkSteerBase;
 
 /* Load the racer's controls from its gLinkPackets slot (setting unkE0 to

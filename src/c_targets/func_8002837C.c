@@ -1,6 +1,7 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
+#include "offroad_racer.h"
 
 /* Wrap *value into (-2^32, 2^32) (reset beyond +-2^33), then return it as an
    even integer, or -1 when half of it exceeds 2^31. */

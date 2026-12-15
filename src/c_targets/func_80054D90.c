@@ -2,7 +2,6 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern s32 SeqStart(void *, s32, s32, s32, s32);
 extern SeqInstance *SeqGetInstance(s32);
 
 /* Track `index` of a held handle, or 0. */

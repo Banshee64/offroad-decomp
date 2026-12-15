@@ -134,52 +134,28 @@
 /* kmc-rodata: 0x80087510 60 */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_track.h"
-
-typedef signed char s8;
-
-
-
+#include "offroad_object.h"
+#include "offroad_draw.h"
+#include "offroad_race.h"
 
 extern s32 RacerMoveCollide(Racer *);
 extern s32 RacerMoveCollideTrack(Racer *);
-extern s32 SoundPlayAtRacer(s32, Racer *, s32);
-extern void RacerWrapAngles(Racer *);
 extern void RacerSyncBody(Racer *, RacerBody *);
 extern void RacerStartNitro(Racer *);
 extern float RacerTopSpeed(Racer *);
 extern float RacerRpmPerSpeed(Racer *);
 extern float RacerTrackHeadingDiff(Racer *);
-extern void RacerRestoreCameraMode(Racer *);
 extern void RacerStartSpinOut(Racer *, s32);
-extern s32 MathAngleFromFloat(float *);
-extern void ParticleSpawnSurface(Racer *, s32);
 extern void ParticleSpawnRandom(Racer *, s32);
 extern void WheelFindGround(RacerWheel *);
-extern void WheelReprojectPlane(RacerWheel *);
 extern void RacerUpdateWheelObj(Racer *);
-extern float AngleSinCos(s32, float *);
-extern float AngleSinLerp(s32);
-extern float AngleSinCosLerp(s32, float *);
-extern s32 AngleAtan2Lerp(float, float);
 extern float FloatRecipSafe(float);
-extern void MtxEulerTransAndInv(s32 *, float *, MtxF34 *, MtxF34 *);
-extern void MtxEuler(s32 *, MtxF34 *);
-extern s32 RandUpToA(s32);
 extern float RandSigned(void);
 extern void RacerRumblePulse(Racer *);
 extern float sqrtf(float);
 
 extern float gIdleRpm;
-extern float gFrontScrubSum;
-extern float gReciprocals[];
-extern MtxF34 *gScratchMtx;
-extern MtxF34 *gRacerMatrices;
-extern MtxF34 *gRacerInvMtx;
-extern MtxF34 **gRacerMtxPtrs;
-extern MtxF34 **gRacerInvMtxPtrs;
-extern s32 gObjFlagActive;
 extern RacerVec3 gSurfaceGrip[];
-extern const s8 gSurfaceLooseFlags[];
 extern const RacerVec3 gSurfaceGripTyreAdj[];
 extern s32 gBitCount2[];
 extern float gGearTorqueScale[];
@@ -216,7 +192,6 @@ extern float gFwdDragForce;
 extern float gFwdDragSum;
 extern float D_800881E8;
 extern float gYawDelta;
-extern float gRearAxleBaseLoad;
 extern RacerVec3 gRacerForce;
 extern RacerVec3 *gPathEdgeB;
 extern s32 gFrontWheelsDown;
@@ -226,7 +201,6 @@ extern float gPhysScratch;
 extern s32 gWheelsDown;
 extern RacerVec3 *gPathEdgeA;
 extern RacerParams *gCurRacerParams;
-extern s32 gFrameParity;
 extern float gWheel1GripLoad;
 extern float gWheel2GripLoad;
 extern float gFrontAxleBaseLoad;
@@ -237,7 +211,6 @@ extern float gPathBoostSpeed;
 extern float gRearWheelsDownRecip;
 extern float gTotalLoadRecip;
 extern float gWheelSink3;
-extern MtxF34 *gCurRacerInvMtx;
 extern RacerVec3 gAvgWheelNormal;
 extern float gPhysSin;
 extern float gWheel0GripLoad;
@@ -249,8 +222,6 @@ extern float gFrontAxleForce;
 extern float gRearAxleForce;
 extern float gUphillFactor;
 extern float gWheelLoad2;
-extern RacerVec3 gRacerGroundNormal;
-extern MtxF34 *gCurRacerMtx;
 extern TrackPath *gCurPath;
 extern float gWheelLoad1;
 extern RacerVec3 gBodyTorque;
@@ -266,21 +237,7 @@ extern float gTotalAxleForce;
 extern float gTotalWheelLoad;
 extern float gWheelLoad0;
 extern float gWheelSink2;
-extern RacerBody *gCurRacerBody;
 extern RacerVec3 gPathBoostVel;
-
-
-/* Rebuild the body angles and orientation matrices from the racer state. */
-static __inline__ void UpdateOrientation(Racer *racer)
-{
-    gCurRacerBody->angle[0] = MathAngleFromFloat(&racer->angle[0]);
-    gCurRacerBody->angle[1] = MathAngleFromFloat(&racer->angle[1]);
-    gCurRacerBody->angle[2] = MathAngleFromFloat(&racer->angle[2]);
-    racer->heading = AngleAtan2Lerp(racer->vel.x, racer->vel.z);
-    MtxEulerTransAndInv(gCurRacerBody->angle, &racer->pos.x, gCurRacerMtx, gCurRacerInvMtx);
-    gRacerMtxPtrs[racer->index] = gCurRacerMtx;
-    gRacerInvMtxPtrs[racer->index] = gCurRacerInvMtx;
-}
 
 /* Player racer physics: gPhysicsSubsteps sub-steps of engine, steering, axle
    loads, tyre friction, suspension, integration and ground contact. */
@@ -1706,7 +1663,7 @@ void RacerPhysicsDrive(Racer *racer)
             gSlopeEulerAngles[0] = AngleAtan2Lerp(b * 0.5f, gCurPath->dist[racer->pathPoint] - gCurPath->dist[racer->prevPathPoint]);
             gSlopeEulerAngles[1] = gCurRacerBody->angle[1];
             gSlopeEulerAngles[2] = 0;
-            MtxEuler(gSlopeEulerAngles, gScratchMtx);
+            MtxEuler(gSlopeEulerAngles, gScratchMtx->m);
             e2 = racer->speedBonus * racer->speed * RacerRpmPerSpeed(racer);
             gPathBoostVel.x = e2 * gScratchMtx->m[0][2];
             gPathBoostVel.y = e2 * gScratchMtx->m[1][2];
@@ -1811,7 +1768,7 @@ void RacerPhysicsDrive(Racer *racer)
             }
             WheelFindGround(&racer->wheel[0]);
         } else {
-            WheelReprojectPlane(&racer->wheel[0]);
+            WheelReprojectPlane((s32 *)racer->wheel); /* walks the four records as words */
         }
         racer->prevGroundedWheels = racer->groundedWheels;
         racer->groundedWheels = 0;

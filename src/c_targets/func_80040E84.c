@@ -1,9 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_racer.h"
+#include "offroad_os.h"
 
 extern s32 gTruckAssetLoaded[12];
 extern s32 gTruckAssetIds[];
-extern void AssetLoad(s32, s32);
 
 /* Load truck's asset (gTruckAssetIds) and mark it loaded; the trucks sharing
  * its memory group (1/5/8, 3/7/9, 2/6/10, 0/4/11) are marked unloaded first. */

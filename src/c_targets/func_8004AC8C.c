@@ -19,26 +19,13 @@
  * Semtested in passes 43-45 (dot block + settle, 5,000 seeds identical). */
 #include "offroad_collision.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern void SoundPlayAtObject(s32, SceneObject *, s32);
-extern s32 MathAngleFromFloat(float *);
-extern float CollGroundHeightSkip(float, float, s32 *, void *, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
-extern void TaskWait(s32, s32);
 extern void TaskExit(void);
 extern float *ObjBoxLowestCorner(SceneObject *);
-extern void ObjGroundTiltAngles(SceneObject *, ObjTumbleCtx *, float *, float *);
-extern void ObjSpinBoost(ObjTumbleCtx *, float);
 extern float gGravity;
-extern s32 gObjFlagHasTask;
-extern s32 *gSectionObjCounts;
-extern s32 gCollHitCellIndex[];
-extern s32 gFrameTicks;
-extern float gObjRotMtx[3][4];
-extern ObjTumbleCtx *gCurrentTask;
 
 extern RacerVec3 gObjLowCorner;
-extern RacerVec3 gObjGroundNormal;
 
 void ObjTumbleTask(void)
 {
@@ -62,7 +49,7 @@ void ObjTumbleTask(void)
     float w;
     float accel;
 
-    self = gCurrentTask;
+    self = TASK_CTX(ObjTumbleCtx);
     obj = self->obj;
     id = *(u16 *)&obj->tag;
     obj->task = (SceneTask *)self;
@@ -107,7 +94,7 @@ fall:
     f = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &self->cell, &gObjGroundNormal, &self->tri, &self->surface);
     if (f != 1.1754942e-38f) {
         self->ground = f;
-        obj->slot = ObjFindTaggedInList(self->tri, gCollHitCellIndex[0], self->cell, obj->slot);
+        obj->slot = ObjFindTaggedInList(self->tri, COLL_HIT_CELL_ELEM, self->cell, obj->slot);
     } else {
         self->tri = 0;
         self->surface = -1;
@@ -132,7 +119,7 @@ fall:
     if (!(w >= 0.0f)) {
         f = self->u54.tilt;
         if (f != 0.0f) {
-            ObjSpinBoost(self, (float)gFrameTicks);
+            ObjSpinBoost((SceneTask *)self, (float)gFrameTicks); /* SceneTask layout up to 0x48 */
         }
 next:
         TaskWait(0, 1);
@@ -200,7 +187,7 @@ settle:
             n = 10;
         }
         self->u54.count = n;
-        ObjGroundTiltAngles(obj, self, &x, &z);
+        ObjGroundTiltAngles(obj, (SceneTask *)self, &x, &z); /* SceneTask layout up to 0x48 */
         x *= 4.656613e-10f;
         z *= 4.656613e-10f;
         q = &x;

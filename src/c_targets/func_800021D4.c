@@ -10,8 +10,6 @@
 extern s32 gAiLaneOccupied[];
 extern RacerVec3 *gPathEdgeB;
 extern RacerVec3 *gPathEdgeA;
-extern s32 gNumRacers;
-extern Racer gRacers[];
 extern float FloatRecipSafe(float);
 
 /* Pick a target lane for `racer`: split the road width at the racer's path

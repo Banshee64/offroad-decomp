@@ -1,30 +1,23 @@
 /* kmc-flags: -g */
 #include "offroad_collision.h"
-
-typedef signed char s8;
+#include "offroad_draw.h"
+#include "offroad_object.h"
 
 extern float gCollLocalProbe[3];
 extern float gCollItemBaseY;
 extern s32 gCollNormalsOffset;
-extern s32 gObjLastAlloc;
-extern float *gCollNormalOut;
-extern float *gXformVertsPtr;
 extern CollFace *gCollHitFace;
-extern RacerVec3 *gCollHitVertex;
-extern s8 *gStepSection;
 extern float gCollShapeCos;
 extern float gCollShapeSin;
 extern float gCollProbeX;
 extern float gCollProbeZ;
-extern float AngleSinCosLerp(s32, float *);
-extern void CollFindFace28(float *, s32);
 extern float FloatRecipSafe(float);
 
 /* Ground height under (x, z) for a shape: like CollShapeHeightLocal, but takes
    world coordinates and, unless `local` is set, first rotates them into the
    shape's frame with AngleSinCosLerp (sin returned, cos to gCollShapeCos), and
    calls CollFindFace28 to select the surface (hit flag in gObjLastAlloc). */
-float CollShapeHeightMesh(float x, float z, TrackItem *shape, s32 unusedNormalOut, s32 local)
+float CollShapeHeightMesh(float x, float z, TrackItem *shape, float *unusedNormalOut, s32 local)
 {
     s32 outside;
     s32 n;
@@ -84,8 +77,8 @@ float CollShapeHeightMesh(float x, float z, TrackItem *shape, s32 unusedNormalOu
                 n = ((s32 *)p)[7];
                 n++;
                 gCollNormalsOffset = n * 12;
-                CollFindFace28(p, n);
-                normal = gStepSection;
+                CollFindFace28((SceneModel *)p); /* p holds the shape model here */
+                normal = (s8 *)gStepSection; /* CollPointInFace left the vertex base here */
                 base = gCollHitVertex->y;
                 base += gCollItemBaseY;
                 n = gCollHitFace->normal;
@@ -94,7 +87,7 @@ float CollShapeHeightMesh(float x, float z, TrackItem *shape, s32 unusedNormalOu
                     normal += gCollNormalsOffset;
                     n = shape->flags;
                     p = gCollNormalOut;
-                    xformVert = gXformVertsPtr;
+                    xformVert = &gXformVertsPtr->x;
                     if (n & 1) {
                         nx = normal[3] * 0.0078125f;
                         ny = normal[2] * 0.0078125f;

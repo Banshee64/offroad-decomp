@@ -6,9 +6,9 @@
 /* kmc-flags: -g */
 #include "offroad_collision.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
 
 extern s32 *gCollSectionProps;
-extern u32 gPropKnockedBits[];
 extern float gCollRadiusSq;
 extern SceneModel *gCollBounds;
 extern float gCollYawCos;
@@ -21,23 +21,11 @@ extern float gCollTmp10, gCollTmp11, gCollTmp12, gCollTmp13;
 extern float gCollTmp14, gCollTmp15;
 extern float gCollTmp16, gCollTmp17, gCollTmp18, gCollTmp19;
 extern s32 gCollSection;
-extern s32 gNumPlayers;
-extern s32 gTrackSectionCount;
-extern s32 gWindowBackEndId[];
-extern s32 gWindowBackCount[];
-extern s32 gWindowAheadCount[];
-extern SceneObject *gPropObjList;
-extern u32 gObjFlagHasTask;
 extern u32 gLow16Mask;
 extern s32 gPropHitSounds[];
-extern s32 gCollObj;
 extern float FloatRecipSafe(float);
-extern PropFallCtx *TaskCreateRaw(void (*)(void), u32);
 extern void PropFallAngledTask(void);
 extern void PropFallTask(void);
-extern void PropMarkKnocked(u32, u32);
-extern void RumbleRacerShort(Racer *);
-extern s32 SoundPlayAtPlayerBody(s32, s32, s32);
 
 /* Test the racer at `pos` against the track props: a prop whose collision
    bit is clear, within reach and not below the car, inside the car's

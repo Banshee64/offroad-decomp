@@ -14,8 +14,8 @@ HARNESS = r"""
 
 static u32 received_angle;
 
-float func_80042150(u32 angle) {
-    received_angle = angle;
+float func_80042150(s32 angle) {
+    received_angle = (u32)angle;
     return 12.5f;
 }
 

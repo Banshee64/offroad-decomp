@@ -1,11 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_os.h"
 /* Table entries are AssetEntry records; flags bit zero skips the transfer. The entry
    address is an integer sum, offset first (&gAssetTable[index] changes the code). */
-
-extern u32 gAssetLastIndex;
-extern AssetEntry *gAssetTable;
-extern s32 DmaRead(u32, u32, u32, u32);
 
 s32 AssetLoad(u32 index, u32 destination)
 {

@@ -2,10 +2,8 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern void SeqApplyParams(SeqTrack *, s32);
-
 /* Apply params to every track of the instances started with tag. */
-void SeqDoUpdateTag(s32 tag, s32 params)
+void SeqDoUpdateTag(s32 tag, SeqTrackParams *params)
 {
     u8 i;
     u8 count;

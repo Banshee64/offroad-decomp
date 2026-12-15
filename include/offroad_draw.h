@@ -73,7 +73,7 @@ typedef struct FontDesc {
     /* 0x08 */ u32 glyphHeight;
     /* 0x0C */ u32 cellWidth;
     /* 0x10 */ u32 lineHeight;
-    /* 0x14 */ u32 glyphs; /* glyph table, 0 for none */
+    /* 0x14 */ struct TextGlyph *glyphs; /* glyph table, 0 for none */
 } FontDesc; /* 0x18 bytes */
 
 /* A sprite placed in 3D (SpriteQuadDraw3D): four corners relative to an
@@ -172,5 +172,157 @@ typedef struct DrawGfxCmd {
     u32 w0;
     u32 w1;
 } DrawGfxCmd;
+
+/* ---- Model and screen drawing (0x80013238-0x800171B0) ---- */
+
+/* Set while the screen is blanked: GfxBeginFrame skips the copy of the
+ * other half, the render loop draws nothing. */
+extern s32 gScreenBlanked;
+
+/* Face culling on four projected vertices: GfxQuadOffscreen is 1 when all
+ * lie past one screen edge; GfxQuadBackfacing 1 when the quad faces away. */
+extern s32 GfxQuadOffscreen(DrawVertex *a, DrawVertex *b, DrawVertex *c, DrawVertex *d);
+extern s32 GfxQuadBackfacing(DrawVertex *a, DrawVertex *b, DrawVertex *c, DrawVertex *d);
+/* Load an image tile (texels; image and palette are KSEG0 addresses) and its
+ * 256-colour palette into TMEM; both return 1. */
+extern s32 GfxLoadTileCI4(u8 *image, u32 top, s32 left, u32 bottom, s32 right, u8 *palette);
+extern s32 GfxLoadTileCI8(u8 *image, u32 top, s32 left, u32 bottom, s32 right, u8 *palette);
+extern void GfxDrawSprite(DrawBlit *blit);
+/* The current text font and mode (TextSetFont, TextSetRenderMode; read by
+ * TextDraw): image and palette addresses for the glyph quads, glyph height
+ * in rows, mode bits (0x10000 batch into gTextQuads, 0x2C00 quad flags). */
+extern u32 gTextMode;
+extern s32 gTextGlyphHeight;
+extern u32 gTextFontTexels;
+extern u32 gTextFontPalette;
+/* 1/n for n = 0..: [0] holds a huge value (FLT_MAX-like), the "no
+ * contacts" factor; some callers read only [0] as a starting minimum. */
+extern float gReciprocals[];
+/* Projected vertex buffer (DrawVertex records, six words each, written by
+ * VecTransformProject). The face renderers address it in words: a face's
+ * vertex fields are 3 * index, doubled to the record. */
+extern s32 gXformVerts[];
+/* Holds &gXformVerts. Collision and object code borrow it as RacerVec3
+ * scratch (box corners, offsets); the projection code as records. */
+extern RacerVec3 *gXformVertsPtr;
+/* Wheel matrices of the truck being drawn (MtxEuler of gWheelEulerAngles,
+ * translation filled per wheel), and the chassis part's matrix. */
+extern float gFrontWheelMtx[3][4];
+extern float gRearWheelMtx[3][4];
+extern float gCullPartMtx[3][4];
+
+/* Face renderers (owner: the object whose palette table and bases texture
+ * the faces; truck bodies are passed as (SceneObject *), the RacerBody head
+ * being a SceneObject). verts is a projected-vertex buffer addressed in words. */
+extern void GfxDrawFace(SceneObject *owner, DrawFace *face, s32 *verts);
+extern void GfxDrawMesh(SceneObject *owner, SceneModel *mesh, DrawVertex *pts);
+extern void ModelDrawBsp(RacerBody *body, s32 *nodes);
+/* Draw wheel `cursor` (the BodyWheel) of owner with transform; the second
+ * argument goes unread. */
+extern void ObjDrawWheel(float height, s32 unusedResource, void *cursor, float transform[][4], SceneObject *owner);
+extern void ObjDrawSpriteList(SceneObject *item);
+/* @@B1 */
+
+/* Text, HUD and sprite drawing; angle and matrix maths (0x80041FEC-0x800436F8). */
+extern u32 gTextFlags; /* 1 proportional widths, 4 centre horizontally, 8 centre vertically */
+extern s32 gTextPalette;
+extern s32 gTextX; /* text cursor */
+extern s32 gTextY;
+extern s32 gTextCellWidth;
+extern s32 gTextLineHeight;
+extern TextGlyph *gTextGlyphs; /* the current font's glyphs */
+extern s32 gTextQuadCount;
+extern char gTextNumBuf[16]; /* number formatting buffer, filled from the end */
+extern DrawSprite gHudGlyphSprites[];
+extern void TextDraw(s32 x, s32 y, const char *text);
+extern void TextDrawChar(s32 x, s32 y, char character);
+extern void TextFormatHex(s32 value, char *output); /* "0X" and eight digits, 11 bytes */
+extern void TextDrawInt(s32 x, s32 y, s32 value);
+extern void TextPrependDigits(char **cursor, u32 value);
+extern char *TextFormatIntSuffix(s32 value, const char *suffix); /* into gTextNumBuf */
+extern s32 StrLen(const char *source);
+extern void StrCopy(char *destination, const char *source);
+extern void TextDrawIntSuffix(s32 x, s32 y, s32 value, const char *suffix);
+extern void TextDrawTruncated(char *text, s32 cut, s32 x, s32 y, u32 flags);
+extern void TextDrawOrdinal(s32 x, s32 y, u32 n); /* n with its "st"/"nd"/"rd"/"th" suffix */
+extern s32 gFxSheetData; /* SceneObject.paletteTable of fx objects (gFxPaletteTable) */
+extern u32 gFxImageBase; /* AssetDescUnpack output */
+extern u32 gFxPaletteBase; /* AssetDescUnpack output */
+extern u32 gParticleImageBase; /* AssetDescUnpack output */
+extern u32 gParticlePaletteBase; /* AssetDescUnpack output */
+extern u32 gHudPaletteBase; /* AssetDescUnpack output */
+extern u32 gHudImageBase; /* AssetDescUnpack output */
+extern u32 gDigitPaletteBase; /* AssetDescUnpack output */
+extern u32 gDigitImageBase; /* AssetDescUnpack output */
+extern u32 gMarkerPaletteBase; /* AssetDescUnpack output */
+extern u32 gMarkerImageBase; /* AssetDescUnpack output */
+extern float gCountdownScale;
+extern s32 gCountdownSprite; /* HUD sprite of the countdown digit plus one, 0 for none */
+extern s32 gRaceHudActive;
+extern s32 gHudBlinkTimer;
+extern float gTachLevel[];
+extern float gHudSpeed;
+extern s32 gNitroIconFrame;
+extern s32 gLeadLampTimer;
+extern s32 gNitroBlinkTimer;
+extern s32 gHudRateTimer;
+extern s32 gEngineSoundVolume;
+extern float gEngineVolCamBias;
+extern s32 gShiftSoundCooldown[];
+extern float gHudPrevGear[];
+extern float gPrevRpm[];
+extern float gHudPrevThrottle[];
+extern s32 gHudBlitMode;
+extern s32 gTrackSpriteTimer;
+extern DrawSprite *gTrackSprite; /* track-name sprite HudLoadTrackSprite picked */
+extern void HudDrawCentredSprite(s32 id, float scale);
+extern void HudBlinkSprite(u32 x, u32 y);
+extern DrawBlit *gSpriteQuad; /* blit SpriteQuadSetTexture and SpriteQuadDraw3D fill */
+extern u32 gSpriteQuadOffsetS; /* texel column added to the sprite's s */
+extern u32 gSpriteSrcY; /* texel row of the sprite image */
+extern void SpriteQuadSetTexture(DrawSprite3D *source, u32 paletteBase, u32 imageBase);
+extern void HudDrawTime(u16 minutes, u16 seconds, u16 hundredths, u32 offset);
+extern void HudDrawSprite(volatile DrawSprite *sprite, u32 x, u32 y, u32 paletteBase, u32 imageBase); /* volatile: retail reloads the sprite words */
+extern void HudDrawNumber(s32 value, u32 x, u32 y, u32 paletteBase, u32 imageBase, s32 bank);
+extern void HudDrawSpriteSized(s32 x, s32 y, s32 width, s32 height, DrawSprite *sprite, s32 paletteBase, s32 imageBase);
+extern void HudDrawNumberSized(s32 value, s32 x, s32 y, s32 paletteBase, s32 imageBase, s32 font);
+extern void HudDrawSpriteScaled(DrawSprite *sprite, float x, float y);
+extern void HudDrawRace1P(s32 player);
+extern void HudDrawRace2P(s32 player);
+extern void HudLoadTrackSprite(u32 index);
+extern u32 AssetPaletteAddr(u32 address, u32 metadata); /* identity; metadata unread */
+extern u32 TextFontPaletteAddr(u32 address); /* identity */
+extern u32 AssetImageAddr(u32 address, u32 metadata); /* identity; metadata unread */
+extern u32 AssetDescUnpack(SheetDesc *descriptor, u32 *image); /* stores the image address, returns the palette address */
+extern SheetDesc *gTrackSlot1Descs[]; /* per track: sheet of the track-specific objects */
+extern float AngleSinCos(s32 angle, float *cosOut); /* returns the sine */
+extern float AngleSinCosLerp(s32 angle, float *cosOut); /* interpolated table; returns the sine */
+extern float AngleSin(s32 angle);
+extern float AngleCos(s32 angle);
+extern float AngleSinLerp(s32 phase);
+extern void MtxEuler(s32 *angles, float mtx[][4]); /* angles: pitch, yaw, roll */
+extern void MtxEulerTransAndInv(s32 *angles, float *pos, MtxF34 *mtx, MtxF34 *inv);
+extern void MtxEulerTrans(s32 *angles, float *position, float mtx[][4]);
+extern void MtxEulerTransInv(s32 *angles, float *pos, MtxF34 *inv);
+extern void MtxMulEuler(s32 *angles, MtxF34 *src, MtxF34 *dst); /* dst = src times the rotation */
+extern void MtxSetRotY(s32 angle, float *mtx); /* 3x3 part of a 3x4 matrix */
+extern s32 AngleAtan2Lerp(float x, float z); /* binary angle of (x, z), interpolated table */
+
+/* Racer physics (RacerPhysicsDrive, RacerCrashPhysics): rebuild the current
+ * body's angles and the racer's matrix pair from the racer state. */
+static __inline__ void UpdateOrientation(Racer *racer)
+{
+    gCurRacerBody->angle[0] = MathAngleFromFloat(&racer->angle[0]);
+    gCurRacerBody->angle[1] = MathAngleFromFloat(&racer->angle[1]);
+    gCurRacerBody->angle[2] = MathAngleFromFloat(&racer->angle[2]);
+    racer->heading = AngleAtan2Lerp(racer->vel.x, racer->vel.z);
+    MtxEulerTransAndInv(gCurRacerBody->angle, &racer->pos.x, gCurRacerMtx, gCurRacerInvMtx);
+    gRacerMtxPtrs[racer->index] = gCurRacerMtx;
+    gRacerInvMtxPtrs[racer->index] = gCurRacerInvMtx;
+}
+extern void HudDrawProgressStrip(DrawSprite *unused, Racer *racer); /* the sprite argument is not read */
+
+/* Screen helpers (0x80046C68) */
+extern s32 GfxFullScreenQuad(void); /* returns 0 */
 
 #endif

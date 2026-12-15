@@ -2,8 +2,6 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern void SeqDoUpdateTag(s32, SeqTrackParams *);
-
 /* Change the settings of every track started with `tag`. */
 void SeqUpdateTag(s32 tag, SeqTrackParams *params)
 {

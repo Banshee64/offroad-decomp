@@ -1,3 +1,3 @@
-#include "offroad_names.h"
+#include "offroad_libaudio.h"
 /* alSynDelete: clear the synthesizer's player list head (its first word). */
-void alSynDelete(int *drvr) { *drvr = 0; }
+void alSynDelete(ALSynth *drvr) { drvr->head = 0; }

@@ -2,12 +2,8 @@
 #include "offroad_sound.h"
 #include "offroad_racer.h"
 #include "offroad_scene.h"
-
-extern Racer gRacers[];
-extern s32 gPlayerRacers[];
-extern s32 gGameMode;
-extern s32 gNumPlayers;
-extern u32 gObjFlagActive;
+#include "offroad_object.h"
+#include "offroad_race.h"
 
 /* In mode 3, for an object flagged in gObjFlagActive, play sound `soundId` when its
    progress is within 9600 of the nearest player; distances behind

@@ -342,4 +342,157 @@ typedef struct {
     /* 0x24 */ __OSViScale y;
 } __OSViContext; /* 0x30 bytes */
 
+/* KSEG0 address to physical (os.h). */
+#define OS_K0_TO_PHYSICAL(x) ((u32)((char *)(x) - 0x80000000)) /* KSEG0 address to physical */
+
+/* Game-side system code (0x80046D4C, 0x8004D1A0-0x800501A0). */
+/* Controllers, Controller Pak and Rumble Pak. */
+extern OSMesgQueue gSiQueue; /* SI events: controllers, paks, rumble */
+extern OSMesg gSiMesgs[]; /* gSiQueue's message buffer (2) */
+extern u8 gContPattern; /* osContInit's bit pattern of present controllers */
+extern OSContStatus gContStatus[];
+extern OSContPad gContPads[]; /* osContGetReadData's output; errno 4 or 8: no controller */ /* per port (4): filled by osContInit / osContGetQuery */
+extern OSPfs gPakFs[]; /* per port (2): Controller Pak file system */
+extern s32 gPakReady[]; /* per port (2): osPfsInitPak succeeded */
+extern s32 gRumblePresent[]; /* per port (2): osMotorInit succeeded (Rumble Pak) */
+extern OSPfs gRumbleFs[]; /* per port (2): the Rumble Pak (osMotor*) file system */
+extern s32 PadStartRead(void);
+extern u32 PadRead(u32 *second); /* returns pad 0's buttons, stores pad 1's */
+extern s32 PadHasNoPak(); /* (s32 index); no prototype: PakCheckNoPak calls it without an argument, as in retail */
+extern s32 PakFindFile(OSPfs *pfs, u32 companyCode, u32 gameCode, u8 *gameName, u8 *extName, s32 *fileNo);
+extern s32 PakAllocateFile(OSPfs *pfs, u32 companyCode, u32 gameCode, u8 *gameName, u8 *extName, s32 *fileNo);
+extern s32 PakInit(OSPfs *pfs, u32 channel);
+extern s32 PakRepairId(OSPfs *pfs);
+extern s32 PakReadNote(OSPfs *pfs, s32 *fileNo, void *buffer); /* 0x800 bytes */
+extern s32 PakWriteNote(OSPfs *pfs, s32 *fileNo, void *buffer); /* 0x800 bytes */
+extern void PakSaveClear(u32 *block); /* the 0x800-byte save block */
+extern s32 RumbleInit(OSPfs *pfs, u32 channel);
+extern void RumbleStart(u32 port, s16 priority, s16 duration, s16 onTime, u16 offTime, u16 onStep, u16 offStep, u16 onRepeat, u16 offRepeat);
+extern void RumbleStop(s32 port);
+/* Assets and DMA. */
+extern AssetEntry *gAssetTable;
+extern u32 gAssetLastIndex; /* AssetLoad rejects higher indexes */
+extern void AssetTableSet(AssetEntry *table, u32 lastIndex);
+extern s32 AssetLoad(u32 index, u32 destination); /* destination 0: the entry's own ram address */
+extern s32 DmaRead(u32 romAddr, u32 dramAddr, s32 size, u32 flags); /* flag 0x20: do not wait */
+extern volatile OffroadDmaRequest *volatile gDmaCurrent; /* request being transferred, 0 when idle */
+extern s32 gDmaStopped; /* set at pre-NMI: DmaStart stops starting transfers */
+/* Video, frames and RSP tasks. */
+extern s32 FrameCountersReset(void); /* returns 0 */
+extern s32 GfxWaitIdle(s32 unused); /* callers pass 0; returns 0 */
+extern void VideoSetTickCallback(void (*callback)(void));
+extern void (*gTickCallback)(void); /* run each retrace (NTSC/MPAL) or PAL timer tick */
+extern u32 gViSavedVStart; /* PAL vStart saved before the pre-NMI patch; the DMA thread stack ends at it */
+extern s16 gAudioTaskRunning; /* the audio task is on the RSP */
+extern OffroadOSTask gGfxTask; /* filled by GfxPrepareTask */
+/* A display-list buffer slot (gGfxLists). free is volatile: VideoInit and
+ * VideoOnSpDone store it in order with the scheduler words. */
+typedef struct GfxListSlot {
+    /* 0x00 */ u32 start; /* list buffer address */
+    /* 0x04 */ u32 unk04;
+    /* 0x08 */ u32 length; /* bytes used (GfxEndList) */
+    /* 0x0C */ volatile u32 free; /* 1: the buffer may be claimed (GfxBeginList) */
+    /* 0x10 */ u32 parity; /* gFrameParity of the frame that claimed it */
+} GfxListSlot; /* 0x14 bytes */
+extern GfxListSlot gGfxLists[]; /* two slots */
+/* A framebuffer (gFramebuffers): its address and whether it may be drawn
+ * into; the VI handler sets free, VideoStartNextTask claims it. */
+typedef struct Framebuffer {
+    /* 0x00 */ u32 address;
+    /* 0x04 */ volatile u32 free;
+} Framebuffer;
+extern Framebuffer gFramebuffers[]; /* two; gFramebuffers[0].free and [1].address are also read as D_800971AC and D_800971B0 */
+
+/* ---- libultra functions (os.h prototypes; aliases in offroad_names.h) ---- */
+
+#define osPiStartDma func_800613C0
+#define osInvalDCache func_80061BD0
+#define osCreateMesgQueue func_80061EF0
+#define osRecvMesg func_800623F0
+#define osVirtualToPhysical func_80062D10
+
+/* Threads and messages. */
+extern void osCreateThread(OSThread *thread, OSId id, void (*entry)(void *), void *arg, void *stack, OSPri priority);
+extern void osStartThread(OSThread *thread);
+extern OSPri osGetThreadPri(OSThread *thread);
+extern void osSetThreadPri(OSThread *thread, OSPri priority);
+extern void osCreateMesgQueue(OSMesgQueue *mq, OSMesg *msg, s32 count);
+extern s32 osSendMesg(OSMesgQueue *mq, OSMesg msg, s32 flags);
+extern s32 osJamMesg(OSMesgQueue *mq, OSMesg msg, s32 flags);
+extern s32 osRecvMesg(OSMesgQueue *mq, OSMesg *msg, s32 flags);
+extern void osSetEventMesg(OSEvent event, OSMesgQueue *mq, OSMesg msg);
+extern s32 osSetTimer(OSTimer *timer, OSTime value, OSTime interval, OSMesgQueue *mq, OSMesg msg);
+extern OSThread *__osPopThread(OSThread **queue);
+
+/* Interrupts, caches, addresses. */
+extern OSIntMask osGetIntMask(void); /* current CPU and RCP interrupt mask */
+extern OSIntMask osSetIntMask(OSIntMask mask);
+extern void osInvalDCache(void *addr, s32 size);
+extern void osInvalICache(void *addr, s32 size);
+extern void osWritebackDCache(void *addr, s32 size);
+extern u32 osVirtualToPhysical(void *addr);
+extern u32 __osSetFpcCsr(u32 value);
+extern u32 __osSpGetStatus(void); /* SP status register */
+extern void __osSpSetStatus(u32 value);
+/* __assert(expression, file, line): an empty stub in this ROM. Not aliased:
+ * __assert is already a linker symbol. */
+extern void func_80062DC0(char *expression, char *file, s32 line);
+
+/* PI. */
+extern void osCreatePiManager(OSPri priority, OSMesgQueue *cmdQ, OSMesg *cmdBuf, s32 cmdMsgCnt);
+extern s32 osPiStartDma(OSIoMesg *mb, s32 priority, s32 direction, u32 devAddr, void *dramAddr, u32 size, OSMesgQueue *mq);
+
+/* VI. */
+extern void osViSetEvent(OSMesgQueue *mq, OSMesg msg, u32 retraceCount);
+extern void osViSetMode(OSViMode *mode);
+extern void osViBlack(u8 active);
+extern __OSViContext *__osViGetCurrentContext(void);
+
+/* SI, controllers, Controller Pak and Rumble Pak. */
+extern s32 __osSiRawStartDma(s32 direction, void *dramAddr);
+extern s32 osContInit(OSMesgQueue *mq, u8 *bitpattern, OSContStatus *status);
+extern s32 osContStartQuery(OSMesgQueue *mq);
+extern void osContGetQuery(OSContStatus *status);
+extern s32 osContStartReadData(OSMesgQueue *mq);
+extern void osContGetReadData(OSContPad *pad);
+extern s32 osContSetCh(u8 channels);
+extern void __osContGetInitData(u8 *pattern, OSContStatus *data);
+extern void __osPackRequestData(u8 command);
+extern s32 osPfsInit(OSMesgQueue *mq, OSPfs *pfs, s32 channel);
+extern s32 osPfsRepairId(OSPfs *pfs);
+extern s32 osPfsAllocateFile(OSPfs *pfs, u16 companyCode, u32 gameCode, u8 *gameName, u8 *extName, s32 length, s32 *fileNo);
+extern s32 osPfsFindFile(OSPfs *pfs, u16 companyCode, u32 gameCode, u8 *gameName, u8 *extName, s32 *fileNo);
+extern s32 osPfsDeleteFile(OSPfs *pfs, u16 companyCode, u32 gameCode, u8 *gameName, u8 *extName);
+extern s32 osPfsReadWriteFile(OSPfs *pfs, s32 fileNo, u8 flag, s32 offset, s32 size, u8 *data);
+extern s32 osPfsFileState(OSPfs *pfs, s32 fileNo, OSPfsState *state);
+extern s32 osPfsFreeBlocks(OSPfs *pfs, s32 *bytesNotUsed);
+extern s32 __osPfsReleasePages(OSPfs *pfs, __OSInode *inode, u8 startPage, u16 *sum, u8 bank, __OSInodeUnit *lastPage, s32 flag);
+extern s32 __osBlockSum(OSPfs *pfs, u8 pageNo, u16 *sum, u8 bank);
+extern s32 osMotorInit(OSMesgQueue *mq, OSPfs *pfs, s32 channel);
+extern s32 osMotorStart(OSPfs *pfs);
+extern s32 osMotorStop(OSPfs *pfs);
+
+/* libultra globals without SDK-name aliases (the SDK names are linker
+ * symbols already). */
+extern __OSViContext *D_80085E14; /* __osViNext */
+extern OSPifRam D_80094B00; /* __osContPifRam */
+extern OSPifRam __osPfsPifRam;
+extern OSPifRam D_80096188[4]; /* osMotorStart packets, one per channel */
+extern OSPifRam D_8012C020[4]; /* osMotorStop packets, one per channel */
+extern OSMesgQueue D_800D53F8; /* __osPiAccessQueue */
+extern OSMesgQueue __osSiAccessQueue;
+
+/* Game threads, queues and messages handed to libultra (boot, DMA and video
+ * scheduler code, 0x8004EF70-0x8004FE60). */
+extern OSThread gIdleThread, gMainThread, gDmaThreadObj, gVideoThread, gPalTimerThread;
+extern OSMesgQueue gPiCmdQueue, gDmaMesgQueue, gVideoQueue, gPalTimerQueue;
+extern OSMesg gPiCmdBuf[480], gDmaMesgs[1], gVideoMesgs[32], gPalTimerMesgs[2];
+extern OSMesg gDmaRecvMesg; /* DmaThread's receive slot; never read */
+extern OSIoMesg gDmaIoMesg;
+extern OSTimer gPalTimer; /* PAL: ticks PalTimerThread once per frame */
+
+/* libultra globals the game reads (osTvType at its fixed address, VI mode tables). */
+extern s32 osTvType; /* fixed at 0x80000300: 0 PAL, 1 NTSC, 2 MPAL */
+extern OSViMode osViModeNtscLpn1, osViModePalLpn1, osViModeMpalLpn1; /* libultra VI mode tables */
+
 #endif

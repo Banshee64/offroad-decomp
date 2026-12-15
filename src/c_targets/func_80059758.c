@@ -369,7 +369,8 @@ void SynthPan(SeqTrack *track)
                         if (pan < 0) {
                             pan = 0;
                         }
-                        alSynSetPan(gAudioSynth, &gAudioVoices[voice->index], pan);
+                        /* retail narrows pan to a byte before the call */
+                        alSynSetPan(gAudioSynth, &gAudioVoices[voice->index], (u8)pan);
                         if (--count == 0) {
                             break;
                         }

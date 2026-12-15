@@ -7,10 +7,10 @@
 void func_80010FB0(void);
 #include DISPATCH_SOURCE
 
-extern u8 D_80103338[4][10];
+extern RaceButtonMap D_80103338[4];
 extern volatile u8 D_80096134[2];
 extern u32 D_80097120[2]; /* gPadViewFlag */
-u32 D_8006D008;
+volatile u32 D_8006D008;
 volatile u32 D_800903BC[4];
 int D_80102210, D_8006DA10;
 
@@ -28,7 +28,7 @@ static int selected(u32 flags) {
     return 0;
 }
 
-PlayerTask *func_80043CF0(OffroadSchedulerCallback entry, u32 mask) {
+void *func_80043CF0(OffroadSchedulerCallback entry, u32 mask) {
     int kind = entry == func_8004CDD0 ? 1 : entry == func_8004CF20 ? 2 :
                entry == func_8004D030 ? 3 : 0;
     assert(kind && mask == 2 && primary_count < 4 && event_count < 12);
@@ -42,7 +42,7 @@ PlayerTask *func_80043CF0(OffroadSchedulerCallback entry, u32 mask) {
     return &items[primary_count++];
 }
 
-OffroadSchedulerItem *func_80043E28(OffroadSchedulerCallback entry, u32 mask) {
+void *func_80043E28(OffroadSchedulerCallback entry, u32 mask) {
     assert(entry == func_80048188 && mask == 2 && event_count < 12);
     events[event_count++] = 4;
     if (mutation == 5) D_8006DA10 = 0;
@@ -63,7 +63,7 @@ int main(void) {
         D_80096134[0] = D_80096134[1] = seed;
         D_80097120[0] = D_80097120[1] = D_8006D008 = ~((u32)seed);
         func_80010FB0();
-        for (i = 0; i < 4; i++) assert(memcmp(D_80103338[i], row, 10) == 0);
+        for (i = 0; i < 4; i++) assert(memcmp(&D_80103338[i], row, 10) == 0);
         assert(D_80096134[0] == 4 && D_80096134[1] == 4);
         assert(D_80097120[0] == 0x400000 && D_80097120[1] == 0x400000 && D_8006D008 == 0);
     }

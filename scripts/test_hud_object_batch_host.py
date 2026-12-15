@@ -41,31 +41,34 @@ __asm__(".globl D_800969F0\n.set D_800969F0, hud_blit\n"
         ".globl D_80096A0C\n.set D_80096A0C, hud_blit+28\n"
         ".globl D_80096A10\n.set D_80096A10, hud_blit+32\n"
         ".globl D_80096A14\n.set D_80096A14, hud_blit+36");
-signed char D_80106788[16], D_8006E824[256];
-volatile u32 D_80100130, D_8010220C;
-s32 D_801ACC40[64][6];
+char D_80106788[16];
+signed char D_8006E824[256];
+u32 D_80100130;
+s32 D_8010220C;
+DrawSprite D_801ACC40[64];
 s32 D_800903D8, D_800969AC;
-u32 D_800CF618, D_800928E0, D_801BE8B0[6], D_8015E5D4, D_8009714C;
+u32 D_800CF618, D_800928E0, D_801BE8B0[6], D_8009714C;
+s32 D_8015E5D4;
 static u32 x, y, w, h, flags, cursor, texels, palettes, arg;
 static int calls, cases, blink, bank, length;
 static signed char expected[16];
-void func_80015160(volatile void *p) {
-    assert(p == &D_800969F0 && D_800969F0 == (flags ? flags : 0x2000));
+void func_80015160(DrawBlit *p) {
+    assert((volatile void *)p == &D_800969F0 && D_800969F0 == (flags ? flags : 0x2000));
     assert(D_800969F8 == x && D_80096A10 == x);
     assert(D_800969FC == y && D_80096A04 == y);
     assert(D_80096A00 == x + w && D_80096A08 == x + w);
     assert(D_80096A0C == y + h && D_80096A14 == y + h);
     calls++;
 }
-void func_8003AB20(void *d, u32 at_x, u32 at_y, u32 t, u32 p) {
+void func_8003AB20(volatile DrawSprite *d, u32 at_x, u32 at_y, u32 t, u32 p) {
     if (blink) {
-        assert(d == D_801BE8B0 && at_x == x && at_y == y);
+        assert((volatile void *)d == (void *)D_801BE8B0 && at_x == x && at_y == y);
         assert(t == D_800928E0 && p == D_800CF618);
         D_800903D8 = -123;
     } else {
         assert(calls < length);
         int glyph = D_8006E824[bank + expected[calls]];
-        assert(d == D_801ACC40[glyph]);
+        assert(d == &D_801ACC40[glyph]);
         assert(at_x == cursor && at_y == y && t == texels && p == palettes);
         cursor += 17u + calls;
         D_8010220C = cursor;
@@ -74,8 +77,9 @@ void func_8003AB20(void *d, u32 at_x, u32 at_y, u32 t, u32 p) {
     }
     calls++;
 }
-void func_80040554(u32 a, u32 mode) {
-    assert(a == arg && mode == D_8015E5D4 && D_8009714C == flags); calls++;
+s32 func_80040554(SceneModel *a, s32 mode) {
+    assert((u32)(uintptr_t)a == arg && mode == D_8015E5D4 && D_8009714C == flags); calls++;
+    return 0;
 }
 static void number(s32 value, int centered) {
     signed char reverse[16];
@@ -95,14 +99,14 @@ static void number(s32 value, int centered) {
     int total = 0;
     for (int i = 0; i < length; i++) {
         expected[i] = reverse[length - i - 1];
-        total += D_801ACC40[D_8006E824[bank + expected[i]]][2];
+        total += D_801ACC40[D_8006E824[bank + expected[i]]].width;
     }
     memset(D_80106788, 0x5a, sizeof D_80106788);
     D_80100130 = centered ? 4 : 0;
     cursor = x - (centered ? (u32)(total >> 1) : 0);
     calls = 0; blink = 0;
     func_8003A5E4(value, x, y, texels, palettes, bank);
-    assert(calls == length && D_8010220C == cursor);
+    assert(calls == length && (u32)D_8010220C == cursor);
     assert(!memcmp(D_80106788 + 15 - length, expected, length));
     assert(D_80106788[15] == 0);
     for (int i = 0; i < 15 - length; i++) assert(D_80106788[i] == 0x5a);
@@ -110,7 +114,7 @@ static void number(s32 value, int centered) {
 }
 int main(void) {
     for (int i = 0; i < 256; i++) D_8006E824[i] = i % 64;
-    for (int i = 0; i < 64; i++) D_801ACC40[i][2] = 1 + i % 15;
+    for (int i = 0; i < 64; i++) D_801ACC40[i].width = 1 + i % 15;
     for (int i = 0; i < 4096; i++) {
         x = random32(); y = random32(); w = random32(); h = random32();
         flags = (i & 1) ? random32() : 0; calls = 0;
@@ -125,8 +129,8 @@ int main(void) {
         assert(calls == (remaining > 0));
         assert(D_800903D8 == (remaining > 0 ? -123 : remaining < -10 ? 20 : remaining));
         cases++;
-        arg = random32(); D_8015E5D4 = random32(); calls = 0;
-        flags = 28; func_80040404(arg); flags = 24; func_80040438(arg);
+        arg = random32(); D_8015E5D4 = (s32)random32(); calls = 0;
+        flags = 28; func_80040404((SceneModel *)(uintptr_t)arg); flags = 24; func_80040438((SceneModel *)(uintptr_t)arg);
         assert(calls == 2); cases += 2;
     }
     const s32 values[] = {-2147483647-1, -1, 0, 1, 9, 10, 99, 100, 999999,
@@ -152,16 +156,16 @@ Racer D_80103BF0[4];
 u32 D_8007F974;
 _Static_assert(sizeof(Racer) == 189 * 4, "racer record size");
 static u32 *const racer_words = (u32 *)D_80103BF0;
-SceneObject *D_80096A50[4]; SurfaceSoundCtx *D_80106000;
+RacerBody *D_80096A50[4]; GameTask *D_80106000;
 static u32 objects[4][24], allocated[4][16], context[16], original[4][24];
 static u32 expected[4 * 189];
 static int calls, cases, stop, grow;
 void func_8003B138(void) { assert(0); }
-SurfaceSoundCtx *func_80043E28(void (*callback)(void), u32 priority) {
+void *func_80043E28(void (*callback)(void), u32 priority) {
     assert(callback == func_8003B138 && priority == 0xc00 && calls < 4);
     if (!calls && stop) D_8006DA10 = 0;
     if (!calls && grow) D_8006DA10 = 4;
-    return (SurfaceSoundCtx *)allocated[calls++];
+    return (void *)allocated[calls++];
 }
 void func_80044894(SceneObject *object) {
     assert(calls < 4 && object == (SceneObject *)objects[calls]);
@@ -184,7 +188,7 @@ int main(void) {
         stop = (trial & 8) != 0; grow = !stop && (trial & 16);
         int want = count <= 0 ? 0 : stop ? 1 : grow ? 4 : count;
         for (int i = 0; i < 4; i++) {
-            D_80096A50[i] = (SceneObject *)objects[i];
+            D_80096A50[i] = (RacerBody *)objects[i];
             for (int j = 0; j < 24; j++) original[i][j] = objects[i][j] = random32();
         }
         for (int i = 0; i < 4 * 189; i++) expected[i] = racer_words[i] = random32();
@@ -192,7 +196,7 @@ int main(void) {
         func_80031290(); assert(calls == want);
         assert(!memcmp(expected, D_80103BF0, sizeof expected)); cases++;
         memset(allocated, 0x5a, sizeof allocated); memset(context, 0x5a, sizeof context);
-        D_80106000 = (SurfaceSoundCtx *)context; D_8006DA10 = count; calls = 0;
+        D_80106000 = (GameTask *)context; D_8006DA10 = count; calls = 0;
         func_8003B0AC(); assert(calls == want);
         for (int i = 0; i < 4; i++) for (int j = 0; j < 16; j++) {
             u32 want_word = 0x5a5a5a5a;
@@ -210,7 +214,7 @@ int main(void) {
 SEARCH = r'''
 #include "src/c_targets/func_8003E2C8.c"
 s32 D_8006DA10;
-u32 D_80102058, D_801001BC[4], D_801001AC[4], D_8010389C[4];
+s32 D_80102058, D_801001BC[4], D_801001AC[4], D_8010389C[4];
 SceneObject *D_8012C270; /* -m32: nodes are u32 words */
 static u32 nodes[5][8];
 int main(void) {

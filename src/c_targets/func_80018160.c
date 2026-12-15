@@ -1,16 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_scene.h"
+#include "offroad_camera.h"
+#include "offroad_race.h"
 
-extern Racer gRacers[];
-extern s32 gGameMode;
-extern s32 gNumPlayers;
-extern s32 gPlayerRacers[];
-extern s32 gCameraMode[];
-
-/* In mode 3, find the player whose truck body is `key` and forward `level`
+/* In mode 3, find the player whose truck body is `obj` and forward `level`
    (reduced by 16 or 8 for slot states 2 and 1) to SoundPlayScaledForPlayer. */
-s32 SoundPlayAtPlayerBody(s32 soundId, s32 key, s32 level)
+s32 SoundPlayAtPlayerBody(s32 soundId, SceneObject *obj, s32 level)
 {
     s32 slot;
     s32 i;
@@ -20,7 +16,7 @@ s32 SoundPlayAtPlayerBody(s32 soundId, s32 key, s32 level)
     }
     slot = -1;
     for (i = 0; i < gNumPlayers; i++) {
-        if (key == (s32)gRacers[gPlayerRacers[i]].body) {
+        if (obj == (SceneObject *)gRacers[gPlayerRacers[i]].body) {
             slot = i;
             break;
         }

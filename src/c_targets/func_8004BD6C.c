@@ -8,27 +8,18 @@
    retail does, and tests gObjDoubleListMask against its word 0 (the list
    link `next`, not the flags at 0x14 that ObjLink tests). */
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_collision.h"
+#include "offroad_draw.h"
 
-extern ObjSlideTrailCtx *gCurrentTask;
-extern s32 gFrameTicks;
-extern u32 gObjFlagHasTask, gSlideBoostItemFlag, gObjDoubleListMask;
-extern s32 gCollHitCellIndex[];
-extern s32 gObjGroundNormal;
+extern u32 gSlideBoostItemFlag, gObjDoubleListMask;
 extern s32 gSlideSpawnTemplates[];
-extern void TaskWait(s32, s32);
 extern void TaskExit(void);
-extern void ObjFree(SceneObject *);
-extern float AngleSinCos(s32, float *);
 extern s32 RaceAnyPlayerBetween(s32, s32);
-extern float CollGroundHeightSkip(float, float, s32 *, s32 *, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
-extern void SoundPlayAtObject(s32, SceneObject *, s32);
-extern SceneObject *ObjAlloc(s32);
-extern void ObjAdd(SceneObject *);
 
 void ObjSlideTask(void)
 {
-    ObjSlideTrailCtx *ctx = gCurrentTask;
+    ObjSlideTrailCtx *ctx = TASK_CTX(ObjSlideTrailCtx);
     SceneObject *obj = ctx->obj;
     TrackItem *ground;
     SceneObject *spawned;
@@ -74,7 +65,7 @@ loop:
         h = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &ctx->cell, &gObjGroundNormal, &ctx->tri, &ctx->surface);
         if (h != 1.1754942e-38f) {
             ctx->ground = h;
-            obj->slot = ObjFindTaggedInList(ctx->tri, gCollHitCellIndex[0], ctx->cell, obj->slot);
+            obj->slot = ObjFindTaggedInList(ctx->tri, COLL_HIT_CELL_ELEM, ctx->cell, obj->slot);
         } else {
             ctx->tri = 0;
             ctx->surface = -1;
@@ -110,7 +101,7 @@ loop:
                 v++;
                 v &= 3;
                 ctx->spawn = v;
-                spawned = ObjAlloc(templateId);
+                spawned = ObjAlloc((u32 *)templateId); /* templateId holds the template address */
                 spawned->slot = obj->slot;
                 spawned->tag = obj->tag;
                 spawned->progress = obj->progress;

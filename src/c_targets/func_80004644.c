@@ -7,20 +7,12 @@
    `base + gCameraView` through a local base, which emits the symbol load
    before the index shift (so it takes v0, as in retail). */
 #include "offroad_camera.h"
-
-extern s32 gNumPlayers;
-extern float *gScratchMtx;
-extern Camera *gCamera;
-extern s32 gCameraRacer[];
-extern s32 gCameraView;
-extern s32 gCameraMode[];
-extern Racer gRacers[];
-extern SceneObject *gCameraTargets[];
+#include "offroad_race.h"
+#include "offroad_draw.h"
 extern s32 gCameraEasing[];
-extern CameraParams gCameraSmoothed[];
+
+extern s32 gCameraRacer[];
 extern float CameraNitroPullback(void);
-extern s32 MathAngleFromFloat(float *);
-extern void MtxEuler(Camera *, float *);
 
 void CameraFollow(CameraParams *target)
 {
@@ -77,9 +69,9 @@ void CameraFollow(CameraParams *target)
             gCamera->angle[0] = target->pitch;
         }
     }
-    MtxEuler(gCamera, gScratchMtx);
+    MtxEuler(gCamera->angle, gScratchMtx->m);
     back = gCameraSmoothed[gCameraView].dist + CameraNitroPullback();
-    gCamera->eye.x = gScratchMtx[1] * gCameraSmoothed[gCameraView].height - gScratchMtx[2] * back + gCameraTargets[gCameraView]->pos.x;
-    gCamera->eye.y = gScratchMtx[5] * gCameraSmoothed[gCameraView].height - gScratchMtx[6] * back + gCameraTargets[gCameraView]->pos.y;
-    gCamera->eye.z = gScratchMtx[9] * gCameraSmoothed[gCameraView].height - gScratchMtx[10] * back + gCameraTargets[gCameraView]->pos.z;
+    gCamera->eye.x = gScratchMtx->m[0][1] * gCameraSmoothed[gCameraView].height - gScratchMtx->m[0][2] * back + gCameraTargets[gCameraView]->pos.x;
+    gCamera->eye.y = gScratchMtx->m[1][1] * gCameraSmoothed[gCameraView].height - gScratchMtx->m[1][2] * back + gCameraTargets[gCameraView]->pos.y;
+    gCamera->eye.z = gScratchMtx->m[2][1] * gCameraSmoothed[gCameraView].height - gScratchMtx->m[2][2] * back + gCameraTargets[gCameraView]->pos.z;
 }

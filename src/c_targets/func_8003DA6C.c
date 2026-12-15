@@ -16,32 +16,27 @@
  * - Address-holding globals and fields are s32, as elsewhere for
  *   gTrackSections.
  * - `next` is a goto loop for the same reason as loop1 in 8003DE0C
- *   (a for (;;) form is a loop.c loop; nearly every word changes). */
+ *   (a for (;;) form is a loop.c loop; nearly every word changes).
+ * - The pointer parameters are copied into s32 locals at entry: retail
+ *   treats them as plain words, and reuses cell as a scratch integer. */
 #include "offroad_collision.h"
 
-extern TrackSection *gStepSection;
-extern TrackSection *gTrackSections;
 extern s32 gCollSectionOut; /* address of the area index */
-extern s32 gCollNormalOut;
-extern s32 gCollLastItem; /* address of the cell word */
 extern s32 gCollFaceOut; /* address of the hit word */
-extern s32 gCollFaceCache; /* address of the hit word */
-extern s32 gCollFaceCacheCount;
-extern s32 gCollHitCellIndex;
-extern s32 gCollHitFaceOffset;
 extern float gCollProbeX;
 extern float gCollProbeZ;
-extern s32 gCollPointScratch;
-extern float CollContactHeight(float, float, TrackItem *, s32, s32 *);
-extern s32 TrackSectionStep(TrackSection *, s32, s32);
+extern float gCollPointScratch;
 
 /* Ground height at (x, z): try the cached cell first, then every cell of the
    area containing the point. Returns 1.1754942e-38f (FLT_MIN) on a miss. */
-float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
+float CollGroundHeight(float x, float z, s32 *sectionOut, void *key, TrackItem **itemInOut, s32 *faceOut)
 {
+    s32 area = (s32)sectionOut;
+    s32 cell = (s32)itemInOut;
+    s32 hit = (s32)faceOut;
     TrackSection *saved = gStepSection;
     float r;
-    s32 *pointOut;
+    float *pointOut;
     s32 i;
     float az;
     TrackItem *cur;
@@ -56,7 +51,7 @@ float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
     az = z;
     gCollSectionOut = area;
     gCollNormalOut = key;
-    gCollLastItem = cell;
+    gCollLastItem = (void *)cell; /* the caller's hit-item slot */
     cur = *(TrackItem **)cell;
     gCollFaceOut = hit;
     if ((s32)cur < 0) {
@@ -67,7 +62,7 @@ float CollGroundHeight(float x, float z, s32 area, s32 key, s32 cell, s32 hit)
         q = (s32)cur->model;
         r = ((SceneModel *)q)->radius;
         r *= r;
-        gCollFaceCache = hit;
+        gCollFaceCache = (s32 *)hit; /* hit holds the hit-word address */
         cell = *(s32 *)gCollFaceCache;
         x += z;
         if (!(r < x)) {
@@ -152,7 +147,7 @@ next:
     gStepSection = saved;
     return 1.1754942e-38f;
 found:
-    q = gCollLastItem;
+    q = (s32)gCollLastItem;
     *(s32 *)q = (s32)p;
     i = gCollSectionOut;
     n <<= 8;

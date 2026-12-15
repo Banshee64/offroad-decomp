@@ -14,34 +14,29 @@ VIDEO = r'''
 #include "src/c_targets/func_8004FAA8.c"
 #undef func_8004FBD0
 #define func_8004FE8C launch_probe
-/* func_8004FAA8 reads gFramebuffers (D_800971A8) as a pointer and the free
-   flags as D_800971AC[]; func_8004FBD0 sees the {address, free} table. Give
-   the table view its own name, placed so that [i][1] is D_800971AC[2 * i]. */
-#define D_800971A8 D_800971A8_table_view
+/* gFramebuffers (D_800971A8) is the {address, free} table; func_8004FAA8 also
+   reads the free flags as D_800971AC[] (D_800971AC[2 * i] is [i].free). The
+   second address keeps its own word, D_800971B0. */
 #include "src/c_targets/func_8004FBD0.c"
-#undef D_800971A8
-__asm__(".globl D_800971A8_table_view\n.set D_800971A8_table_view, D_800971AC - 4");
 #undef func_8004FE8C
 #undef func_8004FE60
-/* func_8004FAA8 reads osTvType (D_80000300) as volatile, func_8004FD3C as a
-   plain s32; give the plain view its own name aliased to the same word. */
-#define D_80000300 D_80000300_plain_view
 #include "src/c_targets/func_8004FD3C.c"
-#undef D_80000300
-__asm__(".globl D_80000300_plain_view\n.set D_80000300_plain_view, D_80000300");
 #include "src/c_targets/func_8004FE60.c"
 #include "src/c_targets/func_8004FE8C.c"
 
 void *volatile D_800849F4, *volatile D_800849F8, *volatile D_800849FC;
-void *volatile D_800971A8, *volatile D_800971B0;
-volatile s32 D_8012C518, D_801067CC, D_800849F0, D_80000300;
+void *volatile D_800971B0;
+Framebuffer D_800971A8[3]; /* -m32: address holds a pointer */
+volatile s32 D_8012C518, D_801067CC, D_800849F0;
+s32 D_80000300; /* osTvType */
 volatile s32 D_800963A8, D_8012C220, D_80096998;
-volatile u16 D_80094A64, D_800904B8;
-u32 D_800971AC[4];
+volatile u16 D_80094A64;
+s16 D_800904B8; /* gAudioTaskRunning */
+__asm__(".globl D_800971AC\n.set D_800971AC, D_800971A8 + 4");
 OffroadOSTask D_80084A08;
 #define D_80084A0C D_80084A08.flags
-u8 D_801039A0[64];
-void (*volatile D_80088390)(void);
+OSMesgQueue D_801039A0; /* gVideoQueue */
+void (*D_80088390)(void); /* gTickCallback */
 s32 D_800963D8, D_8006EC20, D_8012C208;
 u32 D_800971A0, D_8009698C, D_80097134, D_800928D0;
 /* VideoOnDpDone/VideoOnPreNmi write words inside the three OSViMode tables. */
@@ -54,7 +49,7 @@ OSViMode D_80084D40, D_800851A0, D_80085600;
 #define D_800851C0 D_800851A0.comRegs.xScale
 #define D_800851CC D_800851A0.fldRegs[0].yScale
 #define D_800851D0 D_800851A0.fldRegs[0].vStart
-u32 D_800839CC[2]; /* gRumblePresent */
+s32 D_800839CC[2]; /* gRumblePresent */
 static int events[32], count, cases, mutation;
 static int task, frame0, frame1, other;
 static void *current_frame, *launched;
@@ -73,15 +68,15 @@ void func_8004FEC4(s32 slot) {
     assert(D_80084A0C == 0); selected = slot; event(8);
     if (mutation) D_80096998 = 27;
 }
-void func_8005E400(s32 black) {
+void func_8005E400(u8 black) {
     assert(black == 1 && D_800963D8 == 0); event(9);
 }
 void func_80052B18(void) {
     assert(D_8006EC20 == -1 && D_8012C208 == 1); event(10);
 }
 void func_8004DB7C(s32 value) { event(11 + value); }
-s32 func_80062570(void *q, u32 message, s32 block) {
-    assert(q == D_801039A0 && message == 4 && block == 1); event(13); return -1;
+s32 func_80062570(OSMesgQueue *q, OSMesg message, s32 block) {
+    assert(q == &D_801039A0 && message == (OSMesg)4 && block == 1); event(13); return -1;
 }
 void func_80061EC0(void) { event(14); }
 void func_8005D880(void *p) { assert(p == &task); event(15); }
@@ -93,7 +88,7 @@ static void test_frames(void) {
     for(region=0;region<3;region++) for(cb=0;cb<2;cb++) {
         int pos=0;
         count=0; D_800849F4=pending?&task:0; D_800849F8=0;
-        D_800971A8=&frame0; D_800971B0=&frame1;
+        D_800971A8[0].address=(u32)&frame0; D_800971B0=&frame1;
         current_frame=frame<0?&other:frame?&frame1:&frame0;
         D_8012C518=previous; D_801067CC=83;
         D_800971AC[0]=D_800971AC[2]=0;
@@ -195,17 +190,18 @@ DMA = r'''
 #include "src/c_targets/func_8004EA88.c"
 #include "src/c_targets/func_8004E9E0.c"
 OffroadDmaRequestQueue D_80088384,D_8008837C;
-OffroadDmaRequest *volatile D_800849E0;
-u8 D_80105EE8[64],D_80100134[4],D_80088398[64],D_800886C8[64];
-u8 D_800970E0[4],D_80101D70[64],D_800928D0[64];
+volatile OffroadDmaRequest *volatile D_800849E0;
+OSMesgQueue D_80105EE8;OSMesg D_80100134;OSThread D_80088398,D_800886C8;
+OSMesg D_800970E0[1];OSThread D_80101D70;
+u32 D_800928D0; /* gViSavedVStart; the DMA thread stack ends at it */
 static OffroadDmaRequest nodes[9];
 static jmp_buf stop;
 static int receives,dispatched,limit,expected[8],events[8],event_count,cases;
 static s32 mask;
-s32 func_80061B70(void) { return mask; }
-s32 func_80061DA0(s32 v) { s32 old=mask; mask=v; return old; }
-s32 func_800623F0(void *queue,void *message,s32 block) {
-    assert(queue==D_80105EE8 && message==D_80100134 && block==1);
+OSIntMask func_80061B70(void) { return (OSIntMask)mask; }
+OSIntMask func_80061DA0(OSIntMask v) { OSIntMask old=(OSIntMask)mask; mask=(s32)v; return old; }
+s32 func_800623F0(OSMesgQueue *queue,OSMesg *message,s32 block) {
+    assert(queue==&D_80105EE8 && message==&D_80100134 && block==1);
     if(receives==limit) longjmp(stop,1);
     assert(D_800849E0 && !(D_800849E0->flags&0x8000));
     receives++; return 0;
@@ -217,17 +213,17 @@ void func_8004EE74(volatile OffroadDmaRequest *request) {
 }
 void func_800620A0(void) { events[event_count++]=1; }
 void func_8004EFCC(void *p) { (void)p; assert(0); }
-void func_80061EF0(void *q,void *messages,s32 count) {
-    assert(q==D_80105EE8 && messages==D_800970E0 && count==1);
+void func_80061EF0(OSMesgQueue *q,OSMesg *messages,s32 count) {
+    assert(q==&D_80105EE8 && messages==D_800970E0 && count==1);
     events[event_count++]=2;
 }
-void func_80061F20(void *thread,s32 id,void (*entry)(void *),void *arg,void *stack,s32 priority) {
+void func_80061F20(OSThread *thread,OSId id,void (*entry)(void *),void *arg,void *stack,OSPri priority) {
     assert(!arg);
-    if(id==1) assert(thread==D_80088398 && entry==func_8004EFCC && stack==D_800886C8 && !priority);
-    else assert(id==3 && thread==D_80101D70 && entry==func_8004EDD0 && stack==D_800928D0 && priority==50);
+    if(id==1) assert(thread==&D_80088398 && entry==func_8004EFCC && stack==&D_800886C8 && !priority);
+    else assert(id==3 && thread==&D_80101D70 && entry==func_8004EDD0 && stack==&D_800928D0 && priority==50);
     events[event_count++]=3;
 }
-void func_800628B0(void *p) { assert(p==D_80088398 || p==D_80101D70); events[event_count++]=4; }
+void func_800628B0(OSThread *p) { assert(p==&D_80088398 || p==&D_80101D70); events[event_count++]=4; }
 void func_80041030(void) { events[event_count++]=5; }
 static void link_queue(OffroadDmaRequestQueue *q,int start,int n) {
     int i;
@@ -269,7 +265,7 @@ def main():
         for name, harness in (("video", VIDEO), ("dma", DMA)):
             source, binary = Path(tmp) / f"{name}.c", Path(tmp) / name
             source.write_text(harness)
-            subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
+            subprocess.run(["cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT),
                             "-I", str(ROOT / "include"), str(source), "-o", str(binary)], check=True)

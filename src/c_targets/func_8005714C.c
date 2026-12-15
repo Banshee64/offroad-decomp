@@ -2,13 +2,12 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern void (*gAudioErrorCallback)();
+extern void (*gAudioErrorCallback)(char *message, s32 arg1, s32 arg2);
 
-/* Callers pass a message and two values. The callback is called without
- * loading arguments, so it sees them too. */
-void AudioReportError(void)
+/* Pass a message and two values on to the error callback, if one is set. */
+void AudioReportError(char *message, s32 arg1, s32 arg2)
 {
     if (gAudioErrorCallback != 0) {
-        gAudioErrorCallback();
+        gAudioErrorCallback(message, arg1, arg2);
     }
 }

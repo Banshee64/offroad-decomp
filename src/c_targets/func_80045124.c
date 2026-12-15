@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-extern SceneObject *gObjActiveList;
-
 /* Bubble-sort the list behind gObjActiveList by descending viewDepth[axis],
    like the twin ObjSortAll (one u32 value carries the next links, hence the
    casts), then refresh every node's backup link. The retail routine

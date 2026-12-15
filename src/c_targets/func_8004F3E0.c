@@ -1,6 +1,8 @@
 /* kmc-flags: -g */
 /* kmc-rodata: 0x80087B58 40 */
 #include "offroad_types.h"
+#include "offroad_race.h"
+#include "offroad_os.h"
 
 extern u8 gTrack0DataEnd[];
 extern u8 gTrack1DataEnd[];
@@ -13,10 +15,7 @@ extern u8 gTrack7DataEnd[];
 extern u8 gTrack8DataEnd[];
 extern u8 gMenuDataEnd[];
 extern u8 gFramebufferMem[];
-extern s32 gNumPlayers;
-extern u32 gGfxLists[][5];
 extern u32 gGfxListSize;
-extern s32 GfxWaitIdle(s32);
 extern void GfxBeginFrame(s32);
 
 #define ALIGN16(p) (((u32)(p) + 15) >> 4)
@@ -66,8 +65,8 @@ void GfxPlaceListBuffers(s32 mode)
     }
     size = ((u32)gFramebufferMem - base) & ~0x1F;
     size >>= 1;
-    gGfxLists[0][0] = base;
-    gGfxLists[1][0] = base + size;
+    gGfxLists[0].start = base;
+    gGfxLists[1].start = base + size;
     gGfxListSize = size;
     if (gNumPlayers == 2) {
         GfxBeginFrame(1);

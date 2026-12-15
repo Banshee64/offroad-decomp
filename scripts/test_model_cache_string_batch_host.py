@@ -55,7 +55,7 @@ s32 func_800323F4(s32 threshold);
 s32 func_8003249C(s32 lower, s32 upper);
 s32 func_80032560(s32 threshold);
 s32 func_8003260C(s32 threshold);
-s32 D_80102210,D_800D5310,D_80101B1C;
+s32 D_80102210,D_800D5310[8],D_80101B1C;
 Racer D_80103BF0[8];
 Racer *D_80105FA8[8];
 static Racer byPlace[8];
@@ -70,10 +70,10 @@ int main(void) {
             D_80103BF0[i].progress=(t%3)?(s32)random32():lower;
             D_80105FA8[i]=&byPlace[i];byPlace[i].section=edges[(t+i)%5];
         }
-        D_80102210=t%4-1;D_800D5310=t%8;D_80101B1C=t%11-2;
+        D_80102210=t%4-1;D_800D5310[0]=t%8;D_80101B1C=t%11-2;
         int a=0,b=0,c=0;
         for(int i=0;i<8;i++) {
-            int selected=D_80102210==1?i==D_800D5310:
+            int selected=D_80102210==1?i==D_800D5310[0]:
                 i<D_80101B1C && (D_80103BF0[i].flags&1);
             if(selected) {
                 a|=D_80103BF0[i].progress>lower;
@@ -208,15 +208,15 @@ OSViMode D_80084D40, D_800851A0, D_80085600;
 #define D_800851C0 D_800851A0.comRegs.xScale
 #define D_800851CC D_800851A0.fldRegs[0].yScale
 #define D_800851D0 D_800851A0.fldRegs[0].vStart
-void *D_800971A8[16];
+Framebuffer D_800971A8[8]; /* {address, free}; -m32: address holds a pointer */
 static u32 expected[9],saved[4],mode;static int calls,change,region,frame;
 void func_8005DF50(u32 arg) {
     assert(calls++==0 && arg==mode && D_80100138==1);
     assert(D_8012C220==-1 && D_801067CC==frame);
     D_80000300=region;D_8012C220=7;
 }
-void func_8005E400(s32 arg) {assert(calls++==1 && arg==0 && D_80084A00==0 && D_800963D8==1);}
-void func_8005E0C0(void *arg) {assert(calls++==(change?2:0) && arg==D_800971A8[frame*2]);}
+void func_8005E400(u8 arg) {assert(calls++==1 && arg==0 && D_80084A00==0 && D_800963D8==1);}
+void func_8005E0C0(void *arg) {assert(calls++==(change?2:0) && arg==(void *)(uintptr_t)D_800971A8[frame].address);}
 void func_8004FE60(void) {assert(calls++==(change?3:1));}
 int main(void) {
     for(int t=0;t<2048;t++) {
@@ -228,7 +228,7 @@ int main(void) {
         calls=0;change=t&1;region=(t/2)%5;frame=t%8;
         D_80084A00=change;D_80000300=99;D_8012C220=frame;
         D_80100138=17;D_800963D8=19;mode=D_8006D0C4=random32();
-        for(int i=0;i<16;i++)D_800971A8[i]=&D_800971A8[i];
+        for(int i=0;i<8;i++){D_800971A8[i].address=(u32)(uintptr_t)&D_800971A8[i];D_800971A8[i].free=0;}
         if(change) {
             int i=region==1?0:region==2?2:4;
             saved[0]=v[i];saved[1]=v[i+1];expected[i]=0x21A;expected[i+1]+=0xFFFF0;
@@ -282,19 +282,21 @@ def main():
             else:
                 result.check_returncode()
 
-        for name, harness in (("strings", STRINGS), ("counters", COUNTERS), ("video", VIDEO)):
+        for name, harness in (("strings", STRINGS), ("counters", COUNTERS)):
             run(name, harness)
+        # gFramebuffers holds u32 addresses, so the video unit is 32-bit.
+        run("video", VIDEO, flags=("-m32",))
         # Racer holds pointers, so its retail 189-word size holds only on a
         # 32-bit build.
         run("lookup", LOOKUP, flags=("-m32",))
         # func_80031054 spawns RacerBody objects over the u32 word views.
         run("cache", CACHE, units=CACHE_UNITS, flags=("-m32",))
         run("queries", QUERIES, units=QUERIES_UNITS)
-        run("strict_bound", QUERIES, ("80032560", "gRacers[gPlayerRacers].section >= threshold",
-                                      "gRacers[D_800D5310].section > threshold"), QUERIES_UNITS)
+        run("strict_bound", QUERIES, ("80032560", "gRacers[gPlayerRacers[0]].section >= threshold",
+                                      "gRacers[gPlayerRacers[0]].section > threshold"), QUERIES_UNITS)
         run("cache_stride", CACHE, ("80031054", "gTruckModels[i].imageBase = 0;", "gTruckModels[i].paletteBase = 0;"),
             CACHE_UNITS, flags=("-m32",))
-        run("region_select", VIDEO, ("8004F8E0", "osTvType == 2", "osTvType == 3"))
+        run("region_select", VIDEO, ("8004F8E0", "osTvType == 2", "osTvType == 3"), flags=("-m32",))
         run("alternate_command", COUNTERS, ("80033348", "ArcadeStubCount(0x6C)", "ArcadeStubCount(0x6A)"))
         print("61441 cases passed; all 4 deliberate mutations rejected")
 

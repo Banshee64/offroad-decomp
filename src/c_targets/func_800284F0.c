@@ -1,9 +1,8 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
-extern void TaskKill(s32);
+#include "offroad_object.h"
 
-/* Progression-task destroy helper: release the handle stored at +0x58. */
-void ObjKillTask(u32 *task)
+/* Progression-task destroy helper: kill the task linked at +0x58. */
+void ObjKillTask(SceneObject *object)
 {
-    TaskKill(task[0x58 / 4]);
+    TaskKill(object->task);
 }

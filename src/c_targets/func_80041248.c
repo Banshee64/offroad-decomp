@@ -1,20 +1,19 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern volatile s32 gRetraceCount, gFrameTicks, gViewIndex, gPausePlayer;
-extern volatile s32 gFrameTicksMax, gMinRetraces;
+#include "offroad_camera.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
+extern volatile s32 gRetraceCount, gPausePlayer;
 extern volatile s32 D_8009639C; /* write-only: set to 1 at every frame end, never read */
-extern volatile u32 gFrameParity, gGameMode, gFrameCount;
+extern volatile u32 gFrameCount;
 extern u32 gPlayerSectionId[];
-extern u32 *gTrackSections;
-extern void (*volatile gFrameFunc)(void);
 extern void GfxBeginFrame(s32), PadUpdateControls(void), PadRaceViewRadioButtons(void);
-extern s32 PauseUpdate(s32), ObjActivateInside(s32);
-extern void TaskRunAll(void), PadStartRead(void);
-extern void ObjResolveLinks(s32, s32), RacerUpdateCells(s32);
+extern s32 PauseUpdate(s32);
+extern void TaskRunAll(void);
+extern void RacerUpdateCells(s32);
 extern void SpriteDrawFullScreen(void), SkyDraw(s32), ObjSortAll(s32);
 extern void ObjDrawAll(void), ObjDeactivateOutside(s32), ObjChildrenUnresolve(void);
-extern void HudDrawRace1P(u32), TextFlushBatch(void), PauseMenuDraw(s32);
-extern s32 GfxWaitIdle(s32);
+extern void TextFlushBatch(void), PauseMenuDraw(s32);
 extern void GfxEndList(void), FrameEndStub(void);
 
 /* One-player frame: pads, pause check and tasks, then (unless a task changed
@@ -47,11 +46,11 @@ void FrameOnePlayer(void)
             s32 maximum = gFrameTicksMax;
             if ((s32)((u32)current - (u32)maximum) > 0) gFrameTicksMax = current;
         }
-        if (gTrackSections[gPlayerSectionId[0] * 4] & 4) SpriteDrawFullScreen();
+        if (gTrackSections[gPlayerSectionId[0]].flags & 4) SpriteDrawFullScreen();
         else SkyDraw(0);
         ObjSortAll(0);
         ObjDrawAll();
-        if (!gPausePlayer && gGameMode - 3 < 2) HudDrawRace1P(0);
+        if (!gPausePlayer && (u32)(gGameMode - 3) < 2) HudDrawRace1P(0);
         TextFlushBatch();
         PauseMenuDraw(0);
         GfxWaitIdle(0);

@@ -1,20 +1,15 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_track.h"
+#include "offroad_camera.h"
 
-extern s32 gCameraView;
-extern Camera *gCamera;
 extern Racer gCameraFollower[];
 extern RacerVec3 gCameraPrevPos[];
-extern s32 gCameraRoadWidth[];
 extern s32 gCameraRoadHeading[];
 extern s32 gCameraTrackDist[];
-extern s32 gWindowForward[];
-extern s32 gPathDirection;
 extern void PathSelectCurrent(Racer *);
 extern void PathUpdateProgress(Racer *);
 extern float PathRoadFraction(Racer *);
-extern float PathRoadFractionEx(Racer *, s32 *, s32 *);
-extern s32 TrackSectionAt(float, float, s32);
 extern void CameraUpdateRoadClear(void);
 
 /* Refresh the current player's camera record from the camera: position,

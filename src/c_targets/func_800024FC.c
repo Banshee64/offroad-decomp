@@ -10,17 +10,10 @@
  * - The ahead-range test is a nested if on other = gRacersByPlace[racer->place + 1]. */
 /* kmc-flags: -g */
 #include "offroad_racer.h"
+#include "offroad_race.h"
 
-extern Racer gRacers[];
-extern s32 gPlayerRacers;
 extern s32 D_800D5314;
 extern s16 gAiPacing;
-extern s32 gNumPlayers;
-extern s32 gGameMode;
-extern s32 gLinkSession;
-extern s32 gNumRacers;
-extern s32 gTrackFinishSection;
-extern Racer *gRacersByPlace[];
 
 /* Update the AI racer's position flags in `aiState`: bit 31 when it gained a
    place, bits 30/29/28 for near-leader, near-ahead and near-behind tests,
@@ -40,7 +33,7 @@ void AiUpdatePlaceBits(Racer *racer)
     s32 gap;
     s32 counter;
 
-    other = &gRacers[gPlayerRacers];
+    other = &gRacers[gPlayerRacers[0]];
     old = racer->aiState;
     place = (old >> 24) & 0xF;
     if (gAiPacing != 0) {

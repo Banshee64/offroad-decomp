@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_object.h"
 
 /* Shared with TrackSpawnPlacements.c / TrackSpawnSection.c (host tests include both). */
 #ifndef TRACK_PLACEMENT_TYPES
@@ -7,10 +8,9 @@
 /* Placed objects: unk8 and unk10 hold the packed IDs of the first and second
    linked objects; tag is (index << 24) | (section << 16) | 0x8000, or the
    stream's ID. */
-extern SceneObject *TrackObjCreate(TrackItem *);
-extern void ObjAddDormant(SceneObject *), PropApplyKnocked(SceneObject *), ObjStartBehavior(SceneObject *);
+extern void PropApplyKnocked(SceneObject *);
 #endif
-extern u32 gSpawnAllPlacements, gLow16Mask, gPlacementSkipByKind[], gObjFlagKnockable, gObjFlagHasTask;
+extern u32 gSpawnAllPlacements, gLow16Mask, gPlacementSkipByKind[], gObjFlagKnockable;
 
 /* Spawn a placement list {count, then item, tag pairs}: create each object
    (unless its kind is skipped), copy tag, progress, kind, the linked IDs from

@@ -1,6 +1,7 @@
 #include "offroad_names.h"
+#include "offroad_draw.h"
 /* Identity: TextFontAdd's palette address helper; returns the descriptor
  * word unchanged. */
-void *TextFontPaletteAddr(void *address) {
+u32 TextFontPaletteAddr(u32 address) {
     return address;
 }

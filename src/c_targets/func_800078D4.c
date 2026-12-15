@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
-extern RaceTime gRaceTime;
-extern s32 gClockRunning, gClockFraction;
+extern s32 gClockRunning;
 
 /* Clear five state words. */
 void ClockClear(void)

@@ -3,10 +3,6 @@
 
 extern HudNeedleKey gTachNeedleKeys[];
 extern DrawBlit gBlitCmd;
-extern s32 gHudPaletteBase;
-extern s32 gHudImageBase;
-extern float AngleSinCosLerp(s32, float *);
-extern void GfxDrawSprite(DrawBlit *);
 
 /* Draw a rotated needle sprite: interpolate centre and angle between key
    keyIndex and keyIndex + 1 by blend, rotate the four corners (-11..2,

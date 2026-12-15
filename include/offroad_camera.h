@@ -54,4 +54,47 @@ typedef struct CameraViewTask {
     /* 0x14 */ s32 view;
 } CameraViewTask;
 
+/* Views and per-view camera state: arrays have one entry per view (two),
+ * indexed by gCameraView. */
+extern Camera gCameras[];
+extern s32 gCameraView; /* view the camera code is working on */
+extern s32 gViewIndex; /* view being drawn (0/1) */
+extern Camera *gCamera; /* &gCameras[gCameraView]; CameraStartKeyTrack and
+                         * CameraStartDemo redeclare it volatile (see below) */
+extern s32 gCameraMode[];
+extern RacerBody *gCameraTargets[]; /* followed object (a truck body) */
+extern CameraParams gCameraTarget[]; /* params handed to CameraFollow */
+extern CameraParams gCameraSmoothed[]; /* CameraFollow's eased params */
+extern CameraParams gCameraKeyParams[]; /* keyframe / eased key params */
+/* gCameraEasing, gCameraKeyIndex and gCameraKeyClock (s32 [2]) are declared
+ * by their users: CameraStartKeyTrack and CameraStartDemo store them (and
+ * gCamera) in source order, which only volatile declarations reproduce (a
+ * volatile cast at the store puts the address in a register), and volatile
+ * here changes every other user. gCamera's top-level volatile merges with
+ * the declaration above; the arrays' element qualifier does not. */
+extern float gCameraRoadWidth[];
+extern float gCameraPitchDist[];
+extern float gCameraNitroPull[];
+extern float gCameraRoadClearance[];
+extern u32 gCameraTerrainFlags[];
+extern TrackItem *gCameraGroundCell[]; /* CameraProbeGround's ground item */
+extern float gCameraYawCos[];
+extern float gCameraYawSin[];
+extern u32 gPadViewFlag[];
+extern s32 gNitroCamFrames;
+
+extern void CameraFollow(CameraParams *target);
+extern void CameraKeyframeStep(CameraKeyTrack *track);
+extern void CameraAdjustToRoad(CameraParams *src);
+extern float CameraProbeGround(float x, float z, s32 *cell);
+extern float PathRoadFractionEx(Racer *racer, float *width, s32 *angle);
+
+/* Camera mode tasks (0x8004CCA4-0x8004D1A0) */
+extern s32 gCameraModeChoice[]; /* per player: saved camera mode 0/1/2, or 4 */
+extern u32 gObjFlagCameraSettled; /* object flag mask (0x20000000) */
+extern void CameraForceMode4(u32 slot);
+
+/* Camera modes kept across races. */
+extern s32 gSavedCameraModes[]; /* per player, copied from gCameraModeChoice at the race end */
+
 #endif

@@ -1,9 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
 extern u8 gSectionFlags[];
-extern u32 gPlayerSectionId[], gWindowAheadEndId[], gWindowBackEndId[];
-extern s32 gWindowAheadCount[], gWindowBackCount[];
-extern TrackSection *gWindowAheadEnd[], *gWindowBackEnd[];
+extern u32 gPlayerSectionId[];
 
 /* Mark player slot's window around center with section flag 2: up to
    center->forward sections ahead (1 unless mode is 1), stopping at an ahead end

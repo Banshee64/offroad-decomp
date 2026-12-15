@@ -1,9 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern u32 gParticlePaletteTable, gParticleImageBase, gParticlePaletteBase, gSurfaceParticlePaletteOffs[], gSurfaceParticleMode[], gParticleDetachFlag;
-extern Particle *ParticleAlloc(ParticleSprite *, RacerBody *, u32);
-extern void ObjLink(ParticleSprite *);
-extern float AngleSinCosLerp(s32, float *);
+#include "offroad_draw.h"
+extern u32 gSurfaceParticlePaletteOffs[], gSurfaceParticleMode[], gParticleDetachFlag;
 /* Set up a wheel particle: bind it to the surface's particle palette and the
  * particle image, attach it to the owner's wheel slot (or link it free when
  * the owner has gParticleDetachFlag), and give it a velocity along the
@@ -12,7 +10,7 @@ extern float AngleSinCosLerp(s32, float *);
 Particle *ParticleInitWheel(ParticleSprite *object, Racer *racer, RacerBody *owner, s32 slot, u32 flags)
 {
     RacerWheel *wheel = &racer->wheel[slot];
-    Particle *entry = ParticleAlloc(object, owner, flags);
+    Particle *entry = ParticleAlloc(object, (SceneObject *)owner, flags);
     u32 mode;
 
     object->paletteTable = gParticlePaletteTable;
@@ -37,7 +35,7 @@ Particle *ParticleInitWheel(ParticleSprite *object, Racer *racer, RacerBody *own
     entry->age = 0;
     if (owner->flags & gParticleDetachFlag) {
         object->tag |= 4;
-        ObjLink(object);
+        ObjLink((SceneObject *)object); /* particles share the object header */
     } else {
         object->wheel = &owner->wheel[slot];
     }

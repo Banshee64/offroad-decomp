@@ -4,8 +4,8 @@
    arms: one copy before the branch is propagated away, but per-arm copies
    keep `gap` and `best` apart (retail's move in the bne delay slot). */
 #include "offroad_types.h"
+#include "offroad_race.h"
 extern s32 gCameraTrackDist[];
-extern s32 gNumPlayers;
 
 s32 CameraProgressDelta(s32 progress)
 {

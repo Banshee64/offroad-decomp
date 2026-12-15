@@ -1,14 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_draw.h"
 
 extern s32 gPathBranchCounter;
-extern s32 gNumPaths;
 extern TrackPath *gCurPath;
-extern TrackPath **gPaths;
-extern s32 gPathDirection;
 extern void PathSelectCurrent(Racer *);
 extern void PathUpdateProgress(Racer *);
-extern s32 AngleAtan2Lerp(float, float);
 
 /* Find the path point nearest the racer (midpoint of the left/right edge
    points), set the neighbour index for the travel direction, step the racer

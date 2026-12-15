@@ -13,7 +13,7 @@ HARNESS = r'''#define OFFROAD_HOST_TEST
 
 int main(void) {
     if (func_800571DC(0) != 0) return 1;
-    if (func_800571DC((void *)0x1234) != 0) return 2;
+    if (func_800571DC(0x1234) != 0) return 2;
     return 0;
 }
 '''

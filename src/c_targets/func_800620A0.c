@@ -1,6 +1,5 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
-extern int osTvType;
 extern int osResetType;
 extern char osAppNMIBuffer[];
 extern unsigned long long osClockRate;
@@ -8,12 +7,9 @@ extern int osViClock;
 extern unsigned int __osFinalrom;
 extern __osExceptionVector D_800685D0; /* __osExceptionPreamble */
 extern void bzero(void *address, int size);
-extern void osInvalICache(void *address, int size);
-extern void osWritebackDCache(void *address, int size);
 extern int __osSiRawReadIo(unsigned int address, unsigned int *value);
 extern int __osSiRawWriteIo(unsigned int address, unsigned int value);
 extern unsigned int __osGetSR(void);
-extern void __osSetFpcCsr(unsigned int value);
 extern void __osSetSR(unsigned int value);
 extern void osMapTLBRdb(void);
 extern int osPiRawReadIo(unsigned int address, unsigned int *value);

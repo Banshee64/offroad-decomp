@@ -1,23 +1,17 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
 #include "offroad_camera.h"
+#include "offroad_race.h"
 
-extern s32 gCameraModeChoice[];
-extern s32 gPlayerRacers[];
-extern Racer gRacers[];
-extern u32 gPadEnableMask;
-extern s32 RacerPlayerIndex(void);
-extern CameraViewTask *TaskCreateRaw(void (*)(void), u32);
-extern void CameraForceMode4(s32);
 extern void CameraPickMode0Task(void);
 extern void CameraPickMode2Task(void);
 extern void CameraPickMode1Task(void);
 
 /* Start the task matching slot state gCameraModeChoice[slot] (state 4 is handled
    directly), then set gPadEnableMask flags unless the player's racer has flag 8. */
-void RacerRestoreCameraMode(void)
+void RacerRestoreCameraMode(Racer *racer)
 {
-    s32 slot = RacerPlayerIndex();
+    s32 slot = RacerPlayerIndex(racer);
     CameraViewTask *task;
 
     switch (gCameraModeChoice[slot]) {

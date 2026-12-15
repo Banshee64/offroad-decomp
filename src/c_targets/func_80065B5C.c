@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
+#include "offroad_os.h"
 
-extern unsigned int osVirtualToPhysical(void *);
 
 /*
  * _loadBuffer: loads count samples of the circular delay line from currPtr into

@@ -6,14 +6,8 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_scene.h"
-
-extern Racer gRacers[];
-extern s32 gPlayerRacers[];
-extern s32 gGameMode;
-extern s32 gNumPlayers;
-extern u32 gObjFlagActive;
-extern RacerBody *gCameraTargets[];
-extern s32 gCameraMode[];
+#include "offroad_camera.h"
+#include "offroad_race.h"
 
 /* In mode 3, for a racer whose body is flagged in gObjFlagActive: if the
    body is a player's object, play sound `soundId` at full volume (level lowered

@@ -1,9 +1,9 @@
 #include "offroad_types.h"
 #include "offroad_audio.h"
+#include "offroad_os.h"
 
 extern u8 hdwrBugFlag;
 extern s32 __osAiDeviceBusy(void);
-extern u32 osVirtualToPhysical(u32 address);
 
 #ifdef OFFROAD_HOST_TEST
 extern volatile u32 test_ai_dram_addr, test_ai_len;
@@ -28,7 +28,7 @@ s32 osAiSetNextBuffer(void *buffer, u32 length)
         hdwrBugFlag = 0;
     if (__osAiDeviceBusy() != 0)
         return -1;
-    AI_DRAM_ADDR_REG = osVirtualToPhysical((u32)dma_buffer);
+    AI_DRAM_ADDR_REG = osVirtualToPhysical(dma_buffer);
     AI_LEN_REG = length;
     return 0;
 }

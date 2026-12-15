@@ -1,11 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern int osPfsFileState(void *, int, void *), osPfsFreeBlocks(void *, int *);
-/* Read the 16 note states of a pak (32-byte records, one result each) and its
+#include "offroad_os.h"
+/* Read the 16 note states of a pak (one record and one result each) and its
    free block count (0 if that fails). */
-void PakReadDirectory(void *device_arg, u8 *records_arg, int *results_arg, int *count_arg) {
-    void *device;
-    u8 *records;
+void PakReadDirectory(OSPfs *device_arg, OSPfsState *records_arg, int *results_arg, int *count_arg) {
+    OSPfs *device;
+    OSPfsState *records;
     int *results, *count, i;
     device = device_arg;
     count = count_arg;
@@ -14,7 +14,7 @@ void PakReadDirectory(void *device_arg, u8 *records_arg, int *results_arg, int *
     records = records_arg;
     for (; i < 16; i++) {
         *results++ = osPfsFileState(device, i, records);
-        records += 32;
+        records++;
     }
     if (osPfsFreeBlocks(device, count)) *count = 0;
 }

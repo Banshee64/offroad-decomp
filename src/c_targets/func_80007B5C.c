@@ -15,18 +15,17 @@
  *   destination address is computed before the branch.
  * - The spark block writes gCollPoints[0] directly; obj is the template
  *   object and then the spawned one (both a0, same object layout).
- * - Bump takes its vector through `v` so .x is read via a register. */
+ * - Bump takes its vector through `v` so .x is read via a register.
+ * Casts: gCollObj is a SceneObject (props too); here it is self's body, and
+ * SoundPlayAtPlayerBody takes the body as its SceneObject head. */
 #include "offroad_scene.h"
+#include "offroad_camera.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
 #define NULL 0
 
-
-
-extern Racer gRacers[];
-extern s32 gNumRacers;
 extern float gCollRadius;
-extern float (*gCollRacerMtx)[4];
-extern float (*gRacerMatrices)[3][4];
 extern const float gTruckFrontSphereZ[];
 extern const float gTruckRearSphereZ[];
 extern const float gTruckFrontRadius[];
@@ -41,24 +40,13 @@ extern RacerVec3 gCollPoints[4];
 extern float gGravity;
 extern s32 gRacerHitSounds[];
 extern s32 gRacerImpactSounds[];
-extern RacerBody *gCameraTargets[];
-extern u32 gObjFlagCameraSettled;
-extern s32 gNumPlayers;
-extern RacerBody *gCollObj;
 extern float gPhysicsStep;
 extern float gCollYawCos;
 extern float gCollYawSin;
 extern float sqrtf(float);
 extern float FloatRecipSafe(float);
-extern SceneObject *ObjCloneAttached(RacerBody *);
-extern void RacerAttachWheelObj(Racer *, s32);
 extern s32 RacerHitInline(Racer *, Racer *);
-extern void SoundPlayAtPlayerBody(s32, RacerBody *, s32);
-extern void SoundPlayAtRacer(s32, Racer *, s32);
 extern void RumbleRacerCollide(Racer *, float);
-extern RacerBody *ParticleSpawnAt(RacerBody *, RacerVec3 *);
-extern float AngleSinCos(s32, float *);
-extern s32 MathAngleFromFloat(float *);
 
 static __inline__ void Bump(Racer *racer, RacerVec3 *delta)
 {
@@ -143,15 +131,15 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
         if (a > 0.0f) {
             continue;
         }
-        otherMtx = gRacerMatrices[other->index];
+        otherMtx = gRacerMatrices[other->index].m;
         gCollTmp4 = fs = gTruckFrontRadius[self->truck];
         gCollTmp5 = rs = gTruckRearRadius[self->truck];
         r = gTruckFrontSphereZ[self->truck];
         gCollTmp6 = fo = gTruckFrontRadius[other->truck];
         gCollTmp7 = ro = gTruckRearRadius[other->truck];
-        gCollPoints[0].x = r * gCollRacerMtx[0][2];
-        gCollPoints[0].y = r * gCollRacerMtx[1][2];
-        gCollPoints[0].z = r * gCollRacerMtx[2][2];
+        gCollPoints[0].x = r * gCollRacerMtx->m[0][2];
+        gCollPoints[0].y = r * gCollRacerMtx->m[1][2];
+        gCollPoints[0].z = r * gCollRacerMtx->m[2][2];
         r = gTruckRearSphereZ[other->truck];
         gCollPoints[3].x = dx + r * otherMtx[0][2];
         gCollPoints[3].y = dy + r * otherMtx[1][2];
@@ -181,9 +169,9 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
             break;
         }
         r = gTruckRearSphereZ[self->truck];
-        gCollPoints[1].x = r * gCollRacerMtx[0][2];
-        gCollPoints[1].y = r * gCollRacerMtx[1][2];
-        gCollPoints[1].z = r * gCollRacerMtx[2][2];
+        gCollPoints[1].x = r * gCollRacerMtx->m[0][2];
+        gCollPoints[1].y = r * gCollRacerMtx->m[1][2];
+        gCollPoints[1].z = r * gCollRacerMtx->m[2][2];
         ex = gCollPoints[2].x - gCollPoints[1].x;
         ey = gCollPoints[2].y - gCollPoints[1].y;
         dv = gCollPoints[2].z - gCollPoints[1].z;
@@ -274,16 +262,16 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
                     self->vel.x *= 1.1f;
                     self->vel.z *= 1.1f;
                 }
-                skid = self->wheelObj = ObjCloneAttached(other->body);
+                skid = self->wheelObj = ObjCloneAttached((SceneObject *)other->body); /* truck bodies are scene objects */
                 if (skid != NULL) {
                     if (self->flags & 0x100000) {
                         skid->kind = 2;
                     }
                     RacerAttachWheelObj(self, self->wheelObj->kind);
                     if (other->flags & 2) {
-                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(other, self)], other->body, 0xFF);
+                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(other, self)], (SceneObject *)other->body, 0xFF);
                     } else if (self->flags & 2) {
-                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(other, self)], self->body, 0xFF);
+                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(other, self)], (SceneObject *)self->body, 0xFF);
                     }
                 }
             }
@@ -313,16 +301,16 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
                     other->vel.x *= 1.1f;
                     other->vel.z *= 1.1f;
                 }
-                skid = other->wheelObj = ObjCloneAttached(self->body);
+                skid = other->wheelObj = ObjCloneAttached((SceneObject *)self->body); /* truck bodies are scene objects */
                 if (skid != NULL) {
                     if (other->flags & 0x100000) {
                         skid->kind = 2;
                     }
                     RacerAttachWheelObj(other, other->wheelObj->kind);
                     if (other->flags & 2) {
-                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(self, other)], other->body, 0xFF);
+                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(self, other)], (SceneObject *)other->body, 0xFF);
                     } else if (self->flags & 2) {
-                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(self, other)], self->body, 0xFF);
+                        SoundPlayAtPlayerBody(gRacerHitSounds[RacerHitInline(self, other)], (SceneObject *)self->body, 0xFF);
                     }
                 }
             }
@@ -359,20 +347,20 @@ s32 RacerCollideRacers(Racer *self, RacerVec3 *pos)
                 gCollPoints[0].y += gCollRelVel.y * 0.2f;
                 gCollPoints[0].z += gCollRelVel.z * 0.2f;
             } else {
-                obj = gCollObj;
+                obj = (RacerBody *)gCollObj;
                 gCollPoints[0].x += gCollRelVel.x * 0.8f;
                 gCollPoints[0].y += gCollRelVel.y * 0.8f;
                 gCollPoints[0].z += gCollRelVel.z * 0.8f;
             }
-            obj = ParticleSpawnAt(obj, &gCollPoints[0]);
+            obj = (RacerBody *)ParticleSpawnAt(obj, &gCollPoints[0]); /* only the shared object header is used */
             if (obj != NULL) {
                 obj->pos.x = pos->x + gCollRacerDelta.x * 0.5f;
                 obj->pos.y = pos->y + gCollRacerDelta.y * 0.5f;
                 obj->pos.z = pos->z + gCollRacerDelta.z * 0.5f;
                 if ((obj->slot != (s32)gCameraTargets[0] && (gCameraTargets[0]->flags & gObjFlagCameraSettled)) || gNumPlayers == 2) {
-                    obj->pos.x += gCollRacerMtx[0][2] * 256.0f;
-                    obj->pos.y += gCollRacerMtx[1][2] * 256.0f;
-                    obj->pos.z += gCollRacerMtx[2][2] * 256.0f;
+                    obj->pos.x += gCollRacerMtx->m[0][2] * 256.0f;
+                    obj->pos.y += gCollRacerMtx->m[1][2] * 256.0f;
+                    obj->pos.z += gCollRacerMtx->m[2][2] * 256.0f;
                 }
             }
         }

@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
 extern u8 gSectionFlags[];
-extern TrackSection *gTrackSections;
 extern void ObjFreeTagged(u32, u32);
 /* Free the objects of every section that is loaded (flag 1) but no longer in a
    window (flag 2), and clear its flags. The section address is formed as

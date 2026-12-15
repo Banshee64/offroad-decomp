@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-extern u32 gObjChildLinked[], gObjRelinkSkipMask, gObjFlagActive, gObjFlagPersistent;
+extern u32 gObjRelinkSkipMask;
 
 /* Twin of ObjListRelink over the gObjChildLinked list, visiting only records with
    a gObjRelinkSkipMask bit. When both nodes are active and the second is nearer on

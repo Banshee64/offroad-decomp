@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_racer.h"
 
 extern u32 gRandIndex;
 extern u32 gRandIndexA;

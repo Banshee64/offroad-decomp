@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern s32 gNumPlayers;
-extern u32 gPlayerSection[], gWindowForward[];
-extern void TrackMarkWindow(u32, s32, u32), TrackLoadSections(void);
+#include "offroad_race.h"
+extern void TrackLoadSections(void);
 /* Mark every player's section window (TrackMarkWindow), then spawn the objects
    of sections that just entered a window (TrackLoadSections). */
 void TrackRefreshWindows(void)

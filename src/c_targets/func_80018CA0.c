@@ -1,27 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
 
-
-extern s32 gPlayerRacers[];
-extern Racer gRacers[];
-extern s32 gRaceStarted;
 extern volatile RacerControls gPadControls[];
+/* AiAutoShift takes a plain control block; the pad blocks are volatile
+   here only (cast at the call, same address passed). */
 extern s32 gPrevGear;
-extern volatile u32 gPadInput[];
-extern s32 gShifterInverted;
 extern float gRearPitchGain;
 extern RaceLinkPacket *gLinkPackets;
-extern s32 gGameMode;
-extern u32 gLinkHeaderFlags;
 extern s32 gLocalRaceStarted;
 extern s32 gTimeUpLocal;
 extern s32 gRaceTimeUp;
-extern s32 gRaceTimeLeft;
 extern u32 gRandIndex;
-extern s32 gRacerInitMask;
-extern s32 gLinkInitMask;
-extern s32 RacerPlayerIndex(Racer *);
-extern void AiAutoShift(Racer *, volatile RacerControls *);
 
 /* Per-frame player input: with pad control on (flag 0x40000000) and the race
    started, read the H-shifter buttons into a gear (flags 0x400/0x2000 on down/up
@@ -71,7 +60,7 @@ void PlayerUpdateInput(s32 player)
                     }
                 }
             } else {
-                AiAutoShift(racer, &gPadControls[pad]);
+                AiAutoShift(racer, (RacerControls *)&gPadControls[pad]);
             }
         } else {
             gPrevGear = 0;

@@ -1,17 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern u32 *gCurrentTask; /* current scheduler context */
+#include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 extern s32 gRaceEndReady;
-extern s32 gGameMode;
-extern s32 gDemoSegment;
-extern s32 gDemoRacer;
-extern s32 gFrameFunc;
-extern s32 gFrameFuncDefault;
-extern void GfxFullScreenQuad(void);
-extern void TaskKillClass(s32, s32);
 extern void GameModeStartTask(void);
-extern void TaskCreate(void (*callback)(void), u32 mask);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Attract-demo race end: once the race end is ready, pick the next game mode
  * (7 unless attract mode 2; demo segment wraps after 3), stop sound, draw
@@ -20,7 +13,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void DemoRaceEnd(void)
 {
     if (gRaceEndReady == 0) {
-        TaskSetNext(gCurrentTask[1], 1);
+        TaskSetNext(TASK_CTX(u32)[1], 1);
         return;
     }
     if (gGameMode != 2) {
@@ -38,5 +31,5 @@ void DemoRaceEnd(void)
     }
     gFrameFunc = gFrameFuncDefault;
     TaskCreate(GameModeStartTask, 0xC000);
-    TaskSetNext(gCurrentTask[1], -1);
+    TaskSetNext(TASK_CTX(u32)[1], -1);
 }

@@ -5,14 +5,12 @@
    last field read. A second item pointer `cursor` holds the list base and
    then the current item for the radius read; that extra use orders the count loads as in retail. */
 #include "offroad_track.h"
-
-extern TrackSection *gTrackSections;
-extern float CollShapeHeightAny(float, float, TrackItem *, s32);
+#include "offroad_collision.h"
 
 /* Test (x, z) against the flag-0x200 items of track section *index (items
    after six count words); return the first CollShapeHeightAny hit, or
    1.17549421e-38f (FLT_MIN) for no hit. */
-float CollSectionItemsHeight(float x, float z, s32 *index, s32 normalOut)
+float CollSectionItemsHeight(float x, float z, s32 *index, float *normalOut, s32 *unusedFace)
 {
     TrackSectionData *entry = gTrackSections[*index].data;
     s32 *counts = entry->groupCount;

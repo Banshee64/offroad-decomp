@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern ObjDelayedFlyCtx *gCurrentTask; /* current scheduler context */
-extern void TaskSetNext(u32 callback, s32 delay);
-extern s32 gRaceStarted;
+#include "offroad_race.h"
 extern s32 RaceAnyPlayerAtSector(s32);
 extern void ObjFlyClimbStep(void);
 
@@ -11,11 +9,11 @@ extern void ObjFlyClimbStep(void);
    sound handle and start ObjFlyClimbStep. */
 void ObjCellFlyWait(void)
 {
-    if (gRaceStarted != 0 && RaceAnyPlayerAtSector(gCurrentTask->section - 2) != 0) {
-        gCurrentTask->obj->slot = gCurrentTask->homeSlot;
-        gCurrentTask->sound = 0;
+    if (gRaceStarted != 0 && RaceAnyPlayerAtSector(TASK_CTX(ObjDelayedFlyCtx)->section - 2) != 0) {
+        TASK_CTX(ObjDelayedFlyCtx)->obj->slot = TASK_CTX(ObjDelayedFlyCtx)->homeSlot;
+        TASK_CTX(ObjDelayedFlyCtx)->sound = 0;
         TaskSetNext((u32)ObjFlyClimbStep, 0);
         return;
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(ObjDelayedFlyCtx)->callback, 1);
 }

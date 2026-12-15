@@ -3,14 +3,10 @@
 /* 1 when port's pak is ready, has no note of ours and cannot take one: less
    than 0x800 bytes free, or all 16 note slots answer osPfsFileState. Else 0.
    Every exit goes through `done` (direct returns change 22 words). */
-extern u32 osTvType, gPakReady[];
-extern OSPfs gPakFs[];
 extern u8 gPakExtName[], gPakGameName[];
-extern s32 PakFindFile(OSPfs *, u32, u32, void *, void *, s32 *);
-extern s32 osPfsFreeBlocks(OSPfs *, u32 *), osPfsFileState(OSPfs *, s32, void *);
 s32 PakIsFull(u32 port)
 {
-    u8 state[32];
+    OSPfsState state;
     s32 file;
     u32 free_bytes;
     OSPfs *device;
@@ -29,13 +25,13 @@ s32 PakIsFull(u32 port)
     if (!PakFindFile(device, 0x3544, game, gPakGameName, gPakExtName, &file)) {
         result = 0; goto done;
     }
-    if (osPfsFreeBlocks(device, &free_bytes)) { result = 0; goto done; }
+    if (osPfsFreeBlocks(device, (s32 *)&free_bytes)) { result = 0; goto done; } /* retail compares the count unsigned */
     if (free_bytes < 0x800) { result = 1; goto done; }
     file = 0;
     loop_offset = offset;
     loop_base = base;
     do {
-        if (osPfsFileState((OSPfs *)(loop_offset + (unsigned long)loop_base), file, state)) { result = 0; goto done; }
+        if (osPfsFileState((OSPfs *)(loop_offset + (unsigned long)loop_base), file, &state)) { result = 0; goto done; }
         file++;
     } while (file < 16);
     result = 1;

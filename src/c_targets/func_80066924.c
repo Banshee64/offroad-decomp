@@ -1,7 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-extern OSPifRam __osPfsPifRam;
 extern unsigned char __osContAddressCrc(unsigned short address);
 /*
  * __osPackRamReadData: builds the PIF command block for a Controller Pak read

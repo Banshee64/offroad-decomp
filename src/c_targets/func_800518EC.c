@@ -3,8 +3,6 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_synth.h"
 
-typedef void (*SeqPlayerFunc)(SeqPlayer *);
-
 extern RomFile *gSeqBankFile;
 extern s32 gSeqOwnsMemory;
 extern s32 gSeqMemory;
@@ -13,10 +11,8 @@ extern s32 gSeqMemorySize;
 extern SeqBank gSeqBank;
 extern SynthBankInfo gSeqBankInfo;
 extern SeqPlayer gSeqPlayerData;
-extern void SeqClearMemory(s32, s32);
 extern void SeqFreeMemory(void);
 extern void SeqClose(void);
-extern s32 SeqAlloc(s32);
 
 #define sBankFile gSeqBankFile
 #define sOwnsMemory gSeqOwnsMemory

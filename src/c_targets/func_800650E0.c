@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
+#include "offroad_os.h"
 
-extern unsigned int osVirtualToPhysical(void *);
 
 /*
  * alResamplePull: with unity pitch copies the source output straight through;

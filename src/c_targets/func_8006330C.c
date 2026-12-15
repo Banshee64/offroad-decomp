@@ -2,18 +2,13 @@
 #include "offroad_libaudio.h"
 #include "offroad_audio.h"
 
-extern void alFilterNew(void *, void *, void *, int);
-extern void alEnvmixerPull(void);
-extern void alEnvmixerParam(void);
-extern void *alHeapDBAlloc(void *, int, ALHeap *, int, int);
-
 /*
  * alEnvmixerNew: envelope mixer filter with its DMEM state from the heap, unity
  * volume and targets. The SDK's double lratm/lratl stores (rratm/rratl never
  * set) are retail.
  */
 void alEnvmixerNew(ALEnvMixer *e, ALHeap *hp) {
-    alFilterNew(e, alEnvmixerPull, alEnvmixerParam, AL_ENVMIX);
+    alFilterNew(&e->filter, alEnvmixerPull, alEnvmixerParam, AL_ENVMIX);
     e->state = alHeapDBAlloc(0, 0, hp, 1, sizeof(ENVMIX_STATE));
     e->first = 1;
     e->motion = 0;

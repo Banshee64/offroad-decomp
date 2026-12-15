@@ -1,17 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_racer.h"
+#include "offroad_object.h"
+#include "offroad_race.h"
 
-extern u32 *gCurrentTask; /* current scheduler context */
-extern s32 gRaceStarted;
 extern s32 gNumHumanRacers;
-extern u32 gAnnouncerEvents;
-extern s32 gTrack;
-extern Racer gRacers[];
 extern void RacerStartNitro(Racer *);
 extern void ClockStartCountdown(void);
 extern void RaceReleaseGridStep(void);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Scheduler task: once gRaceStarted is set, flag every record whose float
    0xD8 reached 4000 (0x800000, clearing word 0x100) or else whose float
@@ -45,6 +41,6 @@ void RaceJudgeLaunchStep(void)
         MusicPlayTrack(gTrack);
         TaskSetNext((u32)RaceReleaseGridStep, 0);
     } else {
-        TaskSetNext(gCurrentTask[1], 1);
+        TaskSetNext(TASK_CTX(u32)[1], 1);
     }
 }

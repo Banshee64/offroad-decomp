@@ -1,7 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-extern OSPifRam __osPfsPifRam;
 extern unsigned char D_80102110; /* __osContLastCmd */
 extern unsigned char D_800970E4; /* __osMaxControllers */
 /*

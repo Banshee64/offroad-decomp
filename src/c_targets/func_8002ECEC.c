@@ -1,23 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern SoundZoneCtx *gCurrentTask;
-extern Racer gRacers[];
-extern s32 gPlayerRacers[];
 extern s32 gSoundZone28BSteps;
-extern s32 gNumPlayers;
 extern float gOneOver32;
-extern SoundSlot *gSoundSlotsPtr;
-extern s32 gGameMode;
 extern void ObjSoundZoneEnd(void);
 extern void MusicVolumeRestoreTask(void);
 extern s32 CameraProgressDelta(s32);
-extern void TaskCreate(void *, s32);
-extern void TaskSetNext(void *, s32);
-extern void TaskKill(s32);
-extern s32 TaskFindClass(s32, s32);
-extern s32 TaskFind(void *);
 
 /* Sound-zone step: fade the zone's sound with track position and
    distance. Zone flag 2 also turns the music down while the sound plays. */
@@ -28,12 +18,12 @@ void ObjSoundZoneStep(void)
     s32 pos;
     s32 sound;
     s32 musicVolume;
-    s32 restoreTask;
+    OffroadSchedulerItem *restoreTask;
     float dist;
     float dist2;
 
-    zone = &gCurrentTask->d.zones[gCurrentTask->d.zone];
-    state = &gCurrentTask->d;
+    zone = &TASK_CTX(SoundZoneCtx)->d.zones[TASK_CTX(SoundZoneCtx)->d.zone];
+    state = &TASK_CTX(SoundZoneCtx)->d;
     if (zone->sound == 0x28B) {
         gSoundZone28BSteps++;
     }
@@ -44,18 +34,18 @@ void ObjSoundZoneStep(void)
     pos |= zone->sound == 0;
     pos |= gGameMode == 4;
     if (!pos) {
-        if (gCurrentTask->d.wait != 0 && TaskFindClass(gCurrentTask->d.wait, -1) == 0) {
+        if (TASK_CTX(SoundZoneCtx)->d.wait != 0 && TaskFindClass(TASK_CTX(SoundZoneCtx)->d.wait, -1) == 0) {
             pos = 1;
         }
     }
     if (pos) {
-        TaskSetNext((void *)ObjSoundZoneEnd, 0);
+        TaskSetNext((u32)ObjSoundZoneEnd, 0);
         return;
     }
     if (zone->flags & 4) {
         pos = CameraProgressDelta(state->target);
     } else {
-        pos = CameraProgressDelta(gCurrentTask->d.obj->progress);
+        pos = CameraProgressDelta(TASK_CTX(SoundZoneCtx)->d.obj->progress);
     }
     if (pos < zone->lo) {
         state->zone++;
@@ -80,12 +70,12 @@ void ObjSoundZoneStep(void)
                         pos = 0;
                     }
                     if (zone->flags & 1) {
-                        dist = gCurrentTask->d.obj->pos.y - gRacers[gPlayerRacers[0]].pos.y;
+                        dist = TASK_CTX(SoundZoneCtx)->d.obj->pos.y - gRacers[gPlayerRacers[0]].pos.y;
                         if (dist < 0.0f) {
                             dist = -dist;
                         }
                         if (gNumPlayers == 2) {
-                            dist2 = gCurrentTask->d.obj->pos.y - gRacers[gPlayerRacers[1]].pos.y;
+                            dist2 = TASK_CTX(SoundZoneCtx)->d.obj->pos.y - gRacers[gPlayerRacers[1]].pos.y;
                             if (dist2 < 0.0f) {
                                 dist2 = -dist2;
                             }
@@ -106,12 +96,12 @@ void ObjSoundZoneStep(void)
                         pos = 0;
                     }
                     if (zone->flags & 1) {
-                        dist = gCurrentTask->d.obj->pos.y - gRacers[gPlayerRacers[0]].pos.y;
+                        dist = TASK_CTX(SoundZoneCtx)->d.obj->pos.y - gRacers[gPlayerRacers[0]].pos.y;
                         if (dist < 0.0f) {
                             dist = -dist;
                         }
                         if (gNumPlayers == 2) {
-                            dist2 = gCurrentTask->d.obj->pos.y - gRacers[gPlayerRacers[1]].pos.y;
+                            dist2 = TASK_CTX(SoundZoneCtx)->d.obj->pos.y - gRacers[gPlayerRacers[1]].pos.y;
                             if (dist2 < 0.0f) {
                                 dist2 = -dist2;
                             }
@@ -167,5 +157,5 @@ void ObjSoundZoneStep(void)
             state->volume = 0;
         }
     }
-    TaskSetNext((void *)gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(SoundZoneCtx)->callback, 1);
 }

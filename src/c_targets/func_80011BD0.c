@@ -23,8 +23,9 @@
  *   accumulated in y; the fade is `y = z - 42566.4f; y /= 4729.6f;`.
  * - `z = gModelViewMtx[2][3] = expr;` gives retail's mov.s;
  *   `v = gObjDrawExtraPart; if (flags & 0x20000000) v = 0;` gives sltiu/negu/and.
- * - Chained vertex stores `dst[3] = dst[0] = ...`; gXformCursor/D_8007F7D4
- *   are one struct {dst, src}; the dist slot is read through t[1] (a giv)
+ * - Chained vertex stores `dst[3] = dst[0] = ...`; gXformCursor and
+ *   gXformSrcCursor are stored as one XformCursor pair (retail: one base,
+ *   in-struct stores); the dist slot is read through t[1] (a giv)
  *   and the key slot through p.
  * - Every object is read through RacerBody (the SceneObject head); the
  *   members past 0x60 are read only on the truck body paths. partModel is the
@@ -35,8 +36,9 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 /* kmc-flags: -g */
 #include "offroad_camera.h"
+#include "offroad_projection.h"
+#include "offroad_draw.h"
 
-typedef signed char s8;
 #define NULL 0
 
 typedef struct {
@@ -44,20 +46,13 @@ typedef struct {
     float dist;
 } SortEntry;
 
-extern s32 gScreenBlanked;
-extern SceneObject *gObjActiveList;
-extern Camera *gCamera;
 extern float gModelViewMtx[3][4];
-extern float gObjRotMtx[3][4];
 extern float gBillboardMtx[3][4];
 extern float gEyeObjSpace[3];
-extern s32 gViewIndex;
 extern u8 gDrawAlpha;
 extern s32 gDrawModelRadius;
 extern float gFocalLength;
 extern s32 gCameraTrackDist[];
-extern s32 gWindowForward[];
-extern s32 gPathDirection;
 extern s32 gTrackHalfLength;
 extern s32 gTrackLengthNeg;
 extern s32 gTrackLenNegHalf;
@@ -66,20 +61,10 @@ extern s32 gObjLod;
 extern SceneModel *gObjLodModel;
 extern s32 gObjDrawExtraPart;
 extern s32 gObjDrawExtraPartCur;
-extern float *gObjSlotRotMtx[];
-extern s32 gXformVerts[];
 extern u32 gObjNearDrawMask;
-extern struct {
-    s32 *dst;
-    float *src;
-} gXformCursor;
 extern float *gBspVerts;
-extern s32 gCullPartMtx[];
 extern s32 *gTruckWheelVerts[];
 extern s32 gWheelEulerAngles[2];
-extern float gFrontWheelMtx[];
-extern float gRearWheelMtx[];
-extern u32 gObjFlagPersistent;
 extern s32 gFrontWheelDrawFlag;
 extern s32 gRearWheelDrawFlag;
 extern float gSortGridPoints[27][3];
@@ -88,20 +73,7 @@ extern s32 gWheelDrawn[4];
 extern RacerBody *gDrawObj;
 
 extern void GfxBuildBillboardMtx(void);
-extern float AngleSinCosLerp(s32, float *);
-extern void MtxMulEuler(s32 *, float (*)[4], float (*)[4]);
-extern void MtxSetRotY(s32, float (*)[4]);
-extern void MtxEuler(s32 *, void *);
 extern void MtxMulRot33(float (*)[4], float (*)[4], float (*)[4]);
-extern void MtxEulerTrans(s32 *, void *, void *);
-extern void VecTransformProject(float (*)[4], float **, s32, s32 **);
-extern void GfxDrawMesh(RacerBody *, SceneModel *, s32 *);
-extern void GfxDrawFace(RacerBody *, void *, s32 *);
-extern void ModelDrawBsp(RacerBody *, void *);
-extern void ObjDrawPlaneCulledPart(RacerBody *, void *);
-extern void ObjXformVertsOffsetY(float, float *, s32 **, RacerBody *);
-extern void ObjXformWheelFull(float, BodyWheel *, float *, RacerBody *, float (*)[4]);
-extern void ObjXformWheelQuad(float, BodyWheel *, float *, RacerBody *, float (*)[4]);
 
 /* Draw every object in the sorted object list: depth key, distance fade,
  * screen culling, level of detail, model matrix, vertex transform and the
@@ -298,13 +270,13 @@ top:
                                 gModelViewMtx[2][1] = gCamera->mtx[2][1];
                                 gModelViewMtx[2][2] = gCamera->mtx[2][0] * s + gCamera->mtx[2][2] * c;
                             } else {
-                                MtxMulEuler(obj->angle, gCamera->mtx, gModelViewMtx);
+                                MtxMulEuler(obj->angle, (MtxF34 *)gCamera->mtx, (MtxF34 *)gModelViewMtx); /* 3x4 row arrays */
                             }
                         } else {
                             goto test2000;
                         test10:
                             if (mode & 0x10) {
-                                MtxSetRotY(obj->angle[1], gObjRotMtx);
+                                MtxSetRotY(obj->angle[1], gObjRotMtx[0]);
                                 c = gObjRotMtx[0][0];
                                 d = gObjRotMtx[2][0];
                                 s = gObjRotMtx[0][2];
@@ -359,7 +331,7 @@ top:
                             gModelViewMtx[2][2] = gCamera->mtx[2][2];
                         }
                     } else if (!(mode & 1)) {
-                        MtxEulerTrans(obj->angle, &obj->pos, gModelViewMtx);
+                        MtxEulerTrans(obj->angle, &obj->pos.x, gModelViewMtx);
                     } else {
                         x = obj->pos.x;
                         s = obj->pos.y;
@@ -387,7 +359,7 @@ top:
                             goto skip;
                         }
                         src = model->verts;
-                        VecTransformProject(gModelViewMtx, &src, 3, &dst);
+                        VecTransformProject(gModelViewMtx, &src, 3, (OffroadProjectedRecord **)&dst);
                     } else {
                         a = gFocalLength / gModelViewMtx[2][3];
                         c = gModelViewMtx[2][3];
@@ -413,20 +385,20 @@ top:
                 i = model->lastVert;
                 src = model->verts;
                 dst = gXformVerts;
-                VecTransformProject(gModelViewMtx, &src, i, &dst);
+                VecTransformProject(gModelViewMtx, &src, i, (OffroadProjectedRecord **)&dst);
             done:
-                gXformCursor.src = src;
-                gXformCursor.dst = dst;
+                ((XformCursor *)&gXformCursor)->src = src;
+                ((XformCursor *)&gXformCursor)->dst = (OffroadProjectedRecord *)dst;
                 if (obj->flags & 0x2008) {
                     goto big;
                 }
             draw:
                 if (model->lastVert < 32) {
-                    GfxDrawMesh(obj, model, gXformVerts);
+                    GfxDrawMesh((SceneObject *)obj, model, (DrawVertex *)gXformVerts);
                 } else {
                     face = model->faces;
                     for (i = model->lastFace; i >= 0; i--) {
-                        GfxDrawFace(obj, face, gXformVerts);
+                        GfxDrawFace((SceneObject *)obj, (DrawFace *)face, gXformVerts);
                         face += 6;
                     }
                 }
@@ -483,8 +455,8 @@ top:
                     goto eye;
                 }
                 if (gObjDrawExtraPartCur != 0) {
-                    MtxEulerTrans(obj->chassisAngle, &obj->chassisPos, gCullPartMtx);
-                    ObjDrawPlaneCulledPart(obj, obj->partModel);
+                    MtxEulerTrans(obj->chassisAngle, &obj->chassisPos.x, gCullPartMtx);
+                    ObjDrawPlaneCulledPart((SceneObject *)obj, obj->partModel);
                 }
                 if (obj->flags & 0x800000) {
                     goto wheels;
@@ -502,10 +474,10 @@ top:
                 if (gObjLod == 0) {
                     dst = gTruckWheelVerts[obj->kind];
                     if (dst != NULL) {
-                        ObjXformVertsOffsetY(obj->wheel[0].y - *obj->dims, obj->model->verts, &dst, obj);
-                        ObjXformVertsOffsetY(obj->wheel[1].y - *obj->dims, obj->model->verts, &dst, obj);
-                        ObjXformVertsOffsetY(obj->wheel[2].y - *obj->dims, obj->model->verts, &dst, obj);
-                        ObjXformVertsOffsetY(obj->wheel[3].y - *obj->dims, obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->wheel[0].y - *obj->dims, (float (*)[3])obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->wheel[1].y - *obj->dims, (float (*)[3])obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->wheel[2].y - *obj->dims, (float (*)[3])obj->model->verts, &dst, obj);
+                        ObjXformVertsOffsetY(obj->wheel[3].y - *obj->dims, (float (*)[3])obj->model->verts, &dst, obj);
                     }
                 }
                 gWheelEulerAngles[0] = obj->frontSpin;

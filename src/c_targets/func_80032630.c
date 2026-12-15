@@ -2,32 +2,20 @@
 #include "offroad_sound.h"
 #include "offroad_race.h"
 #include "offroad_camera.h"
+#include "offroad_os.h"
 
-typedef void (*Task)(void);
-
-extern GameTask *gCurrentTask; /* current scheduler context */
-extern s32 gLinkDisabled, gFrontEndSound;
-extern u8 gPrimColorR, gPrimColorG, gPrimColorB, gCabinetLamps, gRoadFeelLevel;
-extern s32 gMinRetraces;
-extern s32 gRacerTrucks[];
-extern s32 gDefaultRacerTrucks[];
+extern s32 gFrontEndSound;
+extern u8 gPrimColorR, gPrimColorG, gPrimColorB;
 extern s32 gObjDrawExtraPart;
-extern u32 gPadEnableMask;
-extern s32 gGameMode;
 extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
-extern s32 gLinkHeaderFlags, gLinkPlayerCount, gContinuing;
-extern s32 gCameraMode[];
-extern s32 gLinkSlotMask, gLinkSlotMaskInit;
+extern s32 gLinkPlayerCount, gContinuing;
+extern s32 gLinkSlotMaskInit;
 extern s32 gMusicOnDefault, gEffectsOnDefault;
 extern s32 gNewRecordRank;
-extern s32 gNumPlayers;
-extern RaceTime gNewRecordTime, gFinishTime;
+extern RaceTime gNewRecordTime;
 extern s32 gNewRecordTruck;
-extern s32 gPlayerRacers[];
-extern Racer gRacers[];
 extern s32 gPromptMsgTimer;
 extern s32 D_800949F8; /* write-only: cleared on the attract-mode reset, never read */
-extern float gCarriedDifficulty;
 extern float gTrackDifficulty[];
 extern volatile s32 gSoundStopPending;
 extern s32 D_8012C218; /* write-only: 0 on the menu entry, gFirstBoot on the first boot, never read */
@@ -35,23 +23,17 @@ extern s32 gFirstBoot;
 extern s32 gRecordTrack, gAttractTrack;
 extern void GfxPlaceListBuffers(s32);
 extern void LinkStubModeBegin(void);
-extern void AssetLoad(s32, s32);
 extern void RaceResetState(void);
 extern void RaceStartStub(void);
-extern void RacerSpawnTruckObjs(s32 *, s32);
 extern void CreditsLayoutInit(void);
 extern void FrontEndAssetsInit(void);
 extern void ObjPoolInit(void);
 extern void LinkStubModeReady(void);
-extern CameraViewTask *TaskCreate(Task, u32);
-extern FrontEndMenuCtx *TaskCreateRaw(Task, u32);
 extern void RacerObjsResetDefault(void);
-extern void FrameCountersReset(void);
 extern void LinkStubDropped(void);
 extern void CameraTask(void), FrontEndStateTask(void), FrontEndResultsTask(void), FrontEndMenuTask(void);
 extern void gFrontEndMainMenu(void), func_8031FB20(void), LinkStubTask(void), CreditsPromptTask(void);
 extern void CreditsStartWatchTask(void), FrontEndSplashTask(void), PlayerSlotCycleTask(void);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Front-end/game-mode start task: resets display state, then starts the
    tasks for the game state in gGameMode (0 race, 2 attract, 4 results,
@@ -98,7 +80,7 @@ void GameModeStartTask(void)
         gLinkSlotMask = gLinkSlotMaskInit;
         gMusicEnabled = gMusicOnDefault;
         gEffectsEnabled = gEffectsOnDefault;
-        TaskCreate(CameraTask, 0xC000)->view = 0;
+        ((CameraViewTask *)TaskCreate(CameraTask, 0xC000))->view = 0;
         if (gNewRecordRank != -1 && gNumPlayers == 1) {
             gNewRecordTime = gFinishTime;
             gNewRecordTruck = gRacers[gPlayerRacers[0]].truck;
@@ -133,7 +115,7 @@ void GameModeStartTask(void)
         gEffectsEnabled = gEffectsOnDefault;
         RacerObjsResetDefault();
         gCameraMode[0] = 8;
-        TaskCreate(CameraTask, 0xC000)->view = 0;
+        ((CameraViewTask *)TaskCreate(CameraTask, 0xC000))->view = 0;
         D_8012C218 = 0;
         task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
         task->menu = gFrontEndMainMenu;
@@ -173,7 +155,7 @@ void GameModeStartTask(void)
         TaskCreate(CreditsStartWatchTask, 0xC000);
         gCameraMode[0] = 8;
         gRecordTrack = gAttractTrack;
-        TaskCreate(CameraTask, 0xC000)->view = 0;
+        ((CameraViewTask *)TaskCreate(CameraTask, 0xC000))->view = 0;
         TaskCreateRaw(FrontEndStateTask, 0xC000);
         break;
     }

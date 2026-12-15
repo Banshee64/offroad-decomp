@@ -7,7 +7,6 @@ extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 extern void __osEnqueueAndYield(OSThread **queue);
 extern void __osEnqueueThread(OSThread **queue, OSThread *thread);
-extern OSThread *__osPopThread(OSThread **queue);
 extern void __osDispatchThread(void);
 /*
  * osStartThread: makes a waiting or stopped thread runnable (a stopped thread with

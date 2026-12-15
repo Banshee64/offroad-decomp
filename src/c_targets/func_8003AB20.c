@@ -1,9 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
 #include "offroad_draw.h"
-extern u32 gHudBlitMode, gTextX, gTextY;
 extern volatile DrawBlit gBlitCmd;
-extern void GfxDrawSprite(volatile void *);
 
 /* Blit HUD sprite descriptor (flags, palette, width, height, s, row) at (x,
  * y) with gBlitCmd, palette and image from the given bases; the text cursor

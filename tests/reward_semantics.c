@@ -16,7 +16,8 @@ const char *D_80080038[4] = {" NITRO", "0K CASH", " SUPERNITRO", " ANTI-CRUSH HE
 int D_80102218[2][4], D_800D5310[2], D_80097168[2];
 signed char D_800959A0[2];
 Racer D_80103BF0[2];
-RewardTask *D_80101F84[2], *currentSchedulerItem;
+RewardTask *D_80101F84[2];
+OffroadSchedulerItem *currentSchedulerItem;
 int D_8006DA10, D_8006D0A0, D_800969AC, D_801033E0;
 u32 D_80100130;
 static RewardTask task;
@@ -29,15 +30,15 @@ s32 func_800475FC(u32 id, u8 volume, float pitch, s32 owner) {
     sounds++;
     return 0;
 }
-RewardTask *func_80043E6C(OffroadSchedulerCallback callback, u32 mask) {
+void *func_80043E6C(OffroadSchedulerCallback callback, u32 mask) {
     assert(callback == func_800462F8 && mask == 0x2800);
     allocations++;
     if (fail) return 0;
     task.callback = callback;
     return &task;
 }
-void func_80043EBC(void *callback, int value) {
-    assert(callback == currentSchedulerItem->callback);
+void func_80043EBC(u32 callback, s32 value) {
+    assert(callback == (u32)currentSchedulerItem->callback);
     delay = value;
 }
 void func_8002FB10(int value) { assert(value == (toggles % 2 == 0)); toggles++; }
@@ -55,7 +56,7 @@ static void reset(void) {
     slot = fail = allocations = sounds = draws = toggles = delay = 0;
     D_8006DA10 = D_8006D0A0 = 0; D_800969AC = 1;
     D_80100130 = 0x80; D_801033E0 = 0;
-    currentSchedulerItem = &task; task.callback = func_800462F8;
+    currentSchedulerItem = (OffroadSchedulerItem *)&task; task.callback = func_800462F8;
 }
 int main(void) {
     int first, pending;

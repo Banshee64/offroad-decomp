@@ -1,13 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
-
-extern s32 gCameraView;
-extern s32 gCameraMode[];
-extern s32 gNumPlayers;
-extern s32 gPlayerRacers[];
-extern Racer gRacers[];
-extern s32 gNitroCamFrames;
-extern float gCameraNitroPull[];
+#include "offroad_camera.h"
+#include "offroad_race.h"
 
 /* Update and return the current player's gCameraNitroPull zoom: grows by 57.6
    up to 576 while the followed racer's 0x2BC timer runs and gNitroCamFrames

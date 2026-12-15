@@ -1,14 +1,11 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 #include "offroad_audio.h"
-extern unsigned char __osPfsPifRam[64];
 extern unsigned char D_80102110; /* __osContLastCmd */
 extern void __osSiGetAccess(void);
 extern void __osSiRelAccess(void);
 extern void __osPackRamWriteData(int channel, unsigned short address,
                          unsigned char *buffer);
-extern int __osSiRawStartDma(int direction, void *address);
-extern int osRecvMesg(void *queue, void *message, int flags);
 extern unsigned char __osContDataCrc(unsigned char *data);
 extern int __osPfsGetStatus(void *queue, int channel);
 /*
@@ -24,18 +21,18 @@ int __osContRamWrite(void *mq, int channel, unsigned short address,
     __OSContRamReadFormat packet;
     int retry;
     result = 0;
-    ptr = __osPfsPifRam;
+    ptr = (unsigned char *)&__osPfsPifRam;
     retry = 2;
     if (force != 1 && address < 7 && address != 0) return 0;
     __osSiGetAccess();
     D_80102110 = 3;
     __osPackRamWriteData(channel, address, buffer);
-    result = __osSiRawStartDma(1, __osPfsPifRam);
+    result = __osSiRawStartDma(1, &__osPfsPifRam);
     osRecvMesg(mq, 0, 1);
     do {
-        result = __osSiRawStartDma(0, __osPfsPifRam);
+        result = __osSiRawStartDma(0, &__osPfsPifRam);
         osRecvMesg(mq, 0, 1);
-        ptr = __osPfsPifRam;
+        ptr = (unsigned char *)&__osPfsPifRam;
         if (channel != 0) {
             for (i = 0; i < channel; i++) ptr++;
         }

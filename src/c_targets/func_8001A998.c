@@ -1,15 +1,12 @@
 /* kmc-flags: -g */
-#include "offroad_scene.h"
+#include "offroad_camera.h"
+#include "offroad_race.h"
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
 extern float gFltMaxRoll;
-extern u32 gPadEnableMask;
-extern s32 gCameraMode[];
 extern float FloatRecipSafe(float);
 extern float RandSigned(void);
-extern s32 RacerPlayerIndex(Racer *);
-extern u32 *TaskCreateRaw(void (*)(void), u32);
 extern void RacerCrashPhysics(Racer *), CameraMode1Task(void);
 
 /* Crash setup (rolling variant): derives a tumble strength from the
@@ -74,7 +71,7 @@ void RacerStartRoll(Racer *racer, s32 rollTurns, s32 pitchTurns)
     if (racer->flags & 2) {
         player = RacerPlayerIndex(racer);
         if (gCameraMode[player] == 0) {
-            TaskCreateRaw(CameraMode1Task, 0xC00)[5] = player;
+            ((CameraViewTask *)TaskCreateRaw(CameraMode1Task, 0xC00))->view = player;
         }
         gPadEnableMask &= 0xBF8FFFFF;
     }

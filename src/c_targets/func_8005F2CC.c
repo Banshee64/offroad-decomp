@@ -1,10 +1,8 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
-extern long __osBlockSum(OSPfs *pfs, unsigned char page_number,
-                         unsigned short *sum, unsigned char bank);
 /* __osPfsReleasePages: walk a file's page chain within one bank, marking
  * pages free and summing them; returns where the chain continues. */
-long __osPfsReleasePages(OSPfs *pfs, __OSInode *inode,
+s32 __osPfsReleasePages(OSPfs *pfs, __OSInode *inode,
                    unsigned char start_page, unsigned short *sum,
                    unsigned char bank, __OSInodeUnit *last_page,
                    int flag) {

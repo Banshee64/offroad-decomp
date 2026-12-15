@@ -1,11 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_camera.h"
+#include "offroad_race.h"
+extern s32 gCameraKeyIndex[], gCameraKeyClock[];
 
-extern s32 gCameraView;
-extern s32 gFrameTicks;
-extern s32 gCameraKeyIndex[];
-extern s32 gCameraKeyClock[];
-extern CameraParams gCameraKeyParams[];
 extern float FloatRecipSafe(float);
 
 /* Advance the current player's keyframe track: step to the next key when

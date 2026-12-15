@@ -3,11 +3,8 @@
 #include "offroad_audio.h"
 
 extern void *gAudioVoiceFlags; /* one byte per voice; only cleared */
-extern void AudioFillBytes(void *, u8, s32);
 extern void alInit(void *, ALSynConfig *);
 extern void alLink(ALLink *, ALLink *);
-extern void *alHeapDBAlloc(char *, s32, void *, s32, s32);
-extern void osCreateMesgQueue(void *, void **, s32);
 
 /* Audio manager setup: frame sizes, voice, DMA, command and output buffers. */
 void AudioCreateManager(ALSynConfig *synConfig, AudioConfig *cfg)
@@ -55,10 +52,10 @@ void AudioCreateManager(ALSynConfig *synConfig, AudioConfig *cfg)
         AudioFillBytes(gAudioManager.outputs[i]->data, 0, gAudioMaxSamples * 4);
     }
 
-    gAudioDmaMesgs = alHeapDBAlloc(0, 0, synConfig->heap, 1, gAudioMaxDmas * sizeof(AudioIoMesg));
-    AudioFillBytes(gAudioDmaMesgs, 0, gAudioMaxDmas * sizeof(AudioIoMesg));
+    gAudioDmaMesgs = alHeapDBAlloc(0, 0, synConfig->heap, 1, gAudioMaxDmas * sizeof(OSIoMesg));
+    AudioFillBytes(gAudioDmaMesgs, 0, gAudioMaxDmas * sizeof(OSIoMesg));
     gAudioDmaMesgBuf = alHeapDBAlloc(0, 0, synConfig->heap, 1, gAudioMaxDmas * sizeof(void *));
     AudioFillBytes(gAudioDmaMesgBuf, 0, gAudioMaxDmas * sizeof(void *));
-    osCreateMesgQueue(gAudioDmaQueue, gAudioDmaMesgBuf, gAudioMaxDmas);
+    osCreateMesgQueue(&gAudioDmaQueue, gAudioDmaMesgBuf, gAudioMaxDmas);
     alInit(gAudioManager.globals, synConfig);
 }

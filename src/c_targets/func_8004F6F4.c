@@ -2,9 +2,8 @@
 /* kmc-rodata: 0x80087B80 20 */
 #include "offroad_types.h"
 #include "offroad_audio.h"
+#include "offroad_os.h"
 
-extern u8 gVideoQueue[];
-extern s32 osRecvMesg(void *, s32 *, s32);
 extern void VideoOnSpDone(void);
 extern void VideoOnDpDone(void);
 extern void VideoOnRetrace(void);
@@ -15,11 +14,11 @@ extern void VideoOnPreNmi(void);
    gVideoQueue and run the handler for each request code 1..5. */
 void VideoEventThread(void *arg)
 {
-    s32 msg;
+    OSMesg msg;
 
     for (;;) {
-        osRecvMesg(gVideoQueue, &msg, 1);
-        switch (msg) {
+        osRecvMesg(&gVideoQueue, &msg, 1);
+        switch ((s32)msg) {
         case 1:
             VideoOnSpDone();
             break;

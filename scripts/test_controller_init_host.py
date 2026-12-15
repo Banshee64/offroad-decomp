@@ -24,7 +24,7 @@ unsigned long long func_80062010(void) { event(1); return now; }
 unsigned long long func_80069C40(unsigned long long a, unsigned long long b) {
     assert(b == 2); return a / b;
 }
-void func_80061EF0(OSMesgQueue *q, void *buffer, s32 n) {
+void func_80061EF0(OSMesgQueue *q, OSMesg *buffer, s32 n) {
     assert(n == 1);
     if (q == &D_8012C470) { assert(buffer == &D_801021C0); event(9); }
     else { timer_queue = q; timer_message = buffer; event(2); }
@@ -34,10 +34,11 @@ s32 func_80062810(OSTimer *t, unsigned long long value,
     assert(t && q == timer_queue && m == timer_message);
     assert(value == expected_delay && interval == 0); event(3); return 0;
 }
-void func_800623F0(void *q, void *m, s32 flags) {
+s32 func_800623F0(OSMesgQueue *q, OSMesg *m, s32 flags) {
     assert(flags == 1 && m);
     if (q == &main_queue) event(6);
     else { assert(q == timer_queue && m == timer_message); event(4); }
+    return 0;
 }
 void func_8005E994(u8 command) {
     assert(command == 0 && D_800970E4 == 4); event(5);

@@ -2,9 +2,7 @@
 #include "offroad_race.h"
 
 extern s32 gRecordTrack;
-extern s32 gNumPlayers;
 extern RaceRecordTime gBestTimeTables[][10];
-extern RaceTime gFinishTime;
 
 /* Rank (0-9) the current race time (gFinishTime minutes, seconds,
    hundredths) would take in track gRecordTrack's best-times

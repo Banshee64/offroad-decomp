@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
+#include "offroad_race.h"
 
 extern float gDifficulty;   /* base difficulty */
 extern float gTuningWeights[]; /* per-value weights */
 extern u32 gTunedValues[];
-extern void RacerApplyTuning(Racer *, u32 *);
 
 /* Blend the base difficulty (gDifficulty, squared at 70%) towards its full
    value by progress^2, scale the five tuning values by it (keeping at
@@ -37,7 +37,7 @@ void RacerTuneByDifficulty(Racer *racer, u32 *values, float progress)
         values++;
         weights++;
     }
-    RacerApplyTuning(racer, gTunedValues);
+    RacerApplyTuning(racer, (RaceTuning *)gTunedValues);
     if (racer->nitroCount < 2) {
         racer->nitroCount = 2;
     }

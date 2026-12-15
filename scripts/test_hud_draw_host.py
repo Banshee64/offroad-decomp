@@ -18,15 +18,14 @@ DRAW = r'''
 #include <stdio.h>
 #define OFFROAD_HOST_TEST
 #include "offroad_types.h"
+#include "offroad_draw.h"
 /* The command builders view the HUD globals with different types (a Blit
    struct, word symbols); each is built as its own translation unit, as in
    the game. */
-void func_8003A9D8(u32 x, u32 y, u32 width, u32 height, u32 *sprite, u32 texels, u32 palettes);
-void func_8003AB20(u32 *descriptor, u32 x, u32 y, u32 texels, u32 palettes);
 void func_80039AF4(void);
 void func_80039BA4(u32 offset);
 void func_80039C54(u32 offset);
-u32 D_80103370,D_8010220C,D_80096410;
+s32 D_80103370,D_8010220C,D_80096410;
 /* The blit command D_800969F0..D_80096A28 is one 15-word block in the game;
    func_8003A9D8 writes it as a struct, the others through word symbols. */
 volatile u32 hud_blit[15];
@@ -47,11 +46,11 @@ __asm__(".globl D_800969F0\n.set D_800969F0, hud_blit\n"
         ".globl D_80096A28\n.set D_80096A28, hud_blit+56");
 static u32 expected[15],expected_cursor,expected_y;
 static int mutate,calls,cases;
-void func_80015160(volatile void *command) {
-    assert(command==hud_blit);
+void func_80015160(DrawBlit *command) {
+    assert((volatile void *)command==hud_blit);
     for(int i=0;i<15;i++) assert(hud_blit[i]==expected[i]);
-    assert(D_8010220C==expected_cursor && D_80096410==expected_y);
-    if(mutate) D_8010220C=UINT32_MAX;
+    assert((u32)D_8010220C==expected_cursor && (u32)D_80096410==expected_y);
+    if(mutate) D_8010220C=-1;
     calls++;
 }
 static u32 seed=0x934D12;
@@ -67,9 +66,9 @@ static void run(int native,u32 *d,u32 x,u32 y,u32 w,u32 h,u32 texels,u32 palette
     expected[10]=d[4];expected[11]=d[4]+d[2]-1;
     expected[12]=((d[3]-1)<<8)|(d[4]+d[2]-1);
     expected[13]=((d[3]-1)<<8)|d[4];expected[14]=palettes+d[5]*128;
-    if(native) func_8003AB20(d,x,y,texels,palettes);
-    else func_8003A9D8(x,y,w,h,d,texels,palettes);
-    assert(calls==1 && D_8010220C==(m?0:right+1));cases++;
+    if(native) func_8003AB20((DrawSprite *)d,x,y,texels,palettes);
+    else func_8003A9D8(x,y,w,h,(DrawSprite *)d,texels,palettes);
+    assert(calls==1 && (u32)D_8010220C==(m?0:right+1));cases++;
 }
 static void shape(int kind,u32 offset) {
     mutate=0;calls=0;D_8010220C=expected_cursor=77;D_80096410=expected_y=99;
@@ -112,7 +111,7 @@ NUMBER = r'''
 #include <stdio.h>
 #define OFFROAD_HOST_TEST
 #include "src/c_targets/func_80039D0C.c"
-u32 D_8010220C,D_80096410;
+s32 D_8010220C,D_80096410;
 u32 D_800907E4,D_80095F90;
 DrawSprite D_801ACC40[39]; /* gHudGlyphSprites */
 static u32 byte_offset;
@@ -120,21 +119,21 @@ static int kinds[9],values[9],want,count,cases;
 static void advance(void) {
     D_8010220C+=13;D_80096410+=3;D_800907E4+=16;D_80095F90+=128;
 }
-void func_8003A7C4(s32 n,u32 x,u32 y,u32 t,u32 p,s32 bank) {
+void func_8003A7C4(s32 n,s32 x,s32 y,s32 t,s32 p,s32 bank) {
     assert(count<want && kinds[count]==0 && n==values[count]);
-    assert(x==D_8010220C && y==D_80096410 && t==D_800907E4+byte_offset);
-    assert(p==D_80095F90 && bank==20);count++;advance();
+    assert(x==D_8010220C && y==D_80096410 && (u32)t==D_800907E4+byte_offset);
+    assert((u32)p==D_80095F90 && bank==20);count++;advance();
 }
-void func_8003A9D8(u32 x,u32 y,u32 w,u32 h,DrawSprite *d,u32 t,u32 p) {
-    assert(count<want && kinds[count]==1 && w==(u32)values[count] && h==18);
+void func_8003A9D8(s32 x,s32 y,s32 w,s32 h,DrawSprite *d,s32 t,s32 p) {
+    assert(count<want && kinds[count]==1 && w==values[count] && h==18);
     assert(d==D_801ACC40+(w==6?37:w==4?36:38));
-    assert(x==D_8010220C && y==D_80096410 && t==D_800907E4+byte_offset);
-    assert(p==D_80095F90);count++;advance();
+    assert(x==D_8010220C && y==D_80096410 && (u32)t==D_800907E4+byte_offset);
+    assert((u32)p==D_80095F90);count++;advance();
 }
 static void expect(int kind,int value) { kinds[want]=kind;values[want++]=value; }
 static void run(u32 a,u32 b,u32 c,u32 offset) {
     want=count=0;byte_offset=offset*2;
-    D_8010220C=0xfffffff8;D_80096410=0x7ffffffb;D_800907E4=0xfffffff0;D_80095F90=0xffffff80;
+    D_8010220C=(s32)0xfffffff8;D_80096410=0x7ffffffb;D_800907E4=0xfffffff0;D_80095F90=0xffffff80;
     expect(0,a&0xffff);expect(1,6);
     if((b&0xffff)<10) expect(0,0);
     expect(0,b&0xffff);expect(1,4);

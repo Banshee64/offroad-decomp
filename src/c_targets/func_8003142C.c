@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
-extern s32 gNumPlayers, gPlayerRacers[];
-extern Racer gRacers[];
+#include "offroad_race.h"
 
 /* Return the slot whose racer record is `model` (0 if none). */
 s32 RacerPlayerIndex(Racer *model)

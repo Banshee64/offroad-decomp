@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_racer.h"
 extern float FloatRecipSafe(float);
 
 /* For the four RacerWheel records (0x68 bytes, read as words): add flags

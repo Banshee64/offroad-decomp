@@ -1,22 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_camera.h"
-
-extern s32 gCameraView;
-extern s32 gCameraMode[];
-extern SceneObject *gCameraTargets[];
-extern Camera *gCamera;
-extern s32 gPlayerRacers[];
-extern Racer gRacers[];
-extern Racer gCameraFollower[];
+#include "offroad_draw.h"
 extern s32 gCameraEasing[];
-extern CameraParams gCameraKeyParams[];
-extern CameraParams gCameraTarget[];
+
+extern Racer gCameraFollower[];
 extern CameraParams gCameraPreset11; /* gCameraPresets[11] */
 extern CameraParams *gCameraPresets[];
-extern s32 AngleAtan2Lerp(float, float);
 extern void CameraEaseKeyParams(CameraParams *);
-extern void CameraAdjustToRoad(CameraParams *);
-extern void CameraFollow(CameraParams *);
 extern void CameraUpdateFollower(void);
 
 /* Camera modes 10 and 11 for the current player: mode 10 aims at the

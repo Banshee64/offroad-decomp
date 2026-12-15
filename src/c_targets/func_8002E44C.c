@@ -1,7 +1,5 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern ObjSlideCtx *gCurrentTask; /* current scheduler context */
-extern void TaskSetNext(u32 callback, s32 delay);
 extern void ObjSlideLoopWait(void);
 
 /* Put the sliding object back at its start item's x/z, reset the run (distance,
@@ -9,13 +7,13 @@ extern void ObjSlideLoopWait(void);
    ObjSlideLoopWait. */
 void ObjSlideLoopReset(void)
 {
-    gCurrentTask->obj->pos.x = gCurrentTask->points[gCurrentTask->idx].pos.x;
-    gCurrentTask->obj->pos.z = gCurrentTask->points[gCurrentTask->idx].pos.z;
-    gCurrentTask->groundHit = 0;
-    gCurrentTask->groundKey = -1;
-    gCurrentTask->curSlot = gCurrentTask->homeSlot;
-    gCurrentTask->cell = gCurrentTask->section;
-    gCurrentTask->obj->slot = 0;
-    gCurrentTask->dist = 0;
+    TASK_CTX(ObjSlideCtx)->obj->pos.x = TASK_CTX(ObjSlideCtx)->points[TASK_CTX(ObjSlideCtx)->idx].pos.x;
+    TASK_CTX(ObjSlideCtx)->obj->pos.z = TASK_CTX(ObjSlideCtx)->points[TASK_CTX(ObjSlideCtx)->idx].pos.z;
+    TASK_CTX(ObjSlideCtx)->groundHit = 0;
+    TASK_CTX(ObjSlideCtx)->groundKey = -1;
+    TASK_CTX(ObjSlideCtx)->curSlot = TASK_CTX(ObjSlideCtx)->homeSlot;
+    TASK_CTX(ObjSlideCtx)->cell = TASK_CTX(ObjSlideCtx)->section;
+    TASK_CTX(ObjSlideCtx)->obj->slot = 0;
+    TASK_CTX(ObjSlideCtx)->dist = 0;
     TaskSetNext((u32)ObjSlideLoopWait, 0);
 }

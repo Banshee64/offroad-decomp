@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
-#include "offroad_names.h"
+#include "offroad_race.h"
 
 /* Empty stub. */
-void ArcadeStubCount(void)
+void ArcadeStubCount(s32 event)
 {
 }

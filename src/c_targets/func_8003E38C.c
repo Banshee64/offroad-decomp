@@ -13,9 +13,8 @@
  * - Separate first/second tests (retail does not merge 0x100/0x200).
  * - Every exit goes through `done` (direct returns change 24 words). */
 #include "offroad_track.h"
-extern s32 gNumPlayers;
-extern u32 gTrackSectionCount, gWindowBackEndId[], gWindowBackCount[], gWindowAheadCount[];
-extern u32 gObjList100Ptr, gObjList200Ptr, gObjLinkedListPtr;
+#include "offroad_race.h"
+extern u32 gObjList100Ptr, gObjList200Ptr;
 
 /* Returns the input ID when unresolved, otherwise a cached or linked address. */
 u32 ObjFindTaggedInList(TrackItem *item, s32 id, u32 position, u32 flags)
@@ -49,7 +48,7 @@ u32 ObjFindTaggedInList(TrackItem *item, s32 id, u32 position, u32 flags)
     if (second) node = gObjList200Ptr;
     if (first) goto search;
     if (second) goto search;
-    node = gObjLinkedListPtr;
+    node = (u32)gObjLinkedListPtr;
 search:
     flags = (u32)(unsigned long)((SceneObject *)(unsigned long)node)->listNext;
     if (!flags) goto done;

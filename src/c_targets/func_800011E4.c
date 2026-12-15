@@ -1,36 +1,21 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
+#include "offroad_collision.h"
 
-extern s32 gNumPaths;
-extern TrackPath **gPaths;
-extern s32 gPathDirection;
-extern s32 gNumRacers;
-extern s32 gTrackStartSection;
-extern Racer gRacers[];
-extern u8 *gRacerMatrices;
-extern u8 *gRacerInvMtx;
-extern u8 **gRacerMtxPtrs;
-extern u8 **gRacerInvMtxPtrs;
-extern Racer *gRacersByPlace[];
 extern s16 gAiDifficulty;
 extern s16 gAiPacing;
-extern TrackAiPaceRow gAiPaceTable[];
 extern TrackAiPace gAiDifficultyPace[];
-extern s32 gGameMode;
 extern TrackPath *gCurPath;
-extern s32 gStartLineDist;
 extern s32 gNextCheckpoint;
 extern s32 gCheckpointBonusIdx;
 
 extern s32 AngleAtan2(float, float);
-extern float AngleSinCos(s32, float *);
 extern float FloatRecipSafe(float);
-extern float CollGroundHeight(float, float, s32 *, s32 *, s32 *, s32 *);
 extern void PathSnapNearest(Racer *);
 extern float PathRoadFraction(Racer *);
-extern void MtxEulerTransAndInv(void *, float *, void *, void *);
 extern void PathSelectCurrent(Racer *);
-extern void RacerCountLap(Racer *);
 
 /* Place the racers on the starting grid. Finds the track point nearest
  * pos, then lays the grid out backwards from it, two abreast, 2560 units
@@ -101,7 +86,7 @@ void RacerPlaceOnGrid(s32 *pos)
         dz = f * dirZ;
         racer->pos.x -= dx;
         racer->pos.z -= dz;
-        racer->pos.y = CollGroundHeight(racer->pos.x, racer->pos.z, &racer->section, hit, &found, &kind);
+        racer->pos.y = CollGroundHeight(racer->pos.x, racer->pos.z, &racer->section, hit, (TrackItem **)&found, &kind); /* found is a word local */
         if (racer->pos.y == 1.1754942e-38f) {
             racer->pos.y = path->right[near].y * f + path->left[near].y * (1.0f - f);
         }
@@ -109,9 +94,9 @@ void RacerPlaceOnGrid(s32 *pos)
         racer->pos.y += racer->body->rearY;
         PathSnapNearest(racer);
         racer->roadPos = PathRoadFraction(racer);
-        MtxEulerTransAndInv(racer->body->angle, &racer->pos.x, gRacerMatrices + racer->index * 0x30, gRacerInvMtx + racer->index * 0x30);
-        gRacerMtxPtrs[racer->index] = gRacerMatrices + racer->index * 0x30;
-        gRacerInvMtxPtrs[racer->index] = gRacerInvMtx + racer->index * 0x30;
+        MtxEulerTransAndInv(racer->body->angle, &racer->pos.x, gRacerMatrices + racer->index, gRacerInvMtx + racer->index);
+        gRacerMtxPtrs[racer->index] = gRacerMatrices + racer->index;
+        gRacerInvMtxPtrs[racer->index] = gRacerInvMtx + racer->index;
         cell = racer->section;
     }
     for (i = 0; i < gNumRacers; i++) {

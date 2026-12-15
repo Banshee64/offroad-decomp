@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
-extern float *gScratchMtx; /* 3x4 matrix */
+#include "offroad_scene.h"
 
 extern RacerVec3 gCollVelDelta;
 extern float gCollTmp4;
@@ -12,7 +12,7 @@ extern float FloatRecipSafe(float);
    scaled by 6.8356525e8 / radius^2: the spin rate of a knocked object. */
 float ObjKnockSpinRate(float *vel, float bx, float by, float bz, float radius)
 {
-    float *mtx = gScratchMtx;
+    float *mtx = gScratchMtx->m[0];
 
     gCollVelDelta.x = vel[0] * mtx[0] + vel[1] * mtx[4] + vel[2] * mtx[8];
     gCollVelDelta.z = vel[0] * mtx[2] + vel[1] * mtx[6] + vel[2] * mtx[10];

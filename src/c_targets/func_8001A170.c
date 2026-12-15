@@ -1,9 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
 
-
 extern RacerParams *gCurRacerParams;
-extern RacerBody *gCurRacerBody;
 extern float FloatRecipSafe(float);
 
 /* Top speed in top gear: rearY * 13.96 / (gearRatio[3] * driveRatio); caches the

@@ -1,43 +1,25 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_racer.h"
+#include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern Racer gRacers[];
-extern s32 *gCurrentTask;
-extern s32 gRaceInputActive;
 extern float gTextScale;
-extern s32 gNumPlayers;
 extern float gFinishDifficultyStep[];
 extern u8 gTextYouPlaced[];
 extern u8 gTextTimeExpired[];
 extern u8 gTextYouRanked[];
 extern u8 gTextOverallRank[];
 extern float gDifficulty;
-extern float gCarriedDifficulty;
-extern s32 gCountdownSprite;
-extern s32 gDemoSegment;
-extern s32 gTextY;
-extern s32 gFrameTicks;
-extern s32 gDemoRacer;
 extern s32 gFinishedBeforePlayer;
 extern volatile s32 gSoundStopPending;
-extern s32 gPlayerRacers[]; /* selected vehicle per human player */
 extern s32 gAttractTrack;
-extern s32 gTextFlags;
 extern s32 gQualifyMode;
-extern s32 gTextX;
-extern s32 gLinkSession;
 extern s32 gPlayerFinished;
-extern float gCountdownScale;
 extern s32 D_801067D0; /* only cleared (GameStateInit) and tested == 0 here and in AiUpdateCatchUp */
 extern void RaceLeaveTask(void);
-extern void TextDraw(s32, s32, u8 *);
-extern void TextDrawOrdinal(s32, s32, s32);
 extern void TextDrawBonus(s32, s32, s32);
-extern void GfxFullScreenQuad(void);
-extern void TaskKillClass(s32, s32);
-extern void RacerDecayTuning(s32);
-extern void TaskSetNext(void *, s32);
 
 /* Results step: while task word 8 counts down, fade the master volume,
    play sound 0x456 once and draw the single player's place, prize and
@@ -48,13 +30,13 @@ void RaceResultsStep(void)
     s32 i;
 
     gRaceInputActive &= ~1;
-    if (gCurrentTask[8] > 0) {
-        if (gCurrentTask[8] < gMasterVolume) {
-            MasterVolumeSet(gCurrentTask[8]);
+    if (TASK_CTX(s32)[8] > 0) {
+        if (TASK_CTX(s32)[8] < gMasterVolume) {
+            MasterVolumeSet(TASK_CTX(s32)[8]);
         }
-        gCurrentTask[8] -= gFrameTicks;
-        if (gCurrentTask[8] < 0xB4 && gCurrentTask[9] == 0) {
-            gCurrentTask[9] = SoundPlayInOwnSlot(0x456);
+        TASK_CTX(s32)[8] -= gFrameTicks;
+        if (TASK_CTX(s32)[8] < 0xB4 && TASK_CTX(s32)[9] == 0) {
+            TASK_CTX(s32)[9] = SoundPlayInOwnSlot(0x456);
         }
         gCountdownScale += 0.1f;
         if (gCountdownScale > 1.0f) {
@@ -73,11 +55,11 @@ void RaceResultsStep(void)
                 gTextFlags &= ~4;
                 gTextY = (float)gTextY - 3.25f;
                 TextDrawOrdinal(gTextX, gTextY, gRacers[gPlayerRacers[0]].place + 1);
-                if (gCurrentTask[7] != 0) {
+                if (TASK_CTX(s32)[7] != 0) {
                     gTextScale = 0.75f;
                     gTextX = 0x100;
                     gTextFlags |= 4;
-                    TextDrawBonus(0x100, 0x14F, gCurrentTask[7]);
+                    TextDrawBonus(0x100, 0x14F, TASK_CTX(s32)[7]);
                     gTextFlags &= ~4;
                 }
             } else if (gLinkSession == 0 || gPlayerFinished == 0) {
@@ -98,11 +80,11 @@ void RaceResultsStep(void)
                 gTextFlags &= ~4;
                 gTextY = (float)gTextY - 3.25f;
                 TextDrawOrdinal(gTextX, gTextY, gRacers[gPlayerRacers[0]].place + 1);
-                if (gCurrentTask[7] != 0) {
+                if (TASK_CTX(s32)[7] != 0) {
                     gTextScale = 0.75f;
                     gTextX = 0x100;
                     gTextFlags |= 4;
-                    TextDrawBonus(0x100, 0x14F, gCurrentTask[7]);
+                    TextDrawBonus(0x100, 0x14F, TASK_CTX(s32)[7]);
                     gTextFlags &= ~4;
                 }
             }
@@ -122,7 +104,7 @@ void RaceResultsStep(void)
                 gTextY = (float)gTextY + 3.25f;
             }
         }
-        TaskSetNext((void *)gCurrentTask[1], 1);
+        TaskSetNext(TASK_CTX(s32)[1], 1);
     } else {
         for (i = 0; i < gNumPlayers; i++) {
             SoundUpdateEngine(0, 0, 0, i);
@@ -156,6 +138,6 @@ void RaceResultsStep(void)
                 gCarriedDifficulty = 0.0f;
             }
         }
-        TaskSetNext((void *)RaceLeaveTask, 2);
+        TaskSetNext((u32)RaceLeaveTask, 2);
     }
 }

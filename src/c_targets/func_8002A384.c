@@ -1,13 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern SceneTask *gCurrentTask; /* current scheduler context */
-extern u32 gObjFlagHasTask;
 extern void TaskExit(void);
 
 /* Place the context object at a fixed position and clear its active flags. */
 void ObjPlaceFixedTask(void)
 {
-    SceneObject *object = gCurrentTask->obj;
+    SceneObject *object = TASK_CTX(SceneTask)->obj;
 
     object->pos.x = -37815.85f;
     object->pos.y = -53810.06f;

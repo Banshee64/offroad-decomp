@@ -2,57 +2,33 @@
 #include "offroad_sound.h"
 #include "offroad_race.h"
 #include "offroad_object.h"
+#include "offroad_camera.h"
+#include "offroad_draw.h"
 
 /* The tasks started here (countdown, record blink, banner) take a start
  * count in their first word; one view for the three (no shared type). */
 typedef struct {
     GAME_TASK_HEAD
     /* 0x14 */ s32 count;
-} Task;
+} FinishCountTask;
 
-extern void RacerStopControl(Racer *);
 extern void HudNewRecordStep(void);
 extern void HudFreeRaceBanner(void);
 extern void RaceFinishCountdownTask(void);
 extern void FinishLoopSoundTask(void);
-extern u32 gPadEnableMask;
-extern u32 gAnnouncerEvents;
-extern s32 gNumPlayers;
 extern s32 gFreePlay;
-extern s32 gHudBlinkTimer;
-extern u16 gNumFinished;
-extern RaceTime gFinishTime;
-extern s32 gDemoSegment;
-extern RaceTime gRaceTime;
 extern s32 gRecordTrack;
-extern u32 gRaceTimeLeft;
 extern s32 gFinishedBeforePlayer;
 extern s32 gNewRecordRank;
-extern s32 gCameraModeChoice[];
-extern s32 gPlayerRacers;
-extern Racer *gRaceWinner;
 extern s32 gFreeRaceWon;
 extern RaceTime gWinnerTime;
-extern s32 gGameMode;
-extern Racer gRacers[];
-extern s32 gLinkSession;
-extern struct RacerBody *gCameraTargets[];
-extern Racer *gRacersByPlace[];
 extern s32 gPlayerFinished;
 extern RaceTime gLastFinishTime;
-extern s32 gTrack;
-extern s32 gSavedCameraModes[];
 extern int abs(int);
 extern void RacerCheckOvertake(Racer *);
 extern void ClockStopCountdown(void);
-extern s32 RacerPlayerIndex(Racer *);
 extern s32 ScoreBestTimeRank(void);
 extern float FloatRecipSafe(float);
-extern Task *TaskCreate(void *, s32);
-extern s32 ArcadeValueGet(s32);
-extern void ArcadeStubSet(s32, s32);
-extern void ArcadeStubCount(s32);
-extern void CameraForceMode4(s32);
 
 /* Racer crossing the finish line. Skips racers already finished (flag 8);
    flag 4 just finishes. The first finisher records the race time; the racer
@@ -63,7 +39,7 @@ extern void CameraForceMode4(s32);
    at the end. */
 void RacerFinish(Racer *racer)
 {
-    Task *task;
+    FinishCountTask *task;
     s32 i;
     s32 n;
     s32 delay;
@@ -73,7 +49,7 @@ void RacerFinish(Racer *racer)
         return;
     }
     if (!(racer->flags & 2)) {
-        if (!(gRacers[gPlayerRacers].flags & 8)) {
+        if (!(gRacers[gPlayerRacers[0]].flags & 8)) {
             gFinishedBeforePlayer++;
         }
     }
@@ -84,7 +60,7 @@ void RacerFinish(Racer *racer)
     }
     if (gPlayerFinished == 0 && (racer->flags & 1)) {
         gPlayerFinished = 1;
-        task = TaskCreate((void *)RaceFinishCountdownTask, 0xC00);
+        task = TaskCreate(RaceFinishCountdownTask, 0xC00);
         if (task) {
             task->count = 180;
         }
@@ -118,10 +94,10 @@ void RacerFinish(Racer *racer)
                 task->count = 20;
             }
         }
-        TaskCreate((void *)FinishLoopSoundTask, 0x2801)->delay = 2;
+        ((FinishCountTask *)TaskCreate(FinishLoopSoundTask, 0x2801))->delay = 2;
         ClockStopCountdown();
         gPadEnableMask &= 0xBF8DFFFF;
-        if (gRaceWinner != &gRacers[gPlayerRacers]) {
+        if (gRaceWinner != &gRacers[gPlayerRacers[0]]) {
             MusicPlay(6);
             n = ((gFinishTime.minutes * 60 + gFinishTime.seconds) * 100 + gFinishTime.hundredths);
             n -= ((gLastFinishTime.minutes * 60 + gLastFinishTime.seconds) * 100 + gLastFinishTime.hundredths);
@@ -161,7 +137,7 @@ void RacerFinish(Racer *racer)
                 }
             }
         }
-    } else if (gRaceWinner == &gRacers[gPlayerRacers] && racer->place == 1) {
+    } else if (gRaceWinner == &gRacers[gPlayerRacers[0]] && racer->place == 1) {
         n = ((gRaceTime.minutes * 60 + gRaceTime.seconds) * 100 + gRaceTime.hundredths);
         n -= ((gFinishTime.minutes * 60 + gFinishTime.seconds) * 100 + gFinishTime.hundredths);
         if (n < 31) {

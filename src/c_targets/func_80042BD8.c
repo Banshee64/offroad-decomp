@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
 
-extern float AngleSinCosLerp(s32, float *);
-
 /* Inverse of MtxEulerTransAndInv's rotation-plus-translation matrix only: the
    transposed rotation and the back-rotated translation. */
 void MtxEulerTransInv(s32 *angles, float *pos, MtxF34 *inv)

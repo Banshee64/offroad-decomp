@@ -1,9 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
-extern SceneObject *gObjFreeList;
-extern u32 gObjFlagPersistent, gObjFlagHasAnim, gObjFlagHasTask, gObjFlagActive;
-extern u32 *gSectionObjCounts;
-extern void AnimStop(SceneObject *), ObjKillTask(SceneObject *);
+#include "offroad_object.h"
 
 /* Free the objects on the secondary list after current whose tag & mask == id;
  * gObjFlagPersistent ones only go inactive, with slot and prevSlot pointers turned back into ids. */

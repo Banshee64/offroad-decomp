@@ -23,17 +23,14 @@
    - count is the max of the two course counts as a conditional
      expression (retail's copy and load order). */
 #include "offroad_track.h"
+#include "offroad_race.h"
 
 extern s16 gAiDifficulty;
-extern float gAiPaceTable[][4];
 extern TrackAiPace gAiDifficultyPace[];
 extern TrackAiPace gAiTrackPace[];
 extern TrackAiPace gAiStagePace[];
-extern s32 gPlayerRacers;
 extern s32 gQualifyMode;
 extern s32 gQualifyStage;
-extern Racer gRacers[];
-extern s32 gTrack;
 
 s32 AiPaceMode(Racer *racer)
 {
@@ -47,7 +44,7 @@ s32 AiPaceMode(Racer *racer)
 
     slot = RACER_AI_PLACE_BYTE(racer) & 0xF;
     bias = gAiDifficultyPace[gAiDifficulty].bias;
-    lead = &gRacers[gPlayerRacers];
+    lead = &gRacers[gPlayerRacers[0]];
     if (gQualifyMode != 0) {
         count = gAiStagePace[gQualifyStage].count;
         bias += gAiStagePace[gQualifyStage].bias;
@@ -60,33 +57,33 @@ s32 AiPaceMode(Racer *racer)
     }
     if (slot < count) {
         if (racer->aiState & 0x10000000) {
-            target = gAiPaceTable[slot][0] + bias;
+            target = gAiPaceTable[slot].target[0] + bias;
             bias = lead->forwardSpeed; target *= bias; bias = racer->forwardSpeed;
         } else {
-            target = gAiPaceTable[slot][1] + bias;
+            target = gAiPaceTable[slot].target[1] + bias;
             bias = lead->forwardSpeed; target *= bias; bias = racer->forwardSpeed;
         }
     } else if (slot < count + 2) {
         if (racer->aiState & 0x10000000) {
-            target = gAiPaceTable[slot][0] + bias;
+            target = gAiPaceTable[slot].target[0] + bias;
             bias = lead->forwardSpeed; target *= bias; bias = racer->forwardSpeed;
         } else {
-            target = gAiPaceTable[slot][1] + bias;
+            target = gAiPaceTable[slot].target[1] + bias;
             bias = lead->forwardSpeed; target *= bias; bias = racer->forwardSpeed;
         }
     } else {
         if (racer->aiState & 0x20000000) {
-            target = gAiPaceTable[slot][1];
+            target = gAiPaceTable[slot].target[1];
             bias = 0.02f;
             target -= bias;
             bias = lead->forwardSpeed; target *= bias; bias = racer->forwardSpeed;
         } else if (slot + 1 < racer->place) {
-            target = gAiPaceTable[slot][0];
+            target = gAiPaceTable[slot].target[0];
             bias = 0.02f;
             target -= bias;
             bias = lead->forwardSpeed; target *= bias; bias = racer->forwardSpeed;
         } else {
-            target = gAiPaceTable[slot][0] + bias;
+            target = gAiPaceTable[slot].target[0] + bias;
             bias = 0.04f;
             target -= bias;
             bias = lead->forwardSpeed; target *= bias; bias = racer->forwardSpeed;

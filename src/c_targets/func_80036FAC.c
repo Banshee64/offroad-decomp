@@ -1,20 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 #include "offroad_racer.h"
+#include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern s32 *gCurrentTask; /* current scheduler context */
-extern s32 gFrameTicks;
-extern s32 gNumRacers;
-extern s32 gPlayerRacers[];
-extern Racer gRacers[];
-extern volatile u32 gPadInputPressed[];
-extern u32 gPadEnableMask;
-extern s32 gCountdownSprite;
-extern float gCountdownScale;
-extern void RacerRequestNitro(Racer *);
 extern void RacerPhysicsPreRace(Racer *);
 extern void RacerPhysicsDrive(Racer *);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Scheduler task counting down context word 7. Each time the step timer
    (word 6) runs out, it processes record index word 5 and moves on to the
@@ -28,19 +20,19 @@ void RaceReleaseGridStep(void)
     Racer *rec;
     s32 i;
 
-    if (gCurrentTask[7] > 0) {
-        gCurrentTask[7] -= gFrameTicks;
-        gCurrentTask[6] -= gFrameTicks;
-        if (gCurrentTask[6] <= 0 && (i = gCurrentTask[5]) >= 0) {
+    if (TASK_CTX(s32)[7] > 0) {
+        TASK_CTX(s32)[7] -= gFrameTicks;
+        TASK_CTX(s32)[6] -= gFrameTicks;
+        if (TASK_CTX(s32)[6] <= 0 && (i = TASK_CTX(s32)[5]) >= 0) {
             rec = &gRacers[i];
             if (!(rec->flags & 1) && i >= gNumRacers - 4) {
                 rec->flags |= 0x400000;
-                if (gCurrentTask[5] >= gNumRacers - 2) {
+                if (TASK_CTX(s32)[5] >= gNumRacers - 2) {
                     rec->nitroCount++;
                     RacerRequestNitro(rec);
                 }
             }
-            if (gCurrentTask[5]-- == gPlayerRacers[0]) {
+            if (TASK_CTX(s32)[5]-- == gPlayerRacers[0]) {
                 gPadInputPressed[0] &= ~0x40000000;
                 gPadEnableMask |= 0x40000000;
                 gPadInputPressed[1] &= ~0x40000000;
@@ -50,16 +42,16 @@ void RaceReleaseGridStep(void)
                 rec->rpm = 0;
                 rec->physicsFunc = RacerPhysicsDrive;
             }
-            gCurrentTask[6] += 2;
+            TASK_CTX(s32)[6] += 2;
         }
         gCountdownScale += 0.1f;
         if (gCountdownScale > 1.0f) {
             gCountdownScale = 1.0f;
         }
-        TaskSetNext(gCurrentTask[1], 1);
+        TaskSetNext(TASK_CTX(s32)[1], 1);
     } else {
         gCountdownSprite = 0;
         gCountdownScale = 0.0f;
-        TaskSetNext(gCurrentTask[1], -1);
+        TaskSetNext(TASK_CTX(s32)[1], -1);
     }
 }

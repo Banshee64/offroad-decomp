@@ -1,21 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_racer.h"
+#include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern u32 *gCurrentTask; /* current scheduler context */
-extern s32 gScreenBlanked;
-extern s32 gGameMode;
 extern s32 gRaceTimeUp;
-extern s32 gLinkSession;
 extern s32 gRaceEndReady;
-extern Racer gRacers[];
-extern s32 gPlayerRacers[];
-extern s32 gNumPlayers;
-extern u32 gRaceTimeLeft;   /* countdown */
-extern u32 gAnnouncerEvents;
 extern s32 gTimeUpLocal;
 extern s32 gTimeUpAll;
-extern void TaskSetNext(u32 callback, s32 delay);
 extern void RaceFinishTask(void);
 
 /* Race clock step: below 11 seconds (no player hidden by flag 8) cue the
@@ -34,7 +27,7 @@ void RaceTimerStep(void)
             hidden |= gRacers[gPlayerRacers[1]].flags & 8;
         }
         count = gRaceTimeLeft;
-        if (count < gCurrentTask[5] && ((count < 11) & (hidden == 0))) {
+        if (count < TASK_CTX(u32)[5] && ((count < 11) & (hidden == 0))) {
             if (count == 10) {
                 gAnnouncerEvents |= 1;
             } else if (count < 4 && gNumPlayers == 1) {
@@ -47,8 +40,8 @@ void RaceTimerStep(void)
                 }
             }
         }
-        gCurrentTask[5] = gRaceTimeLeft;
-        TaskSetNext(gCurrentTask[1], 1);
+        TASK_CTX(u32)[5] = gRaceTimeLeft;
+        TaskSetNext(TASK_CTX(u32)[1], 1);
     } else {
         gRaceTimeUp = 1;
         if (gLinkSession == 0) {

@@ -84,7 +84,7 @@ SCANNERS = r'''
 #include "src/c_targets/func_8004CB80.c"
 #include "src/c_targets/func_8004C954.c"
 SceneObject *D_8007F848, *D_8007F84C, *D_8007F834; /* typed sentinels and free list (-m32) */
-u32 *D_80082784;
+s32 *D_80082784;
 u32 D_8007F964 = 0x40, D_8007F970 = 4, D_8007F96C = 8, D_8007F95C = 0x20;
 static u32 nodes[6][24], expected[6][24], head[4], expected_head[4], counters[256], wanted_counters[256];
 static int actual_events[32], wanted_events[32], actual_n, wanted_n, mutation;
@@ -106,9 +106,9 @@ static void callback(u32 *record, int event) {
     record[5] = mutate(record[5], event);
     if (mutation == 4 && event == 1) D_8007F834 = (SceneObject *)(uintptr_t)(0xabc00000U + (u32)i);
 }
-void func_80004278(SceneObject *record) { callback((u32 *)record, 1); }
+AnimState *func_80004278(SceneObject *record) { callback((u32 *)record, 1); return 0; }
 void func_800284F0(SceneObject *record) { callback((u32 *)record, 2); }
-void func_8004CC7C(SceneObject *record) { callback((u32 *)record, 3); }
+void func_8004CC7C(ObjDListNode *record) { callback((u32 *)record, 3); }
 int main(void) {
     u32 (*refs)[24], values[4], id, mask, wanted_free;
     int mode, seed, count, i, j, link, previous, cases = 0;
@@ -117,7 +117,7 @@ int main(void) {
     assert(refs != MAP_FAILED && (uintptr_t)refs == 0x94000000UL);
     refs[0][6] = 0x12348000; refs[1][6] = 0xabcd8000;
     values[0] = 0; values[1] = 123; values[2] = pointer(refs[0]); values[3] = pointer(refs[1]);
-    D_8007F848 = D_8007F84C = (SceneObject *)head; D_80082784 = counters;
+    D_8007F848 = D_8007F84C = (SceneObject *)head; D_80082784 = (s32 *)counters;
     for (mode = 0; mode < 3; mode++) for (seed = 0; seed < 256; seed++)
     for (count = 0; count <= 6; count++) for (mutation = 0; mutation < 5; mutation++) {
         memset(nodes, 0, sizeof(nodes)); memset(head, 0, sizeof(head));
@@ -191,15 +191,16 @@ DISPATCH = r'''
 #include "src/c_targets/func_8004CB28.c"
 #include "src/c_targets/func_8004CAC8.c"
 #include "src/c_targets/func_8004CAF8.c"
-u32 *D_8007F868, *D_8007F86C, *D_8007F870, *D_8007F864;
+SceneObject *D_8007F868, *D_8007F86C, *D_8007F870, *D_8007F864;
+#define HEAD(i) ((SceneObject *)heads[i])
 static u32 heads[5][4], wanted_id, wanted_mask;
 static int stage, direct;
-void func_8004C954(u32 *head, u32 id, u32 mask) {
+void func_8004C954(SceneObject *head, u32 id, u32 mask) {
     assert(id == wanted_id && mask == wanted_mask);
-    if (direct) { assert(head == heads[4]); stage++; return; }
-    assert(stage < 3 && head == heads[stage]);
-    if (stage == 0) D_8007F86C = heads[1];
-    if (stage == 1) D_8007F870 = heads[2];
+    if (direct) { assert(head == HEAD(4)); stage++; return; }
+    assert(stage < 3 && head == HEAD(stage));
+    if (stage == 0) D_8007F86C = HEAD(1);
+    if (stage == 1) D_8007F870 = HEAD(2);
     stage++;
 }
 void func_8004CB80(u32 id, u32 mask) { assert(stage == 3 && id == wanted_id && mask == wanted_mask); stage++; }
@@ -208,9 +209,9 @@ int main(void) {
     unsigned seed;
     for (seed = 0; seed < 256; seed++) {
         wanted_id = seed * 0x1020304U; wanted_mask = ~wanted_id;
-        D_8007F868 = heads[0]; D_8007F86C = heads[3]; D_8007F870 = heads[3];
+        D_8007F868 = HEAD(0); D_8007F86C = HEAD(3); D_8007F870 = HEAD(3);
         direct = stage = 0; func_8004C7E4(wanted_id, wanted_mask); assert(stage == 5);
-        direct = 1; stage = 0; D_8007F864 = heads[4];
+        direct = 1; stage = 0; D_8007F864 = HEAD(4);
         func_8004CAF8(wanted_id, wanted_mask); assert(stage == 1);
     }
     puts("cleanup dispatch: 512 ordered-call and dynamic-list-head cases passed");

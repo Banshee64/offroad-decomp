@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_draw.h"
 
 /* Prepend the decimal digits of value at *cursor (writing backwards). */
 void TextPrependDigits(char **cursor, u32 value)

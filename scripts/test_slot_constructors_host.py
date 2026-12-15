@@ -17,11 +17,12 @@ HARNESS = r'''
 #include "src/c_targets/func_8003BC50.c"
 #include "src/c_targets/func_8003BD1C.c"
 #include "src/c_targets/func_8003C1D4.c"
-u32 D_8006E658, D_80103B78, D_80097088, D_8006EA20[4], D_8006EA58[4], D_8007F9B0;
+s32 D_8006E658; u32 D_80103B78, D_80097088, D_8006EA20[4], D_8006EA58[4], D_8007F9B0;
 u32 D_801E1118[4], D_80105FA4, D_80096970, D_8006EA90[4];
 s32 D_80096A34;
 u32 *D_8006EB00[4];
-u32 D_801EC970[4], D_800971BC, D_800903EC, D_80102118;
+u32 D_801EC970[4], D_800903EC, D_80102118;
+s32 D_800971BC;
 static u32 model[189], owner[128], object[24], entry[12], templates[4][4];
 static u32 want_object[24], want_entry[12];
 static float velocity[3];
@@ -37,17 +38,17 @@ static void check(void) {
     assert(!memcmp(object, want_object, sizeof object));
     assert(!memcmp(entry, want_entry, sizeof entry));
 }
-s32 func_80046814(s32 bound) {
+s32 func_80046814(u32 bound) {
     assert(kind == 3 && bound == 4); random_calls++;
     /* Owner was captured before this call and must not be reread. */
     model[4] = 0;
     return choice;
 }
-ParticleSprite *func_80044510(u32 *source) {
+void *func_80044510(u32 *source) {
     assert(source == want_template && allocation_calls++ == 0);
-    return failed ? 0 : (ParticleSprite *)object;
+    return failed ? 0 : (void *)object;
 }
-Particle *func_8003BDAC(ParticleSprite *created, RacerBody *parent, u32 flags) {
+Particle *func_8003BDAC(ParticleSprite *created, SceneObject *parent, u32 flags) {
     assert(stage++ == 0 && (u32 *)parent == owner && flags == input_flags);
     if (kind == 4 && failed) {
         assert(created == 0); longjmp(failure_boundary, 1);
@@ -59,13 +60,13 @@ Particle *func_8003BDAC(ParticleSprite *created, RacerBody *parent, u32 flags) {
 static void expected_fields(void) {
     u32 *part = model + (slot * 26 + 70);
     if (kind == 4) {
-        want_object[18] = D_800971BC;
+        want_object[18] = (u32)D_800971BC;
         want_object[19] = D_800903EC;
         want_object[20] = D_80102118;
         return;
     }
     int fixed = kind == 1 || kind == 3;
-    want_object[18] = fixed ? (u32)(uintptr_t)D_801E1118 : D_8006E658;
+    want_object[18] = fixed ? (u32)(uintptr_t)D_801E1118 : (u32)D_8006E658;
     want_object[19] = fixed ? D_80096970 + D_8006EA90[selector] : D_80097088 + D_8006EA20[selector];
     want_object[20] = fixed ? D_80105FA4 : D_80103B78;
     if (!fixed) {
@@ -77,7 +78,7 @@ static void expected_fields(void) {
     if (attached) want_object[6] |= 4;
     else want_object[4] = (u32)(uintptr_t)owner + slot * 20 + 128;
 }
-void func_800448E8(ParticleSprite *created) {
+void func_800448E8(SceneObject *created) {
     assert((u32 *)created == object && stage == 1 && (attached || kind == 4));
     expected_fields(); check(); motion_calls++;
     model[62] = 0x71234567;
@@ -114,7 +115,7 @@ static void run(int trial) {
     model[slot * 26 + 88] = selector;
     model[62] = 1234;
     velocity[0] = -3.25f; velocity[1] = 6.0f; velocity[2] = 18.5f;
-    D_8006E658 = random32(); D_80103B78 = random32(); D_80097088 = random32();
+    D_8006E658 = (s32)random32(); D_80103B78 = random32(); D_80097088 = random32();
     D_80105FA4 = random32(); D_80096970 = random32();
     D_800971BC = random32(); D_800903EC = random32(); D_80102118 = random32();
     input_flags = kind == 2 ? 1 : kind == 3 ? 32 : kind == 4 ? 12 : (trial / 40) % 4;

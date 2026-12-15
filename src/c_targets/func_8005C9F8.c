@@ -1,8 +1,8 @@
 #include "offroad_libaudio.h"
+#include "offroad_os.h"
 
 extern u8 synthesizer_rodata_0020;
 extern u8 synthesizer_rodata_0024;
-extern void func_80062DC0(void *file, void *expression, int line);
 
 /* __nextSampleTime: find the player with the nearest pending callback. */
 s32 __nextSampleTime(drvr, client)

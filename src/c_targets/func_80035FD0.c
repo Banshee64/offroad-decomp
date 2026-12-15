@@ -2,27 +2,12 @@
 #include "offroad_sound.h"
 #include "offroad_racer.h"
 #include "offroad_race.h"
+#include "offroad_camera.h"
 
-extern RaceCountdownTask *gCurrentTask; /* current scheduler context */
-extern s32 gRaceTimeLeft;
 extern s32 gPlayerFinished;
-extern s32 gNumRacers;
-extern Racer gRacers[];
 extern s32 gNumHumanRacers;
-extern s32 gFrameTicks;
-extern s32 gNumPlayers;
-extern RaceTime gRaceTime;
-extern RaceTime gFinishTime;
-extern s32 gSavedCameraModes[];
-extern s32 gCameraModeChoice[];
 extern s32 gRaceTimeExpired;
-extern s32 gTrack;
-extern s32 gLinkSession;
-extern u32 gPadEnableMask;
-extern s32 gGameMode;
 extern s32 gRaceEndedByTimeout;
-extern void ArcadeStubCount(s32);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Race-end countdown task (timer in the task). While counting: aborts
    (clearing flag 0x200 on every record) if gRaceTimeLeft or gPlayerFinished is
@@ -35,15 +20,15 @@ void RaceEndCountdownTask(void)
     s32 i;
     s32 n;
 
-    if (gCurrentTask->timer > 0) {
+    if (TASK_CTX(RaceCountdownTask)->timer > 0) {
         if (gRaceTimeLeft != 0 || gPlayerFinished != 0) {
             for (i = 0; i < gNumRacers; i++) {
                 gRacers[i].flags &= ~0x200;
             }
-            TaskSetNext(gCurrentTask->callback, -1);
+            TaskSetNext(TASK_CTX(RaceCountdownTask)->callback, -1);
             return;
         }
-        if (gCurrentTask->timer == 180) {
+        if (TASK_CTX(RaceCountdownTask)->timer == 180) {
             for (i = 0; i < gNumRacers; i++) {
                 gRacers[i].flags |= 0x200;
             }
@@ -55,10 +40,10 @@ void RaceEndCountdownTask(void)
             }
         }
         if (n == gNumHumanRacers) {
-            gCurrentTask->timer = 0;
+            TASK_CTX(RaceCountdownTask)->timer = 0;
         }
-        gCurrentTask->timer -= gFrameTicks;
-        TaskSetNext(gCurrentTask->callback, 1);
+        TASK_CTX(RaceCountdownTask)->timer -= gFrameTicks;
+        TaskSetNext(TASK_CTX(RaceCountdownTask)->callback, 1);
         return;
     }
     for (i = 0; i < gNumPlayers; i++) {
@@ -83,5 +68,5 @@ void RaceEndCountdownTask(void)
     MusicPlay(6);
     gGameMode = 4;
     gRaceEndedByTimeout = 1;
-    TaskSetNext(gCurrentTask->callback, -1);
+    TaskSetNext(TASK_CTX(RaceCountdownTask)->callback, -1);
 }

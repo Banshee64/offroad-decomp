@@ -1,24 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
-typedef signed char s8;
 
-extern s32 gTextX;
-extern s32 gTextY;
 extern s8 gTextGlyphBuf[];
 extern s32 gTextCharMap[];
-extern s32 gTextQuadCount;
-extern s32 gTextMode;
-extern s32 gTextCellWidth;
 extern DrawBlit gTextQuads[];
 extern DrawBlit gTextScratchQuad;
-extern s32 gTextFlags;
-extern TextGlyph *gTextGlyphs;
 extern float gTextScale;
-extern s32 gTextGlyphHeight;
-extern s32 gTextFontTexels;
-extern s32 gTextFontPalette;
-extern s32 gTextPalette;
-extern void GfxDrawSprite(DrawBlit *);
 
 /* Text string -> glyph quads. Maps up to 40 characters through the
  * character table into gTextGlyphBuf, applies the alignment flags in
@@ -27,7 +14,7 @@ extern void GfxDrawSprite(DrawBlit *);
  * the batch at gTextQuads when gTextMode bit 16 is set, otherwise drawn
  * immediately through GfxDrawSprite. At scale 1.0 the right edge is nudged
  * until the 0.625-scaled width equals the glyph width. */
-void TextDraw(s32 x, s32 y, s8 *str)
+void TextDraw(s32 x, s32 y, const char *str)
 {
     s32 len;
     s32 charIndex;

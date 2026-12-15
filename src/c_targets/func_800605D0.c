@@ -2,8 +2,6 @@
 #include "offroad_os.h"
 extern unsigned char D_800962D8[32];
 extern unsigned char D_80090498[32];
-extern OSPifRam D_80096188[4];
-extern OSPifRam D_8012C020[4];
 extern unsigned char __osContAddressCrc(unsigned short address);
 extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
@@ -34,7 +32,7 @@ static __inline void semantic_make_motor_data(
     pointer += sizeof(__OSContRamReadFormat);
     pointer[0] = 0xfe;
 }
-int osMotorInit(void *queue, OSPfs *pfs, int channel) {
+int osMotorInit(OSMesgQueue *queue, OSPfs *pfs, int channel) {
     int i;
     int result;
     unsigned char temporary[32];

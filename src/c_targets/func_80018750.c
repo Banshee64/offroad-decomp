@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-
-extern s32 gFrameTicks;
+#include "offroad_race.h"
 
 /* Scale rate by the frame time; if its magnitude exceeds limit*0.0247, set
    flag in body->flags and halve it. Returns the value scaled by

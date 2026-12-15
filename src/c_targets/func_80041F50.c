@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_draw.h"
 extern float gSinCosTmp;
-extern float AngleSinCosLerp(s32, float *);
 
 /* Fill a 3x4 matrix: rotation by angle about the second axis (components from
    AngleSinCosLerp, the second returned through gSinCosTmp) plus translation.

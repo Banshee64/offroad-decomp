@@ -1,25 +1,17 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_object.h"
+#include "offroad_draw.h"
 
-extern SceneTask *gCurrentTask; /* current scheduler context */
 extern u8 gLaunchedPieceTemplate[];
-extern s32 gParticlePaletteBase;
-extern s32 gParticleImageBase;
-extern s32 gParticlePaletteTable;
-extern u32 gObjFlagHasTask;
-extern s32 *gSectionObjCounts;
-extern SceneObject *ObjAlloc(u8 *);
-extern void ObjAdd(SceneObject *);
-extern SceneTask *TaskCreate(void (*callback)(void), u32 mask);
 extern void ObjDropTask(void);
 
 /* Allocate an object, copy position and fields from the current context's
    object, count it in gSectionObjCounts[slot] and attach a ObjDropTask task. */
-SceneObject *ObjSpawnDropAtCurrent(u8 *model, s32 slot)
+SceneObject *ObjSpawnDropAtCurrent(void *model, s32 slot)
 {
     SceneObject *object = ObjAlloc(model);
-    SceneObject *source = gCurrentTask->obj;
+    SceneObject *source = TASK_CTX(SceneTask)->obj;
     SceneTask *task;
 
     if (object != 0) {

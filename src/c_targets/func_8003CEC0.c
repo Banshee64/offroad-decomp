@@ -12,7 +12,6 @@ extern DrawBlit gBlitCmd;
 extern u32 gTrackSpritePaletteBase;
 extern u32 gTrackSpriteImageBase;
 extern float gTrackSpriteX, gTrackSpriteY;
-extern void GfxDrawSprite(DrawBlit *);
 
 /* Queue `sprite` as a screen quad at (x, y) plus the gTrackSpriteX/Y
    origin, scaled 1.6 x 1.667 (x shifted left by 5% of the width), with

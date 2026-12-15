@@ -3,12 +3,7 @@
 
 extern s32 gCountdownSpriteIds[];
 extern DrawSprite gHudSprites[];
-extern s32 gHudPaletteBase;
-extern s32 gHudImageBase;
 extern DrawBlit gBlitCmd;
-extern s32 gTextX;
-extern s32 gTextY;
-extern void GfxDrawSprite(DrawBlit *);
 
 /* Centre sprite id at 256x200 scaled by scale and fill the blit
    descriptor at gBlitCmd. It must be a struct:

@@ -2,21 +2,10 @@
 #include "offroad_libaudio.h"
 #include "offroad_audio.h"
 
-extern void *alHeapDBAlloc(void *, int, void *, int, int);
 extern void alSaveNew(ALSave *);
 extern void alAuxBusNew(ALAuxBus *, void *, int);
 extern void alMainBusNew(ALMainBus *, void *, int);
-extern void *alSynAllocFX(ALSynth *, short, ALSynConfig *, void *);
-extern int alMainBusParam(void *, int, void *);
 extern void alLink(ALLink *, ALLink *);
-extern void alLoadNew(ALLoadFilter *, ALDMANew, void *);
-extern int alLoadParam(void *, int, void *);
-extern void alResampleNew(ALResampler *, void *);
-extern int alResampleParam(void *, int, void *);
-extern void alEnvmixerNew(ALEnvMixer *, void *);
-extern int alEnvmixerParam(void *, int, void *);
-extern int alAuxBusParam(void *, int, void *);
-extern int alSaveParam(void *, int, void *);
 
 /* alSynNew: assemble the output chain, physical voices and update pool.
  * The former 8005C570 label is an internal branch join, not a function. */

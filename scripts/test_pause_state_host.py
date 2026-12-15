@@ -23,7 +23,11 @@ void func_80041D4C(s32 mode);
 s32 D_8006EC20,D_80102210;
 s32 D_80102278,D_8006D0A0,D_801033E0;
 u32 D_80100130;
-volatile u32 D_800903B8[3];
+/* PauseMenuUpdate reads gPadInputPressed (D_800903BC) from the word before
+   it (gPausePlayer is 1-based; retail's 0x800903B8): pad_words[0] is that
+   word, D_800903BC is pad_words + 1. */
+volatile u32 pad_words[3];
+__asm__(".globl D_800903BC\n.set D_800903BC, pad_words + 4");
 void (*D_8006EC14)(void);
 void (*D_8012C350)(void);
 char D_80087970[1],D_80087978[1],D_80087984[1],D_8008798C[1],D_80087994[1],D_80087998[1];
@@ -35,16 +39,17 @@ static void event(int n) { assert(count<64);events[count++]=n; }
 static void expect(int n) { assert(nwant<64);want[nwant++]=n; }
 s32 func_80047668(u32 n) { assert(n==0x43B || n==0x42F);event(n);return 0; }
 void func_80048160(void) { event(1); }
-void func_80046C68(void) { event(2); }
+s32 func_80046C68(void) { event(2); return 0; }
 void func_80030E50(void) { event(3); }
 void func_80016A28(s32 n) { assert(n==0);event(4); }
 s32 func_8004F6CC(s32 n) { assert(n==0);event(5);return 0; }
 void func_8004F600(void) { event(6); }
 void func_80043C50(void) { event(7); }
 void func_80032630(void) { assert(0); }
-void func_80043E28(void (*entry)(void),u32 n) {
+void *func_80043E28(void (*entry)(void),u32 n) {
     assert(entry==func_80032630 && n==0xD000);event(8);
     if(replace) D_8006EC14=replacement;
+    return 0;
 }
 void func_80053DA4(s32 n) { assert(n==1);event(9); }
 s32 func_800419B8(s32 n) { event(20);return n+123; }
@@ -66,11 +71,11 @@ static u32 mask(int n) { return (n&1?4:0)|(n&2?32:0)|(n&4?0x02000000:0)|(n&8?0x0
 static void run(int p,int selection,int input,int neutral,int repl) {
     overlay=0;replace=repl;count=nwant=0;
     D_8006EC20=p;D_80102278=selection;D_80102210=99;
-    D_800903B8[0]=mask(neutral);D_800903B8[1]=D_800903B8[2]=mask(input);
+    pad_words[0]=mask(neutral);pad_words[1]=pad_words[2]=mask(input);
     D_8006EC14=next;D_8012C350=0;
     int rp=p,rs=selection,restarted=0;
     if(rp>=0) {
-        u32 first=D_800903B8[rp];
+        u32 first=pad_words[rp];
         if(first&36) {
             if(rs==1) { rs=2;expect(0x43B); }
             else if(rs==2) { rs=0;expect(0x43B); }
@@ -80,7 +85,7 @@ static void run(int p,int selection,int input,int neutral,int repl) {
                 restarted=1;rp=0;
             } else { expect(9);rp=0; }
         }
-        u32 buttons=D_800903B8[rp];
+        u32 buttons=pad_words[rp];
         if((buttons&0x02000000) && rs==0) { expect(0x42F);rs=1; }
         if((buttons&0x04000000) && rs==1) { expect(0x42F);rs=0; }
         if((buttons&0x02000000) && rs==2) { expect(0x42F);rs=3; }

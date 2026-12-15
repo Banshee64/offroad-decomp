@@ -1,9 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
 
-
 extern RacerParams *gCurRacerParams;
-extern RacerBody *gCurRacerBody;
 extern float FloatRecipSafe(float);
 /* Return the racer's driveRatio scaled so that its top speed (as in RacerTopSpeed:
    rearY * 13.96 / (top gear ratio * driveRatio)) rises by speedGain; caches the

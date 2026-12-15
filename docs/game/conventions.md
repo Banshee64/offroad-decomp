@@ -155,6 +155,13 @@ file. Examples in the tree:
 - **Types change scheduling.** Reading a field through a typed struct and
   reading `((u32 *)p)[n]` can compile differently (aliasing rules). Check
   the bytes after any type change.
+- **One declaration per symbol.** Every global and function is declared
+  once, in its subsystem header, with the type retail uses; source files
+  do not keep their own `extern` copies or private type copies. When one
+  function reads a symbol through another type, it uses a commented cast
+  at that use. `python3 tools/ngcc/decl_check.py game|ido|lib` compiles a
+  whole region as one unit and lists symbols whose declarations disagree
+  (three camera globals are known exceptions; see offroad_camera.h).
 - **Headers affect many files.** A change to a shared header rebuilds
   every user. Check all of them, not only the file you meant to change.
 - **Host tests quote source.** Some tests in `scripts/` quote lines of a

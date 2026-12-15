@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-
-extern u32 gTextFlags; /* text flags */
-extern void TextDrawInt(s32, s32, s32);
+#include "offroad_draw.h"
 
 /* Draw `value` as a number at (x, y): below 10 as one digit with text
    flags 5, otherwise the tens (flags 3, one unit left) and then the ones

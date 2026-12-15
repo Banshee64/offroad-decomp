@@ -1,9 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern ObjDriftCtx *gCurrentTask; /* current scheduler context */
-extern float *gScratchMtx;
+#include "offroad_draw.h"
 extern s32 gObjDriftSpeed;
-extern void MtxEuler(void *, float *);
 extern void ObjDrift(SceneObject *, ObjDriftCtx *, s32, float, float, float);
 
 /* Drift task for the task's object: velocity gObjDriftSpeed along the
@@ -12,18 +10,18 @@ extern void ObjDrift(SceneObject *, ObjDriftCtx *, s32, float, float, float);
    passes an uninitialised float. */
 void ObjDriftAlongMtxTask(void)
 {
-    ObjDriftCtx *context = gCurrentTask;
+    ObjDriftCtx *context = TASK_CTX(ObjDriftCtx);
     SceneObject *object = context->obj;
     float scale = (float)gObjDriftSpeed;
     float unset; /* passed uninitialised, as in the retail code */
     float component;
 
-    MtxEuler(object->angle, gScratchMtx);
-    component = scale * gScratchMtx[2];
+    MtxEuler(object->angle, gScratchMtx->m);
+    component = scale * gScratchMtx->m[0][2];
     context->vx = (s32)component;
-    component = scale * gScratchMtx[6];
+    component = scale * gScratchMtx->m[1][2];
     context->vy = (s32)component;
-    component = component * gScratchMtx[10];
+    component = component * gScratchMtx->m[2][2];
     context->vy = (s32)component;
     ObjDrift(object, context, 600, component, unset, scale);
 }

@@ -1,7 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 #include "offroad_audio.h"
-extern int osRecvMesg(void *queue, void *message, int flags);
 extern void __osResetGlobalIntMask(unsigned int mask);
 extern int osEPiRawWriteIo(
     OSPiHandle *handle, unsigned int address, unsigned int value
@@ -10,7 +9,6 @@ extern int osEPiRawReadIo(
     OSPiHandle *handle, unsigned int address, unsigned int *value
 );
 extern void __osSetGlobalIntMask(unsigned int mask);
-extern int osSendMesg(void *queue, void *message, int flags);
 extern void osYieldThread(void);
 /* __osDevMgrMain: PI device manager thread: runs queued DMA requests
  * (with the 64DD block-transfer path) and replies to each. */

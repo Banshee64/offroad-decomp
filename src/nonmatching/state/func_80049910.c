@@ -1,11 +1,10 @@
 #include "offroad_scheduler_matching.h"
-extern u32 *D_80106000;
+#include "offroad_object.h"
 extern u32 D_80101F90[], D_80100200[];
 extern s32 D_800969AC;
 extern u32 D_8007F970, D_8007F9AC, D_8007F9A8, D_8007F96C;
 extern float func_8004239C(s32, float *);
-extern u32 func_8002837C(float *);
-extern void func_80004278(u32 *), func_80043FBC(u32, u32), func_80043FF0(void);
+extern void func_80043FBC(s32, s32), func_80043FF0(void);
 #ifdef OFFROAD_HOST_TEST
 #define LOCAL(type, name, reg) type name
 #define KEEP(value) ((void)0)
@@ -18,7 +17,7 @@ extern void func_80004278(u32 *), func_80043FBC(u32, u32), func_80043FF0(void);
 
 void func_80049910(void)
 {
-    LOCAL(u32 *, context, "$4") = D_80106000;
+    LOCAL(u32 *, context, "$4") = TASK_CTX(u32);
     LOCAL(u32 *, object, "$17");
     LOCAL(u32, origin_first, "$19");
     LOCAL(u32, origin_second, "$18");
@@ -68,14 +67,14 @@ void func_80049910(void)
     second = func_8004239C(difference, &first);
     origin_first = object[15];
     origin_second = object[17];
-    D_80106000[6] = 0;
+    TASK_CTX(u32)[6] = 0;
     do {
         factor = 9.0f;
         FLOAT_WAIT(factor, "nop");
         term = (float)D_800969AC;
         FLOAT_WAIT(term, "nop");
         term *= factor;
-        base = D_80106000;
+        base = TASK_CTX(u32);
         *(volatile float *)&value = term;
 #ifndef OFFROAD_HOST_TEST
         __asm__ volatile("" : : "f"(term), "r"(base) : "memory");
@@ -114,7 +113,7 @@ void func_80049910(void)
         if (progress >= term) break;
         func_80043FBC(0, 1);
     } while (1);
-    if (object[5] & D_8007F970) func_80004278(object);
+    if (object[5] & D_8007F970) func_80004278((SceneObject *)object);
     mask = D_8007F9AC;
     flags = object[5];
     clear = D_8007F96C;

@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
-extern u16 gNumLaps;
+#include "offroad_race.h"
 
 /* Step the racer's lap: down while flag 0x800 is set (returns 0),
    otherwise up, returning whether it reached gNumLaps. Flag 8 freezes it. */

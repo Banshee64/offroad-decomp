@@ -1,10 +1,5 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
-extern u32 gTextX, gTextY;
-extern u32 gDigitPaletteBase, gDigitImageBase;
-extern DrawSprite gHudGlyphSprites[];
-extern void HudDrawNumberSized(s32, u32, u32, u32, u32, s32);
-extern void HudDrawSpriteSized(u32, u32, u32, u32, DrawSprite *, u32, u32);
 
 /* Draws a three-field number (first, then second and third with leading zeros)
    from the digit sheet at gDigitPaletteBase + offset * 2. */

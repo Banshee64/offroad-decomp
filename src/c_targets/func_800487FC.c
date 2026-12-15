@@ -1,19 +1,17 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_camera.h"
+#include "offroad_draw.h"
 
-extern void AnimInitPool(void), TaskKillClass(s32, s32);
+extern void AnimInitPool(void);
 extern void ObjPoolInit(void), TrackClearSectionFlags(void);
-extern void MtxEulerTransInv(u8 *, u8 *, u8 *);
-extern void TrackSpawnPlacements(u32), TrackRefreshWindows(void);
-extern u32 ObjActivateInside(s32);
-extern void ObjResolveLinks(u32, s32), ObjSortActive(s32);
-extern u8 *gCamera;
-extern u32 gTrackPlacements, gTrackSections;
-extern s32 gPropKnockedBitCount, gTrackSectionCount;
+extern void TrackRefreshWindows(void);
+extern void ObjSortActive(s32);
+extern u32 gTrackPlacements;
+extern s32 gPropKnockedBitCount;
 extern u32 *gTrackSectionInit;
-extern u32 gWindowBackCount[], gWindowAheadCount[], gPlayerSectionId[], gWindowBackEndId[];
-extern u32 gWindowAheadEndId[], gWindowBackEnd[], gWindowAheadEnd[], gPlayerSection[];
-extern u32 gPropKnockedBits[], gSectionObjCountBuf[];
+extern u32 gPlayerSectionId[];
+extern u32 gSectionObjCountBuf[];
 
 /* TrackObjectsInit for a restart at section sectionId: also frees the anim
    pool and the 0xA00 task class, takes the section table from the descriptor desc,
@@ -28,25 +26,25 @@ void TrackObjectsRestart(TrackDesc *desc, s32 sectionId)
     TaskKillClass(0xA00, 0xA00);
     ObjPoolInit();
     TrackClearSectionFlags();
-    MtxEulerTransInv(gCamera, gCamera + 0x3C, gCamera + 0xC);
+    MtxEulerTransInv(gCamera->angle, &gCamera->eye.x, (MtxF34 *)gCamera->mtx); /* Camera.mtx has MtxF34 layout */
     sections = desc->sections;
     sectionAddr = sections + ((u32)sectionId << 4);
-    gTrackSections = sections;
+    gTrackSections = (TrackSection *)sections; /* section addresses are integer sums here, as in retail */
     for (i = 0; i < 2; i++) {
         gWindowBackCount[i] = 0;
         gWindowAheadCount[i] = 0;
         gPlayerSectionId[i] = sectionId;
         gWindowBackEndId[i] = sectionId;
         gWindowAheadEndId[i] = sectionId;
-        gWindowBackEnd[i] = sectionAddr;
-        gWindowAheadEnd[i] = sectionAddr;
-        gPlayerSection[i] = sectionAddr;
+        gWindowBackEnd[i] = (TrackSection *)sectionAddr;
+        gWindowAheadEnd[i] = (TrackSection *)sectionAddr;
+        gPlayerSection[i] = (TrackSection *)sectionAddr;
     }
     for (j = 0; j < gPropKnockedBitCount >> 5; j++)
         gPropKnockedBits[j] = 0;
     for (j = 0; j <= gTrackSectionCount; j++)
         gSectionObjCountBuf[j] = gTrackSectionInit[j];
-    TrackSpawnPlacements(gTrackPlacements);
+    TrackSpawnPlacements((u32 *)gTrackPlacements); /* gTrackPlacements holds the list address */
     TrackRefreshWindows();
     ObjResolveLinks(ObjActivateInside(0), 0);
     ObjSortActive(0);

@@ -1,10 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
+#include "offroad_race.h"
 
-extern Racer gRacers[];
-extern s32 gNumRacers;
 extern s16 gAiPacing;
-extern s32 gGameMode;
 extern void RacerPhysicsDrive(Racer *);
 extern void AiStartControl(Racer *);
 

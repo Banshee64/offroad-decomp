@@ -43,30 +43,30 @@ static void (*created_entry)(void *);
 static s32 created_id, created_priority;
 
 void func_80062A10(void) { ++timer_calls; }
-void func_80061EF0(void *queue, void *messages, s32 count) {
+void func_80061EF0(OSMesgQueue *queue, OSMesg *messages, s32 count) {
     assert(queue == &D_8008F160 && messages == D_8008F178 && count == 5);
     ++queue_calls;
 }
-void func_800626A0(s32 event, void *queue, void *message) {
+void func_800626A0(OSEvent event, OSMesgQueue *queue, OSMesg message) {
     assert(queue == &D_8008F160);
     assert((event == 7 && message == &D_8008F190) ||
            (event == 3 && message == &D_8008F1A8));
     ++event_calls;
 }
-s32 func_80061FF0(void *thread) { assert(thread == 0); ++get_pri_calls; return current_priority; }
-void func_80062740(void *thread, s32 priority) {
+OSPri func_80061FF0(OSThread *thread) { assert(thread == 0); ++get_pri_calls; return current_priority; }
+void func_80062740(OSThread *thread, OSPri priority) {
     assert(thread == 0 && set_pri_calls < 2);
     set_priorities[set_pri_calls++] = priority;
 }
 u32 func_80061D00(void) { ++disable_calls; return 0x12345678; }
-void func_80061F20(void *thread, s32 id, void (*entry)(void *), void *argument,
-                   void *stack, s32 priority) {
+void func_80061F20(OSThread *thread, OSId id, void (*entry)(void *), void *argument,
+                   void *stack, OSPri priority) {
     ++create_calls;
     created_thread = thread; created_id = id; created_entry = entry;
     created_argument = argument; created_stack = stack; created_priority = priority;
 }
 void func_80066270(void) { ++init_calls; }
-void func_800628B0(void *thread) { assert(thread == &D_8008DFA8); ++start_calls; }
+void func_800628B0(OSThread *thread) { assert(thread == &D_8008DFA8); ++start_calls; }
 void func_80061D20(u32 mask) { restored_mask = mask; ++restore_calls; }
 void func_8005DD08(void *argument) { (void)argument; }
 

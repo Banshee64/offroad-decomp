@@ -1,9 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern s32 gNumParticles;
 extern u32 *gRandomParticleTemplates[];
-extern s32 RandUpToA(s32);
-extern ParticleSprite *ObjAlloc(u32 *);
 extern Particle *ParticleInitWheelAlt(ParticleSprite *, Racer *, RacerBody *, s32, u32);
 /* If the racer's wheel `slot` has either top flag bit set and fewer than 90
  * particles exist, spawn one of four random particle templates there

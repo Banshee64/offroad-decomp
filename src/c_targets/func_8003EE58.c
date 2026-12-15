@@ -1,33 +1,30 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_collision.h"
 
-extern s32 gCollNormalOut;
-extern s32 gCollPointOut;
 extern float gCollProbeX;
 extern float gCollProbeZ;
-extern void CollObjHeightYaw(float, float, SceneObject *, s32, s32, u32);
-extern void CollObjMeshHeight(float, float, SceneObject *, s32, s32, SceneObject *, s32);
-extern void CollObjHeightRotated(float, float, SceneObject *, s32, s32, SceneObject *, u32);
 
 /* Body variant of CollContactHeight: dispatch the point test on the body's
    flags word (0x14). */
-void CollObjContactHeight(float x, float z, SceneObject *body, s32 key, s32 pointOut)
+float CollObjContactHeight(float x, float z, SceneObject *body, float *key, float *pointOut)
 {
     u32 flags = body->flags;
+    float result;
     s32 model;
 
     gCollNormalOut = key;
     gCollPointOut = pointOut;
     if (flags & 8) {
-        CollObjHeightYaw(x, z, body, key, pointOut, flags);
-        return;
+        return CollObjHeightYaw(x, z, body, key, pointOut, flags);
     }
     gCollProbeX = x;
     gCollProbeZ = z;
     if (flags & 1) {
         model = (s32)body->model;
-        CollObjMeshHeight(body->pos.x - x, body->pos.z - z, body, key, pointOut, body, model);
+        result = CollObjMeshHeight(body->pos.x - x, body->pos.z - z, body, key, pointOut, body, (float *)model); /* the model, read as words */
     } else {
-        CollObjHeightRotated(x, z, body, key, pointOut, body, flags);
+        result = CollObjHeightRotated(x, z, body, key, pointOut, body, flags);
     }
+    return result;
 }

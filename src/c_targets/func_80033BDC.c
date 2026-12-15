@@ -1,37 +1,21 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
+#include "offroad_draw.h"
 
-
-extern s32 *gCurrentTask; /* current scheduler context */
-extern s32 *gCoinSettings;
-extern s32 gCredits, gExtraCredits, gCoins;
-extern s32 gCreditsAvail, gCreditsNeeded, gCoinsNeeded;
-extern char *gCreditsPromptSuffix;
-extern char gTextCreditsToStart[];
+extern s32 gCoins;
+extern s32 gCoinsNeeded;
 extern s32 gFreePlay;
 extern s32 gPromptMsgEnabled;
-extern s32 D_80101D58; /* write-only: set to -1 here and in ContinueTask, never read */
-extern volatile u32 gPadInputPressed[];
 extern s32 D_80097144; /* write-only: cleared when a credit starts a game, never read */
 extern s32 gContinuing;
 extern s32 D_8009577C; /* -1 at game-state init and here; DemoRaceStartTask starts DemoExitTask when >= 0; no other writer */
-extern s32 gGameMode;
-extern u32 gFrameFunc, gFrameFuncDefault;
 extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
-extern s32 gLinkHeaderFlags;
 extern RaceLinkPacket *gLinkPackets;
 extern s32 gLinkSlot;
-extern u32 gRaceTimeLeft, gRandIndex;
-extern s32 ArcadeValueGet(s32);
+extern u32 gRandIndex;
 extern s32 CreditsSpend(void);
-extern void ArcadeStubCount(s32);
-extern void ArcadeStubSet(s32, s32);
 extern void ClockStop(void);
-extern void TaskKillClass(s32, s32);
-extern void GfxFullScreenQuad(void);
-extern void TaskCreate(void (*)(void), s32);
 extern void GameModeStartTask(void);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Credit start watcher: refresh the credit values (gCreditsAvail,
    gCreditsNeeded = coin setting 8, gCoinsNeeded) and the prompt flag; when
@@ -82,11 +66,11 @@ void CreditsStartWatchTask(void)
             gLinkPackets[gLinkSlot].timeRand = (gRaceTimeLeft << 16) | gRandIndex;
             GfxFullScreenQuad();
             TaskCreate(GameModeStartTask, 0xC000);
-            TaskSetNext(gCurrentTask[1], -1);
+            TaskSetNext(TASK_CTX(s32)[1], -1);
             return;
         }
         gPadInputPressed[0] &= ~4;
         gPadInputPressed[1] &= ~4;
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(TASK_CTX(s32)[1], 1);
 }

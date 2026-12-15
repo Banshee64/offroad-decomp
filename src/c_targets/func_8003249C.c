@@ -1,17 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
+#include "offroad_race.h"
 /* Is any human racer's progress strictly between lower and upper (only the
    first player's racer in game mode 1)? */
 
-extern s32 gGameMode, gPlayerRacers, gNumRacers;
-extern Racer gRacers[];
 s32 RaceAnyPlayerBetween(s32 lower, s32 upper)
 {
     s32 i;
     s32 value;
     s32 progress;
     if (gGameMode == 1) {
-        progress = gRacers[gPlayerRacers].progress;
+        progress = gRacers[gPlayerRacers[0]].progress;
         value = 0;
         if (lower < progress) value = progress < upper;
         return value;

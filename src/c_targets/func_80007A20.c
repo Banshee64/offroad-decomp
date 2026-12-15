@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_race.h"
 extern s16 gContinuePlayer;
-extern volatile u32 gPadInputPressed[];
 
 /* Truck select (overlay 5, 80310254): a direct pick 0-3 from four newly
    pressed menu input flags of player gContinuePlayer, or -1 for none. */

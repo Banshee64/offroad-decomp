@@ -3,15 +3,9 @@
 
 extern s16 gAiDifficulty;
 extern s16 gAiPacing;
-extern TrackAiPaceRow gAiPaceTable[];
 extern TrackAiPace gAiDifficultyPace[];
-extern s32 gRacers;
 extern float D_80103EC8;
 extern float D_80103ED4;
-extern Racer *gRacersByPlace[];
-extern void AiControl(Racer *);
-extern void AiAutoShift(Racer *, RacerControls *);
-extern void AiSteer(Racer *);
 
 /* Per-frame callback for racer records (installed by RacerInitDemoControls).
    At timer 0 it seeds torqueScale/speedBonus from the course tables and hands over
@@ -46,7 +40,7 @@ void AiStartControl(Racer *racer)
         racer->controlFunc = racer->defaultControlFunc = AiControl;
         return;
     }
-    if ((gRacers & 0x400001) == 0x400001 && gAiPacing != 0) {
+    if ((gRacers[0].flags & 0x400001) == 0x400001 && gAiPacing != 0) {
         racer->torqueScale = 2.0f * gAiPaceTable[slot].torqueScale + gAiDifficultyPace[gAiDifficulty].bias;
     }
     if (racer->controlTimer >= 61) {

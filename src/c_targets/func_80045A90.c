@@ -1,19 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern PickupTask *gCurrentTask; /* current scheduler context */
-extern s32 gFrameTicks;
-extern s32 gPickupCount;
 extern float gPickupKindOdds[];
 extern s32 gPickupVariantCounts[];
-extern PickupEvent *gPickupSchedule;
-extern Racer *gRacersByPlace[];
 extern float RandSigned(void);
 extern float RandAbs(void);
-extern void PickupSpawnAhead(s32);
-extern s32 RandUpTo(s32);
-extern s32 PickupSpawnRing(float, float, s32, s32, s32);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Scheduler task: every 600 ticks (context timer), while gPickupCount < 15,
    on a coin flip pick a bucket from the gPickupKindOdds thresholds and pass it
@@ -27,9 +19,9 @@ void PickupSpawnTask(void)
     PickupEvent *event;
     float roll;
 
-    gCurrentTask->timer += gFrameTicks;
-    if (gCurrentTask->timer > 600) {
-        gCurrentTask->timer = 0;
+    TASK_CTX(PickupTask)->timer += gFrameTicks;
+    if (TASK_CTX(PickupTask)->timer > 600) {
+        TASK_CTX(PickupTask)->timer = 0;
         if (gPickupCount < 15 && RandSigned() < 0.5f) {
             n = 0;
             roll = RandAbs();
@@ -50,5 +42,5 @@ void PickupSpawnTask(void)
             gPickupSchedule += n + 1;
         }
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(PickupTask)->callback, 1);
 }

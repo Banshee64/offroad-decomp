@@ -2,7 +2,6 @@
 #include "offroad_projection.h"
 
 extern float *gModelViewMtxPtr;
-extern OffroadProjectedRecord *gXformVertsPtr;
 extern float gFocalLength;
 
 /* Full 0x1FC-byte retail span. The stream starts with an inclusive last index;
@@ -12,10 +11,11 @@ extern float gFocalLength;
  * The incoming height parameter is reused as the vertex Y (the offset is kept
  * in height), the integer depth reuses index, and Z is read through a variable
  * index: retail keeps the 8-byte offset in a register (li 8 hoisted before
- * the loop, addu at the load), which a constant subscript would fold. */
+ * the loop, addu at the load), which a constant subscript would fold.
+ * ObjDrawAll passes the body as a fourth argument (a3); it goes unread. */
 
-void ObjXformVertsOffsetY(float y, float vertices[][3], const s32 **streamCursor) {
-    const s32 *stream = *streamCursor;
+void ObjXformVertsOffsetY(float y, float vertices[][3], s32 **streamCursor, RacerBody *body) {
+    s32 *stream = *streamCursor;
     float height = y;
     s32 last = *stream++;
     float *mtx;

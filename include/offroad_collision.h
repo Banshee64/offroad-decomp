@@ -32,6 +32,15 @@ typedef struct CollFace {
 #define FACE_LO(w) (((u16 *)&(w))[1])
 #define COLL_FACE_NORMAL(f) FACE_HI((f)->normal)
 
+/* CollGroundHeight(Skip) store the hit cell's index here (0 on a miss);
+ * callers pass it to ObjFindTaggedInList. */
+extern s32 gCollHitCellIndex;
+/* The bounce/hop/slide tasks' read of it: retail keeps that load after the
+ * task-record stores just before it, which GCC 2.7 does only for an
+ * in-struct read (as an array element is), so they read it through this
+ * one-member record view. */
+#define COLL_HIT_CELL_ELEM (((struct { s32 index; } *)&gCollHitCellIndex)->index)
+
 /* WheelFindGround's lists of the distinct triangles (gWheelTriSetPtr)
  * or objects (gWheelObjSetPtr) the wheels stood on last frame. */
 typedef struct CollWheelSet {
@@ -40,5 +49,37 @@ typedef struct CollWheelSet {
     /* 0x40 */ s32 count[8]; /* wheels on it; their groundKeys are in the
                               * matching gWheel*WheelLists list */
 } CollWheelSet; /* 0x60 bytes */
+
+/* Ground height queries and their face cache (0x8003D0A0-0x80040C68). */
+extern s32 CollFindFace(SceneModel *model); /* 1 when the probe lies inside one of the model's faces (offset in gCollHitFaceOffset) */
+extern s32 CollFindFaceCached(SceneModel *model, s32 count); /* tries the count cached offsets first */
+extern s32 CollFindFace28(SceneModel *model);
+extern s32 CollFindFace24(SceneModel *model);
+extern s32 CollFindFace28Cached(SceneModel *model);
+extern s32 CollFindFace24Cached(SceneModel *model);
+extern s32 CollPointInFace(CollFace *face, float *points, float facing);
+extern u32 gCollFaceStride; /* face record size for CollFindFace: 24 or 28 */
+extern s32 gCollHitFaceOffset; /* byte offset of the face CollFindFace hit */
+extern s32 gCollFaceCacheCount;
+extern s32 *gCollFaceCache; /* cached face offsets for CollFindFaceCached */
+extern float CollGroundHeight(float x, float z, s32 *section, void *normalOut, TrackItem **hitItem, s32 *hitFace); /* FLT_MIN on a miss; normalOut takes three floats; *hitItem is also the cache tried first */
+extern float CollGroundHeightSkip(float x, float z, s32 *section, void *normalOut, TrackItem **hitItem, s32 *hitFace); /* as CollGroundHeight, through the cell grid */
+extern float CollContactHeight(float x, float z, TrackItem *shape, float *normalOut, float *pointOut);
+extern float CollObjContactHeight(float x, float z, SceneObject *body, float *normalOut, float *pointOut);
+extern float CollShapeHeightLocal(float x, float z, TrackItem *unusedShape, float *unusedNormalOut, TrackItem *shape, float *model); /* model: the shape's SceneModel, read as words */
+extern float CollShapeHeightRot(float unusedX, float unusedZ, TrackItem *unusedShape, float *normalOut, TrackItem *object);
+extern float CollShapeHeightMesh(float x, float z, TrackItem *shape, float *unusedNormalOut, s32 local);
+extern float CollContactHeightLocal(float x, float z, TrackItem *unusedShape, float *unusedNormalOut, float *unusedPointOut, TrackItem *shape, float *model);
+extern float CollContactHeightRot(float unusedX, float unusedZ, TrackItem *unusedShape, float *normalOut, float *pointOut, TrackItem *object);
+extern float CollObjMeshHeight(float x, float z, SceneObject *unusedBody, float *unusedNormalOut, float *unusedPointOut, SceneObject *body, float *model);
+extern float CollItemHeightYaw(float x, float z, TrackItem *shape, float *unusedNormalOut, float *unusedPointOut, s32 mode);
+extern float CollObjHeightYaw(float x, float z, SceneObject *body, float *normalOut, float *pointOut, s32 flags);
+extern float CollShapeHeightAny(float x, float z, TrackItem *record, float *normalOut);
+extern float CollSectionItemsHeight(float x, float z, s32 *section, float *normalOut, s32 *unusedFace); /* FLT_MIN on a miss */
+extern float *gCollNormalOut; /* where the current query writes the surface normal */
+extern float *gCollPointOut; /* where the current query writes the contact point */
+extern void *gCollLastItem; /* CollGroundHeight(Skip): the caller's hit-item slot (TrackItem **); the wheel scan 8003D0A0: its current TrackItem * */
+extern RacerVec3 *gCollHitVertex; /* first corner of the face CollPointInFace hit */
+extern float CollObjHeightRotated(float x, float z, SceneObject *unusedBody, float *normalOut, float *pointOut, SceneObject *body, u32 flags); /* parked as asm */
 
 #endif

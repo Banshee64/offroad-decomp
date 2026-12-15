@@ -2,14 +2,7 @@
 #include "offroad_camera.h"
 #include "offroad_track.h"
 
-typedef TrackPath Path;
-
-extern s32 gCameraView;
-extern s32 gNumPaths;
-extern Path **gPaths;
-extern Camera *gCamera;
 extern Racer gCameraFollower[];
-extern s32 gPathDirection;
 extern s32 gCameraTrackDist[];
 extern u32 gPlayerSectionId[];
 
@@ -22,12 +15,12 @@ void CameraSnapFollower(void)
 {
     float best = 99999997952.0f;
     s32 k;
-    Path *bestPath = 0;
+    TrackPath *bestPath = 0;
     s32 j;
     float dx;
     float dz;
     float distSq;
-    Path *path;
+    TrackPath *path;
     s32 count = gNumPaths;
 
     for (k = 0; k < count; k++) {

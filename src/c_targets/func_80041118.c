@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern void (*volatile gFrameFunc)(void);
+#include "offroad_race.h"
 
 /* Main loop: call the current frame function forever. */
 void GameLoop(void)

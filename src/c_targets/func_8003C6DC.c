@@ -1,22 +1,19 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_draw.h"
+#include "offroad_object.h"
 
 extern s32 *gMarkerTemplatesPtr;
-extern SceneObject *gMarkers[];
 extern Racer *gMarkerRacers[];
 extern u16 gObjSerial;
-extern s32 gMarkerPaletteBase;
-extern s32 gMarkerImageBase;
 extern u8 gMarkerPaletteTable[];
-extern SceneObject *ObjAlloc(s32);
-extern void ObjAdd(SceneObject *, SceneObject *, s32, s32);
 
 /* Create the marker object for slot (from template 3 - slot), attached to
    the source racer's body; positioned 64 units above the body's model
    reference height. */
 void MarkerCreate(s32 slot, Racer *source)
 {
-    SceneObject *object = ObjAlloc(gMarkerTemplatesPtr[3 - slot]);
+    SceneObject *object = ObjAlloc((u32 *)gMarkerTemplatesPtr[3 - slot]); /* the table holds template addresses */
 
     if (object != 0) {
         SceneObject *owner;
@@ -43,6 +40,6 @@ void MarkerCreate(s32 slot, Racer *source)
         object->paletteBase = gMarkerPaletteBase;
         object->imageBase = gMarkerImageBase;
         object->slot = (s32)owner;
-        ObjAdd(object, owner, gMarkerPaletteBase, gMarkerImageBase);
+        ObjAdd(object);
     }
 }

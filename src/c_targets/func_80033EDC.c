@@ -1,32 +1,21 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern s32 *gCurrentTask; /* current scheduler context */
-extern s32 gFrameTicks;
 extern float gTextScale; /* text scale */
-extern u32 gTextFlags;   /* text flags */
-extern u8 gCabinetLamps;
 extern s32 gFreePlay;
-extern s32 gCreditsAvail;
-extern s32 gCreditsNeeded;
-extern u32 gCreditsTextX;
-extern u32 gCreditsTextY;
 extern u32 gCreditsTextFlags;
-extern u32 gCreditsCountX;
-extern u32 gCreditsCountY;
-extern u32 gCreditsPromptSuffix;
 extern s32 gCoinsNeeded;
 extern s32 gPromptMsgEnabled;
 extern s32 gPromptMsgTimer;
 extern char gTextPressStart[];
 extern char gTextInsertCoins[];
 extern void TextSetFont(s32);
-extern void TextDrawTruncated(char *, s32, u32, u32, u32);
-extern void TextDrawIntSuffix(u32, u32, u32, u32);
 extern void CreditsAuxDrawStub(void);
 extern void HudDrawMessageLines(void);
 extern void CreditsPromptHide(void);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Credits prompt, shown phase: counts down task word 6 and then hands over to
    CreditsPromptHide (re-arming the count at 30 and clearing bit 0 of
@@ -39,16 +28,16 @@ void CreditsPromptShow(void)
 {
     TextSetFont(1);
     gTextScale = 1.0f;
-    if (gCurrentTask[6] <= 0) {
-        gCurrentTask[6] = 30;
+    if (TASK_CTX(s32)[6] <= 0) {
+        TASK_CTX(s32)[6] = 30;
         gCabinetLamps &= ~1;
         TaskSetNext((u32)CreditsPromptHide, 0);
         return;
     }
-    gCurrentTask[6] -= gFrameTicks;
+    TASK_CTX(s32)[6] -= gFrameTicks;
     if (gFreePlay != 0 || gCreditsAvail >= gCreditsNeeded) {
-        if (gCurrentTask[5] == 0) {
-            gCurrentTask[5] = 1;
+        if (TASK_CTX(s32)[5] == 0) {
+            TASK_CTX(s32)[5] = 1;
             SoundPlayInOwnSlot(1209);
         }
         TextDrawTruncated(gTextPressStart, 0, gCreditsTextX, gCreditsTextY, gCreditsTextFlags);
@@ -77,5 +66,5 @@ void CreditsPromptShow(void)
         HudDrawMessageLines();
     }
     TextSetFont(0);
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(TASK_CTX(s32)[1], 1);
 }

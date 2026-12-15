@@ -4,8 +4,8 @@
  * otherwise clear the attached flag, release it and clear the wheels'
  * references to it. */
 #include "offroad_scene.h"
+#include "offroad_object.h"
 
-extern void ObjRelease(SceneObject *);
 void RacerUpdateWheelObj(Racer *racer)
 {
     SceneObject *companion = racer->wheelObj;

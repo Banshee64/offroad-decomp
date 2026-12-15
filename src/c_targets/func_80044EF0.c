@@ -1,6 +1,5 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern u32 gObjChildLinked[], gObjOrphanList[];
 
 /* Move every child record whose slot and prevSlot both hold packed IDs again
    (bit 31 clear) from gObjChildLinked back to gObjOrphanList. */

@@ -1,7 +1,7 @@
 #include "offroad_scene.h"
-extern RacerBody *gCameraTargets[];
-extern u32 gCameraMode[], gCameraModeChoice[], gCameraEasing[], gObjFlagCameraSettled;
-extern u8 gCabinetLamps;
+#include "offroad_camera.h"
+#include "offroad_race.h"
+extern s32 gCameraEasing[];
 /* Put player slot's camera straight into mode 4 (also the stored choice), easing
    in, with the cabinet lamp bits cleared and the target's settled flag cleared. */
 void CameraForceMode4(u32 slot)

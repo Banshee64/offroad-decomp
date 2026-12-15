@@ -1,20 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_collision.h"
 
-extern ObjBounceCtx *gCurrentTask;
-extern s32 gFrameTicks;
-extern s32 gNumPlayers;
 extern float gGravity;
-extern u32 gObjFlagActive, gObjFlagHasTask;
-extern s32 *gSectionObjCounts;
-extern s32 gCollHitCellIndex[]; /* read as [0]: an array access keeps the height
-                              store ahead of it, as in retail */
-extern s32 gObjGroundNormal;
-extern void TaskWait(s32, s32);
 extern void TaskExit(void);
-extern void ObjFree(SceneObject *);
-extern float CollGroundHeightSkip(float, float, s32 *, void *, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 
 /* Task for a falling object: it moves with its velocity under a third of
    gravity, keeps its section, tag and ground up to date, fades out when its
@@ -22,7 +12,7 @@ extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
    only after two inactive frames). */
 void ObjDropTask(void)
 {
-    ObjBounceCtx *ctx = gCurrentTask;
+    ObjBounceCtx *ctx = TASK_CTX(ObjBounceCtx);
     SceneObject *obj = ctx->obj;
     u32 hi;
     u32 v;
@@ -86,7 +76,7 @@ step:
     h = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &ctx->cell, &gObjGroundNormal, &ctx->tri, &ctx->surface);
     if (h != 1.1754942e-38f) {
         ctx->ground = h;
-        obj->slot = ObjFindTaggedInList(ctx->tri, gCollHitCellIndex[0], ctx->cell, obj->slot);
+        obj->slot = ObjFindTaggedInList(ctx->tri, COLL_HIT_CELL_ELEM, ctx->cell, obj->slot);
     } else {
         ctx->tri = 0;
         ctx->surface = -1;

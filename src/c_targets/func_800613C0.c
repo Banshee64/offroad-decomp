@@ -3,8 +3,6 @@
 #include "offroad_audio.h"
 extern OSDevMgr D_80085A70; /* __osPiDevMgr */
 extern void *osPiGetCmdQueue(void);
-extern int osJamMesg(void *queue, void *message, int flags);
-extern int osSendMesg(void *queue, void *message, int flags);
 /* osPiStartDma: fill an I/O message for a PI read or write and queue it
  * on the PI manager (jammed at the front for high priority). */
 int osPiStartDma(

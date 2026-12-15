@@ -1,7 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_race.h"
 
-extern u32 gPadEnableMask;
 extern void RacerAutoSteer(Racer *);
 
 /* Switch a racer to CPU steering (RacerAutoSteer) unless flag 8 is set:

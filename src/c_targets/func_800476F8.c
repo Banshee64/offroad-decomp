@@ -3,7 +3,6 @@
 #include "offroad_sequencer.h"
 
 /* Volatile: every slot access in retail is a separate load or store. */
-extern volatile SoundSlot gSoundSlots[];
 extern s32 gSoundReady;
 
 /* Start an effect in the best slot of a list (see SoundPickSlot) if its

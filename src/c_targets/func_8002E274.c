@@ -1,9 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern ObjSlideCtx *gCurrentTask; /* current scheduler context */
-extern void TaskSetNext(u32 callback, s32 delay);
-extern TrackSection *gTrackSections;
-extern float AngleSinCosLerp(s32, float *);
+#include "offroad_draw.h"
 extern void ObjSlideLoopReset(void);
 
 /* Sliding-loop object setup, fast kind: section and item from the tag, home slot,
@@ -11,7 +8,7 @@ extern void ObjSlideLoopReset(void);
    ObjSlideLoopReset. */
 void ObjSlideLoopFastTask(void)
 {
-    ObjSlideCtx *context = gCurrentTask;
+    ObjSlideCtx *context = TASK_CTX(ObjSlideCtx);
     TrackSectionData *sectionData;
     s32 base;
     s32 count;
@@ -27,7 +24,7 @@ void ObjSlideLoopFastTask(void)
     context->speed = 78.22222f;
     context->velX = context->speed * AngleSinCosLerp(context->obj->angle[1], &context->velZ);
     context->velZ = context->velZ * context->speed;
-    gCurrentTask->window = 0xC800;
-    gCurrentTask->runDist = 11520.0f;
+    TASK_CTX(ObjSlideCtx)->window = 0xC800;
+    TASK_CTX(ObjSlideCtx)->runDist = 11520.0f;
     TaskSetNext((u32)ObjSlideLoopReset, 0);
 }

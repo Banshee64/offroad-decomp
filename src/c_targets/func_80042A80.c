@@ -1,6 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern float AngleSinCosLerp(s32, float *);
+#include "offroad_draw.h"
 
 /* Build the 3x4 basis from three Euler angles (sines returned, cosines
    through the out parameter) plus the position column; MtxEuler is the

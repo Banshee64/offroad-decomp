@@ -1,14 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *gCurrentTask; /* current scheduler context */
-extern s32 gRaceStarted;
-extern s32 gLinkDisabled;
+#include "offroad_object.h"
+#include "offroad_race.h"
 extern void PlayerSlotCycleTask(void);
 extern void DemoRaceWaitTimer(void);
 extern void ClockStartCountdown(void);
 extern void RacerRestoreCallbacks(void);
-extern void TaskCreate(void (*callback)(void), u32 mask);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Attract-demo race step: once the race has started, start the player-slot
  * cycle task (link play on), the countdown clock and the saved racer
@@ -24,5 +21,5 @@ void DemoRaceWait(void)
         TaskSetNext((u32)DemoRaceWaitTimer, 1);
         return;
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(TASK_CTX(u32)[1], 1);
 }

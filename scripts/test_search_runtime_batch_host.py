@@ -88,7 +88,8 @@ int main(void){
 SEARCH = r'''
 #include "src/c_targets/func_800404C4.c"
 #include "src/c_targets/func_80040554.c"
-u32 D_8009714C,D_8012C4FC,*D_800963BC;
+u32 D_8009714C;
+s32 D_8012C4FC,*D_800963BC;
 static u32 object[16],offsets[16];static int calls,hit,phase;
 typedef struct {u32 address,argument;float mode;} Event;
 static Event trace[32];
@@ -98,7 +99,7 @@ static s32 external(u32 a,u32 b,float mode){
     if(mode==0.0f)object[10]=2;
     return calls++==hit?1:phase;
 }
-s32 func_80040648(u8 *a,float *b,float mode){return external((u32)(uintptr_t)a,(u32)(uintptr_t)b,mode);}
+s32 func_80040648(CollFace *a,float *b,float mode){return external((u32)(uintptr_t)a,(u32)(uintptr_t)b,mode);}
 static int reference(int variant,int count){
     u32 base=object[11],offset=0;
     if(variant)for(int i=0;i<count;i++){
@@ -113,7 +114,7 @@ static int reference(int variant,int count){
     return 0;
 }
 int main(void){
-    D_800963BC=offsets;
+    D_800963BC=(s32 *)offsets;
     for(int t=0;t<4096;t++)for(int variant=0;variant<2;variant++){
         u32 initial[16],expected[16];Event events[32];
         for(int i=0;i<16;i++){initial[i]=object[i]=random32();offsets[i]=(t&(1<<(i%12)))?0xFFFFFFFFu:4u*i;}
@@ -124,7 +125,7 @@ int main(void){
         memcpy(expected,object,sizeof object);memcpy(events,trace,sizeof trace);
         memcpy(object,initial,sizeof object);D_8012C4FC=oldwinner;D_8009714C=oldstride;calls=0;
         int actual=variant?func_80040554((SceneModel *)object,count):func_800404C4((SceneModel *)object);
-        assert(actual==want && calls==n && winner==D_8012C4FC && stride==D_8009714C);
+        assert(actual==want && calls==n && winner==(u32)D_8012C4FC && stride==D_8009714C);
         assert(!memcmp(object,expected,sizeof object));
         for(int i=0;i<n;i++)assert(trace[i].address==events[i].address && trace[i].argument==events[i].argument && trace[i].mode==events[i].mode);
     }
@@ -157,20 +158,20 @@ int main(void){
 
 COMPANION = r'''
 #include "src/c_targets/func_8002F42C.c"
-s16 *D_80081830;s32 D_800D5924;u32 *D_80106000;
+SoundSlot *D_80081830;s32 D_800D5924;GameTask *D_80106000;
 static u32 contexts[2][32];static int calls,adjust,change;static u32 callback;static s32 delay,value;
 void func_80043EBC(u32 a,s32 b){assert(a==callback && b==delay);calls++;}
-void func_80046EE0(s32 handle,s32 v){assert(!handle && v==value && !calls);adjust++;if(change)D_80106000=contexts[1];}
+void func_80046EE0(s32 handle,s32 v){assert(!handle && v==value && !calls);adjust++;if(change)D_80106000=(GameTask *)contexts[1];}
 int main(void){
     static const s32 limits[]={-2147483647-1,-32769,-32768,-1,0,1,32767,32768,2147483647};
     for(int t=0;t<4096;t++){
-        s16 table[1]={(s16)(random32()>>16)};D_80081830=table;D_800D5924=limits[t%9];
+        SoundSlot table[1]={{(s16)(random32()>>16),0,0,0,0,{0,0},0.0f}};D_80081830=table;D_800D5924=limits[t%9];
         for(int k=0;k<2;k++)for(int i=0;i<32;i++)contexts[k][i]=random32();
-        D_80106000=contexts[0];change=!!(t&1);calls=adjust=0;
-        int want=table[0]<D_800D5924;
-        value=table[0]+4;if(value>D_800D5924)value=D_800D5924;
+        D_80106000=(GameTask *)contexts[0];change=!!(t&1);calls=adjust=0;
+        int want=table[0].volume<D_800D5924;
+        value=table[0].volume+4;if(value>D_800D5924)value=D_800D5924;
         callback=contexts[want&&change][1];delay=want?1:-1;func_8002F42C();
-        assert(calls==1 && adjust==want && D_80106000==contexts[want&&change]);
+        assert(calls==1 && adjust==want && D_80106000==(GameTask *)contexts[want&&change]);
     }
     puts("Companion ramp/live-context callback: 4096 cases");
 }
@@ -179,17 +180,17 @@ int main(void){
 DETACH = r'''
 #include "src/c_targets/func_8002F4A4.c"
 #include "src/c_targets/func_8002F508.c"
-SceneTask *D_80106000;u32 D_8007F96C;
+GameTask *D_80106000;u32 D_8007F96C;
 static u32 contexts[2][32],object[32];static int calls,cleanup,change;static u32 callback;static s32 delay;
 void func_80043EBC(u32 a,s32 b){assert(a==callback && b==delay);calls++;}
-void func_8004C658(SceneObject *o){u32 *p=(u32 *)o;assert(p==object && !p[22] && !(p[5]&D_8007F96C) && !calls);cleanup++;if(change)D_80106000=(SceneTask *)contexts[1];}
+void func_8004C658(SceneObject *o){u32 *p=(u32 *)o;assert(p==object && !p[22] && !(p[5]&D_8007F96C) && !calls);cleanup++;if(change)D_80106000=(GameTask *)contexts[1];}
 int main(void){
     for(int t=0;t<4096;t++){
         for(int k=0;k<2;k++)for(int i=0;i<32;i++)contexts[k][i]=random32();
         change=!!(t&1);
         for(int variant=0;variant<2;variant++){
             u32 expected[32];for(int i=0;i<32;i++)expected[i]=object[i]=random32();
-            contexts[0][5]=(u32)(uintptr_t)object;D_80106000=(SceneTask *)contexts[0];D_8007F96C=random32();
+            contexts[0][5]=(u32)(uintptr_t)object;D_80106000=(GameTask *)contexts[0];D_8007F96C=random32();
             expected[5]&=~D_8007F96C;expected[22]=0;calls=cleanup=0;
             callback=contexts[variant==0 && change][1];delay=-1;
             if(variant)func_8002F508();else func_8002F4A4();
@@ -203,7 +204,7 @@ int main(void){
 LOOKUP = r'''
 #include "src/c_targets/func_80037E3C.c"
 #include "src/c_targets/func_800469E0.c"
-RaceTruckChance D_8006E2A0[1][4][3];static u32 chance_words[24];u32 D_800D5310[8];s32 D_8006DA10;Racer D_80103BF0[8];
+RaceTruckChance D_8006E2A0[1][4][3];static u32 chance_words[24];s32 D_800D5310[8];s32 D_8006DA10;Racer D_80103BF0[8];
 int main(void){
     for(int t=0;t<4096;t++){
         u32 key=random32(),flags=random32(),want=flags;
@@ -215,7 +216,7 @@ int main(void){
         for(int i=0;i<8;i++)D_800D5310[i]=(random32()>>16)%8;
         D_8006DA10=t%10-2;u32 p=(u32)(uintptr_t)&D_80103BF0[t%9];int found=-1;
         for(int i=0;i<D_8006DA10;i++)if(p==(u32)(uintptr_t)&D_80103BF0[D_800D5310[i]]){found=i;break;}
-        assert(func_800469E0(p)==found);
+        assert(func_800469E0((Racer *)(uintptr_t)p)==found);
     }
     puts("Flag groups and player-object lookup: 8192 cases");
 }
@@ -242,18 +243,19 @@ int main(void){
 
 BUFFER = r'''
 #include "src/c_targets/func_8004F538.c"
-volatile s32 D_801001E8;u32 D_800971D0,D_80096374,D_8009599C,D_80103894;
-u32 D_80105EB0[2][5];
+volatile s32 D_801001E8;u32 D_800971D0,D_80096374,D_8009599C;Gfx *D_80103894;
+GfxListSlot D_80105EB0[2]; /* five words each: start, unk04, length, free, parity */
+#define SLOT_WORD(i,j) (((u32 *)D_80105EB0)[(i)*5+(j)])
 int main(void){
     for(int t=0;t<4096;t++){
-        u32 slots[2][5];for(int i=0;i<2;i++)for(int j=0;j<5;j++)D_80105EB0[i][j]=random32();
-        D_80105EB0[0][3]=t&1;D_80105EB0[1][3]=t&2;memcpy(slots,D_80105EB0,sizeof slots);
+        u32 slots[2][5];for(int i=0;i<2;i++)for(int j=0;j<5;j++)SLOT_WORD(i,j)=random32();
+        SLOT_WORD(0,3)=t&1;SLOT_WORD(1,3)=t&2;memcpy(slots,D_80105EB0,sizeof slots);
         D_801001E8=t%4-2;int index=D_801001E8;
-        u32 count=D_80096374=random32(),buffer=D_80103894=random32();D_800971D0=random32();D_8009599C=random32();
+        u32 count=D_80096374=random32(),buffer=random32();D_80103894=(Gfx *)(uintptr_t)buffer;D_800971D0=random32();D_8009599C=random32();
         if(index<0)for(int i=0;i<2;i++)if(slots[i][3]){index=i;slots[i][3]=0;break;}
         int result=-1;
         if(index>=0){result=0;count=D_800971D0;buffer=slots[index][0];slots[index][4]=D_8009599C;}
-        assert(func_8004F538()==result && D_801001E8==index && D_80096374==count && D_80103894==buffer);
+        assert(func_8004F538()==result && D_801001E8==index && D_80096374==count && (u32)(uintptr_t)D_80103894==buffer);
         assert(!memcmp(slots,D_80105EB0,sizeof slots));
     }
     puts("Two-buffer acquisition/pending flags: 4096 cases");
@@ -263,10 +265,10 @@ int main(void){
 TIMED = r'''
 #include <stddef.h>
 #include "src/c_targets/func_80019FBC.c"
-u32 D_80094968;static Racer object,expected;static int calls,sound,compute;static float returned;
-void func_80048410(u32 id){assert(id==111 && !calls);sound++;object.flags^=0x01000000;}
+s32 D_80094968;static Racer object,expected;static int calls,sound,compute;static float returned;
+void func_80048410(s32 id){assert(id==111 && !calls);sound++;object.flags^=0x01000000;}
 float func_8001A0E0(Racer *p,float value){assert(p==&object && value==39.11111068725586f && !calls);compute++;assert(!memcmp(&object,&expected,offsetof(Racer,driveRatio)));return returned;}
-void func_80046A50(Racer *p,u32 timer){assert(p==&object && timer==(u32)expected.nitroTimer);calls++;assert(!memcmp(&object,&expected,sizeof object));object.truck^=17;}
+void func_80046A50(Racer *p,s32 timer){assert(p==&object && timer==expected.nitroTimer);calls++;assert(!memcmp(&object,&expected,sizeof object));object.truck^=17;}
 int main(void){
     for(int t=0;t<4096;t++){
         for(size_t i=0;i<sizeof object;i++)((u8 *)&expected)[i]=((u8 *)&object)[i]=random32();
@@ -338,6 +340,7 @@ def main():
                             # harness objects are static and -no-pie keeps them below 4 GB.
                             "-Wno-int-to-pointer-cast", "-Wno-pointer-to-int-cast",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),
+                            "-I", str(ROOT / "sdk/os20i/extracted-20260903-1/usr/include"),  # PR/mbi.h for offroad_gfx.h
                             str(source), "-o", str(binary)], check=True)
             result = subprocess.run([str(binary)], cwd=tmp, capture_output=bool(mutation), text=True)
             if mutation:
@@ -354,7 +357,7 @@ def main():
         run("ramp_step", COMPANION, ("8002F42C", "current + 4", "current + 3"))
         run("pool_flag", POOL, ("800041AC", "entry->timer&0x10000000", "entry->timer&0x20000000"))
         run("threshold", WRAPPERS, ("8004719C", ">= 15", "> 15"))
-        run("pending", BUFFER, ("8004F538", "gGfxLists[index][3]=0;", "gGfxLists[index][3]=1;"))
+        run("pending", BUFFER, ("8004F538", "gGfxLists[index].free=0;", "gGfxLists[index].free=1;"))
         run("duration", TIMED, ("80019FBC", "else racer->nitroTimer = 180;", "else racer->nitroTimer = 181;"))
         run("float_order", FLOAT_HELPER, ("8001A0E0", "racer->driveRatio*base*result", "racer->driveRatio*result*base"))
         print("59392 cases passed; all 9 deliberate mutations rejected")

@@ -1,15 +1,11 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_collision.h"
-
-typedef signed char s8;
+#include "offroad_draw.h"
 
 extern s32 gCollNormalsOffset;
 extern float gCollLocalProbe[3];
-extern float *gXformVertsPtr;
 extern CollFace *gCollHitFace;
-extern float *gStepSection;
-extern float *gCollHitVertex;
 
 /* Return whether the query point (-gCollLocalProbe[0], -gCollLocalProbe[2]) lies
    inside the face's triangle or quad in the X/Z plane (even-odd rule).
@@ -60,14 +56,14 @@ s32 CollPointInFace(CollFace *face, float *points, float facing)
         }
     }
     if (inside == 1) {
-        out = gXformVertsPtr;
+        out = &gXformVertsPtr->x;
         for (i = 0; i < n; i++) {
             out[i * 2] = gCollLocalProbe[0] + points[idx[i]];
             out[i * 2 + 1] = gCollLocalProbe[2] + points[idx[i] + 2];
         }
         gCollHitFace = face;
-        gStepSection = points;
-        gCollHitVertex = points + idx[0];
+        gStepSection = (TrackSection *)points; /* the step-section word doubles as the hit model's vertex base */
+        gCollHitVertex = (RacerVec3 *)(points + idx[0]); /* the face's first corner */
     }
     return inside;
 }

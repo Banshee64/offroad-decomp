@@ -1,11 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_draw.h"
 
 extern RacerVec3 *gPathEdgeA;
 extern RacerVec3 *gPathEdgeB;
-extern RacerVec3 *gXformVertsPtr;
-extern s32 AngleAtan2Lerp(float, float);
-extern float AngleSinCosLerp(s32, float *);
 
 /* Point the racer's velocity (speed 31.29) at the road centre three path points
    ahead. gXformVertsPtr is borrowed as scratch for the offset. */

@@ -1,6 +1,5 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern u32 gObjActiveList;
 
 /* Walk the records after previous (listNext links) and resolve the packed IDs
    in slot and prevSlot to active objects (searching count of them). Records whose

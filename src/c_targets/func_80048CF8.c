@@ -1,11 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
-extern TrackSection *gTrackSections, *gStepSection;
-extern s32 TrackSectionStep(TrackSection *, s32, s32);
 
 /* TrackSectionAt for an object: step from section index to the section holding
    the object's x and z and return that section's id. */
-u32 TrackObjSectionAt(SceneObject *object, s32 index)
+s32 TrackObjSectionAt(SceneObject *object, s32 index)
 {
     u32 result;
     TrackSection *base;

@@ -11,11 +11,10 @@
  *   `c = vx` store survives as in retail. */
 #include "offroad_collision.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern TrackSection *gTrackSections;
-extern s32 gFrameTicks;
 extern s32 AngleAtan2(float, float);
-extern float AngleSinCos(s32, float *);
 
 /* Bounce off the guard rail: find the cell holding `it`, then the next two
    flag-0x100 items after it (crossing into following cells), and reflect

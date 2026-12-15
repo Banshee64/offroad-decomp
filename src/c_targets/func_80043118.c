@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
 
-extern float AngleSinCosLerp(s32, float *);
-
 /* dst = src (rows 0-2, columns 0-2) times the rotation built from the three
    angles. The rotation terms are written inline in every statement; named
    temporaries change GCC's register allocation. */

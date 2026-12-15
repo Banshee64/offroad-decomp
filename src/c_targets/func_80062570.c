@@ -4,8 +4,6 @@ extern OSThread *D_80085AE0; /* __osRunningThread */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 extern void __osEnqueueAndYield(OSThread **queue);
-extern OSThread *__osPopThread(OSThread **queue);
-extern void osStartThread(OSThread *thread);
 /*
  * osSendMesg: appends msg to mq; with OS_MESG_BLOCK (1) waits while the queue is
  * full, otherwise returns -1. Wakes the first thread waiting to receive.

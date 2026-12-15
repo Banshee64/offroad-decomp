@@ -3,8 +3,6 @@
 #include "offroad_audio.h"
 
 extern char gAudioDmaNotDoneMsg[];
-extern s32 osRecvMesg(void *, void **, s32);
-extern void AudioReportError(char *, s32, s32);
 extern void alLink(ALLink *, ALLink *);
 extern void alUnlink(ALLink *);
 
@@ -14,11 +12,11 @@ extern void alUnlink(ALLink *);
 void AudioClearDma(void)
 {
     u32 i;
-    void *iomsg;
+    OSMesg iomsg;
     AudioDmaBuffer *dmaPtr, *nextPtr;
 
     for (i = 0; i < gAudioNumDmas; i++) {
-        if (osRecvMesg(gAudioDmaQueue, &iomsg, 0) == -1) {
+        if (osRecvMesg(&gAudioDmaQueue, &iomsg, 0) == -1) {
             AudioReportError(sDmaNotDone, 0, 0);
         }
     }

@@ -25,14 +25,19 @@ void func_80041444(void);
 #include "src/c_targets/func_80041918.c"
 #include "src/c_targets/func_80041118.c"
 
-volatile s32 D_801001CC,D_800969AC,D_8006D0A0,D_8006EC20;
+volatile s32 D_801001CC,D_8006EC20;
+s32 D_800969AC;
+s32 D_8006D0A0;
 volatile s32 D_8012C1F0,D_8015E5B0,D_8009639C;
-volatile u32 D_8009599C,D_80102210,D_8012C500;
-u8 D_80094A70[144]; /* gCameras: two 72-byte cameras */
-void *D_80100100;
-u32 D_800CF60C[2], flags[16];
-u32 *D_80103AFC=flags;
-void (*volatile D_8012C350)(void);
+u32 D_8009599C;
+s32 D_80102210;
+volatile u32 D_8012C500;
+Camera D_80094A70[2]; /* gCameras */
+Camera *D_80100100;
+u32 D_800CF60C[2];
+TrackSection sections[4];
+TrackSection *D_80103AFC=sections;
+void (*D_8012C350)(void);
 static int events[128],expected[128],count,want,cases,kind,gate,change,mutate;
 static int tick_mutate;
 static int dispatch_calls;
@@ -53,17 +58,17 @@ static void alternate(void) {}
 void func_80016A28(s32 n) {
     assert(D_800969AC==(kind==2?2:7));
     if(kind!=2) assert(D_801001CC==0);
-    if(kind==2) assert(D_80100100==(D_8009599C?D_80094A70+72:D_80094A70));
+    if(kind==2) assert(D_80100100==(D_8009599C?&D_80094A70[1]:D_80094A70));
     event(1,n);
 }
 void func_800111EC(void) { event(2,0); }
 s32 func_8004197C(s32 n) { event(3,n);return gate; }
 void func_800110B0(void) { event(4,0); }
 void func_80043EFC(void) { event(5,0); }
-void func_8004D700(void) { event(6,0);if(change) D_8012C350=alternate; }
+s32 func_8004D700(void) { event(6,0);if(change) D_8012C350=alternate; return 0; }
 s32 func_80045020(s32 n) {
     assert(n>=0 && n<2);
-    if(kind==3) assert(D_80100100==D_80094A70+72*n);
+    if(kind==3) assert(D_80100100==&D_80094A70[n]);
     event(7,n);
     if(mutate) D_8006D0A0=1-n;
     return 21+n;
@@ -76,8 +81,8 @@ void func_800451D0(s32 n) { event(13,n); }
 void func_80011BD0(void) { event(14,0); }
 void func_80044F68(s32 n) { event(15,n); }
 void func_80044EF0(void) { event(16,0); }
-void func_800380E0(u32 n) { event(17,n); }
-void func_80039160(u32 n) { event(18,n); }
+void func_800380E0(s32 n) { event(17,n); }
+void func_80039160(s32 n) { event(18,n); }
 void func_80030C50(void) { event(19,0); }
 void func_80041D4C(s32 n) { event(20,n); }
 s32 func_8004F6CC(s32 n) {
@@ -109,8 +114,8 @@ static void run(int k,int display,int g,int ch,int mu,int f,int state,int pause,
     D_801001CC=7;D_800969AC=-1;D_8006D0A0=display;
     D_8009599C=display;D_8006EC20=pause;D_80102210=state;
     D_8012C500=frames;D_8012C1F0=maximum;D_8015E5B0=2;D_8009639C=0;
-    D_800CF60C[0]=3;D_800CF60C[1]=1;memset(flags,0,sizeof(flags));
-    flags[12]=f&4;flags[4]=(f&8)?4:0;
+    D_800CF60C[0]=3;D_800CF60C[1]=1;memset(sections,0,sizeof(sections));
+    sections[3].flags=f&4;sections[1].flags=(f&8)?4:0;
     void (*callbacks[])(void)={func_80041148,func_80041248,func_80041444,func_800416F8};
     D_8012C350=callbacks[k];D_80100100=0;
     int overlay=!pause && (u32)(state-3)<2;
@@ -119,7 +124,7 @@ static void run(int k,int display,int g,int ch,int mu,int f,int state,int pause,
         for(int d=0;d<2;d++) {
             int axis=mu?1-d:d;
             expect(1,1);expect(7,d);expect(8,21+d);expect(9,axis);
-            draw(axis,axis?flags[4]:flags[12]);
+            draw(axis,axis?sections[1].flags:sections[3].flags);
             if(overlay) expect(17,d);
             if(!d) { expect(21,0);expect(22,0); }
             else { expect(15,1-axis);expect(16,0);expect(19,0);expect(21,0);finish(); }
@@ -133,11 +138,11 @@ static void run(int k,int display,int g,int ch,int mu,int f,int state,int pause,
             if(k==1) {
                 if(!display) { expect(15,0);expect(16,0); }
                 else { expect(7,0);expect(8,21);expect(9,0); }
-                draw(0,flags[12]);if(overlay) expect(17,0);
+                draw(0,sections[3].flags);if(overlay) expect(17,0);
             } else if(k==3) {
                 int axis=mu?1-display:display;
                 expect(7,display);expect(8,21+display);expect(9,axis);
-                draw(axis,axis?flags[4]:flags[12]);
+                draw(axis,axis?sections[1].flags:sections[3].flags);
                 expect(15,1-axis);expect(16,0);if(overlay) expect(18,display);
             }
             expect(19,0);if(k) expect(20,k==3);expect(21,0);finish();

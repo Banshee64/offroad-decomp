@@ -1,7 +1,6 @@
 #include "offroad_libaudio.h"
 #include "offroad_audio.h"
 
-extern ALParam *__allocParam(void);
 extern s32 _timeToSamples(ALSynth *drvr, s32 micros);
 
 /* alSynSetVol: enqueue a volume ramp update for an allocated physical voice. */

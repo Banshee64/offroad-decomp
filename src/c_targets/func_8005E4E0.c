@@ -1,9 +1,9 @@
 #include "offroad_scheduler_matching.h"
+#include "offroad_os.h"
 
-extern void __osContGetInitData(void *output, void *input);
-
-/* Adapt a caller input to the worker's fixed two-word local output buffer. */
-void osContGetQuery(void *input) {
-    u32 output[2];
-    __osContGetInitData(output, input);
+/* osContGetQuery: decode the status replies into data; the bit pattern of
+ * present controllers is dropped. */
+void osContGetQuery(OSContStatus *data) {
+    u8 pattern;
+    __osContGetInitData(&pattern, data);
 }

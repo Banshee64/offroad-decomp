@@ -1,20 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_object.h"
+#include "offroad_collision.h"
+#include "offroad_draw.h"
 
-extern float gPickupScratchVec[];
-extern s32 gCollHitCellIndex;
 extern u32 gPickupTemplates[];
 extern float gPickupRingX[];
 extern float gPickupRingZ[];
-extern u32 gPickupPaletteBases[];
-extern s32 gPickupCount;
-extern u32 gHudImageBase;
 extern u8 gPickupPaletteTable[];
-extern float CollGroundHeight(float, float, s32 *, float *, s32 *, s32 *);
-extern s32 ObjFindTagged(s32, s32);
 extern float FloatRecipSafe(float);
-extern SceneObject *ObjAlloc(u32);
-extern void ObjAddDormant(SceneObject *);
 
 /* Spawn `count` objects of `kind` in a ring around (x, z) on the ground
    found by CollGroundHeight (radius: model radius + 96, offsets from the
@@ -35,16 +29,16 @@ SceneObject *PickupSpawnRing(float x, float z, s32 startCell, s32 kind, u32 coun
     float dx;
     float dz;
 
-    y = CollGroundHeight(x, z, &cell, gPickupScratchVec, &zero, &none);
+    y = CollGroundHeight(x, z, &cell, &gPickupScratchVec.x, (TrackItem **)&zero, &none); /* no cached item: zero is a word local */
     obj = 0;
     if (y == 1.17549421e-38f) {
         return 0;
     }
     i = 0;
     slot = ObjFindTagged(gCollHitCellIndex, cell);
-    invNormalY = FloatRecipSafe(gPickupScratchVec[1]);
+    invNormalY = FloatRecipSafe(gPickupScratchVec.y);
     for (; i < count; i++) {
-        obj = ObjAlloc(gPickupTemplates[kind]);
+        obj = ObjAlloc((u32 *)gPickupTemplates[kind]); /* the table holds template addresses */
         if (obj == 0) {
             break;
         }
@@ -53,14 +47,14 @@ SceneObject *PickupSpawnRing(float x, float z, s32 startCell, s32 kind, u32 coun
         obj->angle[0] = 0;
         obj->angle[2] = 0;
         obj->tag = (gPickupCount << 24) | (cell << 16) | 0x800;
-        obj->paletteBase = gPickupPaletteBases[kind];
+        obj->paletteBase = (s32)gPickupPaletteBases[kind];
         obj->paletteTable = (s32)gPickupPaletteTable;
         obj->imageBase = gHudImageBase;
         radius = obj->model->max.x + 96.0f;
         dx = gPickupRingX[i] * radius;
         dz = radius * gPickupRingZ[i];
         obj->pos.x = x + dx;
-        obj->pos.y = y + invNormalY * (dx * gPickupScratchVec[0] + dz * gPickupScratchVec[2]);
+        obj->pos.y = y + invNormalY * (dx * gPickupScratchVec.x + dz * gPickupScratchVec.z);
         obj->pos.z = z + dz;
         ObjAddDormant(obj);
     }

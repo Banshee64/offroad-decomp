@@ -5,11 +5,9 @@
 extern s32 gFbDrawing, gFbWaiting;
 extern s32 gViFirstFrame;
 extern s32 D_80100138; /* write-only: set to 1 before each osViSetSpecialFeatures call, never read */
-extern s32 osTvType, gViUnblanked;
-extern u32 gViSpecialFeatures, gViSavedXScale, gViSavedHStart, gViSavedYScale, gViSavedVStart;
-extern OSViMode osViModeNtscLpn1, osViModePalLpn1, osViModeMpalLpn1;
-extern void *gFramebuffers[];
-extern void osViSetSpecialFeatures(u32), osViBlack(s32), osViSwapBuffer(void *);
+extern s32 gViUnblanked;
+extern u32 gViSpecialFeatures, gViSavedXScale, gViSavedHStart, gViSavedYScale;
+extern void osViSetSpecialFeatures(u32), osViSwapBuffer(void *);
 extern void VideoKick(void);
 
 /* DP done: the framebuffer just drawn becomes the waiting one. On the first
@@ -60,6 +58,6 @@ void VideoOnDpDone(void)
         gViUnblanked = 1;
         osViBlack(0);
     }
-    osViSwapBuffer(gFramebuffers[framebuffer * 2]);
+    osViSwapBuffer((void *)gFramebuffers[framebuffer].address);
     VideoKick();
 }

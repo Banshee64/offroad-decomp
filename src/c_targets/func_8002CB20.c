@@ -1,24 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern ObjToppleCtx *gCurrentTask; /* current scheduler context */
-extern s32 gFrameTicks;
-extern float *gScratchMtx; /* 3x4 matrix */
-extern RacerVec3 *gXformVertsPtr;
 extern s32 gToppleDebris[], gToppleDebris2[];
-extern s32 gObjSheetPaletteTables[2], gObjSheetPaletteBases[2], gObjSheetImageBases[2];
-extern s32 *gSectionObjCounts;
-extern u32 gObjFlagHasTask, gObjFlagActive;
-extern void MtxEuler(s32 *, float *);
-extern SceneObject *ObjAlloc(s32);
-extern void ObjAdd(SceneObject *);
-extern SceneTask *TaskCreateRaw(void (*)(void), u32);
-extern float AngleSinCos(s32, float *);
+extern s32 gObjSheetImageBases[2];
 extern float RandSigned(void);
-extern SceneObject *ObjSpawnDropAtCurrent(s32, s32);
 extern void ObjDebrisTask(void), ObjFreeWhenAllPassed(void);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Falling/bouncing object task: integrates the context's fall speed into a
    binary-angle tilt (angle[0]). On each impact (angle below -60 degrees) it
@@ -38,19 +27,19 @@ void ObjToppleStep(void)
     float *mtx;
 
     for (i = 0; i < gFrameTicks; i++) {
-        if ((gCurrentTask->speed -= 596523.25f) < -71582792.0f) gCurrentTask->speed = -71582792.0f;
-        if ((gCurrentTask->angle += gCurrentTask->speed) < -715827904.0f) {
-            gCurrentTask->angle = -715827904.0f;
-            gCurrentTask->obj->angle[0] = 0xD5555540;
-            MtxEuler(gCurrentTask->obj->angle, gScratchMtx);
-            mtx = gScratchMtx;
-            gXformVertsPtr->x = mtx[0] * 0.0f + mtx[1] * 3840.0f + mtx[2] * 1280.0f + gCurrentTask->obj->pos.x;
-            gXformVertsPtr->y = mtx[4] * 0.0f + mtx[5] * 3840.0f + mtx[6] * 1280.0f + gCurrentTask->obj->pos.y;
-            gXformVertsPtr->z = mtx[8] * 0.0f + mtx[9] * 3840.0f + mtx[10] * 1280.0f + gCurrentTask->obj->pos.z;
+        if ((TASK_CTX(ObjToppleCtx)->speed -= 596523.25f) < -71582792.0f) TASK_CTX(ObjToppleCtx)->speed = -71582792.0f;
+        if ((TASK_CTX(ObjToppleCtx)->angle += TASK_CTX(ObjToppleCtx)->speed) < -715827904.0f) {
+            TASK_CTX(ObjToppleCtx)->angle = -715827904.0f;
+            TASK_CTX(ObjToppleCtx)->obj->angle[0] = 0xD5555540;
+            MtxEuler(TASK_CTX(ObjToppleCtx)->obj->angle, gScratchMtx->m);
+            mtx = gScratchMtx->m[0];
+            gXformVertsPtr->x = mtx[0] * 0.0f + mtx[1] * 3840.0f + mtx[2] * 1280.0f + TASK_CTX(ObjToppleCtx)->obj->pos.x;
+            gXformVertsPtr->y = mtx[4] * 0.0f + mtx[5] * 3840.0f + mtx[6] * 1280.0f + TASK_CTX(ObjToppleCtx)->obj->pos.y;
+            gXformVertsPtr->z = mtx[8] * 0.0f + mtx[9] * 3840.0f + mtx[10] * 1280.0f + TASK_CTX(ObjToppleCtx)->obj->pos.z;
             debrisList = gToppleDebris;
             while ((model = *debrisList++) != 0) {
-                angle = gCurrentTask->obj->angle[1] - 0x80000000 + *debrisList++;
-                piece = ObjAlloc(model);
+                angle = TASK_CTX(ObjToppleCtx)->obj->angle[1] - 0x80000000 + *debrisList++;
+                piece = ObjAlloc((u32 *)model); /* model holds the template address */
                 if (piece == 0) {
                     continue;
                 }
@@ -58,16 +47,16 @@ void ObjToppleStep(void)
                 piece->angle[0] = 0;
                 piece->angle[1] = 0;
                 piece->angle[2] = 0;
-                piece->slot = gCurrentTask->obj->slot;
-                piece->progress = gCurrentTask->obj->progress;
-                piece->tag = gCurrentTask->obj->tag;
+                piece->slot = TASK_CTX(ObjToppleCtx)->obj->slot;
+                piece->progress = TASK_CTX(ObjToppleCtx)->obj->progress;
+                piece->tag = TASK_CTX(ObjToppleCtx)->obj->tag;
                 piece->kind = 7;
                 piece->paletteTable = gObjSheetPaletteTables[1];
                 piece->paletteBase = gObjSheetPaletteBases[1];
                 piece->imageBase = gObjSheetImageBases[1];
                 piece->flags |= 0x10801000;
                 ObjAdd(piece);
-                gSectionObjCounts[gCurrentTask->section]++;
+                gSectionObjCounts[TASK_CTX(ObjToppleCtx)->section]++;
                 pieceTask = TaskCreateRaw(ObjDebrisTask, 0x2800);
                 if (pieceTask == 0) {
                     continue;
@@ -89,8 +78,8 @@ void ObjToppleStep(void)
             }
             debrisList = gToppleDebris2;
             while ((model = *debrisList++) != 0) {
-                angle = gCurrentTask->obj->angle[1] - 0x80000000 + *debrisList++;
-                piece = ObjSpawnDropAtCurrent(model, gCurrentTask->section);
+                angle = TASK_CTX(ObjToppleCtx)->obj->angle[1] - 0x80000000 + *debrisList++;
+                piece = ObjSpawnDropAtCurrent((void *)model, TASK_CTX(ObjToppleCtx)->section); /* gToppleDebris holds template addresses as words */
                 if (piece == 0) {
                     continue;
                 }
@@ -105,18 +94,18 @@ void ObjToppleStep(void)
                 piece->pos.x += gFrameTicks * pieceTask->vel[0];
                 piece->pos.z += gFrameTicks * pieceTask->vel[2];
             }
-            if (--gCurrentTask->timer > 0) {
-                gCurrentTask->speed *= -0.15f;
+            if (--TASK_CTX(ObjToppleCtx)->timer > 0) {
+                TASK_CTX(ObjToppleCtx)->speed *= -0.15f;
             } else {
                 TaskSetNext((u32)ObjFreeWhenAllPassed, 0);
                 return;
             }
         } else {
-            gCurrentTask->obj->angle[0] = gCurrentTask->angle;
+            TASK_CTX(ObjToppleCtx)->obj->angle[0] = TASK_CTX(ObjToppleCtx)->angle;
         }
     }
-    if (gCurrentTask->sound == 0 && gCurrentTask->angle < -477218592.0f && (gCurrentTask->obj->flags & gObjFlagActive)) {
-        gCurrentTask->sound = SoundPlayScaled(228, 255, 1.0f);
+    if (TASK_CTX(ObjToppleCtx)->sound == 0 && TASK_CTX(ObjToppleCtx)->angle < -477218592.0f && (TASK_CTX(ObjToppleCtx)->obj->flags & gObjFlagActive)) {
+        TASK_CTX(ObjToppleCtx)->sound = SoundPlayScaled(228, 255, 1.0f);
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(ObjToppleCtx)->callback, 1);
 }

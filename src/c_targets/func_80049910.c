@@ -1,16 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern PropFallCtx *gCurrentTask;
-extern u32 gPropFallStartClear, gObjFlagHasAnim, gPropFallEndClear, gObjFlagHasTask;
-extern s32 gPropKnockedAngle[];
-extern u32 gPropKnockedBits[];
-extern s32 gFrameTicks;
-extern float AngleSinCosLerp(s32, float *);
-extern s32 MathAngleFromFloat(float *);
-extern void TaskWait(s32, s32);
+extern u32 gPropFallStartClear, gPropFallEndClear;
 extern void TaskExit(void);
-extern void AnimStop(SceneObject *);
 
 /* Task: like PropFallTask, records the knock, then tilts pitch and roll by
    cos/sin of the hit angle against the prop's yaw through 90 degrees (9 per
@@ -20,7 +14,7 @@ extern void AnimStop(SceneObject *);
    One int (`bit`) also carries the moved pitch/roll results. */
 void PropFallAngledTask(void)
 {
-    PropFallCtx *ctx = gCurrentTask;
+    PropFallCtx *ctx = TASK_CTX(PropFallCtx);
     SceneObject *obj = ctx->obj;
     u32 id;
     s32 bit;
@@ -52,11 +46,11 @@ void PropFallAngledTask(void)
     sine = AngleSinCosLerp(diff, cosine);
     startPitch = obj->angle[0];
     startRoll = obj->angle[2];
-    gCurrentTask->u18.dist = 0;
+    TASK_CTX(PropFallCtx)->u18.dist = 0;
 loop:
     step[0] = gFrameTicks;
     step[0] *= 9.0f;
-    swept = gCurrentTask->u18.dist += step[0];
+    swept = TASK_CTX(PropFallCtx)->u18.dist += step[0];
     step[0] = cosine[0] * swept * 11930465.0f;
     bit = startPitch - MathAngleFromFloat(step);
     obj->angle[0] = bit;

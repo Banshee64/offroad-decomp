@@ -1,59 +1,33 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_camera.h"
+#include "offroad_draw.h"
+#include "offroad_os.h"
 
-typedef void (*Task)(void);
-
-extern GameTask *gCurrentTask; /* current scheduler context */
-extern s32 gDemoSegment, gAttractTrack, D_8009616C, gPlayerTruckPick;
-extern s32 gDemoRacer;
-extern s32 gPlayerRacers[];
-extern s32 gTrack;
-extern s32 gLinkDisabled;
-extern s32 gCarriedDifficulty, gMinRetraces;
-extern u8 gCabinetLamps;
+extern s32 gAttractTrack, D_8009616C;
 extern float gDifficulty;
 extern float gTrackDifficulty[];
-extern u8 gRoadFeelLevel;
-extern u8 gDemoRacerTrucks[];
-extern u8 gFxSheetDesc[], gObjSheetDesc[], gFxPaletteTable[], gObjCommonPaletteTable[];
-extern s32 gFxImageBase;
+extern s32 gDemoRacerTrucks[];
+extern SheetDesc gFxSheetDesc, gObjSheetDesc;
+extern u8 gFxPaletteTable[], gObjCommonPaletteTable[];
 extern s32 gObjSheetImageBases[];
-extern s32 gFxPaletteBase;
-extern s32 gObjSheetPaletteBases[];
-extern u8 *gFxSheetData;
-extern u32 gObjSheetPaletteTables[];
-extern u8 *gTrackSlot1Descs[];
 extern s32 gTrackSlot1Words[];
-extern s16 gNumLaps;
-extern s32 gRaceStarted, gLocalRaceStarted, gRaceEndReady, gRaceTimeUp, gTimeUpAll, gTimeUpLocal;
-extern u32 gAnnouncerEvents;
-extern s32 gPathDirection;
-extern Camera *gCamera;
-extern s32 gTrackStartCamPos[];
+extern s32 gLocalRaceStarted, gRaceEndReady, gRaceTimeUp, gTimeUpAll, gTimeUpLocal;
 extern s32 gIdleRpmWobbleIndex;
-extern s32 gNumRacers;
-extern Racer gRacers[];
 extern TrackDesc *gTrackDescs[];
-extern s32 gGameMode, gRaceWinner;
-extern s16 gNumFinished;
 extern s32 gObjDrawExtraPart;
 extern s32 gCameraRacer[];
-extern s32 gCameraTargets[];
-extern s32 gRacerObjs[];
 extern s32 D_8009577C;
 extern s32 gStartTime;
 extern void LinkStubModeBegin(void);
 extern void RaceResetState(void);
 extern void RaceStartStub(void);
-extern void AssetLoad(s32, s32);
-extern void RacerSpawnTruckObjs(u8 *, s32);
-extern s32 RandUpToA(s32);
 extern void SkyLoad(s32);
 extern void ParticleInit(void);
 extern void TrackLoad(s32);
 extern void GfxPlaceListBuffers(s32);
-extern s32 AssetDescUnpack(u8 *, s32 *);
 extern void CreditsLayoutInit(void);
 extern void TrackObjectsInit(void);
 extern void RacerInitAll(void);
@@ -63,16 +37,11 @@ extern void TrackObjectsRestart(TrackDesc *, s32);
 extern void RacerResetAll(void);
 extern void RacerUpdateWheels(void);
 extern void RacerSaveCallbacks(void);
-extern u32 *TaskCreate(Task, u32);
-extern u32 *TaskCreateRaw(Task, u32);
 extern void DemoRaceMusicTask(void), CreditsPromptTask(void), CreditsStartWatchTask(void), DemoExitTask(void);
 extern void ParticleUpdateTask(void), AnimTask(void), TrackStreamTask(void), RacerPhysicsTask(void);
 extern void LinkWaitTask(void), RacerControlTask(void);
 extern void CameraStartDemo(void);
 extern void LinkStubModeReady(void);
-extern void LinkStubSetState(s32);
-extern void ClockResetTime(s32);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Race start task: picks the course variant (cycling gAttractTrack 0..5 on a
    fresh start), resets race state, loads the course assets, places the
@@ -88,7 +57,7 @@ void DemoRaceStartTask(void)
         }
     }
     D_8009616C = 0;
-    gPlayerTruckPick = 0;
+    gPlayerTruckPick[0] = 0;
     gPlayerRacers[0] = gDemoRacer;
     gTrack = gAttractTrack;
     if (gLinkDisabled == 0) {
@@ -112,9 +81,9 @@ void DemoRaceStartTask(void)
     ParticleInit();
     TrackLoad(gTrack);
     GfxPlaceListBuffers(gTrack);
-    gFxPaletteBase = AssetDescUnpack(gFxSheetDesc, &gFxImageBase);
-    gFxSheetData = gFxPaletteTable;
-    gObjSheetPaletteBases[0] = AssetDescUnpack(gObjSheetDesc, &gObjSheetImageBases[0]);
+    gFxPaletteBase = AssetDescUnpack(&gFxSheetDesc, &gFxImageBase);
+    gFxSheetData = (s32)gFxPaletteTable;
+    gObjSheetPaletteBases[0] = AssetDescUnpack(&gObjSheetDesc, &gObjSheetImageBases[0]);
     gObjSheetPaletteTables[0] = (u32)gObjCommonPaletteTable;
     gObjSheetPaletteBases[1] = AssetDescUnpack(gTrackSlot1Descs[gTrack], &gObjSheetImageBases[1]);
     gObjSheetPaletteTables[1] = gTrackSlot1Words[gTrack];

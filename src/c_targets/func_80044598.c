@@ -1,24 +1,22 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_object.h"
 
 /* A truck body (RacerBody) popped from the body pool and filled from the
  * truck's 17-word template (gTruckModels[id].resource): flags, model,
  * paletteTable, dims, frontZ, frontY, wheel[0..1].model, rearZ, rearY,
  * wheel[2..3].model, wheel[0..3].x, partModel. */
 
-extern RacerBody *gVehObjFreeList;
-extern RacerBody *gObjLastAlloc;
-
 /* Pop one runtime object and initialize it from the 17-word model template.
  * As in the retail routine, the caller must supply a nonempty free list. */
 RacerBody *VehObjAlloc(u32 *template)
 {
-    RacerBody *object = gVehObjFreeList;
+    RacerBody *object = (RacerBody *)gVehObjFreeList; /* bodies extend the object head */
     float *auxiliary;
     void *auxiliaryMesh;
     float height;
 
-    gVehObjFreeList = (RacerBody *)object->next;
+    gVehObjFreeList = object->next;
     object->flags = *template++;
     object->model = (SceneModel *)*template++;
     object->paletteTable = *template++;
@@ -74,7 +72,7 @@ RacerBody *VehObjAlloc(u32 *template)
     object->wheel[1].y = height;
     object->wheel[1].restY = height;
     height = auxiliary[1];
-    gObjLastAlloc = object;
+    gObjLastAlloc = (SceneObject *)object;
     object->wheel[2].y = height;
     object->wheel[2].restY = height;
     object->wheel[3].y = height;

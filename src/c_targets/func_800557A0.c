@@ -2,8 +2,6 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern u8 *SeqReadVarLen(u8 *, s32 *);
-
 /* Run a track's command stream forward from its current time to `end`:
  * driver commands (7-0x12) go to the track's driver, control commands
  * (0x13-0x23) to gSeqControlOps, 0x11/0x12 are skipped and 0x22 (end of track)

@@ -1,15 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern ObjFlySpinCtx *gCurrentTask; /* current scheduler context */
-extern s32 gFrameTicks;
-extern float *gScratchMtx; /* 3x4 matrix */
-extern void TaskWait(s32, s32);
 extern s32 RaceAnyPlayerPast(s32);
 extern void ObjFreeAndExit(SceneObject *);
 extern s32 CameraProgressDelta(s32);
-extern void MtxEuler(s32 *, float *);
 
 /* Thread for a flying object (ctx->obj): waits until RaceAnyPlayerPast
    accepts its progress minus 28800, then each frame advances 109.51 units
@@ -19,7 +16,7 @@ extern void MtxEuler(s32 *, float *);
    object to ObjFreeAndExit after 51200. */
 void ObjFlySpinTask(void)
 {
-    ObjFlySpinCtx *ctx = gCurrentTask;
+    ObjFlySpinCtx *ctx = TASK_CTX(ObjFlySpinCtx);
     SceneObject *obj = ctx->obj;
     float step;
     float dist;
@@ -55,9 +52,9 @@ fly:
     if (ctx->sound == 0 && !((float)n > 20800.0f)) {
         ctx->sound = SoundPlayInOwnSlot(87);
     }
-    MtxEuler(obj->angle, gScratchMtx);
-    obj->pos.x += gScratchMtx[2] * step;
-    obj->pos.y += gScratchMtx[6] * step;
-    obj->pos.z += gScratchMtx[10] * step;
+    MtxEuler(obj->angle, gScratchMtx->m);
+    obj->pos.x += gScratchMtx->m[0][2] * step;
+    obj->pos.y += gScratchMtx->m[1][2] * step;
+    obj->pos.z += gScratchMtx->m[2][2] * step;
     goto fly; /* as a C loop, loop weighting reallocates the registers */
 }

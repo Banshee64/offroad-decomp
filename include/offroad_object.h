@@ -28,6 +28,13 @@ typedef struct GameTask {
     GAME_TASK_HEAD
 } GameTask; /* 0x14 bytes seen */
 
+/* The running task, set by the scheduler before it resumes a task's step.
+ * Each step reads it as the record its task was created with (the head
+ * plus the task words that task's code uses): TASK_CTX(T) is that view.
+ * Retail loads the same pointer for every view. */
+extern GameTask *gCurrentTask;
+#define TASK_CTX(T) ((T *)gCurrentTask)
+
 /* Tasks started for a player: the camera-mode tasks (RacerStartSpinOut
  * and 80003CC8 pass RacerPlayerIndex()) and the marker HUD task, which
  * indexes viewDepth and gPlayerRacers by it. */
@@ -368,6 +375,31 @@ typedef struct ObjToppleCtx {
     /* 0x28 */ s32 sound;
 } ObjToppleCtx;
 
+/* ObjSpinWithChildTask: four states (two timed spins, a rise and a fall)
+ * with a spawned child that follows the object. */
+typedef struct ObjSpinChildCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ struct SceneObject *obj;
+    /* 0x18 */ struct SceneObject *child;
+    /* 0x1C */ s32 timer;
+    /* 0x20 */ s32 state;
+    /* 0x24 */ s32 height;
+} ObjSpinChildCtx; /* 0x28 bytes */
+
+/* RacerSurfaceSoundTask (a PlayerTask extended): voice 1 plays the slide,
+ * brake or skid sound, voice 2 the rolling surface sound. */
+typedef struct RacerSurfaceSoundCtx {
+    GAME_TASK_HEAD
+    /* 0x14 */ s32 player;
+    /* 0x18 */ s32 timer; /* keeps voice 1 for 10 ticks after its sound stops */
+    /* 0x1C */ s32 voice1;
+    /* 0x20 */ s32 id1;
+    /* 0x24 */ s32 vol1;
+    /* 0x28 */ s32 voice2;
+    /* 0x2C */ s32 id2;
+    /* 0x30 */ s32 vol2;
+} RacerSurfaceSoundCtx; /* 0x34 bytes */
+
 /* ObjHoverRunTask / ObjHoverRunWait / ObjHoverRunStep. */
 typedef struct ObjHoverCtx {
     GAME_TASK_HEAD
@@ -513,5 +545,98 @@ typedef struct ObjDListNode {
     /* 0x04 */ struct ObjDListNode *next;
     /* 0x08 */ struct ObjDListNode *prev;
 } ObjDListNode;
+
+/* Object flags, animation scripts and behaviour tasks (0x80004000-0x8002FCD4) */
+extern u32 gObjFlagActive; /* object flag mask (0x80000000): on the active list */
+extern u32 gObjFlagHasTask; /* object flag mask: word 0x58 links a behaviour task */
+extern AnimState *AnimStart(SceneObject *object, s32 *script);
+extern AnimState *AnimFind(SceneObject *object);
+extern AnimState *AnimStop(SceneObject *object); /* callers ignore the result */
+extern void RacerHitObjStub(SceneObject *object, Racer *racer); /* empty; callers pass both */
+extern s32 SoundPlayAtObject(s32 soundId, SceneObject *object, s32 level);
+extern s32 ObjStartBehavior(SceneObject *object);
+extern void ObjKillTask(SceneObject *object);
+extern void ObjMoveStraight(SceneObject *object, ObjMoveCtx *ctx);
+/* tmpl: the ObjTemplate given to ObjAlloc (callers hold templates as
+ * words or byte arrays, so the parameter stays untyped). */
+extern SceneObject *ObjSpawnDropAt(void *tmpl, s32 slot, SceneObject *source);
+extern SceneObject *ObjSpawnDropAtCurrent(void *tmpl, s32 slot);
+extern SoundZone *gSoundZoneFindKey; /* zone list SoundZoneTaskMatch compares with task word 7 */
+/* The ObjSoundZoneTask whose word 7 is zones (TaskFindIf's result; retail's
+ * callers test it). */
+extern OffroadSchedulerItem *SoundZoneTaskFind(SoundZone *zones);
+extern s32 *gSectionObjCounts; /* objects per track section (gSectionObjCountBuf) */
+/* Texture bindings of the two object sheets ([0] common, [1] the track's),
+ * stored to SceneObject.paletteTable / paletteBase by the debris spawners. */
+extern s32 gObjSheetPaletteTables[2];
+extern s32 gObjSheetPaletteBases[2];
+extern s32 gParticlePaletteTable; /* SceneObject.paletteTable of particles and drops */
+extern ObjTemplate gFxPuffTemplate; /* fx-sheet clone template (path puffs, debris) */
+extern SceneObject *gPropObjList; /* props searched by tag when a loose prop is hit */
+extern SceneObject *gTrackObjList; /* knockable trackside objects (next at +4) */
+extern float *gObjSlotRotMtx[16]; /* one-shot rotation matrices by object slot */
+extern ObjBehaviorEntry *gObjBehaviorMap; /* the track's (key, starter) pairs, 0xFFFF-ended */
+
+/* Object pool, lists and spawning (0x80044300-0x8004CDD0) */
+extern void ObjFree(SceneObject *object);
+extern void ObjRelease(SceneObject *object);
+extern u32 gObjFlagHasAnim; /* object flag mask (0x04000000) */
+extern u32 gObjFlagPersistent; /* object flag mask (0x10000000) */
+extern s32 gPickupCount; /* pickups on the track (spawn cap 15) */
+extern void ObjListPushDouble(ObjDListNode *head, ObjDListNode *node);
+extern void ObjDListUnlink(ObjDListNode *node);
+extern u32 gObjChildLinked[]; /* list sentinel: flag-0x800 objects whose parent resolved; head (listNext) at word 1 */
+extern u32 gPickupList[]; /* list sentinel: flag-0x400 objects (pickups); head (listNext) at word 1 */
+extern void ObjListResolveIds(SceneObject *list, s32 count, s32 windowSpan, s32 index);
+extern void ObjChildrenResolve(SceneObject *list, SceneObject *destination, s32 count, s32 unusedSpan);
+extern void ObjListRelink(u32 skipMask, SceneObject *list, s32 axis);
+extern SceneObject *gObjActiveList; /* head of the active object list; (SceneObject *)&gObjActiveList is its sentinel */
+extern SceneObject *gObjFreeList; /* free 0x60-byte objects, linked by next */
+extern PickupEvent *gPickupSchedule; /* next timed pickup of the track's schedule */
+extern RacerVec3 gPickupScratchVec; /* PickupSpawnAhead edge offset, PickupSpawnRing ground normal */
+extern u8 *gPickupPaletteBases[4]; /* by pickup kind: HUD sheet palettes */
+extern SceneObject *PickupSpawnAhead(s32 kind);
+extern SceneObject *PickupSpawnRing(float x, float z, s32 startCell, s32 kind, u32 count); /* returns the last object, 0 on failure */
+extern SceneObject *gObjList1000Ptr; /* points at the flag-0x1000 list sentinel (gTrackObjSentinel) */
+extern SceneObject *gObjUnlinkedListPtr; /* points at the sentinel of 0x800 objects still waiting for their link */
+extern void ObjSubListFreeTagged(SceneObject *list, u32 id, u32 mask); /* frees objects with (tag & mask) == id */
+extern SceneObject *ObjListMoveToLinked(SceneObject *object);
+extern s32 ObjActivateInside(s32 axis); /* returns the number of objects activated */
+extern void ObjResolveLinks(s32 searchCount, s32 index);
+
+/* Object pool and lists, particles, markers. */
+extern SceneObject *gVehObjFreeList; /* free 0xEC truck bodies, chained through next */
+extern void *ObjAlloc(u32 *template); /* pool object filled from the template words (SceneObject or ParticleSprite), 0 when the pool is empty */
+extern SceneObject *ObjAllocIndexed(s32 index); /* ObjAlloc from gObjTemplates[index] */
+extern void ObjAdd(SceneObject *object);
+extern void ObjLink(SceneObject *object); /* onto the list its flags select */
+extern void ObjListPush(SceneObject *head, SceneObject *node);
+extern void ObjAddDormant(SceneObject *object);
+extern SceneObject *ObjCloneAttached(SceneObject *parent);
+extern SceneObject *gObjLastAlloc; /* last object ObjAlloc/VehObjAlloc handed out */
+extern SceneObject *gObjDormantHead; /* head of the dormant list; (SceneObject *)&gObjDormantHead is its sentinel */
+extern u32 gTrackObjSentinel[]; /* list sentinel: flag-0x1000 track objects; head (listNext) at word 1 */
+extern u32 gObjOrphanList[]; /* list sentinel: flag-0x800 objects whose parent is unresolved; head (listNext) at word 1 */
+extern SceneObject *gPickupListPtr;
+extern SceneObject *gObjLinkedListPtr;
+extern SceneObject *gMarkers[]; /* the four marker objects */
+extern u32 *ParticleSpawnSurface(Racer *racer, u32 slot);
+extern s32 gNumParticles;
+extern Particle *ParticleAlloc(ParticleSprite *object, SceneObject *owner, u32 flags); /* owner: a truck body (its object head) */
+extern ParticleSprite *ParticleSpawnAt(struct RacerBody *owner, RacerVec3 *velocity);
+extern u32 ObjFindTagged(u32 id, u32 now); /* the active object tagged id when a player is near section now, else id */
+extern u32 ObjFindTaggedInList(TrackItem *item, s32 id, u32 position, u32 flags); /* the linked object tagged id, else id */
+
+/* Placed props and object motion helpers (0x800495D0-0x8004C190) */
+extern void PropMarkKnocked(u32 kind, s32 angle); /* kind: the prop index is its high half */
+extern s32 gPropKnockedAngle[]; /* per prop: the angle it was knocked at */
+extern u32 gPropKnockedBits[]; /* bit per placed prop: knocked down */
+extern float gObjRotMtx[3][4]; /* object rotation (3x4) multiplied into the view by ObjDrawAll */
+extern RacerVec3 gObjBoxCorners[8]; /* transformed bounding-box corners (ObjBoxLowestCorner) */
+extern void ObjGroundTiltAngles(SceneObject *object, SceneTask *ctx, float *pitchOut, float *rollOut); /* ctx->vel holds the ground normal */
+extern s32 ObjSettleSpin(SceneObject *object, SceneTask *ctx); /* returns the settle ticks */
+extern void ObjRailBounce(TrackItem *item, SceneObject *object, SceneTask *ctx);
+extern void ObjSpinBoost(SceneTask *ctx, float factor);
+extern RacerVec3 gObjGroundNormal; /* ground-normal out-parameter of the object bounce/drop tasks */
 
 #endif

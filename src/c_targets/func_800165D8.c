@@ -15,16 +15,10 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 /* kmc-flags: -g */
 #include "offroad_draw.h"
-#define _LANGUAGE_C
-#define F3DEX_GBI
-#include <PR/mbi.h>
-#include <PR/gbi.h>
+#include "offroad_gfx.h"
 
-extern s32 gScreenBlanked;
 extern float gFocalLength;
 extern u16 gDefaultQuadColor;
-extern Vtx *gVtxHead;
-extern Gfx *gDisplayListHead;
 extern u8 gPrimColorR;
 extern u8 gPrimColorG;
 extern u8 gPrimColorB;

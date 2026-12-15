@@ -1,57 +1,36 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_race.h"
+#include "offroad_camera.h"
+#include "offroad_draw.h"
+#include "offroad_os.h"
 
-typedef void (*Task)(void);
-
-extern u32 *gCurrentTask; /* current scheduler context */
-extern s32 gLinkDisabled, gLinkSession, gTrack, gNumPlayers, gSkyChoice;
+extern s32 gSkyChoice;
 extern float gTrackDifficulty[];
-extern float gDifficulty, gCarriedDifficulty;
-extern s32 gMinRetraces, gTrackTimeLimit, gContinuing;
-extern s32 gPathDirection;
-extern s16 gNumLaps;
-extern s32 gRaceStarted, gLocalRaceStarted, gRaceEndReady, gRaceTimeUp, gTimeUpAll;
-extern s32 gTimeUpLocal, gAnnouncerEvents, gLinkHeaderFlags;
-extern u8 gRoadFeelLevel;
+extern float gDifficulty;
+extern s32 gContinuing;
+extern s32 gLocalRaceStarted, gRaceEndReady, gRaceTimeUp, gTimeUpAll;
+extern s32 gTimeUpLocal;
 extern s32 gMusicOnDefault, gEffectsOnDefault;
-extern s32 gRacerTrucks[];
-extern s32 gNumRacers;
-extern u8 gFxSheetDesc[], gObjSheetDesc[], gFxPaletteTable[], gObjCommonPaletteTable[];
-extern s32 gFxImageBase[], gObjSheetImageBases[];
-extern void *gTrackSlot1Descs[];
+extern SheetDesc gFxSheetDesc, gObjSheetDesc;
+extern u8 gFxPaletteTable[], gObjCommonPaletteTable[];
+extern s32 gObjSheetImageBases[];
 extern s32 gTrackSlot1Words[];
-extern void *gFxPaletteBase, *gFxSheetData;
-extern void *gObjSheetPaletteBases[2];
-extern s32 gObjSheetPaletteTables[2];
 extern s32 gIdleRpmWobbleIndex;
-extern Camera gCameras[];
-extern s32 gTrackStartCamPos[];
-extern s32 gObjDrawExtraPart, gPadEnableMask, gRaceTimeExpired, gNewRecordRank, gFreeRaceWon;
-extern s32 gRaceWinner, gPlayerFinished, gFinishedBeforePlayer;
-extern s16 gNumFinished;
-extern RaceTime gFinishTime;
+extern s32 gObjDrawExtraPart, gRaceTimeExpired, gNewRecordRank, gFreeRaceWon;
+extern s32 gPlayerFinished, gFinishedBeforePlayer;
 extern RaceTime gWinnerTime;
 extern RaceTaskList gTrackRawTaskLists[], gTrackTaskLists[];
-extern volatile u32 gRaceInputActive; /* volatile: retail keeps the -1 argument ahead of the store */
 extern void LinkStubModeBegin(void), RaceResetState(void), RaceStartStub(void);
-extern void ArcadeStubCount(s32);
-extern void AssetLoad(s32, s32);
 extern void RaceChooseAiTrucks(void);
-extern void RacerSpawnTruckObjs(s32 *, s32);
-extern s32 RandUpToA(s32);
 extern void SkyLoad(s32);
 extern void HudRaceInit(void);
 extern void TrackLoad(s32), GfxPlaceListBuffers(s32);
-extern void *AssetDescUnpack(void *, s32 *);
 extern void RaceRewardsReset(void), TrackObjectsInit(void), RacerInitAll(void);
 extern void RacerInitRaceControls(void), RacerUpdateWheels(void), CameraStartRace(void);
 extern void RacerPlaceOnGrid(s32 *);
 extern void SurfaceSoundStart(void);
-extern void LinkStubModeReady(void), LinkStubSetState(s32);
-extern u32 *TaskCreate(Task, u32);
-extern u32 *TaskCreateRaw(Task, u32);
-extern void TaskSetNext(u32 callback, s32 delay);
+extern void LinkStubModeReady(void);
 extern void RaceTimerTask(void), RaceIntroTask(void), ParticleUpdateTask(void);
 extern void PickupWaitTask(void), AnnouncerTask(void), AnimTask(void);
 extern void TrackStreamTask(void), MarkerUpdateTask(void), RacerPhysicsTask(void);
@@ -161,9 +140,9 @@ void RaceStartTask(void)
     HudRaceInit();
     TrackLoad(gTrack);
     GfxPlaceListBuffers(gTrack);
-    gFxPaletteBase = AssetDescUnpack(gFxSheetDesc, gFxImageBase);
-    gFxSheetData = gFxPaletteTable;
-    gObjSheetPaletteBases[0] = AssetDescUnpack(gObjSheetDesc, gObjSheetImageBases);
+    gFxPaletteBase = AssetDescUnpack(&gFxSheetDesc, &gFxImageBase);
+    gFxSheetData = (s32)gFxPaletteTable;
+    gObjSheetPaletteBases[0] = AssetDescUnpack(&gObjSheetDesc, gObjSheetImageBases);
     gObjSheetPaletteTables[0] = (s32)gObjCommonPaletteTable;
     gObjSheetPaletteBases[1] = AssetDescUnpack(gTrackSlot1Descs[gTrack], &gObjSheetImageBases[1]);
     gObjSheetPaletteTables[1] = gTrackSlot1Words[gTrack];
@@ -215,7 +194,7 @@ void RaceStartTask(void)
     CameraStartRace();
     if (gLinkSession != 0 || gNumPlayers == 2) {
         for (i = 0; i < gNumPlayers; i++) {
-            TaskCreate(MarkerUpdateTask, 0xC01)[5] = i;
+            ((PlayerTask *)TaskCreate(MarkerUpdateTask, 0xC01))->player = i;
         }
     }
     TaskCreate(RacerPhysicsTask, 0xC00);
@@ -228,5 +207,5 @@ void RaceStartTask(void)
         LinkStubSetState(3);
     }
     gRaceInputActive |= 1;
-    TaskSetNext(gCurrentTask[1], -1);
+    TaskSetNext(TASK_CTX(u32)[1], -1);
 }

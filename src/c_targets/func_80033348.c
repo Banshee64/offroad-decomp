@@ -1,10 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_race.h"
 
 extern s32 gFreePlay;
-extern s32 gCreditsAvail, gCreditsNeeded;
-extern s32 gCredits, gExtraCredits, gCoins;
-extern void ArcadeStubCount(s32), ArcadeStubSet(s32, s32);
+extern s32 gCoins;
 
 /* Finish the race when the alternate mode (gFreePlay) is set or the total
    gCreditsAvail has reached gCreditsNeeded: run the alternate step, or deduct the

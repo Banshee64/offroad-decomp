@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
+#include "offroad_os.h"
 
 /* 800176DC is the continuation of this eight-record loop, not another entry. */
 extern u32 gSkyAssetIds[];
@@ -13,8 +14,6 @@ extern u8 gPrimColorG;
 extern u8 gPrimColorB;
 extern u32 gSkyFillColors[];
 extern float gSkyPitchScale;
-extern void AssetLoad(int index, int dramOverride);
-extern u32 AssetDescUnpack(const void *descriptor, u32 *image);
 
 void SkyLoad(int index) {
     u32 selector = gSkyAssetIds[index];
@@ -26,7 +25,7 @@ void SkyLoad(int index) {
 
     if (selector != 0xFFFFFFFFu)
         AssetLoad((int)selector, 0);
-    palette = AssetDescUnpack((const void *)(unsigned long)gSkyAssetDescs[index],
+    palette = AssetDescUnpack((SheetDesc *)gSkyAssetDescs[index],
                             &gSkyTexture);
     recordIndex = 0;
     recordFlags = 0x100;

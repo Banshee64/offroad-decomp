@@ -1,9 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_camera.h"
 
-extern s32 gCameraView;
-extern CameraParams gCameraKeyParams[];
-
 /* Ease the current player's gCameraKeyParams record 5% of the way towards
    `target`, field by field. */
 void CameraEaseKeyParams(CameraParams *target)

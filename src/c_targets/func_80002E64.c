@@ -10,34 +10,32 @@
  * - The frame's `vars= 16` comes from two phantom pseudos (combine's
  *   `(use reg)` at a CODE_LABEL; see the m2c notes). */
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_racer.h"
+#include "offroad_race.h"
 extern s16 gAiPacing;
-extern s32 gGameMode;
 extern s32 D_801067D0;
-extern s32 gNumRacers;       /* racer count */
-extern s32 *gRacersByPlace[];    /* racers by place */
 extern float gCatchUpBase;
 extern float gCatchUpGain;
 extern float gAiThrottleScale;
 extern float FloatRecipSafe(float);
 
 /* Smooth gAiThrottleScale toward gCatchUpBase plus a term from where the racer with
-   flag bit 0 sits between the leader and the last-placed racer (values at
-   word 21); outside mode 3 it is 1.0. */
+   flag bit 0 sits between the leader and the last-placed racer (by
+   progress); outside mode 3 it is 1.0. */
 void AiUpdateCatchUp(void)
 {
     if (gAiPacing == 0 && gGameMode == 3 && D_801067D0 == 0) {
-        s32 *flagged;
-        s32 *front;
-        s32 *back;
-        s32 *first;
-        s32 *last;
+        Racer *flagged;
+        Racer *front;
+        Racer *back;
+        Racer *first;
+        Racer *last;
         s32 i;
         float fraction;
 
         for (i = 0; i < gNumRacers; i++) {
             flagged = gRacersByPlace[i];
-            if (flagged[0] & 1) {
+            if (flagged->flags & 1) {
                 break;
             }
         }
@@ -45,13 +43,13 @@ void AiUpdateCatchUp(void)
         first = gRacersByPlace[0];
         front = first;
         back = last;
-        if (flagged[25] == 0) {
+        if (flagged->place == 0) {
             front = gRacersByPlace[1];
-        } else if (flagged[25] >= gNumRacers - 1) {
+        } else if (flagged->place >= gNumRacers - 1) {
             back = gRacersByPlace[gNumRacers - 2];
         }
-        fraction = FloatRecipSafe((float)front[21] - (float)back[21] + 6400.0f);
-        fraction *= (float)flagged[21] - ((float)back[21] + 3200.0f);
+        fraction = FloatRecipSafe((float)front->progress - (float)back->progress + 6400.0f);
+        fraction *= (float)flagged->progress - ((float)back->progress + 3200.0f);
         gAiThrottleScale = gAiThrottleScale * 0.5f + (gCatchUpBase + fraction * gCatchUpGain) * 0.5f;
     } else {
         gAiThrottleScale = 1.0f;

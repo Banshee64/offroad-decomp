@@ -1,11 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-extern s32 gTrack;
+#include "offroad_race.h"
+#include "offroad_os.h"
 extern s32 gLocalRaceStarted;
-extern s32 gLinkDisabled;
-extern s32 gRaceStarted;
-extern void FrameCountersReset(void);
-extern void TaskSetNext(u32 callback, s32 delay);
 extern void DemoRaceWait(void);
 
 /* Attract-demo race task, first step: reset the frame counters, start the

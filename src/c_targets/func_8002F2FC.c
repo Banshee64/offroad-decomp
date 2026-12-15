@@ -1,14 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
-extern SoundZoneCtx *gCurrentTask;
-extern u32 gObjFlagHasTask;
-extern s16 *gSoundSlotsPtr;
 /* The zone table and index are read through the task and through state. */
-extern void TaskSetNext(u32,s32),MusicVolumeRestoreTask(void);
+extern void MusicVolumeRestoreTask(void);
 void ObjSoundZoneEnd(void)
 {
-    SoundZoneCtx *context=gCurrentTask;
+    SoundZoneCtx *context=TASK_CTX(SoundZoneCtx);
     /* Retain this state block even if a callback replaces the live context. */
     SoundZoneState *state=&context->d;
     u32 handle;
@@ -24,12 +21,12 @@ void ObjSoundZoneEnd(void)
     }
     handle=state->handle;
     if(handle){
-        if(state->sound==gSoundSlotsPtr[handle*8+1])SoundStopSlot(handle);
-        if((state->zones[state->zone].flags&2) && gSoundSlotsPtr[0]<gMusicStartVolume){
-            gCurrentTask->classMask|=1;
+        if(state->sound==gSoundSlotsPtr[handle].id)SoundStopSlot(handle);
+        if((state->zones[state->zone].flags&2) && gSoundSlotsPtr[0].volume<gMusicStartVolume){
+            TASK_CTX(SoundZoneCtx)->classMask|=1;
             TaskSetNext((u32)(unsigned long)MusicVolumeRestoreTask,0);
             return;
         }
     }
-    TaskSetNext(gCurrentTask->callback,-1);
+    TaskSetNext(TASK_CTX(SoundZoneCtx)->callback,-1);
 }

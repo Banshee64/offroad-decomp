@@ -1,10 +1,10 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 /* kmc-flags: -g */
 #include "offroad_sound.h"
+#include "offroad_race.h"
 
 extern u32 gPadButtons[], gComboPrevButtons;
 extern int gComboEnabled;
-extern int gArcadeValue32, gArcadeValue40, gArcadeValue30, gArcadeValue31;
 extern int PadComboPressed(u32, u32, u32);
 
 /* Ordered rising-combination controls; counter gameplay roles are unconfirmed. */

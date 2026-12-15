@@ -1,22 +1,12 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_draw.h"
-#define _LANGUAGE_C
-#define F3DEX_GBI
-#include <PR/mbi.h>
-#include <PR/gbi.h>
+#include "offroad_gfx.h"
 
-typedef signed char s8;
-
-extern Gfx *gDisplayListHead;
-extern Vtx *gVtxHead;
 extern u8 gDrawAlpha;
 extern u8 gPrimColorR;
 extern u8 gPrimColorG;
 extern u8 gPrimColorB;
-extern s32 GfxQuadOffscreen(DrawVertex *, DrawVertex *, DrawVertex *, DrawVertex *);
-extern s32 GfxQuadBackfacing(DrawVertex *, DrawVertex *, DrawVertex *, DrawVertex *);
-extern void GfxLoadTileCI4(u8 *, s32, s32, s32, s32, u8 *);
 
 /* Draw a whole mesh: upload its vertices in batches of 32, then set each
  * visible face's texture coordinates and draw it. ObjDrawWheel calls it only

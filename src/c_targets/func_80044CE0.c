@@ -4,8 +4,6 @@
 /* slot and prevSlot hold a packed object ID ((index << 16) | 0x8000 once
    shifted, negative for none) until this pass replaces it with the object's
    address; the code stores and tests both forms. */
-extern u32 gObjFlagActive, gObjActiveList;
-extern s32 gTrackSectionCount, gWindowBackEndId[];
 
 /* The caller supplies a wrapped spatial-record ID span, not elapsed time.
    Resolve each in-window record's two packed IDs (slot and prevSlot) to objects. */

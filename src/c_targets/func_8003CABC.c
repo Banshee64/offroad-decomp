@@ -1,12 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_collision.h"
 #include "offroad_draw.h"
+#include "offroad_object.h"
 
-extern SceneObject *gMarkers[];
-extern RacerVec3 *gXformVertsPtr;
 extern u32 gLow16Mask;
 extern DrawBlit gBlitCmd;
-extern void GfxDrawSprite(DrawBlit *);
 
 /* For each of the four objects in gMarkers (skipping empty slots and flag
    4), project the model's vertices to x/y (pos + scale * vertex, scale

@@ -13,11 +13,16 @@ HARNESS = r'''
 #include <string.h>
 #define OFFROAD_HOST_TEST
 @SOURCES@
-u32 D_800839CC[4], D_80102210, D_800827F4[4], *D_80106000;
+s32 D_80102210;
+u32 D_800827F4[4];
+s32 D_800839CC[4];
+GameTask *D_80106000;
 s16 D_80102250[4], D_80103AF8[4], D_80096368[4], D_80090484[4];
 s16 D_801001B8[4], D_80094B4C[4], D_801021BC[4], D_801067A0[4];
-u8 D_801037C0[4][104], D_801067D8[32];
-u32 D_800839A0, D_80000300, D_800839C4[4];
+OSPfs D_801037C0[4]; /* gRumbleFs */
+OSMesgQueue D_801067D8;
+u32 D_800839A0;
+s32 D_80000300, D_800839C4[4];
 AssetEntry *D_800839A4;
 OSPfs D_800D5328[4]; /* -m32: 0x68 bytes, as on the N64 */
 u8 D_800839C0[4], D_800839B0[16];
@@ -38,23 +43,23 @@ static void expect(int kind, s32 value) {
     events[event_count++] = (struct event){kind, value};
 }
 void func_800440E8(u32 a, u32 b) { assert(!calls++ && a == tag && b == tag); }
-PlayerTask *func_80043CF0(u32 entry, u32 value) {
+void *func_80043CF0(OffroadSchedulerCallback entry, u32 value) {
     assert(calls++ == 1 && value == tag);
-    assert(entry == (u32)(uintptr_t)func_8004DDC4);
-    return alloc_ok ? (PlayerTask *)task : 0;
+    assert((uintptr_t)entry == (uintptr_t)func_8004DDC4);
+    return alloc_ok ? (void *)task : 0;
 }
-s32 func_80060440(void *device) {
-    assert(device == D_801037C0[port]); event(1, 0); return -7;
+s32 func_80060440(OSPfs *device) {
+    assert(device == &D_801037C0[port]); event(1, 0); return -7;
 }
-s32 func_800602B0(void *device) {
-    assert(device == D_801037C0[port]); event(3, 0); return -9;
+s32 func_800602B0(OSPfs *device) {
+    assert(device == &D_801037C0[port]); event(3, 0); return -9;
 }
-s32 func_800605D0(void *queue, void *device, s32 slot) {
-    assert(queue == D_801067D8 && device == D_801037C0[port] && slot == (s32)port);
+s32 func_800605D0(OSMesgQueue *queue, OSPfs *device, s32 slot) {
+    assert(queue == &D_801067D8 && device == &D_801037C0[port] && slot == (s32)port);
     assert(D_80102250[port] == -1); event(5, 0); return -11;
 }
 void func_80043FF0(void) { event(6, 0); }
-void func_80043FBC(u32 zero, s32 delay) {
+void func_80043FBC(s32 zero, s32 delay) {
     unsigned phase = D_800827F4[port];
     assert(zero == 0 && phase <= 1);
     event(phase ? 2 : 4, delay);
@@ -66,24 +71,24 @@ void func_80043FBC(u32 zero, s32 delay) {
         else D_80090484[port] = 5;
     }
 }
-s32 func_8004EBF0(u32 start, u32 dest, u32 length, u32 mode) {
+s32 func_8004EBF0(u32 start, u32 dest, s32 length, u32 mode) {
     transfer_calls++;
     assert(start == transfer_args[0] && dest == transfer_args[1]);
-    assert(length == transfer_args[2] && mode == transfer_args[3]);
+    assert((u32)length == transfer_args[2] && mode == transfer_args[3]);
     return transfer_result;
 }
-s32 func_8004D5C0(OSPfs *device, u32 company, u32 game, void *name, void *ext, s32 *file) {
+s32 func_8004D5C0(OSPfs *device, u32 company, u32 game, u8 *name, u8 *ext, s32 *file) {
     find_calls++;
     assert(device == &D_800D5328[port] && company == 0x3544);
     assert(game == (D_80000300 ? 0x4e4f4645U : 0x4e4f4650U));
     assert(name == D_800839B0 && ext == D_800839C0);
     *file = 7; return find_result;
 }
-s32 func_8005FD30(OSPfs *device, u32 *bytes) {
+s32 func_8005FD30(OSPfs *device, s32 *bytes) {
     assert(find_calls == 1 && device == &D_800D5328[port]);
     free_calls++; *bytes = free_value; return free_result;
 }
-s32 func_8005F960(OSPfs *device, s32 file, void *state) {
+s32 func_8005F960(OSPfs *device, s32 file, OSPfsState *state) {
     assert(free_calls == 1 && device == &D_800D5328[port]);
     assert(file == (s32)state_calls++);
     memset(state, 0xa5, 32); return file == failed_file ? -1 : 0;
@@ -146,7 +151,7 @@ static void test_worker(void) {
             active = 0;
         }
         expect(5, 0); expect(3, 0); expect(6, 0);
-        context[5] = port; D_80106000 = context; func_8004DDC4();
+        context[5] = port; D_80106000 = (GameTask *)context; func_8004DDC4();
         assert(cursor == event_count && D_80103AF8[port] == duration);
         assert(D_80096368[port] == on && D_80090484[port] == off);
         assert(D_800827F4[port] == active && D_80102250[port] == -1); cases++;

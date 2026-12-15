@@ -2,7 +2,6 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_sequencer.h"
 
-extern void SeqInitTrack(SeqTrack *, SeqTrackData *, SeqTrackParams *);
 extern void SeqAttachTrackData(SeqTrack *, SeqTrackData *);
 extern void SeqPlayTagged(s32, s32);
 

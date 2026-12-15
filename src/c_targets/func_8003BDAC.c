@@ -2,9 +2,7 @@
 #include "offroad_object.h"
 
 extern Particle *gParticleFree, *gParticleList;
-extern s32 gNumParticles;
 extern u16 gObjSerial;
-extern AnimState *AnimStart(ParticleSprite *, u32 *);
 
 /* Take a link from the free list, push it on the active list for object,
    stamp the object with the next serial and inherit fields from owner. */
@@ -22,7 +20,7 @@ Particle *ParticleAlloc(ParticleSprite *object, SceneObject *owner, u32 flags)
     object->angle[0] = 0;
     object->angle[2] = 0;
     gParticleFree = next;
-    object->anim = AnimStart(object, object->model);
+    object->anim = AnimStart((SceneObject *)object, (s32 *)object->model); /* the sprite has the object head; model is its script */
     object->owner = owner;
     object->viewDepth[0] = owner->viewDepth[0];
     object->viewDepth[1] = owner->viewDepth[1];

@@ -1,10 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 *gCurrentTask; /* current scheduler context */
-extern void TaskSetNext(u32 callback, s32 delay);
-extern s32 gRaceTimeLeft;
+#include "offroad_object.h"
+#include "offroad_race.h"
 extern s32 gRaceTimeUp;
-extern s32 gLinkDisabled;
 extern s32 gRaceEndReady;
 extern void ClockStop(void);
 extern void DemoRaceEnd(void);
@@ -14,7 +12,7 @@ extern void DemoRaceEnd(void);
 void DemoRaceWaitTimer(void)
 {
     if (gRaceTimeLeft != 0) {
-        TaskSetNext(gCurrentTask[1], 1);
+        TaskSetNext(TASK_CTX(u32)[1], 1);
         return;
     }
     ClockStop();

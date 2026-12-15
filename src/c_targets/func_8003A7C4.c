@@ -1,13 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
 
-extern u32 gTextFlags; /* text flags */
-extern s32 gTextX; /* text cursor x */
 extern char gTextBuf[];
 extern signed char gSizedDigitSprites[];
-extern DrawSprite gHudGlyphSprites[];
 extern s32 gDigitSizes[]; /* (width, height) pairs per digit */
-extern void HudDrawSpriteSized(s32, s32, s32, s32, DrawSprite *, s32, s32);
 
 /* Draw `value` (negative values as 0) in decimal with the digit glyphs of
    `font` at (x, y), centred on x when text flag 4 is set. */

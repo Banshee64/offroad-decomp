@@ -1,24 +1,18 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
 
-extern u32 *gCurrentTask; /* current scheduler context */
-extern Racer gRacers[];
-extern Racer *gRacersByPlace[];
 extern Racer *gLeadHuman;
-extern TrackSection *gTrackSections;
 extern s32 D_800CF608; /* write-only: cleared here, never read */
-extern s32 gIdleRpmWobbleIndex, gFrameTicks, gPhysicsSubsteps;
+extern s32 gIdleRpmWobbleIndex, gPhysicsSubsteps;
 extern float gIdleRpmWobble[16];
 extern float gIdleRpm, gPhysicsStep;
-extern s32 gCatchUpActive, gRaceStarted, gCatchUpTimer, gNumRacers;
+extern s32 gCatchUpActive, gCatchUpTimer;
 extern float gCatchUpWork, gDifficulty, gArcadeValue30Frac;
 extern s32 gPrevCheckpointA, gPrevCheckpointB;
 extern s16 gAiPacing;
 extern void PathSelectCurrent(Racer *), PathUpdateProgress(Racer *);
 extern float PathRoadFraction(Racer *);
-extern void RacerCheckCheckpoint(Racer *, s32);
 extern void RacerStartWrongWayTurn(Racer *), RacerVelTowardPath(Racer *);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Per-frame player physics task. Advances the idle-rpm wobble (gIdleRpmWobble),
    handles the catch-up mode (gCatchUpActive: picks the first active player in
@@ -116,5 +110,5 @@ void RacerPhysicsTask(void)
             }
         }
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(TASK_CTX(u32)[1], 1);
 }

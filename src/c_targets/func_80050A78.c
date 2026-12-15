@@ -2,9 +2,6 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_audio.h"
 
-typedef unsigned long long u64;
-typedef s32 (*ALDMAproc)(s32, s32, void *);
-
 #define M_AUDTASK 2
 
 extern u64 rspbootTextStart[];
@@ -14,14 +11,11 @@ extern u64 aspMainDataStart[];
 extern char gAudioMaxRspCmdsMsg[];
 extern char gAudioDmaPtrNullMsg[];
 extern void AudioClearDma(void);
-extern void AudioReportError(char *, s32, s32);
 extern void alLink(ALLink *, ALLink *);
 extern void alUnlink(ALLink *);
 extern Acmd *alAudioFrame(Acmd *, s32 *, s16 *, s32);
 extern u32 osAiGetLength(void);
 extern void osAiSetNextBuffer(void *, u32);
-extern s32 osPiStartDma(void *, s32, s32, u32, void *, u32, void *);
-extern s32 osVirtualToPhysical(void *);
 
 #define sMaxRspCmds gAudioMaxRspCmdsMsg /* "MAXRSPCMDS" */
 #define sDmaPtrNull gAudioDmaPtrNullMsg /* "DMAPTRNULL" */
@@ -116,7 +110,7 @@ s32 AudioDma(s32 addr, s32 len, void *state)
     addr -= delta;
     dmaPtr->startAddr = addr;
     dmaPtr->lastFrame = gAudioFrame;
-    osPiStartDma(&gAudioDmaMesgs[gAudioNumDmas++], 1, 0, addr, foundBuffer, gAudioDmaBufferSize, gAudioDmaQueue);
+    osPiStartDma(&gAudioDmaMesgs[gAudioNumDmas++], 1, 0, addr, foundBuffer, gAudioDmaBufferSize, &gAudioDmaQueue);
     return osVirtualToPhysical(foundBuffer) + delta;
 }
 

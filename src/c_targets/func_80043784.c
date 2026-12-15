@@ -7,11 +7,8 @@ extern s32 gSpriteViewAngleZ;
 extern s32 gSpriteQuadDepth;
 extern s32 gSpriteViewX;
 extern s32 gSpriteQuadCenterY;
-extern DrawBlit *gSpriteQuad;
 extern void VecRotEulerInt(s32 *, s32 *, s32 *);
 extern float FloatRecipSafe(float);
-extern void SpriteQuadSetTexture(DrawSprite3D *, u32, u32);
-extern void GfxDrawSprite(DrawBlit *);
 
 /* Transform four origin-relative corners and emit the packet's screen pairs. */
 void SpriteQuadDraw3D(DrawSprite3D *input, u32 paletteBase, u32 imageBase) {

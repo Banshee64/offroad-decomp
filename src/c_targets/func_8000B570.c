@@ -32,7 +32,8 @@
 #include "offroad_sound.h"
 #include "offroad_collision.h"
 #include "offroad_object.h"
-
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
 extern s32 *gCollSectionProps;
 extern u32 gObjFlagRound;
@@ -56,32 +57,13 @@ extern float gCollTmp16, gCollTmp17, gCollTmp18, gCollTmp19;
 extern RacerVec3 *gPathEdgeB;
 extern RacerVec3 *gPathEdgeA;
 extern s32 gCollSection;
-extern s32 gNumPlayers;
-extern s32 gTrackSectionCount;
-extern s32 gWindowBackEndId[];
-extern s32 gWindowBackCount[];
-extern s32 gWindowAheadCount[];
-extern SceneObject *gPropObjList;
 extern s32 gPropHitSounds[];
-extern SceneObject *gCollObj;
 extern s32 gHitEffectTemplate;
 extern s32 gProp9HitTemplate;
-extern s32 gFrameTicks;
-extern RacerVec3 *gXformVertsPtr;
 extern RacerVec3 *gSubXformVertsPtr;
-extern float *gScratchMtx;
 extern float *gCollPropMtxPtr;
-extern float *gCollRacerMtx;
-extern s32 gTrack;
 extern float FloatRecipSafe(float);
-extern float AngleSinCosLerp(s32, float *);
-extern s32 AngleAtan2Lerp(float, float);
 extern s32 AngleAtan2(float, float);
-extern void MtxEuler(s32 *, float *);
-extern void MtxRotateVecs(RacerVec3 *, float *, RacerVec3 *, s32);
-extern SceneObject *ObjSpawnDropAt(s32 *, s32, void *);
-extern s32 SoundPlayAtPlayerBody(s32, SceneObject *, s32);
-extern void RacerHitObjStub(SceneObject *, Racer *);
 extern void RacerStartRecovery(Racer *, s32);
 extern float RandSignedA(void);
 extern void RacerStartSpinOut(Racer *, s32);
@@ -367,9 +349,9 @@ s32 RacerCollideProps(Racer *racer, RacerVec3 *pos)
             gXformVertsPtr[3].x = gCollBounds->min.x;
             gXformVertsPtr[3].y = 0.0f;
             gXformVertsPtr[3].z = gCollBounds->min.z;
-            MtxEuler(gCollObj->angle, gScratchMtx);
+            MtxEuler(gCollObj->angle, gScratchMtx->m);
             ready = 1;
-            MtxRotateVecs(gXformVertsPtr, gScratchMtx, gSubXformVertsPtr, 4);
+            MtxRotateVecs(gXformVertsPtr, gScratchMtx->m[0], gSubXformVertsPtr, 4);
         }
         if ((prop->flags & 1) || gTrack == 1) {
             gCollPoints[3].x = prop->model->min.x + prop->pos.x;
@@ -382,7 +364,7 @@ s32 RacerCollideProps(Racer *racer, RacerVec3 *pos)
             ang[0] = 0;
             ang[1] = prop->yaw;
             ang[2] = 0;
-            MtxEuler(ang, gCollPropMtxPtr);
+            MtxEuler(ang, (float (*)[4])gCollPropMtxPtr); /* a 3x4 matrix */
             gCollPoints[3].x = prop->model->min.x * gCollPropMtxPtr[0] + prop->model->min.y * gCollPropMtxPtr[1] + prop->pos.x;
             gCollPoints[3].z = prop->model->min.x * gCollPropMtxPtr[8] + prop->model->min.y * gCollPropMtxPtr[9] + prop->pos.z;
             gCollPoints[2].x = prop->model->max.x * gCollPropMtxPtr[0] + prop->model->min.y * gCollPropMtxPtr[1] + prop->pos.x;
@@ -503,9 +485,9 @@ s32 RacerCollideProps(Racer *racer, RacerVec3 *pos)
                 gCollRelVel.z = (gCollPoints[1].z + gCollPoints[1].z + gCollRelVel.z) * blend + gCollTmp5;
                 gCollVelDelta.x += gCollRelVel.x;
                 gCollVelDelta.z += gCollRelVel.z;
-                gCollPoints[1].x = gCollRelVel.x * gCollRacerMtx[0] + gCollRelVel.z * gCollRacerMtx[8];
-                gCollPoints[1].y = gCollRelVel.x * gCollRacerMtx[1] + gCollRelVel.z * gCollRacerMtx[9];
-                gCollPoints[1].z = gCollRelVel.x * gCollRacerMtx[2] + gCollRelVel.z * gCollRacerMtx[10];
+                gCollPoints[1].x = gCollRelVel.x * gCollRacerMtx->m[0][0] + gCollRelVel.z * gCollRacerMtx->m[2][0];
+                gCollPoints[1].y = gCollRelVel.x * gCollRacerMtx->m[0][1] + gCollRelVel.z * gCollRacerMtx->m[2][1];
+                gCollPoints[1].z = gCollRelVel.x * gCollRacerMtx->m[0][2] + gCollRelVel.z * gCollRacerMtx->m[2][2];
                 gCollSpinImpulse.x += (gCollPoints[1].y * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].y) * racer->params->bodyMass * racer->params->invInertiaX;
                 gCollTmp14 = blend;
                 gCollSpinImpulse.y += (gCollPoints[1].x * gXformVertsPtr[n1].z - gCollPoints[1].z * gXformVertsPtr[n1].x) * racer->params->bodyMass * racer->params->invInertiaY;
@@ -604,9 +586,9 @@ s32 RacerCollideProps(Racer *racer, RacerVec3 *pos)
                 gCollRelVel.z = (gCollPoints[1].z + gCollPoints[1].z + gCollRelVel.z) * blend2 + gCollPoints[3].z * 23.466667f;
                 gCollVelDelta.x += gCollRelVel.x;
                 gCollVelDelta.z += gCollRelVel.z;
-                gCollPoints[3].x = gCollRelVel.x * gCollRacerMtx[0] + gCollRelVel.z * gCollRacerMtx[8];
-                gCollPoints[3].y = gCollRelVel.x * gCollRacerMtx[1] + gCollRelVel.z * gCollRacerMtx[9];
-                gCollPoints[3].z = gCollRelVel.x * gCollRacerMtx[2] + gCollRelVel.z * gCollRacerMtx[10];
+                gCollPoints[3].x = gCollRelVel.x * gCollRacerMtx->m[0][0] + gCollRelVel.z * gCollRacerMtx->m[2][0];
+                gCollPoints[3].y = gCollRelVel.x * gCollRacerMtx->m[0][1] + gCollRelVel.z * gCollRacerMtx->m[2][1];
+                gCollPoints[3].z = gCollRelVel.x * gCollRacerMtx->m[0][2] + gCollRelVel.z * gCollRacerMtx->m[2][2];
                 gCollSpinImpulse.x += (gCollPoints[3].y * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].y) * racer->params->bodyMass * racer->params->invInertiaX;
                 gCollTmp14 = blend2;
                 gCollSpinImpulse.y += (gCollPoints[3].x * gXformVertsPtr[n1].z - gCollPoints[3].z * gXformVertsPtr[n1].x) * racer->params->bodyMass * racer->params->invInertiaY;

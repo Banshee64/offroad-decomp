@@ -15,12 +15,16 @@ TEXT = r'''
 #include "src/c_targets/func_8002F9C8.c"
 #include "src/c_targets/func_8002FB10.c"
 #include "src/c_targets/func_8002FCD4.c"
-s32 D_8006D9A0, D_8006D9A4, D_800D52E0, D_80100130;
+s32 D_8006D9A0, D_8006D9A4, D_800D52E0;
+u32 D_80100130;
 s32 D_801033E0, D_8010220C, D_80096410, D_80096340[8];
 u32 D_800907C0, D_80096A2C[8], D_800920B8[8];
 FontDesc D_801A9E00[3];
-u32 D_80102114, D_8012C228, D_8009617C, D_8012C48C, D_80105FA0;
-u32 D_80096A90, D_801037B8;
+u32 D_80102114, D_8012C228, D_8009617C;
+s32 D_80105FA0;
+s32 D_8012C48C;
+s32 D_80096A90;
+TextGlyph *D_801037B8;
 float D_8006D9A8;
 u8 D_801A9DC0[16];
 static SheetDesc descriptors[4];
@@ -59,7 +63,7 @@ int main(int argc, char **argv) {
         descriptors[i].imageAddr = 0x5678;
         D_801A9E00[i].unk04 = i * 100 + 1; D_801A9E00[i].glyphHeight = i * 100 + 2;
         D_801A9E00[i].cellWidth = i * 100 + 3; D_801A9E00[i].lineHeight = i * 100 + 4;
-        D_801A9E00[i].glyphs = i * 100 + 5;
+        D_801A9E00[i].glyphs = (TextGlyph *)(uintptr_t)(i * 100 + 5);
     }
     descriptors[3].imageMeta = 0xAAAA; descriptors[3].imageAddr = 0x9999;
     for (supplied = 0; supplied < 2; supplied++) for (change = 0; change < 2; change++) {
@@ -85,11 +89,11 @@ int main(int argc, char **argv) {
         D_80096340[i] = 2 - i; D_80096A2C[i] = i + 10; D_800920B8[i] = i + 20;
     }
     for (i = 0; i < 3; i++) for (j = 0; j < 2; j++) {
-        FontDesc *row = &D_801A9E00[2 - i]; row->glyphs = j ? 0xFFFFFFFF : 0;
+        FontDesc *row = &D_801A9E00[2 - i]; row->glyphs = j ? (TextGlyph *)(uintptr_t)0xFFFFFFFF : 0;
         D_801033E0 = D_8010220C = D_80096410 = 42; D_8006D9A8 = 8;
         func_8002FB10(i);
         assert(D_8006D9A4 == i && D_8012C228 == (u32)i + 10 && D_80102114 == (u32)i + 20);
-        assert(D_8009617C == row->unk04 && D_8012C48C == row->glyphHeight && D_80105FA0 == row->cellWidth);
+        assert(D_8009617C == row->unk04 && (u32)D_8012C48C == row->glyphHeight && D_80105FA0 == row->cellWidth);
         assert(D_80096A90 == row->lineHeight && D_801037B8 == row->glyphs && D_80100130 == j);
         assert(D_800907C0 == 0x10800 && D_8006D9A8 == 1);
         assert(!D_801033E0 && !D_8010220C && !D_80096410);
@@ -106,7 +110,7 @@ int main(int argc, char **argv) {
         random = random * 1664525U + 1013904223U; value = random;
         if (i < 4) value = (u32[]){0, 0xFFFFFFFF, 0x80000000, 0x7FFFFFFF}[i];
         memset(out, 0xCC, sizeof(out));
-        func_8002FCD4((s32)value, out + 1);
+        func_8002FCD4((s32)value, (char *)out + 1);
         snprintf(expected, sizeof(expected), "0X%08X", value);
         assert(!memcmp(out + 1, expected, 11) && out[0] == 0xCC && out[12] == 0xCC);
         old = random ^ 0x55AA55AA; D_800907C0 = old;
@@ -115,7 +119,7 @@ int main(int argc, char **argv) {
         func_8002FC84(value); assert(D_800907C0 == expectedFlags);
     }
     for (i = 0; i < 16; i++) D_801A9DC0[i] = 'a' + i;
-    func_8002FCD4(0x12345678, out);
+    func_8002FCD4(0x12345678, (char *)out);
     assert(!memcmp(out, "0Xbcdefghi", 11));
     return 0;
 }
@@ -129,9 +133,12 @@ RECORDS = r'''
 #include "src/c_targets/func_80044EF0.c"
 #include "src/c_targets/func_8004FEC4.c"
 u32 D_800970B0[24], D_8010223C[24]; /* list sentinels, sized as SceneObjects */
-u32 D_80105EB0[3][5], D_800971A8[2][2];
+GfxListSlot D_80105EB0[3]; /* five words each: start, unk04, length, free, parity */
+Framebuffer D_800971A8[2];
+#define SLOT_WORD(i, j) (((u32 *)D_80105EB0)[(i) * 5 + (j)])
 volatile s32 D_8012C220;
-u8 rspbootTextEnd[1], rspbootTextStart[1], D_800849E0[1];
+u8 rspbootTextEnd[1], rspbootTextStart[1];
+volatile OffroadDmaRequest *volatile D_800849E0;
 OffroadOSTask D_80084A08;
 static u32 records[5][24], saved[5][24], commands[3][6], tasks[3][5];
 static u32 addr(void *p) { assert((uintptr_t)p <= UINT32_MAX); return (u32)(uintptr_t)p; }
@@ -167,24 +174,24 @@ int main(void) {
     }
     D_800970B0[1] = 0; cursor = D_8010223C[1]; func_80044EF0();
     assert(D_8010223C[1] == cursor);
-    D_800971A8[0][0] = 0x803B5000; D_800971A8[1][0] = 0x803DA800;
+    D_800971A8[0].address = 0x803B5000; D_800971A8[1].address = 0x803DA800;
     for (current = 0; current < 2; current++) for (slot = 0; slot < 3; slot++) {
         memset(commands, 0xCD, sizeof(commands)); memset(D_80105EB0, 0xAB, sizeof(D_80105EB0));
-        D_8012C220 = current; D_80105EB0[slot][0] = addr(commands[slot]);
-        D_80105EB0[slot][2] = 0x1000 + slot;
+        D_8012C220 = current; SLOT_WORD(slot, 0) = addr(commands[slot]);
+        SLOT_WORD(slot, 2) = 0x1000 + slot;
         memcpy(tasks, D_80105EB0, sizeof(tasks)); func_8004FEC4(slot);
         for (i = 0; i < 3; i++) for (j = 0; j < 6; j++) {
             u32 expected = 0xCDCDCDCD;
             if (i == slot && j < 4) {
                 if (!(j & 1)) expected = j == 0 ? 0xBC000406 : 0xBC000806;
-                else expected = D_800971A8[current ^ (j == 3)][0] - 0x80000000U;
+                else expected = D_800971A8[current ^ (j == 3)].address - 0x80000000U;
             }
             assert(commands[i][j] == expected);
         }
         assert(!memcmp(tasks, D_80105EB0, sizeof(tasks)));
         assert(D_80084A08.ucodeBootSize == addr(rspbootTextEnd) - addr(rspbootTextStart));
         assert(addr(D_80084A08.dataPtr) == addr(commands[slot]));
-        assert(addr(D_80084A08.outputBuffSize) == addr(D_800849E0));
+        assert(addr(D_80084A08.outputBuffSize) == addr((void *)&D_800849E0));
         assert(D_80084A08.dataSize == (u32)0x1000 + slot); func_8004FF9C();
     }
     return 0;
@@ -198,7 +205,8 @@ CALLBACK = r'''
 #include "src/c_targets/func_80048160.c"
 /* The three empty functions after it start a new object (index split, 0x80048310). */
 #include "src/c_targets/func_80048310.c"
-s32 D_8006DA10, D_80103AF4, D_801038A4, D_80100130, D_800969AC;
+s32 D_8006DA10, D_80103AF4, D_801038A4, D_800969AC;
+u32 D_80100130;
 u32 D_8012C33C, D_800817EC[7];
 char *D_800817D0[7];
 static int stage, plays, ticks, draws, ends, expectedIndex, total;
@@ -207,7 +215,7 @@ static jmp_buf finish;
 void func_80052B18(void) { assert(stage++ == 0); }
 void func_80046E3C(void) { assert(stage++ == 1); }
 void func_80054718(s32 n) { assert(n == 1 && stage++ == 0 && (D_8012C33C & 0x400)); }
-void func_80043EBC(void *callback, s32 n) { assert(callback == func_800481CC && n == 1 && stage++ == 1); }
+void func_80043EBC(u32 callback, s32 n) { assert(callback == (u32)func_800481CC && n == 1 && stage++ == 1); }
 void func_80043FF0(void) { ends++; if (terminate) longjmp(finish, 1); }
 s32 func_80047458(u32 value) {
     assert(value == D_800817EC[expectedIndex] && D_801038A4 == expectedIndex);
@@ -225,7 +233,7 @@ void func_8002FB10(s32 n) {
         total += D_800969AC;
     }
 }
-void func_8002FDD0(s32 x, s32 y, char *text) {
+void func_8002FDD0(s32 x, s32 y, const char *text) {
     assert(stage == 2 && x == 0x100 && y == 0x15D && text == D_800817D0[expectedIndex]);
     assert(D_80100130 == 0x124); stage = 3; draws++;
     /* Exercise the observed complement-and-mask even if the callee changes flags. */
@@ -268,8 +276,9 @@ def main():
             executable = Path(temporary) / name
             harness.write_text(source)
             # records: ObjChildrenUnresolve walks the shared SceneObject over
-            # u32 words (32-bit layout), so it is built with -m32.
-            subprocess.run(["gcc", *(["-m32"] if name == "records" else []),
+            # u32 words (32-bit layout), so it is built with -m32; callback
+            # too, since RadioOpenTask passes TaskSetNext a u32 code address.
+            subprocess.run(["gcc", *(["-m32"] if name in ("records", "callback") else []),
                             "-std=c99", "-O2", "-Wall", "-Werror", "-no-pie",
                             "-fsanitize=undefined", "-fno-sanitize-recover=all",
                             "-I", str(ROOT), "-I", str(ROOT / "include"), str(harness),

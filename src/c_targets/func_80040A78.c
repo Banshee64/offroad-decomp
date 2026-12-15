@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
+#include "offroad_object.h"
 /* Detach the racer's wheel object: clear the attached flag, release it, and
    reset any wheel still standing on it. */
-extern void ObjRelease(struct SceneObject *);
 void RacerDetachWheelObj(Racer *racer)
 {
     struct SceneObject *detached = racer->wheelObj;

@@ -1,14 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_collision.h"
 
-extern float (*gRacerMatrices)[3][4];
 extern SceneModel *gCollBounds;
-extern TrackSection *gTrackSections;
 extern RacerVec3 gCollPoints[4]; /* [0] probe point, [1] ground normal out */
 extern float gCollTmp14;
 extern float gPhysicsStep;
-extern float CollSectionItemsHeight(float, float, s32 *, RacerVec3 *, s32 *);
-extern s32 SoundPlayAtRacer(s32, Racer *, s32);
 extern void RacerStartFlip(Racer *, s32, s32);
 
 /* Keeps the body's left or right corners (by roll, else by racer->roadPos) out of
@@ -28,7 +24,7 @@ s32 RacerCollideCeiling(Racer *racer, RacerVec3 *pos)
     if (racer->groundedWheels != 0) {
         return 0;
     }
-    mtx = gRacerMatrices[racer->index];
+    mtx = gRacerMatrices[racer->index].m;
     if (racer->angle[2] < -59652324.0f) {
         side = 0;
     } else if (racer->angle[2] > 59652324.0f) {
@@ -49,7 +45,7 @@ s32 RacerCollideCeiling(Racer *racer, RacerVec3 *pos)
             gCollPoints[0].y = gCollBounds->max.x * mtx[1][0] + gCollBounds->max.y * mtx[1][1] + gCollBounds->max.z * mtx[1][2] + pos->y;
             gCollPoints[0].z = gCollBounds->max.x * mtx[2][0] + gCollBounds->max.y * mtx[2][1] + gCollBounds->max.z * mtx[2][2] + pos->z;
         }
-        height = CollSectionItemsHeight(gCollPoints[0].x, gCollPoints[0].z, &cell, &gCollPoints[1], &unk);
+        height = CollSectionItemsHeight(gCollPoints[0].x, gCollPoints[0].z, &cell, &gCollPoints[1].x, &unk);
         if (height != 1.1754942e-38f) {
             height -= gCollPoints[0].y;
             if (height < 0.0f) {
@@ -86,7 +82,7 @@ s32 RacerCollideCeiling(Racer *racer, RacerVec3 *pos)
             gCollPoints[0].y = gCollBounds->max.x * mtx[1][0] + gCollBounds->max.y * mtx[1][1] + gCollBounds->min.z * mtx[1][2] + pos->y;
             gCollPoints[0].z = gCollBounds->max.x * mtx[2][0] + gCollBounds->max.y * mtx[2][1] + gCollBounds->min.z * mtx[2][2] + pos->z;
         }
-        height = CollSectionItemsHeight(gCollPoints[0].x, gCollPoints[0].z, &cell, &gCollPoints[1], &unk);
+        height = CollSectionItemsHeight(gCollPoints[0].x, gCollPoints[0].z, &cell, &gCollPoints[1].x, &unk);
         if (height != 1.1754942e-38f) {
             height -= gCollPoints[0].y;
             if (height < 0.0f) {

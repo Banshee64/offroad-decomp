@@ -1,11 +1,11 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
+#include "offroad_os.h"
 
 extern short eqpower[];
 /* rodata strings "EX" and "env.c" passed to the assert stub func_80062DC0 */
 extern char D_80087D60;
 extern char D_80087D64;
-extern void func_80062DC0(void *, void *, int);
 extern Acmd *_pullSubFrame(
     void *, short *, short *, int, int, Acmd *
 );

@@ -1,4 +1,5 @@
 #include "offroad_scheduler_matching.h"
+#include "offroad_os.h"
 
 extern u8 D_800970E4;
 extern u8 D_80102110;

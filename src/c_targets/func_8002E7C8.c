@@ -1,18 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern ObjMoveForwardCtx *gCurrentTask; /* current scheduler context */
-extern u32 gObjFlagHasTask;
-extern s32 gFrameTicks;
-extern s32 *gSectionObjCounts;
+#include "offroad_race.h"
+#include "offroad_collision.h"
+#include "offroad_draw.h"
 extern s32 gObjGroundNormalPtr;
-extern s32 gCollHitCellIndex;
-extern s32 gNumRacers;
-extern Racer *gRacersByPlace[];
-extern void ObjFree(SceneObject *);
-extern float AngleSinCosLerp(s32, float *);
-extern float CollGroundHeight(float, float, s32 *, s32, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Scheduler task moving its object along its heading at
    62.58 units per tick (distance in dist) over the ground,
@@ -23,38 +14,38 @@ extern void TaskSetNext(u32 callback, s32 delay);
 void ObjMoveForwardStep(void)
 {
     float speed = 62.5777779f;
-    SceneModel *model = gCurrentTask->obj->model;
+    SceneModel *model = TASK_CTX(ObjMoveForwardCtx)->obj->model;
     float yawCos;
     float yawSin;
     float height;
     float y;
 
-    gCurrentTask->dist = (s32)((float)gCurrentTask->dist + (float)gFrameTicks * speed);
-    yawSin = AngleSinCosLerp(gCurrentTask->obj->angle[1], &yawCos);
-    gCurrentTask->obj->pos.x += yawSin * (float)gFrameTicks * speed;
-    gCurrentTask->obj->pos.z += yawCos * (float)gFrameTicks * speed;
-    if (gCurrentTask->section < gRacersByPlace[gNumRacers - 1]->section - 1) {
-        gCurrentTask->obj->flags &= ~gObjFlagHasTask;
-        gCurrentTask->obj->task = 0;
-        ObjFree(gCurrentTask->obj);
-        TaskSetNext(gCurrentTask->callback, -1);
+    TASK_CTX(ObjMoveForwardCtx)->dist = (s32)((float)TASK_CTX(ObjMoveForwardCtx)->dist + (float)gFrameTicks * speed);
+    yawSin = AngleSinCosLerp(TASK_CTX(ObjMoveForwardCtx)->obj->angle[1], &yawCos);
+    TASK_CTX(ObjMoveForwardCtx)->obj->pos.x += yawSin * (float)gFrameTicks * speed;
+    TASK_CTX(ObjMoveForwardCtx)->obj->pos.z += yawCos * (float)gFrameTicks * speed;
+    if (TASK_CTX(ObjMoveForwardCtx)->section < gRacersByPlace[gNumRacers - 1]->section - 1) {
+        TASK_CTX(ObjMoveForwardCtx)->obj->flags &= ~gObjFlagHasTask;
+        TASK_CTX(ObjMoveForwardCtx)->obj->task = 0;
+        ObjFree(TASK_CTX(ObjMoveForwardCtx)->obj);
+        TaskSetNext(TASK_CTX(ObjMoveForwardCtx)->callback, -1);
         return;
     }
-    gSectionObjCounts[gCurrentTask->section]--;
-    y = CollGroundHeight(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->section, gObjGroundNormalPtr, &gCurrentTask->groundHit, &gCurrentTask->groundKey);
+    gSectionObjCounts[TASK_CTX(ObjMoveForwardCtx)->section]--;
+    y = CollGroundHeight(TASK_CTX(ObjMoveForwardCtx)->obj->pos.x, TASK_CTX(ObjMoveForwardCtx)->obj->pos.z, &TASK_CTX(ObjMoveForwardCtx)->section, (void *)gObjGroundNormalPtr, &TASK_CTX(ObjMoveForwardCtx)->groundHit, &TASK_CTX(ObjMoveForwardCtx)->groundKey); /* gObjGroundNormalPtr holds the normal buffer address */
     if (y != 1.17549421e-38f) {
-        height = gCurrentTask->obj->pos.y;
+        height = TASK_CTX(ObjMoveForwardCtx)->obj->pos.y;
         y = y - model->min.y * 0.5f - height;
         if ((-160.0f < y) & (y < 160.0f)) {
-            gCurrentTask->obj->pos.y = height + y * 0.25f;
+            TASK_CTX(ObjMoveForwardCtx)->obj->pos.y = height + y * 0.25f;
         } else {
-            gCurrentTask->obj->pos.y = height + y;
+            TASK_CTX(ObjMoveForwardCtx)->obj->pos.y = height + y;
         }
-        gCurrentTask->obj->slot = ObjFindTaggedInList(gCurrentTask->groundHit, gCollHitCellIndex, gCurrentTask->section, gCurrentTask->obj->slot);
-        gCurrentTask->obj->progress = gCurrentTask->groundHit->progress;
+        TASK_CTX(ObjMoveForwardCtx)->obj->slot = ObjFindTaggedInList(TASK_CTX(ObjMoveForwardCtx)->groundHit, gCollHitCellIndex, TASK_CTX(ObjMoveForwardCtx)->section, TASK_CTX(ObjMoveForwardCtx)->obj->slot);
+        TASK_CTX(ObjMoveForwardCtx)->obj->progress = TASK_CTX(ObjMoveForwardCtx)->groundHit->progress;
     }
-    gCurrentTask->obj->tag &= 0xFF00FFFF;
-    gCurrentTask->obj->tag |= gCurrentTask->section << 16;
-    gSectionObjCounts[gCurrentTask->section]++;
-    TaskSetNext(gCurrentTask->callback, 1);
+    TASK_CTX(ObjMoveForwardCtx)->obj->tag &= 0xFF00FFFF;
+    TASK_CTX(ObjMoveForwardCtx)->obj->tag |= TASK_CTX(ObjMoveForwardCtx)->section << 16;
+    gSectionObjCounts[TASK_CTX(ObjMoveForwardCtx)->section]++;
+    TaskSetNext(TASK_CTX(ObjMoveForwardCtx)->callback, 1);
 }

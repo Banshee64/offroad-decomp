@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 /* Move a racer one place up when it has passed the racer ahead of it. */
 #include "offroad_racer.h"
-extern Racer *gRacersByPlace[];
 void RacerCheckOvertake(Racer *racer)
 {
     u32 index=racer->place;

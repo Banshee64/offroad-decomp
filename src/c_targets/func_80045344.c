@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-extern u32 gObjFlagActive;
-
 /* One bubble pass over the list after previous (a sentinel; nodes linked by
    listNext, keyed by viewDepth[axis]), like its caller ObjSortAll: a
    movable node (flags & gObjFlagActive) whose key on axis is greater than its

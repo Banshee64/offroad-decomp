@@ -1,21 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_camera.h"
-
-extern s32 gCameraView;
-extern u32 gRaceTimeLeft;
-extern s32 gStartTime;
+#include "offroad_race.h"
 extern s32 gCameraEasing[];
+
+extern s32 gStartTime;
 extern CameraParams gCameraPreset2;
 extern CameraParams gCameraPreset0;
-extern CameraParams gCameraKeyParams[];
-extern CameraParams gCameraTarget[];
-extern s32 gLinkDisabled;
 extern s32 gLinkSlot;
-extern u32 gLinkSlotMask;
 extern void CameraEaseKeyParams(CameraParams *);
-extern void CameraAdjustToRoad(CameraParams *, s32);
 extern void CameraLoadParams(CameraParams *, s32);
-extern void CameraFollow(CameraParams *);
 extern void CameraUpdateFollower(void);
 
 /* Camera setup by race progress: in the first half (gRaceTimeLeft below
@@ -29,7 +22,7 @@ void CameraModeTimeSplit(void)
         gCameraEasing[gCameraView] = 1;
         CameraEaseKeyParams(&gCameraPreset2);
         if (gRaceTimeLeft < gStartTime / 4) {
-            CameraAdjustToRoad(&gCameraKeyParams[gCameraView], 1);
+            CameraAdjustToRoad(&gCameraKeyParams[gCameraView]);
         } else {
             CameraLoadParams(&gCameraKeyParams[gCameraView], 1);
         }

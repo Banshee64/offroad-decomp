@@ -1,14 +1,11 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 #include "offroad_audio.h"
-extern OSPifRam __osPfsPifRam;
 extern unsigned char D_800970E4; /* __osMaxControllers */
 extern void __osSiGetAccess(void);
 extern void __osSiRelAccess(void);
 extern void __osPfsRequestData(unsigned char command);
 extern void __osPfsGetInitData(unsigned char *pattern, OSContStatus *data);
-extern long __osSiRawStartDma(long direction, void *address);
-extern long osRecvMesg(OSMesgQueue *queue, void **message, long flags);
 
 /*
  * osPfsIsPlug (libultra pfsisplug.c): polls the controllers' status (retrying while

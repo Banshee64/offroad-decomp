@@ -1,17 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern s32 gTrackTimeLimit;
-extern s32 gTrack;
-extern s32 gLinkSession;
+#include "offroad_race.h"
 extern s32 gFreePlay;
-extern s32 ArcadeValueGet(s32);
-extern void ClockResetTime(s32);
 extern void ClockClear(void);
-extern void ArcadeStubCount(s32);
 extern void HudFreeRaceTask(void);
 extern void CountdownShow1(void);
-extern void TaskCreate(void (*callback)(void), u32 mask);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Race intro task: set the race clock (track limit + arcade value 31), count
  * the track in the arcade counters, start the free-race banner task when the

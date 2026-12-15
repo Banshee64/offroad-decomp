@@ -1,19 +1,12 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_object.h"
+#include "offroad_draw.h"
 
-extern s32 gFxSheetData;
-extern s32 gFxPaletteBase;
-extern s32 gFxImageBase;
-extern u32 gObjFlagHasTask;
-extern s32 *gSectionObjCounts;
-extern SceneObject *ObjAlloc(u8 *);
-extern void ObjAdd(SceneObject *);
-extern SceneTask *TaskCreate(void (*callback)(void), u32 mask);
 extern void ObjDropTask(void);
 
 /* Like ObjSpawnDropAtCurrent, but copying from an explicit source object. */
-SceneObject *ObjSpawnDropAt(u8 *model, s32 slot, SceneObject *source)
+SceneObject *ObjSpawnDropAt(void *model, s32 slot, SceneObject *source)
 {
     SceneObject *object = ObjAlloc(model);
     SceneTask *task;

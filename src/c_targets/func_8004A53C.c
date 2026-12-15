@@ -1,12 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-extern void ObjGroundTiltAngles(u32 *, SceneTask *, float *, float *);
-extern s32 MathAngleFromFloat(float *);
 extern float FloatRecipSafe(float);
 
 /* Spread the pitch and roll still needed to lie on the ground over settleTicks: set spin X/Z per tick and return settleTicks. */
-s32 ObjSettleSpin(u32 *object, SceneTask *motion)
+s32 ObjSettleSpin(SceneObject *object, SceneTask *motion)
 {
     float pitch, roll;
     s32 a, b, ticks;

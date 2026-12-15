@@ -1,17 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
-extern s32 gNumRacers;
-extern Racer gRacers[];
-extern u32 gObjFlagCameraSettled;
-extern SceneObject *gRacerObjs[];
-extern void ObjAdd(SceneObject *);
+#include "offroad_camera.h"
 
 /* Resets every racer: clears its object state and the four lap-split slots. */
 void RacerResetAll(void)
 {
     s32 i;
     Racer *record;
-    SceneObject *object;
+    RacerBody *object;
 
     for (i = 0; i < gNumRacers; i++) {
         object = gRacerObjs[i];
@@ -28,6 +24,6 @@ void RacerResetAll(void)
         record->wheel[3].groundKey = -1;
         record->wheel[3].groundObj = 0; record->wheel[3].groundTri = 0;
         record->flags = 0;
-        ObjAdd(object);
+        ObjAdd((SceneObject *)object); /* truck bodies are scene objects */
     }
 }

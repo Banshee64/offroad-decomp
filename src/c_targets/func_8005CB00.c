@@ -1,7 +1,6 @@
 #include "offroad_libaudio.h"
 #include "offroad_audio.h"
 
-extern ALFreeParam *__allocParam(void);
 extern void _freePVoice(ALSynth *drvr, PVoice *pvoice);
 
 /* alSynFreeVoice: queue or immediately release a physical voice. */
@@ -14,7 +13,7 @@ ALVoice *voice;
 
     if (voice->pvoice) {
         if (voice->pvoice->offset) {
-            update = __allocParam();
+            update = (ALFreeParam *)__allocParam();
             if (update) {
                 update->delta = drvr->paramSamples + voice->pvoice->offset;
                 update->type = AL_FILTER_FREE_VOICE;

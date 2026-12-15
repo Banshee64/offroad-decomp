@@ -1,18 +1,13 @@
 /* kmc-flags: -g */
 /* kmc-rodata: 0x80087A98 92 */
 #include "offroad_types.h"
+#include "offroad_os.h"
+#include "offroad_race.h"
 
-extern u32 osTvType;
-extern s32 gPakReady[];
 extern s32 gPakNoteCreated;
 extern u8 gPakGameName[];
 extern u8 gPakExtName[];
-extern u8 gPakFs[][104];
-extern u8 gCabinetLamps[];
 extern s32 PakInitPort(s32);
-extern s32 PakFindFile(void *, u32, u32, void *, void *, s32 *);
-extern s32 PakAllocateFile(void *, u32, u32, void *, void *, s32 *);
-extern s32 PakWriteNote(void *, s32 *, u32 *);
 
 /* Run the pak routine on the separate pak stack that grows down from
    gCabinetLamps; retail keeps the stack top in a frame slot (sp+0x18) and
@@ -32,7 +27,7 @@ s32 PakWriteSave(s32 port, u32 *block)
     u32 game;
     s32 result;
 
-    top = gCabinetLamps;
+    top = &gCabinetLamps; /* the pak stack grows down from here */
     state = 0;
     game = 0x4E4F4645;
     gPakNoteCreated = 0;
@@ -49,7 +44,7 @@ s32 PakWriteSave(s32 port, u32 *block)
         switch (state) {
         case 0:
             PAK_STACK_ENTER(top);
-            result = PakFindFile(gPakFs[port], 0x3544, game, gPakGameName, gPakExtName, &file);
+            result = PakFindFile(&gPakFs[port], 0x3544, game, gPakGameName, gPakExtName, &file);
             PAK_STACK_LEAVE();
             switch (result) {
             case 0:
@@ -69,7 +64,7 @@ s32 PakWriteSave(s32 port, u32 *block)
             break;
         case 1:
             PAK_STACK_ENTER(top);
-            result = PakAllocateFile(gPakFs[port], 0x3544, game, gPakGameName, gPakExtName, &file);
+            result = PakAllocateFile(&gPakFs[port], 0x3544, game, gPakGameName, gPakExtName, &file);
             PAK_STACK_LEAVE();
             switch (result) {
             case 0:
@@ -91,7 +86,7 @@ s32 PakWriteSave(s32 port, u32 *block)
             break;
         case 2:
             PAK_STACK_ENTER(top);
-            result = PakWriteNote(gPakFs[port], &file, block);
+            result = PakWriteNote(&gPakFs[port], &file, block);
             PAK_STACK_LEAVE();
             switch (result) {
             case 0:

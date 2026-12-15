@@ -12,30 +12,25 @@
  *   turned into a byte offset in place (retail's s2 = (skip - 1) * 36).
  * - loop2 sums into its own `dist` (block-local, f0) while loop1 uses dz.
  * - loop1/loop2 are goto loops: a do-while loop1 is a loop.c loop and
- *   nearly every word changes. */
+ *   nearly every word changes.
+ * - The pointer parameters are copied into s32 locals at entry: retail
+ *   treats them as plain words, and reuses t as the scratch integer. */
 #include "offroad_collision.h"
 
-extern float CollContactHeight(float, float, TrackItem *, s32, s32 *);
-extern void TrackSectionStep(TrackSection *, s32, s32);
-extern s32 gCollFaceCache; /* address of the hit word */
-extern s32 gCollHitCellIndex;
-extern s32 gCollNormalOut;
-extern TrackItem **gCollLastItem;
 extern float gCollProbeZ;
-extern s32 gCollPointScratch;
+extern float gCollPointScratch;
 extern float gCollProbeX;
-extern u32 gTrackSections; /* address of the cell table */
 extern s32 gCollFaceOut; /* address of the hit word */
 extern s32 gCollSectionOut; /* address of the cell index */
-extern s32 gCollHitFaceOffset;
-extern u32 gStepSection; /* address of the current grid */
-extern s32 gCollFaceCacheCount;
 
 #define T ((TrackItem *)p)
 
-float CollGroundHeightSkip(float ax, float az, s32 cell, s32 normalOut, s32 t, s32 out)
+float CollGroundHeightSkip(float ax, float az, s32 *sectionOut, void *normalOut, TrackItem **itemInOut, s32 *faceOut)
 {
-    s32 saved;
+    s32 cell = (s32)sectionOut;
+    s32 t = (s32)itemInOut;
+    s32 out = (s32)faceOut;
+    TrackSection *saved;
     TrackItem *cachedItem;
     s32 *p;
     s32 n;
@@ -51,7 +46,7 @@ float CollGroundHeightSkip(float ax, float az, s32 cell, s32 normalOut, s32 t, s
     float dist;
     s32 h;
     s32 count;
-    s32 *pointOut;
+    float *pointOut;
 
     x = ax;
     z = az;
@@ -70,7 +65,7 @@ float CollGroundHeightSkip(float ax, float az, s32 cell, s32 normalOut, s32 t, s
         r = ((SceneModel *)h)->radius;
         r *= r;
         h = out;
-        gCollFaceCache = h;
+        gCollFaceCache = (s32 *)h; /* h holds the hit-word address */
         t = *(s32 *)h;
         ax += az;
         if (!(r < ax)) {
@@ -82,7 +77,7 @@ float CollGroundHeightSkip(float ax, float az, s32 cell, s32 normalOut, s32 t, s
             n = gCollSectionOut;
             n = *(s32 *)n;
             n <<= 4;
-            n += gTrackSections;
+            n += (s32)gTrackSections; /* integer sum, offset first, as retail */
             n = (s32)((TrackSection *)n)->data;
             n += 0x44;
             t = (s32)cachedItem - n;
@@ -107,8 +102,8 @@ float CollGroundHeightSkip(float ax, float az, s32 cell, s32 normalOut, s32 t, s
     n = gCollSectionOut;
     n = *(s32 *)n;
     n <<= 4;
-    TrackSectionStep((TrackSection *)(n + gTrackSections), x, z);
-    n = gStepSection;
+    TrackSectionStep((TrackSection *)(n + (s32)gTrackSections), x, z);
+    n = (s32)gStepSection;
     p = (s32 *)((TrackSection *)n)->data;
     t = ((TrackSection *)n)->id;
     n = gCollSectionOut;
@@ -195,7 +190,7 @@ loop2:
     gStepSection = saved;
     return 1.1754942e-38f;
 found:
-    *gCollLastItem = T;
+    *(TrackItem **)gCollLastItem = T; /* the caller's hit-item slot */
     n = gCollSectionOut;
     total <<= 8;
     goto done;

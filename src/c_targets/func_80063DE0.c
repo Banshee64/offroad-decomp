@@ -1,14 +1,13 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
 
-extern Acmd *alAdpcmPull(void *, s16 *, s32, s32, Acmd *);
 extern Acmd *alRaw16Pull(void *, s16 *, s32, s32, Acmd *);
 extern void alCopy(void *, void *, int);
 /*
  * alLoadParam: load filter parameters: SET_WAVETABLE picks the ADPCM or raw16 pull
  * handler and copies the wave loop; RESET rewinds to the start of the wave.
  */
-void alLoadParam(void *filter, int paramID, void *param) {
+void alLoadParam(void *filter, s32 paramID, void *param) {
     ALLoadFilter *decoder = (ALLoadFilter *)filter;
     switch (paramID) {
     case AL_FILTER_SET_WAVETABLE:

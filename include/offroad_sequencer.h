@@ -28,7 +28,6 @@
  */
 #include "offroad_types.h"
 
-typedef signed char s8;
 typedef float f32;
 
 struct SynthBankInfo; /* offroad_synth.h */
@@ -332,6 +331,8 @@ typedef struct {
 } SeqPlayer;
 
 typedef void (*SeqTrackFunc)(SeqTrack *);
+/* Driver entry point called with the whole player (SEQ_DRV_INIT / EXIT). */
+typedef void (*SeqPlayerFunc)(SeqPlayer *);
 
 extern SeqTrackFunc *D_80084AC0[];
 extern s32 D_80084AA0;
@@ -695,5 +696,18 @@ extern void SynthEndSave(void);
 extern void SynthRestoreVoices(s16 seqId, u8 trackId, SeqTrack *track);
 extern void SynthSetRelease(s32 release);
 extern s32 SynthGetRelease(void);
+extern void SeqClearMemory(s32 dst, s32 len);
+extern s32 SeqInit(void);
+extern void SeqInitTrack(SeqTrack *track, SeqTrackData *data, SeqTrackParams *params);
+extern s32 SeqStart(SeqEntry *entry, s32 seqId, s32 tag, s32 hold, SeqTrackParams *params);
+extern void SeqApplyParams(SeqTrack *track, SeqTrackParams *params);
+extern void SeqDoUpdateTag(s32 tag, SeqTrackParams *params);
+extern void SeqTrackSetParams(SeqTrack *track, SeqTrackParams *params);
+extern void SeqTrackGetParams(SeqTrack *track, SeqTrackParams *params);
+extern void AudioReportError(char *message, s32 arg1, s32 arg2);
+extern s32 SeqAlloc(s32 size);
+extern void SeqCopyBytes(u8 *dst, u8 *src, s32 len);
+extern u8 *SeqReadVarLen(u8 *src, s32 *out);
+extern s32 SeqUnload(s32 seqId);
 
 #endif

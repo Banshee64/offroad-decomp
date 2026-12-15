@@ -4,12 +4,8 @@
 #include "offroad_sequencer.h"
 /* Copy the TV-type-specific display words for NTSC (1), MPAL (2) or PAL, then reset and restart the boot-time subsystems. */
 
-extern s32 osTvType, gViUnblanked, gPausePlayer, gDmaStopped;
-extern u32 gViSavedXScale, gViSavedHStart, gViSavedYScale, gViSavedVStart;
-extern OSViMode osViModeNtscLpn1, osViModePalLpn1, osViModeMpalLpn1;
-extern u32 gRumblePresent[];
-extern void osViBlack(s32);
-extern void RumbleStop(s32);
+extern s32 gViUnblanked, gPausePlayer;
+extern u32 gViSavedXScale, gViSavedHStart, gViSavedYScale;
 
 void VideoOnPreNmi(void)
 {

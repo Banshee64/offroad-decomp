@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
-
-extern s32 gNumPlayers; /* number of players */
+#include "offroad_race.h"
 
 /* Play an effect in one of the player's slots, or in any effect slot in a
    one-player game. */

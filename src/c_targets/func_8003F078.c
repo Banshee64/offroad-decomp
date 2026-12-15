@@ -9,24 +9,17 @@
  */
 /* kmc-flags: -g */
 #include "offroad_collision.h"
-
-typedef signed char s8;
+#include "offroad_draw.h"
 
 extern float gCollLocalProbe[3];
 extern float gCollItemBaseY;
 extern s32 gCollNormalsOffset;
 extern CollFace *gCollContactFace;
-extern float *gCollPointOut;
-extern float *gCollNormalOut;
-extern float *gXformVertsPtr;
 extern CollFace *gCollHitFace;
-extern RacerVec3 *gCollHitVertex;
-extern s8 *gStepSection;
 extern float gCollShapeCos;
 extern float gCollShapeSin;
 extern float gCollProbeX;
 extern float gCollProbeZ;
-extern s32 CollFindFace24Cached(float *);
 extern float FloatRecipSafe(float);
 
 /* Ground height under shape-local (x, z) within the model bounds p[1..6]:
@@ -35,7 +28,7 @@ extern float FloatRecipSafe(float);
  * contact point in gCollPointOut and the face in gCollContactFace, and
  * return the plane height; 1.1754942e-38f (FLT_MIN) on a miss. The three
  * unused arguments mirror the caller's record, normal-out and point-out. */
-float CollContactHeightLocal(float x, float z, s32 unusedRecord, s32 unusedNormalOut, s32 unusedPointOut, TrackItem *shape, float *p)
+float CollContactHeightLocal(float x, float z, TrackItem *unusedShape, float *unusedNormalOut, float *unusedPointOut, TrackItem *shape, float *p)
 {
     s32 outside;
     s32 hit;
@@ -78,15 +71,15 @@ float CollContactHeightLocal(float x, float z, s32 unusedRecord, s32 unusedNorma
                 hit = ((s32 *)p)[7];
                 hit++;
                 gCollNormalsOffset = hit * 12;
-                hit = CollFindFace24Cached(p);
-                normal = gStepSection;
+                hit = CollFindFace24Cached((SceneModel *)p); /* p holds the model here */
+                normal = (s8 *)gStepSection; /* CollPointInFace left the vertex base here */
                 hitVertex = gCollHitVertex;
                 surf = gCollHitFace;
                 if (hit != 0) {
                     base = hitVertex->y;
                     hit = COLL_FACE_NORMAL(surf);
                     p = gCollNormalOut;
-                    xformVert = gXformVertsPtr;
+                    xformVert = &gXformVertsPtr->x;
                     base += gCollItemBaseY;
                     gCollContactFace = surf;
                     hit = gCollNormalsOffset + hit * 4;

@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_os.h"
 
-extern int gAssetLastIndex, gAssetTable;
 
 /* Set the asset table and its last valid index. */
-void AssetTableSet(int table, int lastIndex) {
+void AssetTableSet(AssetEntry *table, u32 lastIndex) {
     gAssetTable = table;
     gAssetLastIndex = lastIndex;
 }

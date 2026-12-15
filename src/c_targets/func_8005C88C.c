@@ -1,7 +1,7 @@
 #include "offroad_libaudio.h"
 
 /* __allocParam: pop one available synthesizer parameter record. */
-ALParam *__allocParam()
+ALParam *__allocParam(void)
 {
     ALParam *update = 0;
     ALSynth *drvr = &alGlobals->drvr;

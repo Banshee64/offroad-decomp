@@ -206,4 +206,8 @@ extern void SoundStopAll(void);
 extern void RadioOpenTask(void);
 extern void RadioNextTask(void);
 
+/* Sound slots (0x80046E3C-0x800480C0) */
+extern volatile SoundSlot gSoundSlots[]; /* volatile: retail rereads the slots after each store */
+extern SoundSlot *gSoundSlotsPtr; /* ROM pointer to gSoundSlots, read without volatile */
+
 #endif

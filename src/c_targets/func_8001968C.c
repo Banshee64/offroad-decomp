@@ -1,31 +1,18 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
+#include "offroad_draw.h"
 
-typedef void (*Task)(void);
-
-
-extern GameTask *gCurrentTask; /* current scheduler context */
-extern s32 gLinkDisabled, gLinkSlot;
+extern s32 gLinkSlot;
 extern RaceLinkPacket *gLinkPackets;
 extern s32 gLocalRaceStarted, gRaceTimeUp;
-extern u32 gRaceTimeLeft, gRandIndex, gLinkSyncTimeLeft;
-extern u32 gLinkPresentMask, gLinkSlotMask;
+extern u32 gRandIndex, gLinkSyncTimeLeft;
 extern s32 gLinkPlayerCount;
 extern u32 gLow16Mask;
-extern s32 gRaceStarted, gRaceEndReady;
-extern u32 gLinkInitMask, gRacerInitMask;
+extern s32 gRaceEndReady;
 extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
-extern u32 gFrameFunc, gFrameFuncDefault;
 extern void LinkSendStub(void);
-extern void *TaskFind(Task);
-extern void TaskKill(void *);
-extern void *TaskCreate(Task, u32);
-extern u32 *TaskCreateRaw(Task, u32);
-extern void TaskKillClass(s32, s32);
 extern void ClockStop(void);
-extern void GfxFullScreenQuad(void);
 extern void HudJoinNowStep(void), DemoExitTask(void), LinkStubTask(void);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Link-play slot task: publishes this machine's state in its gLinkPackets
    slot, then scans the four slots: drops slots that disappeared (mask in

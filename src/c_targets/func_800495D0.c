@@ -1,10 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
-extern u32 gPropKnockedAngle[], gPropKnockedBits[];
+#include "offroad_object.h"
 
 /* Record a knocked prop: index is its tag (prop number in the high half);
    store angle in gPropKnockedAngle and set the prop's gPropKnockedBits bit. */
-void PropMarkKnocked(u32 index, u32 angle)
+void PropMarkKnocked(u32 index, s32 angle)
 {
     s32 pad[2]; /* unused; retail reserves an 8-byte frame */
     u32 bit;

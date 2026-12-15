@@ -1,11 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
-
-typedef RacerVec3 Vec3f;
+#include "offroad_draw.h"
 
 extern float sqrtf(float);
 extern float FloatRecipSafe(float);
-extern s32 AngleAtan2Lerp(float, float);
 
 /* Locate the racer between its path's two outer edges on segment
    from->to: returns its offset from outerLeft as a fraction of the gap to
@@ -13,8 +11,8 @@ extern s32 AngleAtan2Lerp(float, float);
    (average of both edges, via AngleAtan2Lerp) in *angle. */
 float PathRoadFractionEx(Racer *racer, float *width, s32 *angle)
 {
-    Vec3f seg;
-    Vec3f rel;
+    RacerVec3 seg;
+    RacerVec3 rel;
     float len;
     float fraction;
     float ref;

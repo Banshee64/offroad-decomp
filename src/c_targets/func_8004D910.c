@@ -1,24 +1,21 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
 #include "offroad_audio.h"
+#include "offroad_os.h"
 
 /* Read both controllers, map the d-pad onto the stick and the stick onto the
  * d-pad bits, then translate buttons through gPadButtonRemap. */
 
-extern RacePad gContPads[];
 extern RaceButtonRemap gPadButtonRemap[];
-extern u8 gSiQueue[];
-extern int osRecvMesg(void *, void *, int);
-extern void osContGetReadData(void *);
 
-int PadRead(int *second) {
+u32 PadRead(u32 *second) {
     int output[2];
     int i, j;
-    osRecvMesg(gSiQueue, 0, 1);
+    osRecvMesg(&gSiQueue, 0, 1);
     osContGetReadData(gContPads);
     for (i = 0; i < 2; i++) {
         output[i] = 0;
-        if (gContPads[i].errnum != 8 && gContPads[i].errnum != 4) {
+        if (gContPads[i].errno != 8 && gContPads[i].errno != 4) {
             /* The ROM gives horizontal buttons priority over vertical buttons. */
             if (gContPads[i].button & 0x100) {
                 output[i] = 0x80000;

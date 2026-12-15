@@ -3,23 +3,13 @@
 #include "offroad_audio.h"
 extern OSDevMgr D_80085A70; /* __osPiDevMgr */
 extern int __osPiAccessQueueEnabled;
-extern OSMesgQueue D_800D53F8; /* __osPiAccessQueue */
 extern OSThread D_8008F1C0; /* piThread */
 extern char piThreadStack[0x1000];
 extern OSMesgQueue piEventQueue;
 extern OSMesg piEventBuf;
-extern void osCreateMesgQueue(OSMesgQueue *queue, void *buffer, int count);
 extern void __osPiCreateAccessQueue(void);
-extern void osSetEventMesg(int event, OSMesgQueue *queue, void *message);
-extern int osGetThreadPri(void *thread);
-extern void osSetThreadPri(void *thread, int priority);
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
-extern void osCreateThread(
-    void *thread, int id, void (*entry)(void *), void *argument,
-    void *stack, int priority
-);
-extern void osStartThread(void *thread);
 extern void __osDevMgrMain(void *manager);
 extern int osPiRawStartDma(int direction, unsigned int device_address,
                         void *dram_address, unsigned int size);
@@ -30,7 +20,7 @@ extern int osEPiRawStartDma(OSPiHandle *handle, int direction,
  * queue, then start the PI device manager thread. */
 void osCreatePiManager(
     int priority, OSMesgQueue *command_queue,
-    void *command_buffer, int command_count
+    OSMesg *command_buffer, int command_count
 ) {
     unsigned int saved_mask;
     int old_priority;

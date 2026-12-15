@@ -1,14 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern float gReciprocals;
-extern RacerVec3 gObjBoxCorners[8];
+#include "offroad_draw.h"
 
-/* Highest Y among the eight points, starting from -gReciprocals. */
+/* Highest Y among the eight points, starting from -gReciprocals[0]. */
 float ObjBoxTopY(void)
 {
     RacerVec3 *point = gObjBoxCorners;
     s32 i = 7;
-    float best = -gReciprocals;
+    float best = -gReciprocals[0];
     do {
         if (best < point->y) {
             best = point->y;

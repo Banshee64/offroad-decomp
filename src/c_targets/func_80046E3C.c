@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 
-extern SoundSlot gSoundSlots[];
-
 /* Mark every slot as empty. */
 void SoundClearSlots(void)
 {

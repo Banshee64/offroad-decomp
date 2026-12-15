@@ -28,7 +28,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="offroad-scheduler-test-") as tmp:
         binary = Path(tmp) / "scheduler-test"
         command = shlex.split(os.environ.get("CC", "cc")) + [
-            "-O2", "-g", "-fno-strict-aliasing", "-fsanitize=address,undefined",
+            # -no-pie: TaskSetNext takes the callback as a 32-bit word.
+            "-O2", "-g", "-no-pie", "-fno-strict-aliasing", "-fsanitize=address,undefined",
             "-DOFFROAD_HOST_TEST", "-DTEST_SCHEDULER_TICK", "-I", str(root / "include"),
             str(root / "tests/scheduler_semantics.c"), *map(str, sources), "-o", str(binary)]
         subprocess.run(command, check=True)

@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_types.h"
+#include "offroad_draw.h"
 extern float gSinCosTmp;
-extern float AngleSinCosLerp(s32, float *);
 
 /* Rotation-only variant of MtxSetRotYTrans: fill the 3x3 part of a 3x4 matrix
    from the two components returned by AngleSinCosLerp. */

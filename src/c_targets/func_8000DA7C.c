@@ -9,34 +9,25 @@
 #include "offroad_sound.h"
 #include "offroad_collision.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
 #define NULL 0
-typedef signed char s8;
 
 typedef struct {
     s32 x, y, z;
 } Rot;
 
-
-extern SceneObject *gTrackObjList;
-extern s32 *gSectionObjCounts;
 extern s32 gCollSection;
 extern float gCollRadius;
-extern float *gScratchMtx;
-extern RacerVec3 *gXformVertsPtr;
 extern RacerVec3 *gSubXformVertsPtr;
-extern float *gCollRacerMtx;
 extern const float gTruckFrontSphereZ[];
 extern const float gTruckRearSphereZ[];
 extern const float gTruckFrontRadius[];
 extern const float gTruckRearRadius[];
 extern u32 gObjFlagRound;
 extern u32 gLow16Mask;
-extern u32 gObjFlagActive;
-extern u32 gObjFlagHasTask;
-extern u32 gObjFlagHasAnim;
 extern SceneModel *gCollBounds;
-extern SceneObject *gCollObj;
 extern float gCollYawCos;
 extern float gCollYawSin;
 extern RacerVec3 gCollPoints[4];
@@ -54,41 +45,16 @@ extern const s32 gBreakDebrisLandSounds[];
 extern const float gBreakObjDragByKind[];
 extern const float gBounceObjDragByKind[];
 extern s32 *gObjBreakDebris[];
-extern s32 gObjSheetPaletteTables[];
-extern s32 gObjSheetPaletteBases[];
 extern s32 gObjSheetImageBases[];
-extern s32 gFxPuffTemplate;
 extern s32 gHitEffectTemplate;
 extern RacerVec3 *gThrowVelPtr;
 extern s32 gPathObjKnocked;
-extern s32 gFrameTicks;
-extern void MtxEuler(s32 *, float *);
-extern void MtxRotateVecs(RacerVec3 *, float *, RacerVec3 *, s32);
-extern float VecArrayMaxAbsY(RacerVec3 *, s32);
-extern float VecArrayMaxAbsX(RacerVec3 *, s32);
-extern float VecArrayMaxAbsZ(RacerVec3 *, s32);
 extern float FloatRecipSafe(float);
-extern SceneObject *ObjCloneAttached(SceneObject *);
-extern void RacerAttachWheelObj(Racer *, s32);
-extern void SoundPlayAtRacer(s32, Racer *, s32);
-extern SceneObject *ObjSpawnDropAt(s32 *, s32, SceneObject *);
-extern void AnimStop(SceneObject *);
-extern void TaskRestartRaw(SceneTask *, void (*)(void));
-extern SceneTask *TaskCreateRaw(void (*)(void), s32);
-extern void RumbleRacerShort(Racer *);
-extern float AngleSinCos(s32, float *);
 extern float RandSigned(void);
 extern float RandSignedA(void);
 extern float ObjKnockSpinRate(float *, float, float, float, float);
-extern void RacerHitObjStub(SceneObject *, Racer *);
 extern void RacerStartRecovery(Racer *, s32);
 extern void RacerStartFlip(Racer *, s32, s32);
-extern s32 AngleAtan2Lerp(float, float);
-extern float AngleSinCosLerp(s32, float *);
-extern SceneObject *ObjAlloc(s32);
-extern void ObjAdd(SceneObject *);
-extern void ObjFree(SceneObject *);
-extern s32 RacerPlayerIndex(Racer *);
 extern void ObjTumbleTask(void);
 extern void ObjBounce75Task(void);
 extern void ObjBounce50Task(void);
@@ -107,7 +73,7 @@ s32 RacerCollideObjects(Racer *racer, RacerVec3 *pos)
     SceneTask *task;
     float *motion;
     s32 *debrisList;
-    s32 *tmpl;
+    ObjTemplate *tmpl;
     s32 result;
     s32 kind;
     s32 n;
@@ -137,35 +103,35 @@ s32 RacerCollideObjects(Racer *racer, RacerVec3 *pos)
         if (dz * dz + dx * dx >= rad * rad) {
             continue;
         }
-        MtxEuler(obj->angle, gScratchMtx);
+        MtxEuler(obj->angle, gScratchMtx->m);
         if (obj->flags & gObjFlagRound) {
-            gXformVertsPtr->x = pos->x - obj->pos.x + gTruckFrontSphereZ[racer->truck] * gCollRacerMtx[2];
-            gXformVertsPtr->y = pos->y - obj->pos.y + gTruckFrontSphereZ[racer->truck] * gCollRacerMtx[6];
-            gXformVertsPtr->z = pos->z - obj->pos.z + gTruckFrontSphereZ[racer->truck] * gCollRacerMtx[10];
+            gXformVertsPtr->x = pos->x - obj->pos.x + gTruckFrontSphereZ[racer->truck] * gCollRacerMtx->m[0][2];
+            gXformVertsPtr->y = pos->y - obj->pos.y + gTruckFrontSphereZ[racer->truck] * gCollRacerMtx->m[1][2];
+            gXformVertsPtr->z = pos->z - obj->pos.z + gTruckFrontSphereZ[racer->truck] * gCollRacerMtx->m[2][2];
             extent = gTruckFrontRadius[racer->truck];
-            gCollTmp4 = gXformVertsPtr->x * gScratchMtx[0] + gXformVertsPtr->y * gScratchMtx[4] + gXformVertsPtr->z * gScratchMtx[8];
+            gCollTmp4 = gXformVertsPtr->x * gScratchMtx->m[0][0] + gXformVertsPtr->y * gScratchMtx->m[1][0] + gXformVertsPtr->z * gScratchMtx->m[2][0];
             if (!(gCollTmp4 > obj->model->max.x + extent || gCollTmp4 < obj->model->min.x - extent)) {
-                gCollTmp4 = gXformVertsPtr->x * gScratchMtx[1] + gXformVertsPtr->y * gScratchMtx[5] + gXformVertsPtr->z * gScratchMtx[9];
+                gCollTmp4 = gXformVertsPtr->x * gScratchMtx->m[0][1] + gXformVertsPtr->y * gScratchMtx->m[1][1] + gXformVertsPtr->z * gScratchMtx->m[2][1];
                 if (!(gCollTmp4 > obj->model->max.y + extent || gCollTmp4 < obj->model->min.y - extent)) {
-                    gCollTmp4 = gXformVertsPtr->x * gScratchMtx[2] + gXformVertsPtr->y * gScratchMtx[6] + gXformVertsPtr->z * gScratchMtx[10];
+                    gCollTmp4 = gXformVertsPtr->x * gScratchMtx->m[0][2] + gXformVertsPtr->y * gScratchMtx->m[1][2] + gXformVertsPtr->z * gScratchMtx->m[2][2];
                     if (gCollTmp4 <= obj->model->max.z + extent && gCollTmp4 >= obj->model->min.z - extent) {
                         goto hit;
                     }
                 }
             }
-            gXformVertsPtr->x = pos->x - obj->pos.x + gTruckRearSphereZ[racer->truck] * gCollRacerMtx[2];
-            gXformVertsPtr->y = pos->y - obj->pos.y + gTruckRearSphereZ[racer->truck] * gCollRacerMtx[6];
-            gXformVertsPtr->z = pos->z - obj->pos.z + gTruckRearSphereZ[racer->truck] * gCollRacerMtx[10];
+            gXformVertsPtr->x = pos->x - obj->pos.x + gTruckRearSphereZ[racer->truck] * gCollRacerMtx->m[0][2];
+            gXformVertsPtr->y = pos->y - obj->pos.y + gTruckRearSphereZ[racer->truck] * gCollRacerMtx->m[1][2];
+            gXformVertsPtr->z = pos->z - obj->pos.z + gTruckRearSphereZ[racer->truck] * gCollRacerMtx->m[2][2];
             extent = gTruckRearRadius[racer->truck];
-            gCollTmp4 = gXformVertsPtr->x * gScratchMtx[0] + gXformVertsPtr->y * gScratchMtx[4] + gXformVertsPtr->z * gScratchMtx[8];
+            gCollTmp4 = gXformVertsPtr->x * gScratchMtx->m[0][0] + gXformVertsPtr->y * gScratchMtx->m[1][0] + gXformVertsPtr->z * gScratchMtx->m[2][0];
             if (gCollTmp4 > obj->model->max.x + extent || gCollTmp4 < obj->model->min.x - extent) {
                 continue;
             }
-            gCollTmp4 = gXformVertsPtr->x * gScratchMtx[1] + gXformVertsPtr->y * gScratchMtx[5] + gXformVertsPtr->z * gScratchMtx[9];
+            gCollTmp4 = gXformVertsPtr->x * gScratchMtx->m[0][1] + gXformVertsPtr->y * gScratchMtx->m[1][1] + gXformVertsPtr->z * gScratchMtx->m[2][1];
             if (gCollTmp4 > obj->model->max.y + extent || gCollTmp4 < obj->model->min.y - extent) {
                 continue;
             }
-            gCollTmp4 = gXformVertsPtr->x * gScratchMtx[2] + gXformVertsPtr->y * gScratchMtx[6] + gXformVertsPtr->z * gScratchMtx[10];
+            gCollTmp4 = gXformVertsPtr->x * gScratchMtx->m[0][2] + gXformVertsPtr->y * gScratchMtx->m[1][2] + gXformVertsPtr->z * gScratchMtx->m[2][2];
             if (gCollTmp4 > obj->model->max.z + extent || gCollTmp4 < obj->model->min.z - extent) {
                 continue;
             }
@@ -194,7 +160,7 @@ s32 RacerCollideObjects(Racer *racer, RacerVec3 *pos)
             gXformVertsPtr[7].x = obj->model->min.x;
             gXformVertsPtr[7].y = obj->model->max.y;
             gXformVertsPtr[7].z = obj->model->max.z;
-            MtxRotateVecs(gXformVertsPtr, gScratchMtx, gSubXformVertsPtr, 8);
+            MtxRotateVecs(gXformVertsPtr, gScratchMtx->m[0], gSubXformVertsPtr, 8);
             hx = VecArrayMaxAbsY(gSubXformVertsPtr, 8);
             if (pos->y + gCollBounds->min.y > obj->pos.y + hx) {
                 continue;
@@ -325,7 +291,7 @@ s32 RacerCollideObjects(Racer *racer, RacerVec3 *pos)
                     obj->flags &= ~gObjFlagHasAnim;
                 }
                 if ((obj->flags & gObjFlagHasTask) && (task = obj->task) != NULL) {
-                    TaskRestartRaw(task, ObjTumbleTask);
+                    TaskRestartRaw((OffroadSchedulerItem *)task, ObjTumbleTask);
                     task->classMask = 0x2800;
                 } else {
                     task = TaskCreateRaw(ObjTumbleTask, 0x2800);
@@ -419,7 +385,7 @@ s32 RacerCollideObjects(Racer *racer, RacerVec3 *pos)
             debrisList = gObjBreakDebris[kind];
             n = *debrisList++;
             for (i = 0; i < n; i++) {
-                tmpl = (s32 *)*debrisList++;
+                tmpl = (ObjTemplate *)*debrisList++;
                 piece = ObjSpawnDropAt(tmpl, gCollSection, obj);
                 if (piece == NULL) {
                     continue;
@@ -454,7 +420,7 @@ s32 RacerCollideObjects(Racer *racer, RacerVec3 *pos)
                 piece->pos.z += gFrameTicks * 1.5f * task->vel[2];
             }
             for (i = *debrisList++, n = *debrisList++; i != 0; i--) {
-                piece = ObjAlloc(*debrisList++);
+                piece = ObjAlloc((u32 *)*debrisList++); /* the list holds template addresses */
                 if (piece == NULL) {
                     continue;
                 }
@@ -540,7 +506,7 @@ s32 RacerCollideObjects(Racer *racer, RacerVec3 *pos)
                 SoundPlayScaledForPlayer(gBounceObjHitSounds[kind], 0xFF, 1.0f, RacerPlayerIndex(racer));
             }
             if ((obj->flags & gObjFlagHasTask) && (task = obj->task) != NULL) {
-                TaskRestartRaw(task, ObjBounce50Task);
+                TaskRestartRaw((OffroadSchedulerItem *)task, ObjBounce50Task);
                 task->classMask = 0x2800;
             } else {
                 task = TaskCreateRaw(ObjBounce50Task, 0x2800);

@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern ObjDriftCtx *gCurrentTask; /* current scheduler context */
+#include "offroad_draw.h"
 extern s32 gObjDriftSpeed;
-extern float AngleSinCosLerp(s32, float *);
 extern void ObjDrift(SceneObject *, ObjDriftCtx *, s32, float, float, float);
 
 /* Drift task: velocity gObjDriftSpeed along the object's heading into the task's
@@ -13,7 +12,7 @@ void ObjDriftForwardTask(void)
     float vx;
     float vz;
     float scale;
-    ObjDriftCtx *context = gCurrentTask;
+    ObjDriftCtx *context = TASK_CTX(ObjDriftCtx);
     SceneObject *object = context->obj;
 
     scale = (float)gObjDriftSpeed;

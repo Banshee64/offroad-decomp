@@ -1,16 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern u32 gGameMode, gObjFlagHasTask;
-extern SoundZoneCtx *gCurrentTask;
 extern void ObjSoundZoneStep(void);
-extern void TaskSetNext(u32, s32);
 
 /* Finish the current context step: release the context's object (clearing
    its active flag) and schedule the next callback. */
 void ObjSoundZoneTask(void)
 {
-    SoundZoneCtx *context = gCurrentTask;
+    SoundZoneCtx *context = TASK_CTX(SoundZoneCtx);
     SceneObject *object;
 
     if (gGameMode != 3) {
@@ -19,7 +17,7 @@ void ObjSoundZoneTask(void)
             object->task = 0;
             context->d.obj->flags &= ~gObjFlagHasTask;
         }
-        TaskSetNext(gCurrentTask->callback, -1);
+        TaskSetNext(TASK_CTX(SoundZoneCtx)->callback, -1);
         return;
     }
     context->d.zone = 0;
@@ -31,7 +29,7 @@ void ObjSoundZoneTask(void)
         context->d.target = context->d.obj->progress;
     }
     if (context->d.zones[context->d.zone].flags & 6) {
-        SoundZoneCtx *current = gCurrentTask;
+        SoundZoneCtx *current = TASK_CTX(SoundZoneCtx);
         SoundZoneCtx *owner;
 
         object = current->d.obj;

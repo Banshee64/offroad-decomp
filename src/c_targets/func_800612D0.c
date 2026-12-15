@@ -7,9 +7,6 @@
 extern int __osPiAccessQueueEnabled;
 extern OSMesgQueue __osPiAccessQueue;
 extern OSMesg piAccessBuf;
-extern void osCreateMesgQueue(OSMesgQueue *queue, void *buffer, int count);
-extern int osSendMesg(OSMesgQueue *queue, void *message, int flags);
-extern int osRecvMesg(OSMesgQueue *queue, void **message, int flags);
 __inline__ void __osPiCreateAccessQueue(void) {
     __osPiAccessQueueEnabled = 1;
     osCreateMesgQueue(&__osPiAccessQueue, &piAccessBuf, 1);

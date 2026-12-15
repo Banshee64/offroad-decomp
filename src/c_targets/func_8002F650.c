@@ -1,23 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
-extern ObjHoverCtx *gCurrentTask; /* current scheduler context */
-extern u32 gObjFlagHasTask;
-extern float *gScratchMtx; /* 3x4 matrix */
-extern s32 gFrameTicks;
-extern s32 *gSectionObjCounts;
+#include "offroad_race.h"
+#include "offroad_collision.h"
+#include "offroad_draw.h"
 extern s32 gObjGroundNormalPtr;
-extern s32 gCollHitCellIndex;
-extern SoundSlot *gSoundSlotsPtr;
-extern void ObjFree(SceneObject *);
-extern void MtxEuler(s32 *, float *);
-extern float CollGroundHeightSkip(float, float, u32 *, s32, u32 *, u32 *);
-extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
 extern s32 CameraProgressDelta(s32);
-extern void TaskSetNext(u32 callback, s32 delay);
 
-#define CTX gCurrentTask
-#define OBJ gCurrentTask->obj
+#define CTX TASK_CTX(ObjHoverCtx)
+#define OBJ TASK_CTX(ObjHoverCtx)->obj
 
 /* Scheduler task driving its object over the ground at speed per tick
    along its heading: keeps its cell counts and
@@ -40,13 +31,13 @@ void ObjHoverRunStep(void)
     }
     step = CTX->speed * (float)gFrameTicks;
     CTX->dist = dist + step;
-    MtxEuler(OBJ->angle, gScratchMtx);
-    OBJ->pos.x += gScratchMtx[2] * step;
-    OBJ->pos.z += gScratchMtx[10] * step;
+    MtxEuler(OBJ->angle, gScratchMtx->m);
+    OBJ->pos.x += gScratchMtx->m[0][2] * step;
+    OBJ->pos.z += gScratchMtx->m[2][2] * step;
     gSectionObjCounts[CTX->section]--;
-    step = CollGroundHeightSkip(OBJ->pos.x, OBJ->pos.z, &CTX->section, gObjGroundNormalPtr, &CTX->groundHit, &CTX->groundKey);
+    step = CollGroundHeightSkip(OBJ->pos.x, OBJ->pos.z, &CTX->section, (void *)gObjGroundNormalPtr, (TrackItem **)&CTX->groundHit, &CTX->groundKey); /* the normal pointer and groundHit are words here */
     if (step != 1.17549421e-38f) {
-        OBJ->slot = ObjFindTaggedInList(CTX->groundHit, gCollHitCellIndex, CTX->section, OBJ->slot);
+        OBJ->slot = ObjFindTaggedInList((TrackItem *)CTX->groundHit, gCollHitCellIndex, CTX->section, OBJ->slot); /* groundHit is a word field in this context */
         OBJ->progress = ((TrackItem *)CTX->groundHit)->progress;
         height = OBJ->pos.y;
         step = height - step - 96.0f;

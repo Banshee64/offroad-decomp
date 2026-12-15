@@ -6,7 +6,6 @@ extern volatile s32 gSeqNumCmds;
 extern s32 gSeqCmdQueueFull;
 extern u8 *gSeqCmdArgsEnd;
 extern u8 gSeqCmdArgs[];
-extern void SeqCopyBytes(u8 *, void *, s32);
 
 #define sNumCmds gSeqNumCmds
 #define sQueueFull gSeqCmdQueueFull

@@ -4,18 +4,15 @@
  * branches get a different delay slot. `x >= (y < 0 ? -y : y)` gives
  * retail's duplicated x < |y| test. */
 #include "offroad_race.h"
+#include "offroad_os.h"
 extern int abs(int);
 
-
-extern RacePad gContPads[];
-extern u8 gStickSatMargin[];
 extern s32 gSteerSensitivity[];
 extern float gSteerSensitivityScale[];
 extern float gSteerCurve[];
 extern volatile RacerControls gPadControls[];
 extern s32 gMenuScreen;
 extern s32 gPausePlayer;
-extern volatile u32 gPadInput[]; /* volatile as in PadUpdateControls, MasterVolumeInput */
 
 /* Steering input for player `player`: while either bound button (two bit
    numbers in binds[player]) is held, map |stick x| (less the player's dead

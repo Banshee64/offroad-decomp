@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host regression test for the two-word output wrapper."""
+"""Host regression test for the osContGetQuery wrapper (local pattern byte)."""
 
 import subprocess
 import tempfile
@@ -12,25 +12,26 @@ HARNESS = r"""
 #define OFFROAD_HOST_TEST
 #include "FUNC_SOURCE"
 
-static int input_value;
+static OSContStatus input_value[4];
 static int calls;
 static void *received_input;
-static u32 *received_output;
+static u8 *received_output;
+static u8 written_back;
 
-void func_8005E8E0(void *output, void *input) {
+/* __osContGetInitData stores one pattern byte through its first argument. */
+void func_8005E8E0(u8 *output, OSContStatus *input) {
     calls++;
     received_output = output;
     received_input = input;
-    received_output[0] = 0x12345678U;
-    received_output[1] = 0x9abcdef0U;
+    received_output[0] = 0x5a;
+    written_back = received_output[0];
 }
 
 int main(void) {
-    func_8005E4E0(&input_value);
-    if (calls != 1 || received_input != &input_value) return 1;
+    func_8005E4E0(input_value);
+    if (calls != 1 || received_input != input_value) return 1;
     if (received_output == 0) return 2;
-    if (received_output[0] != 0x12345678U ||
-        received_output[1] != 0x9abcdef0U) return 3;
+    if (written_back != 0x5a) return 3;
     return 0;
 }
 """

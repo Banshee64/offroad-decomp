@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_draw.h"
 
 extern s32 gAiSteerLookahead[];
 extern s32 gAiLookLastPoint;
@@ -18,8 +19,6 @@ extern RacerVec3 *gPathEdgeB;
 extern RacerVec3 *gPathEdgeA;
 extern TrackPath *gCurPath;
 extern float FloatRecipSafe(float);
-extern s32 AngleAtan2Lerp(float, float);
-extern s32 MathAngleFromFloat(float *);
 
 /* AI steering: averages the offset to the racing line over a speed-dependent
    number of path points ahead (gPathEdgeA/gPathEdgeB blended by racer->laneTarget),

@@ -157,4 +157,41 @@ typedef struct TrackDesc {
     /* 0x48 */ u32 sectionInit[1]; /* one word per section (gTrackSectionInit, gSectionObjCountBuf) */
 } TrackDesc;
 
+/* Track sections and the load window (0x80048430-0x80049620) */
+extern s32 TrackSectionAt(float x, float z, s32 index); /* section id */
+extern TrackSection *gTrackSections; /* the track's section table */
+extern s32 gTrackSectionCount;
+extern s32 gWindowAheadCount[]; /* per player: sections marked ahead */
+extern s32 gWindowBackCount[]; /* per player: sections marked behind */
+extern s32 gWindowAheadEndId[]; /* per player: id of gWindowAheadEnd */
+extern s32 gWindowBackEndId[]; /* per player: id of gWindowBackEnd */
+extern TrackSection *gWindowAheadEnd[]; /* per player: last section marked ahead */
+extern TrackSection *gWindowBackEnd[]; /* per player: last section marked behind */
+extern TrackSection *gPlayerSection[]; /* per player: current section */
+extern TrackSection *gStepSection; /* TrackSectionStep result; CollPointInFace reuses the word for the hit model's vertex base */
+extern s32 gWindowForward[]; /* per player: 1 = the window looks ahead */
+extern s32 TrackSectionStep(TrackSection *record, s32 x, s32 z); /* +1/-1 stepped forward/back (gStepSection), 0 inside */
+extern s32 TrackObjSectionAt(SceneObject *object, s32 index); /* section id */
+extern void TrackMarkWindow(TrackSection *center, s32 slot, s32 mode);
+extern SceneObject *TrackObjCreate(TrackItem *item); /* ObjAlloc plus the track object sheet */
+extern void TrackSpawnPlacements(u32 *list); /* {count, then item pointer and tag pairs} */
+extern void TrackSpawnSection(TrackSectionData *data, u32 id);
+
+/* ---- Track, path and race-flow globals ---- */
+
+/* AI pacing per AI place (8 rows). */
+extern TrackAiPaceRow gAiPaceTable[];
+
+/* From the track descriptor (TrackLoad). */
+extern s32 gNumPaths;
+extern TrackPath **gPaths; /* gNumPaths racing paths */
+extern s32 gPathDirection; /* 1: travel toward higher path points; else reversed, edges swapped */
+extern s32 gTrackStartSection; /* start section index */
+extern s32 gStartLineDist; /* progress at the start line (racers start there) */
+extern s32 gFinishLinePos; /* path base that counts a lap */
+extern s32 gTrackFinishSection; /* (medium) AI final-stretch lap test */
+
+/* Per surface: nonzero for loose ground (wheel spray, surface sound). */
+extern const s8 gSurfaceLooseFlags[];
+
 #endif

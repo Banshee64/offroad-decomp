@@ -1,20 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
-#define _LANGUAGE_C
-#define F3DEX_GBI
-#include <PR/mbi.h>
-#include <PR/gbi.h>
+#include "offroad_gfx.h"
 
-typedef signed char s8;
-extern Gfx *gDisplayListHead;
-extern Vtx *gVtxHead;
 extern u8 gDrawAlpha;
 extern u8 gPrimColorR;
 extern u8 gPrimColorG;
 extern u8 gPrimColorB;
-extern s32 GfxQuadOffscreen(DrawVertex *, DrawVertex *, DrawVertex *, DrawVertex *);
-extern s32 GfxQuadBackfacing(DrawVertex *, DrawVertex *, DrawVertex *, DrawVertex *);
-extern void GfxLoadTileCI4(u8 *, s32, s32, s32, s32, u8 *);
 
 /* Fill one vertex: position, texture coordinates and alpha. The values are
  * evaluated before the vertex pointer is read. */

@@ -31,17 +31,20 @@ void *D_80096988;
 void *volatile D_800849FC;
 s16 D_800904B8;
 volatile u16 D_80094A64;
-volatile u32 D_80105EB0[4][5];
+GfxListSlot D_80105EB0[4]; /* checked word by word */
 void (*D_80088390)(void);
-u8 D_80084D40[64],D_800851A0[64],D_80085600[64];
-u8 D_8008A000[64],D_800886C8[64];
+OSViMode D_80084D40,D_800851A0,D_80085600;
+OSMesgQueue D_8008A000; /* gPiCmdQueue */
+OSThread D_800886C8; /* gMainThread */
 /* func_8004EFCC passes the idle stack top as D_80088880 + 0x1000, which is
    D_80089880 (the PI manager buffer) in the game's layout. */
 u8 D_80088880[0x1000 + 480 * 4] __attribute__((aligned(8)));
-extern u8 D_80089880[];
+extern OSMesg D_80089880[480];
 __asm__(".globl D_80089880\n.set D_80089880, D_80088880 + 0x1000");
-u8 D_8012C508[64],D_800971F0[64],D_00C75030[4],D_00C84340[4],D_00C871C0[4];
-u8 D_800CF5F0[64],D_80084A08[64];
+ALHeap D_8012C508; /* gAudioHeap */
+u8 D_800971F0[64],D_00C75030[4],D_00C84340[4],D_00C871C0[4];
+OSMesgQueue D_800CF5F0; /* gPalTimerQueue */
+OffroadOSTask D_80084A08;
 static int events[64],count,cases,region,boot,allocation,allocation_null;
 static SeqPlayer audio_context;
 static int buffer[3],pending,replacement;
@@ -51,39 +54,39 @@ static void *mode_expected,*launched;
 static jmp_buf stop;
 static void event(int n) { assert(count<64); events[count++]=n; }
 void func_8005DB70(s32 p) { assert(p==254); event(1); }
-void func_8005DF00(void *p) { assert(p==mode_expected); event(2); }
-void func_8005E400(s32 p) {
+void func_8005DF00(OSViMode *p) { assert(p==mode_expected); event(2); }
+void func_8005E400(u8 p) {
     assert(p==1 && !D_800963D8 && D_80096988==mode_expected); event(3);
 }
 void func_8005DF50(u32 f) { assert(f==D_8006D0C4 && D_80100138==1); event(4); }
-void func_800609F0(s32 priority,void *q,void *storage,s32 capacity) {
-    assert(priority==150 && q==D_8008A000 && storage==D_80089880 && capacity==480); event(5);
+void func_800609F0(OSPri priority,OSMesgQueue *q,OSMesg *storage,s32 capacity) {
+    assert(priority==150 && q==&D_8008A000 && storage==D_80089880 && capacity==480); event(5);
 }
 void func_8004F0CC(void *arg) { (void)arg; assert(0); }
-void func_80061F20(void *thread,s32 id,void (*entry)(void *),void *arg,void *stack,s32 priority) {
-    assert(thread==D_800886C8 && id==2 && entry==func_8004F0CC && !arg);
+void func_80061F20(OSThread *thread,OSId id,void (*entry)(void *),void *arg,void *stack,OSPri priority) {
+    assert(thread==&D_800886C8 && id==2 && entry==func_8004F0CC && !arg);
     assert(stack==D_80089880 && priority==10); event(6);
 }
-void func_800628B0(void *thread) {
-    assert(boot && thread==D_800886C8); event(7); longjmp(stop,1);
+void func_800628B0(OSThread *thread) {
+    assert(boot && thread==&D_800886C8); event(7); longjmp(stop,1);
 }
 void func_8005C380(void *heap,void *base,u32 bytes) {
-    assert(heap==D_8012C508 && base==D_800971F0 && bytes==0x38400); event(10);
+    assert(heap==&D_8012C508 && base==D_800971F0 && bytes==0x38400); event(10);
 }
 void func_8004FF9C(void) { event(11); }
 void func_80057140(void (*hook)(void)) { assert(hook==func_8004FF9C); hook(); }
 void func_800502BC(AudioConfig *config) {
     assert(config->framesPerSecond==(region==0?50.0f:60.0f));
     assert(config->outputRate==22050 && config->maxCmds==0x1000);
-    assert(config->heap==D_8012C508 && config->waveRom==(s32)(uintptr_t)D_00C871C0);
+    assert(config->heap==&D_8012C508 && config->waveRom==(s32)(uintptr_t)D_00C871C0);
     assert(!config->fxType && !config->fxParams); event(12);
 }
 void func_80053040(s8 n) { assert(!n); event(13); }
 void func_8005328C(s8 n) { assert(!n); event(14); }
 u32 func_80051620(u32 rom) { assert(rom==(u32)(uintptr_t)D_00C75030); event(15); return size1; }
-void *func_8005C3C0(void *a,s32 b,void *heap,s32 n,u32 size) {
+void *func_8005C3C0(u8 *a,s32 b,ALHeap *heap,s32 n,s32 size) {
     u32 expected=allocation==0?size1:allocation==1?size2:size3;
-    assert(!a && !b && heap==D_8012C508 && n==1 && size==expected);
+    assert(!a && !b && heap==&D_8012C508 && n==1 && (u32)size==expected);
     assert(allocation<3); event(16+allocation); allocation++;
     return allocation_null?0:&buffer[allocation-1];
 }
@@ -106,14 +109,14 @@ void func_8005C15C(s32 n,s32 total,void *memory) {
     assert(!n && total==165 && memory==(allocation_null?0:&buffer[2])); event(26);
 }
 static void callback(void) { callbacks++; if(callback_mode==2) D_80088390=0; }
-s32 func_800623F0(void *q,void *message,s32 block) {
-    assert(q==D_800CF5F0 && !message && block==1);
+s32 func_800623F0(OSMesgQueue *q,OSMesg *message,s32 block) {
+    assert(q==&D_800CF5F0 && !message && block==1);
     if(receives==8) longjmp(stop,1);
     if(callback_mode==3) D_80088390=(receives&1)?callback:0;
     receives++; return 0;
 }
 s32 func_8005DAE0(void *task) {
-    assert(task==D_80084A08); event(30);
+    assert(task==&D_80084A08); event(30);
     if(mutate) D_800849FC=&replacement;
     return yielded;
 }
@@ -122,7 +125,7 @@ void func_8004FE60(void) { event(32); }
 static void run_boot(int r,u32 f) {
     count=0; boot=1; D_80000300=r; D_8006D0C4=f;
     D_800963D8=99; D_80100138=0; D_80096988=0;
-    mode_expected=r==1?(void *)D_80084D40:r==2?(void *)D_80085600:(void *)D_800851A0;
+    mode_expected=r==1?(void *)&D_80084D40:r==2?(void *)&D_80085600:(void *)&D_800851A0;
     if(!setjmp(stop)) func_8004EFCC(0);
     assert(count==7);
     for(int i=0;i<count;i++) assert(events[i]==i+1);
@@ -140,7 +143,7 @@ static void run_audio(int r,u32 a,u32 b,u32 c,int nulls) {
 static void run_completion(int active,int kind,int slot,int y,int m) {
     count=0; launched=0; yielded=y; mutate=m;
     D_800849FC=active?&pending:0; D_800904B8=kind; D_800963A8=slot; D_80094A64=7;
-    for(int i=0;i<4;i++) for(int j=0;j<5;j++) D_80105EB0[i][j]=0x12345678;
+    for(int i=0;i<4;i++) for(int j=0;j<5;j++) ((u32 *)&D_80105EB0[i])[j]=0x12345678;
     func_8004F7F0();
     if(active && kind) {
         assert(count==1 && events[0]==32 && !D_800849FC);
@@ -154,7 +157,7 @@ static void run_completion(int active,int kind,int slot,int y,int m) {
     }
     for(int i=0;i<4;i++) for(int j=0;j<5;j++) {
         u32 want=(!active || (!kind && !y)) && i==slot && j==3?1:0x12345678;
-        assert(D_80105EB0[i][j]==want);
+        assert(((u32 *)&D_80105EB0[i])[j]==want);
     }
     cases++;
 }

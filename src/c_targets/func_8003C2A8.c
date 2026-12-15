@@ -1,18 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern void TaskSetNext(s32, s32);
 extern float RandSignedA(void);
-extern void ObjRelease(ParticleSprite *);
-extern void ObjFree(ParticleSprite *);
-extern s32 gNumPlayers;
-extern u32 gObjFlagActive;
 extern Particle *gParticleFree;
-extern s32 gFrameTicks;
-extern s32 gNumParticles;
-extern s32 gNumRacers;
-extern Racer gRacers[];
-extern GameTask *gCurrentTask;
 extern Particle *gParticleList;
 
 /* Empty the trucks' wheel sprite lists, then advance every live particle by the
@@ -61,9 +52,9 @@ void ParticleUpdateTask(void)
         }
         if (anim->pc >= *anim->script - 1 || kill == 1) {
             if (sprite->tag & 4) {
-                ObjFree(sprite);
+                ObjFree((SceneObject *)sprite); /* sprites are 0x60-byte pool objects */
             } else {
-                ObjRelease(sprite);
+                ObjRelease((SceneObject *)sprite);
             }
             next = particle->next;
             freeHead = gParticleFree;

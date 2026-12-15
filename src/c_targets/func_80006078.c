@@ -1,10 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_camera.h"
 
-extern s32 gCameraView;
-extern s32 gCameraMode[];
-extern CameraParams gCameraTarget[];
-extern SceneObject *gCameraTargets[];
 extern s32 *gCameraModeDistAdj[];
 extern s32 *gCameraModePitchAdj[];
 

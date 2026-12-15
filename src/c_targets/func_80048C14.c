@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
 extern u8 gSectionFlags[];
-extern TrackSection *gTrackSections;
-extern void TrackSpawnSection(TrackSectionData *, s32);
 /* Spawn the objects of every section that entered a window (flag 2 without
    flag 1), and mark every windowed section loaded (flags = 1). The section
    address is an integer sum, offset first: &gTrackSections[i] puts the base

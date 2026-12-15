@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
-
-extern s32 RacerFindPlayer(void *);
-extern void RumbleStart(s32, s32, s16, s32, s32, s32, s32, s32, s32);
+#include "offroad_os.h"
 
 /* Start a rumble pulse on the racer's controller (if it has one) once
    its airTime reaches 16, stronger the higher it is (capped at 150). */

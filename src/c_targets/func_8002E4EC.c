@@ -1,12 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern ObjSlideCtx *gCurrentTask; /* current scheduler context */
-extern u32 gObjFlagHasTask;
-extern s32 gNumRacers;
-extern Racer *gRacersByPlace[];
 extern s32 RaceAnyPlayerBetween(s32, s32);
-extern void ObjFree(SceneObject *);
-extern void TaskSetNext(u32 callback, s32 delay);
 extern void ObjSlideLoopStep(void);
 
 /* Start ObjSlideLoopStep once a player is in the window before the object's progress
@@ -14,21 +8,21 @@ extern void ObjSlideLoopStep(void);
    racer is past its section; otherwise wait a frame. */
 void ObjSlideLoopWait(void)
 {
-    s32 progress = gCurrentTask->obj->progress;
-    s32 width = gCurrentTask->window;
+    s32 progress = TASK_CTX(ObjSlideCtx)->obj->progress;
+    s32 width = TASK_CTX(ObjSlideCtx)->window;
 
     if (RaceAnyPlayerBetween(progress - width, progress + (width >> 3)) != 0) {
         TaskSetNext((u32)ObjSlideLoopStep, 0);
         return;
     }
-    if (gCurrentTask->cell < gRacersByPlace[gNumRacers - 1]->section - 1) {
-        SceneObject *object = gCurrentTask->obj;
+    if (TASK_CTX(ObjSlideCtx)->cell < gRacersByPlace[gNumRacers - 1]->section - 1) {
+        SceneObject *object = TASK_CTX(ObjSlideCtx)->obj;
 
         object->flags &= ~gObjFlagHasTask;
-        gCurrentTask->obj->task = 0;
-        ObjFree(gCurrentTask->obj);
-        TaskSetNext(gCurrentTask->callback, -1);
+        TASK_CTX(ObjSlideCtx)->obj->task = 0;
+        ObjFree(TASK_CTX(ObjSlideCtx)->obj);
+        TaskSetNext(TASK_CTX(ObjSlideCtx)->callback, -1);
         return;
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(ObjSlideCtx)->callback, 1);
 }

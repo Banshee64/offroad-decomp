@@ -11,7 +11,7 @@ SOURCE = ROOT / "src/c_targets/func_80046E3C.c"
 HARNESS = r'''#define OFFROAD_HOST_TEST
 #include "FUNC_SOURCE"
 
-SoundSlot D_80103380[6];
+volatile SoundSlot D_80103380[6];
 
 int main(void) {
     int i;

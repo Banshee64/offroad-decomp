@@ -1,26 +1,21 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_object.h"
 
-extern RacerVec3 gPickupScratchVec;
 extern RacerVec3 gPickupSpawnPos;
 extern RacerVec3 *gPathEdgeB;
 extern RacerVec3 *gPathEdgeA;
-extern s32 gFinishLinePos;
 extern TrackPath *gCurPath;
-extern TrackSection *gTrackSections;
-extern Racer *gRacersByPlace;
 extern void PathSelectCurrent(Racer *);
-extern s32 PickupSpawnRing(float, float, s32, s32, s32);
 extern float RandAbs(void);
 extern s32 RandRange(s32);
-extern s32 TrackSectionAt(float, float, s32);
 
 /* Pick a spot ahead of the lead racer: walk 40 path points ahead in steps of
    10 (tracking the section via TrackSectionAt), then try a randomised point
    near edge A (toward outerLeft) and, if PickupSpawnRing accepts it, one near
-   edge B (toward outerRight) up to a point further on. Returns 0 when too far
-   ahead or when the first placement fails. */
-s32 PickupSpawnAhead(s32 kind)
+   edge B (toward outerRight) up to a point further on. Returns the last object,
+   or 0 when too far ahead or when a placement fails. */
+SceneObject *PickupSpawnAhead(s32 kind)
 {
     Racer *leader;
     s32 i;
@@ -29,7 +24,7 @@ s32 PickupSpawnAhead(s32 kind)
     s32 flag;
     float fraction;
 
-    leader = gRacersByPlace;
+    leader = gRacersByPlace[0];
     PathSelectCurrent(leader);
     i = leader->pathPoint;
     cell = leader->section;

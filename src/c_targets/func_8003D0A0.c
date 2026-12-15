@@ -23,23 +23,14 @@
  *   pointers stay integers because they are the shared registers above. */
 #include "offroad_collision.h"
 
-extern TrackSection *gStepSection;
 extern CollWheelSet *gWheelTriSetPtr;
 extern CollWheelSet *gWheelObjSetPtr;
 extern s32 **gWheelTriWheelLists;
 extern s32 **gWheelObjWheelLists;
 extern s32 gWheelTriSetLast;
 extern s32 gWheelObjSetLast;
-extern TrackSection *gTrackSections;
-extern s32 gCollFaceCacheCount;
-extern s32 *gCollFaceCache;
-extern TrackItem *gCollLastItem;
 extern volatile s32 gCollFaceOut;
-extern s32 gCollHitFaceOffset;
 extern u32 gLow16Mask;
-extern void TrackSectionStep(TrackSection *, s32, s32);
-extern float CollObjContactHeight(float, float, SceneObject *, float *, float *);
-extern float CollContactHeight(float, float, TrackItem *, float *, float *);
 extern float FloatRecipSafe(float);
 
 /* Find the ground under each of the four wheels: register the triangles

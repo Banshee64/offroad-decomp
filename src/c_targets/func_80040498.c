@@ -1,12 +1,11 @@
 /* kmc-flags: -g */
-#include "offroad_types.h"
+#include "offroad_scene.h"
+#include "offroad_collision.h"
 
-extern s32 gCollFaceStride;
-extern void CollFindFace(void *context);
 
 /* Alternate scan stride for the shared context-processing helper. */
-void CollFindFace24(void *context) {
+s32 CollFindFace24(SceneModel *model) {
     gCollFaceStride = 0x18;
-    CollFindFace(context);
+    return CollFindFace(model);
 }
 

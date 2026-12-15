@@ -1,7 +1,5 @@
 #include "offroad_libaudio.h"
 
-extern ALParam *__allocParam(void);
-
 /* alSynSetPan: queue a stereo-pan update for a voice with an attached
  * physical channel. */
 void func_8005D050(ALSynth *drvr, ALVoice *voice, s32 pan) {

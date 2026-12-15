@@ -1,23 +1,15 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_collision.h"
+#include "offroad_draw.h"
 
-extern ObjKeyPathCtx *gCurrentTask; /* current scheduler context */
-extern s32 gFrameTicks;
 extern RacerVec3 gPathLeaderEndPos;
-extern u32 gObjFlagHasTask, gObjFlagActive;
 extern s32 gPathLeaderDone;
-extern RacerVec3 *gXformVertsPtr;
-extern s32 gObjGroundNormalPtr, gCollHitCellIndex;
-extern u8 gFxPuffTemplate[], gFxPaletteTable[];
-extern s32 gFxPaletteBase, gFxImageBase;
-extern void ObjFree(SceneObject *);
-extern void ObjListMoveToLinked(SceneObject *);
-extern float CollGroundHeightSkip(float, float, s32 *, s32, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
+extern s32 gObjGroundNormalPtr;
+extern u8 gFxPaletteTable[];
 extern s32 CameraProgressDelta(s32);
-extern SceneObject *ObjSpawnDropAtCurrent(void *, s32);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Path-follower object task: advances along a 24-byte node path at half a
    node per tick, interpolating the object's position and wrapped rotation
@@ -35,37 +27,37 @@ void ObjPathLeaderStep(void)
     register u32 mask;
     s32 unused[2]; /* unused; reproduces the retail 8-byte frame slot */
 
-    gCurrentTask->timer += gFrameTicks;
-    while (gCurrentTask->timer >= 2) {
-        gCurrentTask->timer -= 2;
-        gCurrentTask->idx++;
-        if (step == 0 && gCurrentTask->idx >= 97) {
+    TASK_CTX(ObjKeyPathCtx)->timer += gFrameTicks;
+    while (TASK_CTX(ObjKeyPathCtx)->timer >= 2) {
+        TASK_CTX(ObjKeyPathCtx)->timer -= 2;
+        TASK_CTX(ObjKeyPathCtx)->idx++;
+        if (step == 0 && TASK_CTX(ObjKeyPathCtx)->idx >= 97) {
             step = -1;
-        } else if (!(gCurrentTask->idx & 0x1F)) {
+        } else if (!(TASK_CTX(ObjKeyPathCtx)->idx & 0x1F)) {
             step = 1;
         }
     }
-    n = gCurrentTask->path;
-    if (gCurrentTask->idx >= gCurrentTask->count - 1) {
-        n += gCurrentTask->count - 1;
+    n = TASK_CTX(ObjKeyPathCtx)->path;
+    if (TASK_CTX(ObjKeyPathCtx)->idx >= TASK_CTX(ObjKeyPathCtx)->count - 1) {
+        n += TASK_CTX(ObjKeyPathCtx)->count - 1;
         gPathLeaderEndPos.x = n->pos.x;
         gPathLeaderEndPos.y = n->pos.y;
         gPathLeaderEndPos.z = n->pos.z;
-        gCurrentTask->obj->flags &= ~gObjFlagHasTask;
-        gCurrentTask->obj->task = 0;
+        TASK_CTX(ObjKeyPathCtx)->obj->flags &= ~gObjFlagHasTask;
+        TASK_CTX(ObjKeyPathCtx)->obj->task = 0;
         gPathLeaderDone = 1;
-        ObjFree(gCurrentTask->obj);
-        TaskSetNext(gCurrentTask->callback, -1);
+        ObjFree(TASK_CTX(ObjKeyPathCtx)->obj);
+        TaskSetNext(TASK_CTX(ObjKeyPathCtx)->callback, -1);
         return;
     }
-    n += gCurrentTask->idx;
+    n += TASK_CTX(ObjKeyPathCtx)->idx;
     gXformVertsPtr->x = n[1].pos.x - n->pos.x;
     gXformVertsPtr->y = n[1].pos.y - n->pos.y;
     gXformVertsPtr->z = n[1].pos.z - n->pos.z;
-    t = gCurrentTask->timer * 0.5f;
-    gCurrentTask->obj->pos.x = n->pos.x + t * gXformVertsPtr->x;
-    gCurrentTask->obj->pos.y = n->pos.y + t * gXformVertsPtr->y;
-    gCurrentTask->obj->pos.z = n->pos.z + t * gXformVertsPtr->z;
+    t = TASK_CTX(ObjKeyPathCtx)->timer * 0.5f;
+    TASK_CTX(ObjKeyPathCtx)->obj->pos.x = n->pos.x + t * gXformVertsPtr->x;
+    TASK_CTX(ObjKeyPathCtx)->obj->pos.y = n->pos.y + t * gXformVertsPtr->y;
+    TASK_CTX(ObjKeyPathCtx)->obj->pos.z = n->pos.z + t * gXformVertsPtr->z;
     gXformVertsPtr->x = n[1].rot.x - n->rot.x;
     gXformVertsPtr->z = n[1].rot.z - n->rot.z;
     while (gXformVertsPtr->x > 180.0f) {
@@ -82,39 +74,39 @@ void ObjPathLeaderStep(void)
     }
     gXformVertsPtr->x = n->rot.x + t * gXformVertsPtr->x;
     gXformVertsPtr->z = n->rot.z + t * gXformVertsPtr->z;
-    gCurrentTask->obj->angle[0] = gXformVertsPtr->x * 11930465.0f;
-    gCurrentTask->obj->angle[2] = gXformVertsPtr->z * 11930465.0f;
+    TASK_CTX(ObjKeyPathCtx)->obj->angle[0] = gXformVertsPtr->x * 11930465.0f;
+    TASK_CTX(ObjKeyPathCtx)->obj->angle[2] = gXformVertsPtr->z * 11930465.0f;
     t = gFrameTicks * 71582792.0f;
-    gCurrentTask->obj->angle[1] += (s32)t;
-    if (CollGroundHeightSkip(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->section, gObjGroundNormalPtr, &gCurrentTask->groundHit, &gCurrentTask->groundKey) != 1.1754942e-38f) {
-        type = ObjFindTaggedInList(gCurrentTask->groundHit, gCollHitCellIndex, gCurrentTask->section, gCurrentTask->obj->prevSlot);
+    TASK_CTX(ObjKeyPathCtx)->obj->angle[1] += (s32)t;
+    if (CollGroundHeightSkip(TASK_CTX(ObjKeyPathCtx)->obj->pos.x, TASK_CTX(ObjKeyPathCtx)->obj->pos.z, &TASK_CTX(ObjKeyPathCtx)->section, (void *)gObjGroundNormalPtr, &TASK_CTX(ObjKeyPathCtx)->groundHit, &TASK_CTX(ObjKeyPathCtx)->groundKey) != 1.1754942e-38f) { /* gObjGroundNormalPtr holds the normal buffer address */
+        type = ObjFindTaggedInList(TASK_CTX(ObjKeyPathCtx)->groundHit, gCollHitCellIndex, TASK_CTX(ObjKeyPathCtx)->section, TASK_CTX(ObjKeyPathCtx)->obj->prevSlot);
         mask = 0x80000000;
-        if (type < 0 && !(gCurrentTask->obj->prevSlot & mask)) {
-            ObjListMoveToLinked(gCurrentTask->obj);
+        if (type < 0 && !(TASK_CTX(ObjKeyPathCtx)->obj->prevSlot & mask)) {
+            ObjListMoveToLinked(TASK_CTX(ObjKeyPathCtx)->obj);
         }
-        if (gCurrentTask->obj->prevSlot & mask) {
-            if (gCurrentTask->obj->prevSlot != type) {
-                gCurrentTask->obj->slot = gCurrentTask->obj->prevSlot;
+        if (TASK_CTX(ObjKeyPathCtx)->obj->prevSlot & mask) {
+            if (TASK_CTX(ObjKeyPathCtx)->obj->prevSlot != type) {
+                TASK_CTX(ObjKeyPathCtx)->obj->slot = TASK_CTX(ObjKeyPathCtx)->obj->prevSlot;
             }
         }
-        gCurrentTask->obj->prevSlot = type;
-        gCurrentTask->obj->progress = gCurrentTask->groundHit->progress;
+        TASK_CTX(ObjKeyPathCtx)->obj->prevSlot = type;
+        TASK_CTX(ObjKeyPathCtx)->obj->progress = TASK_CTX(ObjKeyPathCtx)->groundHit->progress;
     }
-    t = CameraProgressDelta(gCurrentTask->obj->progress);
+    t = CameraProgressDelta(TASK_CTX(ObjKeyPathCtx)->obj->progress);
     if (t > 0.0f) {
         t *= 0.5f;
     }
-    if (gCurrentTask->sound == 0) {
+    if (TASK_CTX(ObjKeyPathCtx)->sound == 0) {
         if (t < 0.0f ? -t < 25600.0f : t < 25600.0f) {
-            gCurrentTask->sound = SoundPlayScaled(156, 255, 1.0f);
+            TASK_CTX(ObjKeyPathCtx)->sound = SoundPlayScaled(156, 255, 1.0f);
         }
     }
-    gCurrentTask->obj->tag &= 0xFF00FFFF;
-    gCurrentTask->obj->tag |= gCurrentTask->section << 16;
+    TASK_CTX(ObjKeyPathCtx)->obj->tag &= 0xFF00FFFF;
+    TASK_CTX(ObjKeyPathCtx)->obj->tag |= TASK_CTX(ObjKeyPathCtx)->section << 16;
     if (step > 0) {
-        puff = ObjSpawnDropAtCurrent(gFxPuffTemplate, gCurrentTask->section);
+        puff = ObjSpawnDropAtCurrent(&gFxPuffTemplate, TASK_CTX(ObjKeyPathCtx)->section);
         if (puff != 0) {
-            if (gCurrentTask->obj->flags & gObjFlagActive) {
+            if (TASK_CTX(ObjKeyPathCtx)->obj->flags & gObjFlagActive) {
                 SoundPlayScaled(48, 255, 1.0f);
             }
             n -= 2;
@@ -126,7 +118,7 @@ void ObjPathLeaderStep(void)
             puff->imageBase = gFxImageBase;
         }
     } else if (step < 0) {
-        puff = ObjSpawnDropAtCurrent(gFxPuffTemplate, gCurrentTask->section);
+        puff = ObjSpawnDropAtCurrent(&gFxPuffTemplate, TASK_CTX(ObjKeyPathCtx)->section);
         if (puff != 0) {
             n -= 1;
             puff->pos.x = n->pos.x;
@@ -137,5 +129,5 @@ void ObjPathLeaderStep(void)
             puff->imageBase = gFxImageBase;
         }
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(ObjKeyPathCtx)->callback, 1);
 }

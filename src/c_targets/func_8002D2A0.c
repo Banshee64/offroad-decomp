@@ -8,28 +8,25 @@
  * 0.75 and the two pointers swap s0/s1 (16 words). Only this region works
  * (1 of 56 statement runs), and the wrapper fixes no other parked draft.
  * Earlier notes on the rest of the function (one-line statements for the
- * -g hazard nops, the shared `f = gFrameTicks[0]` line) still apply. */
+ * -g hazard nops, the shared `f = FRAME_TICKS_ELEM` line) still apply. */
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_collision.h"
+#include "offroad_draw.h"
 
-extern ObjPathSpawnerCtx *gCurrentTask; /* current scheduler context */
-extern u32 gObjFlagHasTask;
-extern s32 gFrameTicks[];
-extern s32 *gSectionObjCounts;
 extern s32 gObjGroundNormalPtr;
-extern s32 gCollHitCellIndex;
 extern u8 gLaunchedPieceTemplate[];
 extern s32 ObjFollowKeyframes(s32, float, s32);
-extern float CollGroundHeightSkip(float, float, s32 *, s32, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern s32 CameraProgressDelta(s32);
-extern SceneObject *ObjSpawnDropAtCurrent(u8 *model, s32 slot);
-extern float AngleSinCosLerp(s32, float *);
-extern void TaskSetNext(u32 callback, s32 delay);
 
-#define CTX gCurrentTask
-#define OBJ gCurrentTask->path.obj
+/* OBJ_LAUNCH's gFrameTicks read: retail keeps the load after the velocity
+ * store, which GCC 2.7 does only for an in-struct (or array element) read,
+ * so it reads the scalar through a one-member record view. */
+#define FRAME_TICKS_ELEM (((struct { s32 ticks; } *)&gFrameTicks)->ticks)
+#define CTX TASK_CTX(ObjPathSpawnerCtx)
+#define OBJ TASK_CTX(ObjPathSpawnerCtx)->path.obj
 
 /* Scheduler task for an object that sheds pieces: two timetables
    (dropTimes and soundTimes, compared with the key index) toggle shedding
@@ -41,7 +38,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
 #define OBJ_LAUNCH(pos, vel, s, up, f, c) do { \
     c = (vel)[0] * -11.7333336f; \
     (vel)[0] = c; \
-    f = gFrameTicks[0]; (vel)[2] = (s) * 11.7333336f; (pos).x += f * c; \
+    f = FRAME_TICKS_ELEM; (vel)[2] = (s) * 11.7333336f; (pos).x += f * c; \
     (pos).y += f * (up); \
     (pos).z += f * (vel)[2]; \
 } while (0)
@@ -65,7 +62,7 @@ void ObjPathSpawnerStep(void)
         CTX->path.sound = CTX->path.sound == 0;
     }
     gSectionObjCounts[CTX->path.section]--;
-    if (CollGroundHeightSkip(OBJ->pos.x, OBJ->pos.z, &CTX->path.section, gObjGroundNormalPtr, &CTX->path.groundHit, &CTX->path.groundKey) != 1.17549421e-38f) {
+    if (CollGroundHeightSkip(OBJ->pos.x, OBJ->pos.z, &CTX->path.section, (void *)gObjGroundNormalPtr, &CTX->path.groundHit, &CTX->path.groundKey) != 1.17549421e-38f) { /* gObjGroundNormalPtr holds the normal buffer address */
         OBJ->slot = ObjFindTaggedInList(CTX->path.groundHit, gCollHitCellIndex, CTX->path.section, OBJ->slot);
         OBJ->progress = CTX->path.groundHit->progress;
     }

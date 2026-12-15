@@ -1,13 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern int gGameMode, gNumPlayers;
-extern u32 gRaceInputActive;
-extern volatile u32 gPadInputPressed[];
 extern void CameraPickMode0Task(void), CameraPickMode1Task(void), CameraPickMode2Task(void);
-extern PlayerTask *TaskCreateRaw(OffroadSchedulerCallback, u32);
-extern OffroadSchedulerItem *TaskCreate(OffroadSchedulerCallback, u32);
 
 /* Debug: per-controller buttons spawn the camera/replay helper threads.
    The pad loop stays a goto: as a do/while it gets loop notes and loop.c

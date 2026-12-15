@@ -2,19 +2,12 @@
 #include "offroad_sound.h"
 #include "offroad_race.h"
 
-extern AnnouncerCtx *gCurrentTask; /* current scheduler context */
-extern s32 gFrameTicks;
-extern u32 gAnnouncerEvents;
-extern s32 gPlayerRacers[];
-extern Racer gRacers[];
 extern s32 gAnnouncerAltLines[];
-extern u32 gRaceTimeLeft;
 extern s32 gPlaceSounds[];
 extern float RandAbsA(void);
 extern void AnnouncerStartLine(void);
-extern void TaskSetNext(u32 callback, s32 delay);
 
-#define CTX gCurrentTask
+#define CTX TASK_CTX(AnnouncerCtx)
 
 /* Announcer task: waits while the current voice plays, then picks the next
    voice line from the pending gAnnouncerEvents events (one per call, highest

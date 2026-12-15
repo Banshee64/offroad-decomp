@@ -1,5 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
+#include "offroad_draw.h"
 
 extern float gCollTmp4;
 extern float gCollTmp5;
@@ -7,7 +8,6 @@ extern float gCollTmp6;
 extern float gCollTmp7;
 extern float gCollTmp8;
 extern s32 AngleAtan2(float, float);
-extern float AngleSinCos(s32, float *);
 
 /* Compare the direction from other to racer with other's heading and return 1
    when they are within ~22.5 degrees (|cos| > 0.9239, ahead or behind), else 0.

@@ -1,13 +1,12 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
 #include "offroad_audio.h"
+#include "offroad_os.h"
 
 extern short eqpower[];
 /* rodata strings "EX" and "env.c" passed to the assert stub func_80062DC0 */
 extern char D_80087D60;
 extern char D_80087D64;
-extern void func_80062DC0(void *, void *, int);
-extern unsigned int osVirtualToPhysical(void *);
 extern short _getRate(double, double, int, unsigned short *);
 /*
  * _pullSubFrame: pulls outputCount samples from the mixer's source and emits the

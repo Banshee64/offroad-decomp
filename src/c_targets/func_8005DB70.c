@@ -10,15 +10,8 @@ extern OSMesg viEventBuf[];
 extern OSIoMesg viRetraceMsg;
 extern OSIoMesg viCounterMsg;
 extern void __osTimerServicesInit(void);
-extern void osCreateMesgQueue(void *queue, void *messages, s32 count);
-extern void osSetEventMesg(s32 event, void *queue, void *message);
-extern s32 osGetThreadPri(void *thread);
-extern void osSetThreadPri(void *thread, s32 priority);
 extern u32 __osDisableInt(void);
-extern void osCreateThread(void *thread, s32 id, void (*entry)(void *), void *argument,
-                          void *stack, s32 priority);
 extern void __osViInit(void);
-extern void osStartThread(void *thread);
 extern void __osRestoreInt(u32 mask);
 extern void viMgrMain(void *argument);
 

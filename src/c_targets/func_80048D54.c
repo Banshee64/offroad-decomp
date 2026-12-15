@@ -1,17 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_camera.h"
+#include "offroad_race.h"
 
-extern s32 gNumPlayers;
 extern u32 gWindowForwardPrev[];
-extern u32 gWindowForward[];
-extern u32 gPlayerSection[];
-extern SceneObject *gCameraTargets[];
-extern Camera gCameras[];
-extern u32 gStepSection;
-extern s32 TrackSectionStep(u32, s32, s32);
-extern void TrackMarkWindow(u32, s32, u32);
 extern void TrackUnloadSections(void);
-extern void TaskWait(s32, s32);
 extern void TrackLoadSections(void);
 
 /* Task loop: each frame, for every player whose gWindowForward entry is

@@ -1,11 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
+#include "offroad_os.h"
 extern void *volatile gAudioTaskActive;
-extern s16 gAudioTaskRunning;
 extern volatile u16 gGfxYielded;
 extern volatile s32 gGfxListRunning;
-extern volatile u32 gGfxLists[][5]; /* {start, ?, length, free, frame parity}; volatile as in VideoInit */
-extern u8 gGfxTask[];
 extern s32 osSpTaskYielded(void *);
 extern void RspStartTask(void *), VideoKick(void);
 
@@ -20,16 +18,16 @@ void VideoOnSpDone(void)
             VideoKick();
             return;
         }
-        if (!osSpTaskYielded(gGfxTask)) {
+        if (!osSpTaskYielded(&gGfxTask)) {
             gGfxYielded = 0;
-            gGfxLists[gGfxListRunning][3] = 1;
+            gGfxLists[gGfxListRunning].free = 1;
             gGfxListRunning = -1;
         }
         RspStartTask(gAudioTaskActive);
         gAudioTaskRunning = 1;
         return;
     }
-    gGfxLists[gGfxListRunning][3] = 1;
+    gGfxLists[gGfxListRunning].free = 1;
     gGfxListRunning = -1;
     VideoKick();
 }

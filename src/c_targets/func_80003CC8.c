@@ -1,10 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern u32 gPadEnableMask;
-extern s32 RacerPlayerIndex(void);
 extern float RacerTrackHeadingDiff(Racer *);
-extern PlayerTask *TaskCreateRaw(void (*)(void), u32);
 extern void CameraMode1Task(void);
 
 /* Start a wrong-way turn: spin the racer round (spinAngle and yaw rate from its
@@ -12,7 +10,7 @@ extern void CameraMode1Task(void);
    backwards, and for a player start the CameraMode1Task with some pad input off. */
 void RacerStartWrongWayTurn(Racer *racer)
 {
-    s32 player = RacerPlayerIndex();
+    s32 player = RacerPlayerIndex(racer);
     float angle;
 
     racer->flags |= 0x10;

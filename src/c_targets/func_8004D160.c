@@ -1,7 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
 extern DrawBlit *gFullScreenSprite;
-extern void GfxDrawSprite(DrawBlit *);
 /* Draw gFullScreenSprite over the whole 512x400 screen. */
 void SpriteDrawFullScreen(void)
 {

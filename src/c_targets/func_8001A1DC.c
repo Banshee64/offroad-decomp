@@ -1,9 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
 
-
 extern RacerParams *gCurRacerParams;
-extern RacerBody *gCurRacerBody;
 extern float FloatRecipSafe(float);
 
 /* Publish racer->params and racer->body to globals; return

@@ -1,12 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_object.h"
 
-extern s32 gPickupCount;
-extern u32 gPickupList[], gObjOrphanList[], gObjChildLinked[], gTrackObjSentinel[], gObjList2000[], gObjList4000[];
-extern SceneObject *gObjActiveList;
-extern u32 gObjFlagActive, gObjFlagPersistent, gObjDoubleListMask;
+extern u32 gObjList2000[], gObjList4000[];
+extern u32 gObjDoubleListMask;
 extern u32 gObjPersistentList[], gObjList100[], gObjList200[];
-extern void ObjListPush(u32 *, SceneObject *), ObjListPushDouble(u32 *, SceneObject *);
 
 /* File an object into the list selected by its flag bits. */
 void ObjLink(SceneObject *object)
@@ -15,7 +13,7 @@ void ObjLink(SceneObject *object)
 
     if (flags & 0x400) {
         gPickupCount++;
-        ObjListPush(gPickupList, object);
+        ObjListPush((SceneObject *)gPickupList, object); /* list sentinel: listNext at word 1 */
     } else if (flags & 0x800) {
         u32 *list = gObjOrphanList;
 
@@ -26,13 +24,13 @@ void ObjLink(SceneObject *object)
                 list = gObjChildLinked;
             }
         }
-        ObjListPush(list, object);
+        ObjListPush((SceneObject *)list, object); /* list sentinel: listNext at word 1 */
     } else if (flags & 0x1000) {
-        ObjListPush(gTrackObjSentinel, object);
+        ObjListPush((SceneObject *)gTrackObjSentinel, object); /* list sentinel: listNext at word 1 */
     } else if (flags & 0x2000) {
-        ObjListPush(gObjList2000, object);
+        ObjListPush((SceneObject *)gObjList2000, object); /* list sentinel: listNext at word 1 */
     } else if (flags & 0x4000) {
-        ObjListPush(gObjList4000, object);
+        ObjListPush((SceneObject *)gObjList4000, object); /* list sentinel: listNext at word 1 */
     } else {
         u32 kind;
 
@@ -47,12 +45,12 @@ void ObjLink(SceneObject *object)
         }
         if (kind) {
             if (flags & gObjDoubleListMask) {
-                ObjListPushDouble(gObjPersistentList, object);
+                ObjListPushDouble((ObjDListNode *)gObjPersistentList, (ObjDListNode *)object); /* the object is the list node */
             }
         } else if (flags & 0x100) {
-            ObjListPushDouble(gObjList100, object);
+            ObjListPushDouble((ObjDListNode *)gObjList100, (ObjDListNode *)object);
         } else if (flags & 0x200) {
-            ObjListPushDouble(gObjList200, object);
+            ObjListPushDouble((ObjDListNode *)gObjList200, (ObjDListNode *)object);
         }
     }
 }

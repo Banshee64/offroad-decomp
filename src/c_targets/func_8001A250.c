@@ -1,9 +1,9 @@
 /* kmc-flags: -g */
 #include "offroad_scene.h"
+#include "offroad_draw.h"
 
 extern RacerVec3 *gPathEdgeA;
 extern RacerVec3 *gPathEdgeB;
-extern RacerVec3 *gXformVertsPtr;
 extern s32 AngleAtan2(float, float);
 
 /* Heading difference in degrees (wrapped to [-180, 180]) between the

@@ -1,12 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_dma_matching.h"
-extern u32 gCollFaceCacheCount, gCollFaceStride;
-extern void CollFindFaceCached(u32, u32);
+#include "offroad_scene.h"
+#include "offroad_collision.h"
 /* Find the face under the probe in model with 24-byte faces, trying the
  * cached face offsets first. */
-void CollFindFace24Cached(u32 model)
+s32 CollFindFace24Cached(SceneModel *model)
 {
     u32 cacheCount = gCollFaceCacheCount;
     gCollFaceStride = 24;
-    CollFindFaceCached(model, cacheCount);
+    return CollFindFaceCached(model, cacheCount);
 }

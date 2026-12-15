@@ -6,10 +6,7 @@ extern u16 gViMgrRetrace;
 extern u32 __osViIntrCount;
 extern u32 D_80090438;
 extern unsigned long long D_80097160;
-extern __OSViContext *__osViGetCurrentContext(void);
-extern void osRecvMesg(void *queue, void **message, s32 block);
 extern void __osViSwapContext(void);
-extern void osSendMesg(void *queue, void *message, s32 block);
 extern u32 osGetCount(void);
 extern void __osTimerInterrupt(void);
 

@@ -1,25 +1,14 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern ObjFlyPathCtx *gCurrentTask; /* current scheduler context */
-extern u32 gObjFlagHasTask;
-extern float *gScratchMtx; /* 3x4 matrix */
-extern s32 gFrameTicks;
-extern s32 *gSectionObjCounts;
+#include "offroad_race.h"
+#include "offroad_collision.h"
+#include "offroad_draw.h"
 extern s32 gObjGroundNormalPtr;
-extern s32 gCollHitCellIndex;
-extern s32 gNumRacers;
-extern Racer *gRacersByPlace[];
-extern void ObjFree(SceneObject *);
-extern void MtxEuler(s32 *, float *);
-extern float CollGroundHeight(float, float, u32 *, s32, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern s32 CameraProgressDelta(s32);
 extern void ObjFlySoundTask(void);
-extern u32 *TaskCreate(void (*)(void), u32);
-extern void TaskSetNext(u32 callback, s32 delay);
 
-#define CTX gCurrentTask
-#define OBJ gCurrentTask->obj
+#define CTX TASK_CTX(ObjFlyPathCtx)
+#define OBJ TASK_CTX(ObjFlyPathCtx)->obj
 
 /* Scheduler task for a climbing, banking object (the task's obj): moves
    it along its matrix's third column at the task's speed per tick over
@@ -38,12 +27,12 @@ void ObjFlyPathExit(void)
         TaskSetNext(CTX->callback, -1);
         return;
     }
-    MtxEuler(OBJ->angle, gScratchMtx);
-    OBJ->pos.x += gScratchMtx[2] * (float)gFrameTicks * CTX->speed;
-    OBJ->pos.y += gScratchMtx[6] * (float)gFrameTicks * CTX->speed;
-    OBJ->pos.z += gScratchMtx[10] * (float)gFrameTicks * CTX->speed;
+    MtxEuler(OBJ->angle, gScratchMtx->m);
+    OBJ->pos.x += gScratchMtx->m[0][2] * (float)gFrameTicks * CTX->speed;
+    OBJ->pos.y += gScratchMtx->m[1][2] * (float)gFrameTicks * CTX->speed;
+    OBJ->pos.z += gScratchMtx->m[2][2] * (float)gFrameTicks * CTX->speed;
     gSectionObjCounts[CTX->section]--;
-    if (CollGroundHeight(OBJ->pos.x, OBJ->pos.z, &CTX->section, gObjGroundNormalPtr, &CTX->groundHit, &CTX->groundKey) != 1.17549421e-38f) {
+    if (CollGroundHeight(OBJ->pos.x, OBJ->pos.z, &CTX->section, (void *)gObjGroundNormalPtr, &CTX->groundHit, &CTX->groundKey) != 1.17549421e-38f) { /* gObjGroundNormalPtr holds the normal buffer address */
         OBJ->slot = ObjFindTaggedInList(CTX->groundHit, gCollHitCellIndex, CTX->section, OBJ->slot);
         OBJ->progress = CTX->groundHit->progress;
     }

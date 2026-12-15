@@ -1,26 +1,18 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
-
-typedef RacerVec3 Vec3f;
+#include "offroad_draw.h"
 
 extern s32 gPathPrevPoint;
 extern s32 gPathCurPoint;
 extern float gPathSegProgress;
-extern Vec3f gPathScratchDir;
-extern Vec3f gPathScratchOfs;
-extern Vec3f *gPathEdgeB;
-extern Vec3f *gPathEdgeA;
-extern s32 gStartLineDist;
-extern s32 gFinishLinePos;
+extern RacerVec3 gPathScratchDir;
+extern RacerVec3 gPathScratchOfs;
+extern RacerVec3 *gPathEdgeB;
+extern RacerVec3 *gPathEdgeA;
 extern TrackPath *gCurPath;
-extern float VecDotXZ(Vec3f *, Vec3f *);
 extern void RacerCheckOvertake(Racer *);
 extern void PathStepPoint(Racer *);
-extern s32 MathAngleFromFloat(float *);
-extern s32 RacerCountLap(Racer *);
 extern void RacerFinish(Racer *);
-extern float AngleSinCosLerp(s32, float *);
-extern s32 AngleAtan2Lerp(float, float);
 
 /* Track the racer against path points gPathCurPoint (current) and gPathPrevPoint
    (previous), using the edge arrays gPathEdgeB/gPathEdgeA. Updates the

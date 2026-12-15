@@ -1,23 +1,16 @@
 /* kmc-flags: -g */
 #include "offroad_collision.h"
-
-typedef signed char s8;
+#include "offroad_draw.h"
+#include "offroad_object.h"
 
 extern float gCollLocalProbe[3];
 extern float gCollItemBaseY;
 extern s32 gCollNormalsOffset;
-extern s32 gObjLastAlloc;
-extern float *gCollPointOut;
-extern float *gCollNormalOut;
-extern float *gXformVertsPtr;
 extern CollFace *gCollHitFace;
-extern RacerVec3 *gCollHitVertex;
 extern float gCollShapeCos;
 extern float gCollShapeSin;
 extern float gCollProbeX;
 extern float gCollProbeZ;
-extern float AngleSinCosLerp(s32, float *);
-extern void CollFindFace28Cached(float *);
 extern float FloatRecipSafe(float);
 
 /* Ground height variant of CollShapeHeightMesh that also writes the world-space
@@ -25,7 +18,7 @@ extern float FloatRecipSafe(float);
    sign bit forces a miss. Retail adds the surface offset to `normal` without
    ever initialising it (the table base gStepSection is never loaded here); the
    C keeps that so the code matches. */
-float CollItemHeightYaw(float x, float z, TrackItem *shape, s32 unusedNormalOut, s32 unusedPointOut, s32 mode)
+float CollItemHeightYaw(float x, float z, TrackItem *shape, float *unusedNormalOut, float *unusedPointOut, s32 mode)
 {
     s32 outside;
     s8 *normal;
@@ -84,7 +77,7 @@ float CollItemHeightYaw(float x, float z, TrackItem *shape, s32 unusedNormalOut,
                 mode = ((s32 *)p)[7];
                 mode++;
                 gCollNormalsOffset = mode * 12;
-                CollFindFace28Cached(p);
+                CollFindFace28Cached((SceneModel *)p); /* p holds the shape model here */
                 base = gCollHitVertex->y;
                 base += gCollItemBaseY;
                 mode = gCollHitFace->normal;
@@ -94,7 +87,7 @@ float CollItemHeightYaw(float x, float z, TrackItem *shape, s32 unusedNormalOut,
                     normal += mode;
                     p = gCollNormalOut;
                     out = gCollPointOut;
-                    xformVert = gXformVertsPtr;
+                    xformVert = &gXformVertsPtr->x;
                     mode = shape->flags;
                     if (mode & 1) {
                         nx = normal[3] * 0.0078125f;

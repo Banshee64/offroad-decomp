@@ -2,12 +2,9 @@
 #include "offroad_sound.h"
 #include "offroad_collision.h"
 #include "offroad_object.h"
+#include "offroad_draw.h"
 
-extern float (**gRacerMtxPtrs)[4];
-extern float *gScratchMtx;
 extern SceneModel *gCollBounds;
-extern TrackSection *gTrackSections;
-extern SceneObject *gCollObj;
 extern RacerVec3 gCollPoints[4];
 extern TrackXZ gEdgeOffset;
 extern TrackXZ gEdgeDir;
@@ -21,13 +18,7 @@ extern s32 gCollSection;
 extern s32 gHitEffectTemplate;
 extern s32 gEdgeScrapeSounds[];
 extern s32 TrackEdgeTest(Racer *, TrackXZ **, TrackXZ *, TrackXZ *, TrackXZ *);
-extern s32 AngleAtan2Lerp(float, float);
-extern float AngleSinCosLerp(s32, float *);
-extern s32 MathAngleFromFloat(float *);
-extern void MtxEuler(s32 *, float *);
 extern void RacerStartRecovery(Racer *, s32);
-extern SceneObject *ObjSpawnDropAt(s32 *, s32, SceneObject *);
-extern s32 RacerPlayerIndex(Racer *);
 
 /* Keep the racer off the track edge: project the four bounds corners
    (rotated by the car-type matrix) onto the edge normal of the racer's
@@ -68,7 +59,7 @@ s32 RacerCollideEdge(Racer *racer, RacerVec3 *pos)
     if (gCollTmp0 < 0.0f) {
         ang -= 0x80000000;
     }
-    mtx = gRacerMtxPtrs[racer->index];
+    mtx = gRacerMtxPtrs[racer->index]->m;
     gCollPoints[0].x = gCollBounds->max.x;
     gCollPoints[0].z = gCollBounds->max.z;
     gCollPoints[1].x = gCollBounds->min.x;
@@ -178,9 +169,9 @@ s32 RacerCollideEdge(Racer *racer, RacerVec3 *pos)
             }
         }
     }
-    MtxEuler(&gCollObj->angle[0], gScratchMtx);
-    gEdgeOffset.x = (gCollPoints[best].x * mtx[0][0] + gCollPoints[best].z * mtx[0][2]) - (gCollPoints[best].x * gScratchMtx[0] + gCollPoints[best].z * gScratchMtx[2]);
-    gEdgeOffset.z = (gCollPoints[best].x * mtx[2][0] + gCollPoints[best].z * mtx[2][2]) - (gCollPoints[best].x * gScratchMtx[8] + gCollPoints[best].z * gScratchMtx[10]);
+    MtxEuler(&gCollObj->angle[0], gScratchMtx->m);
+    gEdgeOffset.x = (gCollPoints[best].x * mtx[0][0] + gCollPoints[best].z * mtx[0][2]) - (gCollPoints[best].x * gScratchMtx->m[0][0] + gCollPoints[best].z * gScratchMtx->m[0][2]);
+    gEdgeOffset.z = (gCollPoints[best].x * mtx[2][0] + gCollPoints[best].z * mtx[2][2]) - (gCollPoints[best].x * gScratchMtx->m[2][0] + gCollPoints[best].z * gScratchMtx->m[2][2]);
     if ((gCollTmp0 = min * -0.1f) > 8.0f) {
         gCollTmp0 = 8.0f;
     }

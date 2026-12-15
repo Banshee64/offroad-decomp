@@ -1,17 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_object.h"
+#include "offroad_collision.h"
 
-extern ObjKeyPathCtx *gCurrentTask; /* current scheduler context */
-extern u32 gObjFlagHasTask;
-extern s32 gObjGroundNormalPtr, gCollHitCellIndex;
+extern s32 gObjGroundNormalPtr;
 extern s32 ObjFollowKeyframes(s32, float, s32);
-extern void ObjFree(SceneObject *);
-extern void ObjListMoveToLinked(SceneObject *);
-extern float CollGroundHeightSkip(float, float, s32 *, s32, TrackItem **, s32 *);
-extern s32 ObjFindTaggedInList(TrackItem *, s32, s32, s32);
 extern s32 CameraProgressDelta(s32);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Ground-following object task (sibling of ObjPathLeaderStep): ends when
  * ObjFollowKeyframes reports the object expired, otherwise snaps the object to
@@ -27,36 +21,36 @@ void ObjPathFollowerStep(void)
 
     bits = ObjFollowKeyframes(2, 0.5f, 5);
     if (bits != 0) {
-        gCurrentTask->obj->flags &= ~gObjFlagHasTask;
-        gCurrentTask->obj->task = 0;
-        ObjFree(gCurrentTask->obj);
-        TaskSetNext(gCurrentTask->callback, -1);
+        TASK_CTX(ObjKeyPathCtx)->obj->flags &= ~gObjFlagHasTask;
+        TASK_CTX(ObjKeyPathCtx)->obj->task = 0;
+        ObjFree(TASK_CTX(ObjKeyPathCtx)->obj);
+        TaskSetNext(TASK_CTX(ObjKeyPathCtx)->callback, -1);
         return;
     }
-    if (CollGroundHeightSkip(gCurrentTask->obj->pos.x, gCurrentTask->obj->pos.z, &gCurrentTask->section, gObjGroundNormalPtr, &gCurrentTask->groundHit, &gCurrentTask->groundKey) != 1.1754942e-38f) {
-        type = ObjFindTaggedInList(gCurrentTask->groundHit, gCollHitCellIndex, gCurrentTask->section, gCurrentTask->obj->prevSlot);
+    if (CollGroundHeightSkip(TASK_CTX(ObjKeyPathCtx)->obj->pos.x, TASK_CTX(ObjKeyPathCtx)->obj->pos.z, &TASK_CTX(ObjKeyPathCtx)->section, (void *)gObjGroundNormalPtr, &TASK_CTX(ObjKeyPathCtx)->groundHit, &TASK_CTX(ObjKeyPathCtx)->groundKey) != 1.1754942e-38f) { /* gObjGroundNormalPtr holds the normal buffer address */
+        type = ObjFindTaggedInList(TASK_CTX(ObjKeyPathCtx)->groundHit, gCollHitCellIndex, TASK_CTX(ObjKeyPathCtx)->section, TASK_CTX(ObjKeyPathCtx)->obj->prevSlot);
         bits = 0x80000000;
-        if (type < 0 && !(gCurrentTask->obj->prevSlot & bits)) {
-            ObjListMoveToLinked(gCurrentTask->obj);
+        if (type < 0 && !(TASK_CTX(ObjKeyPathCtx)->obj->prevSlot & bits)) {
+            ObjListMoveToLinked(TASK_CTX(ObjKeyPathCtx)->obj);
         }
-        if (gCurrentTask->obj->prevSlot & bits) {
-            if (gCurrentTask->obj->prevSlot != type) {
-                gCurrentTask->obj->slot = gCurrentTask->obj->prevSlot;
+        if (TASK_CTX(ObjKeyPathCtx)->obj->prevSlot & bits) {
+            if (TASK_CTX(ObjKeyPathCtx)->obj->prevSlot != type) {
+                TASK_CTX(ObjKeyPathCtx)->obj->slot = TASK_CTX(ObjKeyPathCtx)->obj->prevSlot;
             }
         }
-        gCurrentTask->obj->prevSlot = type;
-        gCurrentTask->obj->progress = gCurrentTask->groundHit->progress;
+        TASK_CTX(ObjKeyPathCtx)->obj->prevSlot = type;
+        TASK_CTX(ObjKeyPathCtx)->obj->progress = TASK_CTX(ObjKeyPathCtx)->groundHit->progress;
     }
-    t = CameraProgressDelta(gCurrentTask->obj->progress);
+    t = CameraProgressDelta(TASK_CTX(ObjKeyPathCtx)->obj->progress);
     if (t > 0.0f) {
         t *= 0.5f;
     }
-    if (gCurrentTask->sound == 0) {
+    if (TASK_CTX(ObjKeyPathCtx)->sound == 0) {
         if (t < 0.0f ? -t < 12800.0f : t < 12800.0f) {
-            gCurrentTask->sound = SoundPlayInOwnSlot(141);
+            TASK_CTX(ObjKeyPathCtx)->sound = SoundPlayInOwnSlot(141);
         }
     }
-    gCurrentTask->obj->tag &= 0xFF00FFFF;
-    gCurrentTask->obj->tag |= gCurrentTask->section << 16;
-    TaskSetNext(gCurrentTask->callback, 1);
+    TASK_CTX(ObjKeyPathCtx)->obj->tag &= 0xFF00FFFF;
+    TASK_CTX(ObjKeyPathCtx)->obj->tag |= TASK_CTX(ObjKeyPathCtx)->section << 16;
+    TaskSetNext(TASK_CTX(ObjKeyPathCtx)->callback, 1);
 }

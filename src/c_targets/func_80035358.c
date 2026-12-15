@@ -2,35 +2,22 @@
 #include "offroad_sound.h"
 #include "offroad_racer.h"
 #include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern s32 *gCurrentTask; /* current scheduler context */
-extern s32 gRaceEndReady, gLinkSession, gPlayerFinished, gRaceTimeLeft;
-extern s32 gNumRacers;
-extern Racer gRacers[];
-extern Racer *gRacersByPlace[];
+extern s32 gRaceEndReady, gPlayerFinished;
 extern s32 gRaceTimeUp;
-extern u16 gNumFinished;
-extern float gCountdownScale;
-extern s32 gNumPlayers;
-extern s32 gPlayerRacers[];
-extern u32 gAnnouncerEvents;
 extern s32 gQualifyMode;
 extern s32 gQualifyStage;
 extern s32 gPrizeLastPlace[];
 extern s32 gPlacePrizes[];
 extern s32 gPlayerCash[];
-extern RaceTime gFinishTime; /* read as u32 below: retail converts each word with the unsigned-to-float fixup */
 extern s32 gSpeedInMph;
-extern u32 *gRaceWinner;
-extern void ArcadeStubSet(s32, s32);
 extern void ClockStop(void);
-extern void TaskKillClass(s32, s32);
 extern float FloatRecipSafe(float);
 extern void RaceTimerStep(void);
 extern void RaceResultsStep(void);
-extern void TaskSetNext(u32 callback, s32 delay);
 
-#define CTX gCurrentTask
+#define CTX TASK_CTX(s32)
 
 /* Race-finish task: waits for gRaceEndReady (or goes back to RaceTimerStep
    when a link race resumes), then ranks the unfinished racers by place,
@@ -104,7 +91,7 @@ void RaceFinishTask(void)
             avgSpeed *= 0.940310657f;
         }
         CTX[6] = avgSpeed;
-        if (gRaceWinner != 0 && (*gRaceWinner & 1)) {
+        if (gRaceWinner != 0 && (gRaceWinner->flags & 1)) {
             CTX[8] += 120;
         }
     } else {

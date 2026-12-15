@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_scheduler_matching.h"
-extern int osPfsRepairId(void *);
+#include "offroad_os.h"
 /* osPfsRepairId on a Controller Pak. */
-int PakRepairId(void *pfs) {
+s32 PakRepairId(OSPfs *pfs) {
     int result = osPfsRepairId(pfs);
     return result;
 }

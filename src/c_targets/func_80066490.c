@@ -1,14 +1,11 @@
 #include "offroad_names.h"
 #include "offroad_audio.h"
+#include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
 /* rodata strings "EX" and "sirawdma.c" passed to the assert stub func_80062DC0 */
 extern char D_80087F30;
 extern char D_80087F34;
 extern int __osSiDeviceBusy(void);
-extern void func_80062DC0(void *expression, void *file, int line); /* __assert */
-extern void osWritebackDCache(void *address, int size);
-extern void osInvalDCache(void *address, int size);
-extern unsigned int osVirtualToPhysical(void *address);
 /*
  * __osSiRawStartDma: starts a 64-byte PIF RAM DMA to (direction 1, after a cache
  * writeback) or from (direction 0, then invalidates) dramAddr; -1 if SI is busy.

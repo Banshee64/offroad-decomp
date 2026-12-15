@@ -6,7 +6,7 @@ extern int __osContRamRead(void *queue, int channel, unsigned short address,
                         unsigned char *buffer);
 extern unsigned short __osSumcalc(unsigned char *data, int count);
 /* __osBlockSum: add the checksum of the 8 blocks of one page to *sum. */
-int __osBlockSum(OSPfs *pfs, unsigned char page_number,
+s32 __osBlockSum(OSPfs *pfs, unsigned char page_number,
                   unsigned short *sum, unsigned char bank) {
     int i;
     int result;

@@ -1,36 +1,19 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_camera.h"
+#include "offroad_race.h"
+extern s32 gCameraEasing[];
 
 extern CameraParams gCameraPreset1;
 extern CameraParams gCameraPreset2;
 extern CameraParams gCameraPreset4; /* gCameraPresets[4] */
 extern CameraParams *gCameraPresets[];
-extern s32 gNumPlayers;
-extern u32 gObjFlagCameraSettled;
-extern u8 gCabinetLamps;
 extern s32 gContinuing;
-extern Camera gCameras[];
-extern SceneObject *gRacerObjs[];
-extern s32 gPadViewFlag[];
-extern s32 gCameraModeChoice[];
-extern s32 gPlayerRacers[];
-extern Camera *gCamera;
 extern s32 gCameraRacer[];
-extern s32 gCameraView;
-extern s32 gCameraMode[];
-extern CameraParams gCameraTarget[];
-extern SceneObject *gCameraTargets[];
-extern s32 gCameraEasing[];
-extern s32 gTrack;
-extern s32 gSavedCameraModes[];
-extern CameraParams gCameraSmoothed[];
 extern void CameraTask(void);
-extern void CameraFollow(CameraParams *);
 extern void CameraSnapFollower(void);
 extern void CameraUpdateFollower(void);
 extern void CameraLoadParams(CameraParams *, s32);
-extern u32 *TaskCreate(void (*)(void), u32);
 extern void TrackSettleSections(void);
 
 /* Race camera setup: pick the follow-camera constants for one or two
@@ -41,7 +24,7 @@ extern void TrackSettleSections(void);
 void CameraStartRace(void)
 {
     s32 i;
-    SceneObject *obj;
+    RacerBody *obj;
 
     gCabinetLamps &= 0xF1;
     if (gNumPlayers < 2) {
@@ -102,7 +85,7 @@ void CameraStartRace(void)
         CameraFollow(&gCameraTarget[gCameraView]);
         CameraSnapFollower();
         CameraUpdateFollower();
-        TaskCreate(CameraTask, 0xC00)[5] = gCameraView;
+        ((CameraViewTask *)TaskCreate(CameraTask, 0xC00))->view = gCameraView;
     }
     TrackSettleSections();
 }

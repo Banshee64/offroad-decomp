@@ -1,6 +1,7 @@
 #include "offroad_types.h"
 #include <assert.h>
 #include <setjmp.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -17,17 +18,17 @@ int D_800FDC60;
 extern void func_80043C50(void);
 extern OffroadSchedulerItem *func_80043D68(OffroadSchedulerCallback, u32);
 extern void func_80043DBC(void);
-extern OffroadSchedulerItem *func_80043E28(OffroadSchedulerCallback, u32);
-extern OffroadSchedulerItem *func_80043E6C(OffroadSchedulerCallback, u32);
-extern void func_80043EBC(void *, int);
+extern void *func_80043E28(OffroadSchedulerCallback, u32);
+extern void *func_80043E6C(OffroadSchedulerCallback, u32);
+extern void func_80043EBC(u32, s32);
 extern void func_80043ED0(OffroadSchedulerItem *, OffroadSchedulerCallback);
 extern void func_80043EEC(OffroadSchedulerItem *, OffroadSchedulerCallback);
-extern OffroadSchedulerItem *func_8004424C(void *);
+extern void *func_8004424C(void *);
 
-extern OffroadSchedulerItem *func_80043CF0(OffroadSchedulerCallback, u32);
+extern void *func_80043CF0(OffroadSchedulerCallback, u32);
 extern void func_80043FBC(int, int);
 extern void func_80043FF0(void);
-extern void func_8004407C(OffroadSchedulerItem *);
+extern void func_8004407C(void *);
 extern void func_800440E8(u32, u32);
 extern OffroadSchedulerItem *func_80044158(u32, u32);
 extern OffroadSchedulerItem *func_800441A8(u32, u32, OffroadSchedulerPredicate);
@@ -242,7 +243,7 @@ static void test_search(void) {
 static void test_reconfigure(void) {
     reset(2);
     currentSchedulerItem = &items[0];
-    func_80043EBC((void *)callback_a, 7);
+    func_80043EBC((u32)(uintptr_t)callback_a, 7); /* TaskSetNext takes the callback as a word */
     assert(items[0].callback == callback_a && items[0].delay == 7);
     items[1].entry = callback_b;
     items[1].context.gp = &items[5];

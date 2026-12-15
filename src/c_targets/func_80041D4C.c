@@ -1,12 +1,13 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_dma_matching.h"
+#include "offroad_camera.h"
+#include "offroad_draw.h"
 extern s32 gPausePlayer;
-extern s32 gViewIndex, gPauseSelection, gTextPalette;
-extern u32 gTextFlags;
+extern s32 gPauseSelection;
 extern char gTextPaused[], gTextContinue[], gTextQuit[];
 extern char gTextQuitQuery[], gTextNo[], gTextYes[];
-extern void TextSetFont(s32), TextDraw(s32, s32, const char *);
+extern void TextSetFont(s32);
 
 /* Draw the pause menu ("paused" continue/quit, or the quit query no/yes)
  * with the selection highlighted in palette 32; in two-player mode (mode

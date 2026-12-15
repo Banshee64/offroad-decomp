@@ -1,7 +1,5 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
-extern ObjMoveForwardCtx *gCurrentTask; /* current scheduler context */
-extern void TaskSetNext(u32 callback, s32 delay);
 extern s32 RaceAnyPlayerPast(s32);
 extern void ObjMoveForwardStep(void);
 
@@ -11,16 +9,16 @@ extern void ObjMoveForwardStep(void);
    ObjMoveForwardStep. */
 void ObjMoveForwardTask(void)
 {
-    if (RaceAnyPlayerPast(gCurrentTask->obj->progress - 0x25800) != 0) {
-        u32 section = OBJ_SECTION(gCurrentTask->obj);
+    if (RaceAnyPlayerPast(TASK_CTX(ObjMoveForwardCtx)->obj->progress - 0x25800) != 0) {
+        u32 section = OBJ_SECTION(TASK_CTX(ObjMoveForwardCtx)->obj);
 
-        gCurrentTask->dist = 0;
-        gCurrentTask->groundHit = 0;
-        gCurrentTask->groundKey = -1;
-        gCurrentTask->groundHit = 0;
-        gCurrentTask->section = section;
+        TASK_CTX(ObjMoveForwardCtx)->dist = 0;
+        TASK_CTX(ObjMoveForwardCtx)->groundHit = 0;
+        TASK_CTX(ObjMoveForwardCtx)->groundKey = -1;
+        TASK_CTX(ObjMoveForwardCtx)->groundHit = 0;
+        TASK_CTX(ObjMoveForwardCtx)->section = section;
         TaskSetNext((u32)ObjMoveForwardStep, 0);
         return;
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(ObjMoveForwardCtx)->callback, 1);
 }

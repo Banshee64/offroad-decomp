@@ -1,10 +1,9 @@
 #include "offroad_types.h"
 
-extern OffroadSchedulerItem *currentSchedulerItem;
 
 /* Set the current task's next callback and its delay in frames (-1 ends the
  * task). */
-void TaskSetNext(void *callback, int delay) {
+void TaskSetNext(u32 callback, s32 delay) {
     currentSchedulerItem->delay = delay;
-    currentSchedulerItem->callback = callback;
+    currentSchedulerItem->callback = (OffroadSchedulerCallback)(unsigned long)callback;
 }

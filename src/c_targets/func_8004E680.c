@@ -1,14 +1,8 @@
 /* kmc-flags: -g */
 /* kmc-rodata: 0x80087AF8 44 */
 #include "offroad_types.h"
-
-extern s32 gPakReady[];
-extern s32 gRumblePresent[];
-extern u8 gPakFs[][104];
-extern u8 gRumbleFs[][104];
-extern u8 gCabinetLamps[];
-extern s32 PakInit(void *, s32);
-extern s32 RumbleInit(void *, s32);
+#include "offroad_os.h"
+#include "offroad_race.h"
 
 /* Run the pak routine on the separate pak stack that grows down from
    gCabinetLamps; retail keeps the stack top in a frame slot and switches
@@ -26,17 +20,17 @@ s32 PakInitPort(s32 port)
     u8 *top;
     s32 result;
 
-    top = gCabinetLamps;
+    top = &gCabinetLamps; /* the pak stack grows down from here */
     PAK_STACK_ENTER(top);
     gRumblePresent[port] = 0;
     gPakReady[port] = 0;
-    result = PakInit(gPakFs[port], port);
+    result = PakInit(&gPakFs[port], port);
     PAK_STACK_LEAVE();
     if (result == 10) {
         s32 motorResult;
 
         PAK_STACK_ENTER(top);
-        motorResult = RumbleInit(gRumbleFs[port], port);
+        motorResult = RumbleInit(&gRumbleFs[port], port);
         PAK_STACK_LEAVE();
         if (motorResult == 0) {
             gRumblePresent[port] = 1;

@@ -1,5 +1,5 @@
-#include "offroad_names.h"
+#include "offroad_racer.h"
 /* Dot product of two vectors in the XZ plane (Y ignored). */
-float VecDotXZ(float *a, float *b) {
-    return a[0] * b[0] + a[2] * b[2];
+float VecDotXZ(RacerVec3 *a, RacerVec3 *b) {
+    return a->x * b->x + a->z * b->z;
 }

@@ -1,15 +1,10 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_camera.h"
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
-extern PlayerTask *gCurrentTask; /* current scheduler context */
-extern SceneObject *gMarkers[];
 extern Racer *gMarkerRacers[];
-extern RacerBody *gCameraTargets[];
-extern s32 gPlayerRacers[];
-extern Racer gRacers[];
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Marker task for the task's player: for each of the four markers, when
    its racer's body is no deeper than half the camera target's view depth
@@ -18,7 +13,7 @@ extern void TaskSetNext(u32 callback, s32 delay);
    otherwise set flag 4 and float it 64 above the racer's body. */
 void MarkerUpdateTask(void)
 {
-    s32 player = gCurrentTask->player;
+    s32 player = TASK_CTX(PlayerTask)->player;
     s32 i;
     SceneObject *marker;
     Racer *racer;
@@ -50,5 +45,5 @@ void MarkerUpdateTask(void)
             marker->slot = 0;
         }
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(PlayerTask)->callback, 1);
 }

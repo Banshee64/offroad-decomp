@@ -1,22 +1,19 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
+#include "offroad_os.h"
 
 extern s32 gTrackExtraAssets[], gTrackAssets[];
 extern TrackDesc *gTrackDescs[];
-extern void AssetLoad(s32, s32), HudLoadTrackSprite(s32);
-extern u32 AssetDescUnpack(u32, u32 *);
-extern u32 gTrackObjImageBase, gTrackObjPaletteBase, gTrackObjPaletteTable, gTrackSections;
-extern s32 gNumPlayers;
-extern u32 gPathDirection, gWindowForward[], gWindowForwardPrev[];
-extern u32 gTrackPlacements, gObjBehaviorMap, gTrackTimeLimit;
-extern s32 gTrackSectionCount, gPathWrapLength, gTrackLengthNeg, gTrackHalfLength, gTrackLenNegHalf;
-extern u32 gNumPaths, gPaths, gTrackStartSection, gStartLineDist;
-extern u32 gWindowBackCount[], gWindowAheadCount[], gPlayerSectionId[], gWindowBackEndId[];
-extern u32 gWindowAheadEndId[], gWindowBackEnd[], gWindowAheadEnd[], gPlayerSection[];
-extern u32 gTrackStartCamPos[2], gTrackFinishSection, gFinishLinePos; /* gTrackStartCamPos[1] is D_80102324 */
+extern u32 gTrackObjImageBase, gTrackObjPaletteBase, gTrackObjPaletteTable;
+extern u32 gWindowForwardPrev[];
+extern u32 gTrackPlacements;
+extern s32 gPathWrapLength, gTrackLengthNeg, gTrackHalfLength, gTrackLenNegHalf;
+extern u32 gPlayerSectionId[];
 extern s32 gPropKnockedBitCount;
 extern u32 *gTrackSectionInit;
-extern u32 gPropKnockedBits[], gSectionObjCountBuf[];
+extern u32 gSectionObjCountBuf[];
 
 /* Apply descriptor `selection`: load its two asset lists, then copy its fields into the globals. */
 void TrackLoad(s32 selection)
@@ -37,13 +34,13 @@ void TrackLoad(s32 selection)
     assets = description->sheets;
     pending = *assets++;
     while (pending != 0) {
-        gTrackObjPaletteBase = AssetDescUnpack(assets[0], &gTrackObjImageBase);
+        gTrackObjPaletteBase = AssetDescUnpack((SheetDesc *)assets[0], &gTrackObjImageBase);
         assets++;
         pending--;
     }
     remaining = *assets++;
     while (remaining != 0) {
-        gTrackObjPaletteBase = AssetDescUnpack(assets[0], &gTrackObjImageBase);
+        gTrackObjPaletteBase = AssetDescUnpack((SheetDesc *)assets[0], &gTrackObjImageBase);
         assets++;
         remaining--;
     }
@@ -51,13 +48,13 @@ void TrackLoad(s32 selection)
     sections = description->sections;
     count = gNumPlayers;
     gTrackObjPaletteTable = paletteTable;
-    gTrackSections = sections;
+    gTrackSections = (TrackSection *)sections; /* section addresses are integer sums here, as in retail */
     for (i = 0; i < count; i++) {
         gWindowForwardPrev[i] = gPathDirection;
         gWindowForward[i] = gPathDirection;
     }
     j = 0;
-    base = gTrackSections;
+    base = (u32)gTrackSections;
     placements = description->placements;
     behaviorMap = description->behaviorMap;
     sectionCount = description->sectionCount;
@@ -71,13 +68,13 @@ void TrackLoad(s32 selection)
     negative = (s32)(0U - (u32)size);
     gPathWrapLength = size;
     gTrackLengthNeg = negative;
-    gObjBehaviorMap = behaviorMap;
+    gObjBehaviorMap = (ObjBehaviorEntry *)behaviorMap; /* a descriptor word */
     gTrackSectionCount = sectionCount;
     gTrackTimeLimit = timeLimit;
     gTrackHalfLength = size >> 1;
     gTrackLenNegHalf = negative >> 1;
     gNumPaths = numPaths;
-    gPaths = paths;
+    gPaths = (TrackPath **)paths; /* a descriptor word */
     gTrackStartSection = startSection;
     gStartLineDist = startLineDist;
     do {
@@ -86,9 +83,9 @@ void TrackLoad(s32 selection)
         gWindowBackEndId[j] = shared;
         gWindowAheadEndId[j] = shared;
         shared = base + (description->startSection << 4);
-        gWindowBackEnd[j] = shared;
-        gWindowAheadEnd[j] = shared;
-        gPlayerSection[j] = shared;
+        gWindowBackEnd[j] = (TrackSection *)shared;
+        gWindowAheadEnd[j] = (TrackSection *)shared;
+        gPlayerSection[j] = (TrackSection *)shared;
         gWindowBackCount[j] = 0;
         gWindowAheadCount[j] = 0;
     } while (++j < 2);

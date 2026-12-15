@@ -12,19 +12,21 @@ HARNESS = r"""
 #define OFFROAD_HOST_TEST
 #include "FUNC_SOURCE"
 
-s32 D_8009714C;
-static void *received_context;
+u32 D_8009714C;
+static SceneModel *received_context;
 
-void func_800404C4(void *context) {
-    received_context = context;
+s32 func_800404C4(SceneModel *model) {
+    received_context = model;
+    return 7;
 }
 
 int main(void) {
-    int context;
+    SceneModel context;
+    s32 found;
     D_8009714C = 0;
     received_context = 0;
-    func_80040498(&context);
-    return D_8009714C != 0x18 || received_context != &context;
+    found = func_80040498(&context);
+    return D_8009714C != 0x18 || received_context != &context || found != 7;
 }
 """
 

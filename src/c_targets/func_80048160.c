@@ -1,16 +1,11 @@
 /* kmc-flags: -g */
 #include "offroad_sound.h"
 #include "offroad_sequencer.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern s32 gNumPlayers; /* number of players */
-extern s32 gTextFlags; /* text flags; 4 centres the text */
-extern s32 gFrameTicks; /* frames since the last update */
-extern u32 gLinkHeaderFlags;
 extern void TaskExit(void);       /* end this task */
-extern void TaskSetNext(void *, s32); /* continue at a function */
-extern void TaskWait(s32, s32);   /* wait */
 extern void TextSetFont(s32);        /* select a font */
-extern void TextDraw(s32, s32, char *); /* draw text */
 
 /* Stop every sequence and clear the sound slots. */
 void SoundStopAll(void)
@@ -24,7 +19,7 @@ void RadioOpenTask(void)
 {
     gLinkHeaderFlags |= 0x400;
     SeqStopTag(SOUND_SLOT_TAG(SOUND_MUSIC_SLOT));
-    TaskSetNext(RadioNextTask, 1);
+    TaskSetNext((u32)RadioNextTask, 1);
 }
 
 /* Play the next radio choice and show its name for 60 frames. One-player

@@ -37,8 +37,8 @@ void ObjXformWheel(float height, float *incomingPosition, float incomingMatrix[]
     gPartMtx[2][3] += gModelViewMtx[2][3];
     last = mode ? 3 : 23;
     record = gXformCursor;
-    source = D_8007F7D4;
+    source = gXformSrcCursor;
     VecTransformProject(gPartMtx, &source, last, &record);
-    D_8007F7D4 = source;
+    gXformSrcCursor = source;
     gXformCursor = record;
 }

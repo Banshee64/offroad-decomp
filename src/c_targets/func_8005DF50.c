@@ -1,7 +1,6 @@
 #include "offroad_scheduler_matching.h"
 #include "offroad_os.h"
 
-extern __OSViContext *D_80085E14; /* __osViNext */
 extern u32 __osDisableInt(void);
 extern void __osRestoreInt(u32 mask);
 

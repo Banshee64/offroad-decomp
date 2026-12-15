@@ -5,18 +5,13 @@
    assembler'yawSin hazard nop past the join label), and the tag'yawSin final shift and
    or are one statement, which keeps counts[old]++ in retail'yawSin registers. */
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_collision.h"
+#include "offroad_draw.h"
 
-extern s32 gFrameTicks;
-extern s32 gCollHitCellIndex;
-extern s32 *gSectionObjCounts;
 extern s32 gObjPathGroundNormal;
-extern float AngleSinCosLerp(s32, float *);
-extern void TaskWait(s32, s32);
 extern s32 RaceAnyPlayerPast(s32);
-extern AnimState *AnimFind(SceneObject *);
 extern void ObjFreeAndExit(SceneObject *);
-extern float CollGroundHeightSkip(float, float, s32 *, s32 *, s32 *, s32 *);
-extern s32 ObjFindTaggedInList(s32, s32, s32, s32);
 
 /* Thread moving `obj` straight along its heading (angle[1]) at `ctx->speed`
    per tick: waits until RaceAnyPlayerPast accepts obj->progress minus the
@@ -67,9 +62,9 @@ move:
     obj->pos.x += dt * (float)ctx->vx;
     obj->pos.z += dt * (float)ctx->vz;
     counts[ctx->cell]--;
-    y = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &ctx->cell, &gObjPathGroundNormal, &ctx->groundHit, &ctx->groundKey);
+    y = CollGroundHeightSkip(obj->pos.x, obj->pos.z, &ctx->cell, &gObjPathGroundNormal, (TrackItem **)&ctx->groundHit, &ctx->groundKey); /* groundHit is a word field here */
     off = (y == 1.17549421e-38f) ? 1.0f : 0.0f; if (off == 0.0f) {
-        slot = ObjFindTaggedInList(ctx->groundHit, gCollHitCellIndex, ctx->cell, obj->slot);
+        slot = ObjFindTaggedInList((TrackItem *)ctx->groundHit, gCollHitCellIndex, ctx->cell, obj->slot); /* groundHit is a word field in this context */
         if (obj->slot < 0) {
             if (obj->slot != slot) {
                 obj->prevSlot = obj->slot;

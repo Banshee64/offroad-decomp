@@ -16,9 +16,9 @@ static ALFilter filter;
 static int allocations, conversions, callbacks, exhausted;
 static ALWaveTable wave;
 
-ALStartParamAlt *func_8005C88C(void) {
+ALParam *func_8005C88C(void) {
     ++allocations;
-    return exhausted ? 0 : &record;
+    return exhausted ? 0 : (ALParam *)&record;
 }
 s32 func_8005C9AC(ALSynth *s, s32 usec) {
     assert(s == &synth && usec == 12345);

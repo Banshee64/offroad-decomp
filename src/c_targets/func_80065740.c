@@ -1,11 +1,11 @@
-#include "offroad_names.h"
+#include "offroad_libaudio.h"
 /*
  * alFxParam: AL_FILTER_SET_SOURCE (1) stores the source filter (the first word of
  * the ALFilter header); other parameters are ignored.
  */
-int alFxParam(int *filterSource, int paramID, int param) {
-    if (paramID == 1) {
-        *filterSource = param;
+s32 alFxParam(void *filter, s32 paramID, void *param) {
+    if (paramID == AL_FILTER_SET_SOURCE) {
+        ((ALFilter *)filter)->source = param;
     }
     return 0;
 }

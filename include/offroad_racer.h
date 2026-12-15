@@ -193,4 +193,81 @@ typedef struct RacerTruckModel {
     /* 0x0C */ u32 imageBase; /* -> RacerBody.imageBase; cleared before each spawn */
 } RacerTruckModel; /* 0x10 bytes */
 
+/* ---- Racer, AI and maths functions and globals ---- */
+
+/* Dot product of a and b in the x/z plane. */
+extern float VecDotXZ(RacerVec3 *a, RacerVec3 *b);
+
+/* Computer drivers: AiControl is the per-frame control callback; the rest
+ * are its steps. ctrl is the racer's own control block (Racer 0x20) or a
+ * pad's (gPadControls). */
+extern void AiControl(Racer *racer);
+extern void AiAutoShift(Racer *racer, RacerControls *ctrl);
+extern void AiSteer(Racer *racer);
+extern void AiPickLane(Racer *racer);
+extern void AiUpdatePlaceBits(Racer *racer);
+extern void AiThrottle(Racer *racer);
+
+/* Racers sorted by race place, leader first (gNumRacers entries). */
+extern Racer *gRacersByPlace[];
+
+/* Control callbacks (Racer.controlFunc): RacerStopControl brakes and steers
+ * to the road centre, then RacerStopControlStep straightens the wheel. */
+extern void RacerStopControl(Racer *racer);
+extern void RacerStopControlStep(Racer *racer);
+
+/* Arcade checkpoints: when a player's wheel enters the next checkpoint
+ * section of the track, add that checkpoint's time bonus. */
+extern void RacerCheckCheckpoint(Racer *racer, u32 section);
+
+/* Nitro: RacerRequestNitro flags the racer 0x10000000 when it holds a
+ * nitro and returns 1 once the running one has ended; PlayerNitroButton
+ * is the pad action. */
+extern s32 RacerRequestNitro(Racer *racer);
+extern void PlayerNitroButton(u32 player);
+/* Racer flag 0x01000000 while steer, throttle and brake are all past 0.95. */
+extern void RacerCheckFullInput(Racer *racer);
+/* Wrap the three float angles into one turn; clamp pitch and roll to 90 degrees. */
+extern void RacerWrapAngles(Racer *racer);
+/* After a spin-out or flip: restart the player's chosen camera mode task. */
+extern void RacerRestoreCameraMode(Racer *racer);
+
+/* Wrap *value (a float binary angle) into range and return it as an integer angle. */
+extern s32 MathAngleFromFloat(float *value);
+/* Low 32 bits of osGetTime (random seeds). */
+extern u32 TimeGetLow32(void);
+
+/* Rear axle load (physics scratch, twin of gFrontAxleBaseLoad). */
+extern float gRearAxleBaseLoad;
+
+/* Random numbers and vector helpers (0x80045808-0x80046A50, 0x8004C190-0x8004C468) */
+extern void MtxRotateVecs(RacerVec3 *input, float *matrix, RacerVec3 *output, u32 count); /* matrix: 3x4, rows of 4 */
+extern s32 RandUpTo(u32 limit); /* [0, limit] */
+extern s32 RandUpToA(u32 limit); /* [0, limit] */
+extern void RandSetIndex(u32 seed); /* both cursors = seed & 0x3FF */
+extern float VecArrayMaxAbsX(RacerVec3 *points, s32 count);
+extern float VecArrayMaxAbsY(RacerVec3 *points, s32 count);
+extern float VecArrayMaxAbsZ(RacerVec3 *points, s32 count);
+
+/* Racers in the race: the record table, grid and player mapping, setup. */
+extern Racer gRacers[]; /* every truck in the race, gNumRacers entries */
+extern s32 gNumRacers;
+extern s32 RacerCountLap(Racer *racer);
+extern s32 gPlayerRacers[]; /* racer index of each human player */
+extern struct RacerBody *gRacerObjs[]; /* each racer's body object (Racer.body) */
+extern float gFrontScrubSum; /* front wheel scrub this frame (physics adds, the HUD clears) */
+extern s32 RacerPlayerIndex(Racer *racer); /* player slot driving racer, 0 if none */
+extern void RacerInit(Racer *racer, struct RacerBody *body, u32 index);
+extern void RacerSpawnTruckObjs(s32 *ids, s32 count); /* one body object per truck id */
+extern void AiTruckGroupMark(u32 *flags, s32 key);
+extern struct RacerBody *VehObjAlloc(u32 *template); /* body from the 17-word truck template */
+extern void TruckLoadAsset(s32 truck);
+extern void RacerAttachWheelObj(Racer *racer, u32 surface);
+extern void WheelReprojectPlane(s32 *wheels); /* the four RacerWheel records, read as words */
+
+/* Player rumble helpers (0x800469E0-0x80046C68) */
+extern s32 RacerFindPlayer(Racer *racer); /* player index, or -1 */
+extern void RumbleRacerNitro(Racer *racer, s32 value);
+extern void RumbleRacerShort(Racer *racer);
+
 #endif

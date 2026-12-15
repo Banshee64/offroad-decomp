@@ -24,9 +24,9 @@ u32 D_8007F96C,D_8006D2B4[8];SoundZone *D_8006D388[8];SoundZoneCtx *D_800D425C;
 static u32 object[32],tasks[3][32],child[32],before_flags,oldmask,newmask,packed,slot;
 static int variant,present,fail_init,fail_child,redirect,queried,created,allocated;
 void func_8002EBBC(void){}
-s32 func_8002886C(SoundZone *id){
+OffroadSchedulerItem *func_8002886C(SoundZone *id){
     assert(variant<2 && queried++==0 && id==D_8006D388[slot]);
-    assert(object[5]==(before_flags&~oldmask));return present;
+    assert(object[5]==(before_flags&~oldmask));return present?(OffroadSchedulerItem *)object:0;
 }
 static u32 *allocate(u32 code,u32 flags,int family){
     assert(flags==packed);
@@ -40,8 +40,8 @@ static u32 *allocate(u32 code,u32 flags,int family){
     if(redirect)D_800D425C=(SoundZoneCtx *)tasks[1];
     return fail_child?0:child;
 }
-void *func_80043E28(u32 code,u32 flags){return allocate(code,flags,1);}
-void *func_80043CF0(u32 code,u32 flags){return allocate(code,flags,0);}
+void *func_80043E28(OffroadSchedulerCallback code,u32 flags){return allocate((u32)(uintptr_t)code,flags,1);}
+void *func_80043CF0(OffroadSchedulerCallback code,u32 flags){return allocate((u32)(uintptr_t)code,flags,0);}
 int main(void){
     for(int t=0;t<2048;t++)for(variant=0;variant<4;variant++){
         u32 eo[32],et[3][32],ec[32],*want,*got,*global;
@@ -134,10 +134,10 @@ WRAPPERS = r'''
 #include "src/c_targets/func_80028E64.c"
 #include "src/c_targets/func_80028EA0.c"
 #include "src/c_targets/func_80028EE0.c"
-ObjApproachCtx *D_80106000;static u32 context[12],object[32],expected[12];static int calls;
+GameTask *D_80106000;static u32 context[12],object[32],expected[12];static int calls;
 void func_80028D94(ObjApproachCtx *a,SceneObject *b){assert((u32 *)a==context && (u32 *)b==object && !memcmp(expected,context,sizeof expected));calls++;}
 int main(void){
-    D_80106000=(ObjApproachCtx *)context;
+    D_80106000=(GameTask *)context;
     for(int t=0;t<2048;t++)for(int v=0;v<3;v++){
         for(int i=0;i<12;i++)expected[i]=context[i]=random32();
         expected[5]=context[5]=(u32)(uintptr_t)object;
@@ -151,7 +151,7 @@ int main(void){
 '''
 WAITER = r'''
 #include "src/c_targets/func_8004CE80.c"
-u32 D_8010227C[8],D_801067C4[8],D_8007F974;RacerBody *D_80105F18[8];
+s32 D_8010227C[8],D_801067C4[8];u32 D_8007F974;RacerBody *D_80105F18[8];
 static u32 object[32];static int slot,limit,first,yields,stopped;
 void func_80043FBC(s32 a,s32 b){
     assert(a==0 && b==1 && ++yields<=limit);
@@ -172,11 +172,11 @@ int main(void){
 CONTEXT = r'''
 #include "src/c_targets/func_8004CF20.c"
 #include "src/c_targets/func_8004CF78.c"
-u32 *D_80106000,D_800D52D8[8];u8 D_80094960;
+GameTask *D_80106000;s32 D_800D52D8[8];u8 D_80094960;
 static u32 context[8];static int calls;
 void func_8004CFA4(u32 a,u32 b){assert(a==1 && b==context[5]);calls++;}
 int main(void){
-    D_80106000=context;
+    D_80106000=(GameTask *)context;
     for(int t=0;t<2048;t++)for(int v=0;v<2;v++){
         u32 expected[8];for(int i=0;i<8;i++)expected[i]=D_800D52D8[i]=random32();
         context[5]=t%8;D_80094960=t%256;u8 flags=D_80094960;
@@ -188,7 +188,7 @@ int main(void){
 '''
 COMPONENT = r'''
 #include "src/c_targets/func_8003BAE8.c"
-u32 D_80096A34;u16 D_80102208;u32 *D_8006E9E8[16];u32 D_8006EAC8[16];
+s32 D_80096A34;u16 D_80102208;u32 *D_8006E9E8[16];u32 D_8006EAC8[16];
 u32 D_801EC758[8],D_801EC7AC[8];
 static u32 model[300],owner[32],object[32],variants[4],slot,flags;
 static int checks,allocated,initialized,fail_first,fail_second,fail_alloc,mutate;
@@ -197,8 +197,8 @@ ParticleSprite *func_8003BD1C(Racer *a,RacerBody *b,s32 c,u32 *d){
     checks++;if(mutate){model[4]=0;D_80096A34=0;}
     return (ParticleSprite *)(uintptr_t)(checks==1?!fail_first:!fail_second);
 }
-ParticleSprite *func_80044510(u32 id){
-    assert(allocated++==0 && id==variants[D_80102208&3]);
+void *func_80044510(u32 *tmpl){
+    u32 id=(u32)(uintptr_t)tmpl;assert(allocated++==0 && id==variants[D_80102208&3]);
     model[70+slot*26+18]=11;D_8006EAC8[11]=flags;
     return fail_alloc?0:(ParticleSprite *)object;
 }
@@ -231,10 +231,10 @@ int main(void){
 '''
 EVENT = r'''
 #include "src/c_targets/func_80007760.c"
-s32 D_8012C594,D_80101B04,D_8012C120,D_800963B8;u32 D_8006D9DC;
+s32 D_8012C594,D_80101B04,D_8012C120;u32 D_800963B8,D_8006D9DC;
 u32 *D_8006CECC[4],*D_8006CEA8[4];s32 D_8006CEF0[4],D_8006CF14[4];
 static u32 sequences[4][8],awards[4][8],bonus,newtotal,newcategory,newtier;static int calls,change;
-u32 func_80048388(u32 a){
+s32 func_80048388(s32 a){
     assert(a==32 && calls++==0);
     if(change){D_8012C594=newcategory;D_8012C120=newtier;D_800963B8=newtotal;}
     return bonus;

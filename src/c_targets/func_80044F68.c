@@ -2,7 +2,6 @@
 #include "offroad_object.h"
 extern SceneObject *gObjActiveSentinel, *gObjDormantSentinel;
 extern s32 gObjDeactivateFar, gObjDeactivateNear;
-extern u32 gObjFlagActive;
 
 /* Walk the active list and move every object whose view depth for view axis
    (viewDepth[axis]), widened by its model's radius, lies outside

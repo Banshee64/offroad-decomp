@@ -2,10 +2,7 @@
 #include "offroad_race.h"
 extern s32 gClockRunning;
 extern float gClockFracStep;
-extern float gClockFraction;
-extern RaceTime gRaceTime;
 extern s32 gCountdownActive;
-extern s32 gRaceTimeLeft;
 
 /* Advance the clock by one or two hundredths (fractional carry in
    gClockFraction), rolling over into seconds and minutes. */

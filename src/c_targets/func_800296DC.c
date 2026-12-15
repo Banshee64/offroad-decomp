@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
 
-extern s32 gFrameTicks;
-extern void TaskWait(s32, s32);
 extern s32 RaceAnyPlayerPast(s32);
 extern void ObjFreeAndExit(SceneObject *);
 

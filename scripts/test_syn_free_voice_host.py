@@ -15,7 +15,7 @@ static ALFreeParam *available;
 static PVoice *freed;
 static int set_calls;
 
-ALFreeParam *func_8005C88C(void) { return available; }
+ALParam *func_8005C88C(void) { return (ALParam *)available; }
 void func_8005C924(ALSynth *synth, PVoice *voice) {
     (void)synth;
     freed = voice;

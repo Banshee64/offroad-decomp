@@ -4,11 +4,8 @@
 
 extern int SMALLROOM_PARAMS[], BIGROOM_PARAMS[], ECHO_PARAMS[];
 extern int CHORUS_PARAMS[], FLANGE_PARAMS[], NULL_PARAMS[];
-extern void alFilterNew(void *, void *, void *, int);
-extern int alFxParam(void *, int, void *);
 extern int alFxParamHdl(void *, int, void *);
 extern Acmd *alFxPull(void *, short *, int, int, Acmd *);
-extern void *alHeapDBAlloc(void *, int, void *, int, int);
 
 /* KMC inlines the coefficient initializer into this constructor. */
 static __inline__ void init_low_pass(ALLowPass *lp)

@@ -1,32 +1,20 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern ContinueCtx *gCurrentTask; /* current scheduler context */
-extern s32 *gCoinSettings;
-extern s32 gCredits, gExtraCredits, gCoins;
-extern s32 gCreditsAvail, gCreditsNeeded, gCoinsNeeded;
-extern s32 gFrameTicks;
-extern u32 gTextFlags; /* text flags */
-extern u8 gCabinetLamps;
+extern s32 gCoins;
+extern s32 gCoinsNeeded;
 extern s32 gFreePlay;
-extern s32 gCreditsTextX, gCreditsTextY, gTextY, gTextLineHeight;
 extern char gTextPressA[], gTextContinueInsertCoins[], gTextInsertCoin[], gTextToContinue[], gTextPressBToExit[];
 extern s32 gContinueBonus;
-extern s32 gTextPalette, gCreditsAuxX, gCreditsAuxY;
-extern s32 gNumPlayers;
 extern s16 gContinuePlayer;
-extern volatile u32 gPadInputPressed[];
 extern s32 gRaceTimeExpired;
 extern s32 gPlayerCash[];
 extern s32 gContinuing;
 extern void TextSetFont(s32);
-extern void TextDraw(s32, s32, char *);
 extern void TextDrawBonus(s32, s32, s32);
 extern void CreditsAuxDrawStub(void);
 extern s32 CreditsSpend(void);
-extern void ArcadeStubCount(s32);
-extern void ArcadeStubSet(s32, s32);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Continue screen step: refresh the credit and coin counts, blink the
    prompt (blinkTimer counts down by gFrameTicks and wraps from -20 to 20;
@@ -41,12 +29,12 @@ void ContinueStep(void)
     gCoinsNeeded = (gCreditsNeeded - gCreditsAvail) * gCoinSettings[5] - gCoins;
     TextSetFont(0);
     gTextFlags |= 4;
-    gCurrentTask->blinkTimer -= gFrameTicks;
-    if (gCurrentTask->blinkTimer < -20) {
-        gCurrentTask->blinkTimer = 20;
+    TASK_CTX(ContinueCtx)->blinkTimer -= gFrameTicks;
+    if (TASK_CTX(ContinueCtx)->blinkTimer < -20) {
+        TASK_CTX(ContinueCtx)->blinkTimer = 20;
     }
     gCabinetLamps &= ~1;
-    if (gCurrentTask->blinkTimer >= 0) {
+    if (TASK_CTX(ContinueCtx)->blinkTimer >= 0) {
         if (gFreePlay != 0 || gCreditsAvail >= gCreditsNeeded) {
             TextDraw(gCreditsTextX, gCreditsTextY, gTextPressA);
             gCabinetLamps |= 1;
@@ -70,7 +58,7 @@ void ContinueStep(void)
     gTextFlags |= 4;
     TextDraw(gCreditsTextX, gCreditsTextY + 75, gTextPressBToExit);
     TextSetFont(0);
-    if (gFreePlay == 0 && gCurrentTask->creditsAtStart < gCreditsAvail && CreditsSpend()) {
+    if (gFreePlay == 0 && TASK_CTX(ContinueCtx)->creditsAtStart < gCreditsAvail && CreditsSpend()) {
         goto finish; /* shared tail: retail has one copy of the continue block */
     }
     if ((gNumPlayers == 2
@@ -88,9 +76,9 @@ void ContinueStep(void)
             ArcadeStubSet(174, 1);
             gPlayerCash[gContinuePlayer] += gContinueBonus;
             gContinuing = 1;
-            TaskSetNext(gCurrentTask->callback, -1);
+            TaskSetNext(TASK_CTX(ContinueCtx)->callback, -1);
             return;
         }
     }
-    TaskSetNext(gCurrentTask->callback, 1);
+    TaskSetNext(TASK_CTX(ContinueCtx)->callback, 1);
 }

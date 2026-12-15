@@ -2,10 +2,13 @@
 #define OFFROAD_TYPES_H
 
 typedef unsigned char u8;
+typedef signed char s8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 typedef signed short s16;
 typedef signed int s32;
+typedef unsigned long long u64;
+typedef signed long long s64;
 
 typedef struct OffroadDmaRequest OffroadDmaRequest;
 typedef struct OffroadProgressionRecord OffroadProgressionRecord;
@@ -129,5 +132,23 @@ struct OffroadSchedulerItem {
 };
 
 #include "offroad_names.h"
+
+/* Scheduler (TaskInit 80043C50 .. TaskFind 8004424C). A task record starts
+   with the OffroadSchedulerItem header; each kind of task keeps its own words
+   after it, so the create calls return void * and callers use their own
+   record type. Task records written by game code keep the callback as a u32
+   word, which is what TaskSetNext takes. */
+extern OffroadSchedulerItem *currentSchedulerItem; /* the running task */
+extern void *TaskCreateRaw(OffroadSchedulerCallback entry, u32 mask);
+extern void *TaskCreate(OffroadSchedulerCallback callback, u32 mask); /* TaskCreateRaw with TaskMain as the entry */
+extern void *TaskCreateAfter(OffroadSchedulerCallback callback, u32 mask);
+extern void TaskSetNext(u32 callback, s32 delay); /* delay -1 ends the task */
+extern void TaskWait(s32 unused, s32 delay);
+extern void TaskKill(void *task); /* any task record; 0 and the running task are ignored */
+extern void TaskRestartRaw(OffroadSchedulerItem *item, OffroadSchedulerCallback entry);
+extern void TaskRestart(OffroadSchedulerItem *item, OffroadSchedulerCallback callback);
+extern void TaskKillClass(u32 value, u32 mask);
+extern OffroadSchedulerItem *TaskFindClass(u32 value, u32 mask);
+extern void *TaskFind(void *entry); /* first task running entry, or 0 */
 
 #endif

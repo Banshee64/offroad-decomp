@@ -1,11 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_draw.h"
 
-extern DrawSprite gHudGlyphSprites[]; /* [3] is the default ("th") suffix */
 extern s32 gOrdinalSuffixSprite[];            /* last digit -> suffix index */
-extern s32 gTextX;              /* text x */
-extern void HudDrawNumber(s32, s32, s32, s32, s32, s32);
-extern void HudDrawSprite(DrawSprite *, s32, s32, s32, s32);
 
 /* Draw place as a number, then its ordinal suffix sprite (st/nd/rd, "th"
    for 10-20 and the rest) one position to the right. */

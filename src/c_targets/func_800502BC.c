@@ -2,15 +2,12 @@
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_synth.h"
 
-extern void *AudioDmaNew(void);
 extern s32 AudioMsToSamples(s32, f32);
 extern void AudioCreateManager(ALSynConfig *, AudioConfig *);
 extern void AudioAddSeqPlayer(void);
-extern void SeqInit(void);
 extern void SynthSetOutputRate(u32);
 extern void SynthSetWaveBase(s32);
 extern s32 osAiSetFrequency(u32);
-extern void osCreateMesgQueue(void *, void **, s32);
 
 /* Start the audio driver from a game audio configuration. */
 void AudioInit(AudioConfig *cfg)
@@ -20,7 +17,7 @@ void AudioInit(AudioConfig *cfg)
     s32 i;
     s32 j;
 
-    osCreateMesgQueue(gAudioReadQueue, gAudioReadMesgBuf, 8);
+    osCreateMesgQueue(&gAudioReadQueue, gAudioReadMesgBuf, 8);
     gAudioOutputIndex = 0;
     gAudioLastOutput = 0;
     SynthSetWaveBase(cfg->waveRom);

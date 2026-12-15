@@ -19,7 +19,7 @@ void ObjFree(SceneObject *object) {
             } while (node != object);
             if (object->flags & gObjFlagHasAnim) AnimStop(object);
             if (object->flags & gObjFlagHasTask) ObjKillTask(object);
-            if (object->flags & 0x300) ObjDListUnlink(object);
+            if (object->flags & 0x300) ObjDListUnlink((ObjDListNode *)object); /* the object is the list node */
             previous->next = object->next;
             object->next = gObjFreeList;
             gObjFreeList = object;

@@ -36,9 +36,10 @@ s32 func_80066490(s32 direction, void *buffer) {
     }
     return 0x24;
 }
-void func_800623F0(void *queue, void *message, s32 flags) {
-    if (queue != (void *)0x1234 || message != 0 || flags != 1) message_calls = -100;
+s32 func_800623F0(OSMesgQueue *queue, OSMesg *message, s32 flags) {
+    if (queue != (OSMesgQueue *)0x1234 || message != 0 || flags != 1) message_calls = -100;
     else message_calls++;
+    return 0;
 }
 void func_80066610(void) { release_calls++; }
 

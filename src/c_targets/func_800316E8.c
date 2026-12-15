@@ -1,23 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_race.h"
+#include "offroad_draw.h"
 
-extern s32 gRacerInitMask;
 extern u32 gAiTuningBase[6];
-extern s32 gGameMode;
-extern s32 gNumRacers;
 extern s32 gNumHumanRacers;
-extern float gReciprocals[];
-extern u32 gGridEntryFlags[];
-extern RaceTuning gPlayerTuning[];
-extern s32 gRacerObjs[];
-extern Racer gRacers[];
-extern s32 gLinkSession;
-extern void RacerInit(Racer *, s32, s32);
-extern void RacerApplyTuning(Racer *, RaceTuning *);
 extern void RacerTuneByDifficulty(Racer *, u32 *, float);
 extern float RacerDriveRatioAddTopSpeed(Racer *, float);
 extern void MarkerCreate(s32, Racer *);
-extern void ObjAdd(s32);
 
 /* Race-start setup for every racer record. In mode 3 (gGameMode) it first
    collects the best per-slot times from gPlayerTuning and counts flagged
@@ -30,7 +19,7 @@ void RacerInitAll(void)
     s32 n;
     s32 count;
     s32 limit;
-    s32 obj;
+    RacerBody *obj;
     Racer *racer;
     float gap;
     float scale;
@@ -105,6 +94,6 @@ void RacerInitAll(void)
                 MarkerCreate(racer->slot, racer);
             }
         }
-        ObjAdd(obj);
+        ObjAdd((SceneObject *)obj); /* truck bodies are scene objects */
     }
 }

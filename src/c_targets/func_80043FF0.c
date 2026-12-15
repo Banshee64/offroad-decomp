@@ -2,7 +2,6 @@
 #include "offroad_types.h"
 
 extern OffroadSchedulerItem *activeSchedulerItemHead;
-extern OffroadSchedulerItem *currentSchedulerItem;
 extern OffroadSchedulerItem *freeSchedulerItemHead;
 
 extern OffroadSchedulerContext rootSchedulerContext;

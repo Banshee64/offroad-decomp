@@ -1,9 +1,7 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_draw.h"
 extern u32 gParticle2PaletteTable[], gParticle2ImageBase, gParticle2PaletteBase, gSurfaceParticleAltPaletteOffs[], gParticleDetachFlag;
-extern Particle *ParticleAlloc(ParticleSprite *, RacerBody *, u32);
-extern void ObjLink(ParticleSprite *);
-extern float AngleSinCosLerp(s32, float *);
 /* Alternate wheel particle setup: like ParticleInitWheel but with the second
  * particle sheet and its surface palette offsets, no mode word, and a flat
  * velocity of -28.8 along the racer's heading. */
@@ -13,7 +11,7 @@ Particle *ParticleInitWheelAlt(ParticleSprite *object, Racer *racer, RacerBody *
     Particle *entry;
     float sine;
     wheel = &racer->wheel[slot];
-    entry = ParticleAlloc(object, owner, flags);
+    entry = ParticleAlloc(object, (SceneObject *)owner, flags);
     object->paletteTable = (s32)gParticle2PaletteTable;
     {
         u32 index = wheel->surface;
@@ -27,7 +25,7 @@ Particle *ParticleInitWheelAlt(ParticleSprite *object, Racer *racer, RacerBody *
     entry->x = 0; entry->y = 0; entry->z = 0; entry->age = 0;
     if (owner->flags & gParticleDetachFlag) {
         object->tag |= 4;
-        ObjLink(object);
+        ObjLink((SceneObject *)object); /* particles share the object header */
     } else {
         object->wheel = &owner->wheel[slot];
     }

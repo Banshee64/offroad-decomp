@@ -5,7 +5,6 @@
 extern SeqInstance *SeqGetInstance(s32);
 extern u32 SeqTrackAdvance(SeqTrack *, u32, u8 **);
 extern u32 SeqHandleGetTime(s32);
-extern u8 *SeqReadVarLen(u8 *, s32 *);
 
 /* Rewind a track to its first command and run it forward to `end`
  * (same command walk as SeqTrackAdvance). */

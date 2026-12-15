@@ -1,16 +1,12 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
+#include "offroad_object.h"
+#include "offroad_race.h"
 
-extern u32 *gCurrentTask; /* current scheduler context */
-extern s32 gFrameTicks;
 extern s32 gPhysicsSubsteps;
 extern float gPhysicsStep;
-extern s32 gNumRacers;
-extern s32 gRaceStarted;
-extern Racer gRacers[];
 extern void AiUpdateCatchUp(void);
 extern void PathSelectCurrent(Racer *);
-extern void TaskSetNext(u32 callback, s32 delay);
 
 /* Per-frame racer task: after AiUpdateCatchUp, set gPhysicsSubsteps (frame
    ticks, capped at 4) and gPhysicsStep = 1, then for every racer run down
@@ -65,5 +61,5 @@ void RacerControlTask(void)
             racer->throttle = 0;
         }
     }
-    TaskSetNext(gCurrentTask[1], 1);
+    TaskSetNext(TASK_CTX(u32)[1], 1);
 }

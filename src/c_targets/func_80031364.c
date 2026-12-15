@@ -1,7 +1,5 @@
 /* kmc-flags: -g */
 #include "offroad_racer.h"
-extern s32 gNumRacers;
-extern Racer gRacers[];
 extern RacerFunc gSavedPhysicsFuncs[], gSavedControlFns[];
 
 /* Saves each racer's physics and control callbacks into gSavedPhysicsFuncs/gSavedControlFns and clears them. */

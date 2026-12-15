@@ -1,8 +1,7 @@
 /* kmc-flags: -g */
 /* OFFROAD_TRAILING_ZERO_PADDING */
 #include "offroad_racer.h"
-extern s32 RacerFindPlayer(Racer *);
-extern void RumbleStart(s32, s32, s32, s32, s32, s32, s32, s32, s32);
+#include "offroad_os.h"
 
 /* If racer is a player's, rumble that pad with duration (s32)(scale * 6) + 5.
  * The duration is computed before the player check. */

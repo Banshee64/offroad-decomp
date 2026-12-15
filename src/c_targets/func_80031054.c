@@ -1,15 +1,13 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
+#include "offroad_race.h"
+#include "offroad_draw.h"
 extern RacerTruckModel gTruckModels[12];
-extern RacerBody *gRacerObjs[];
-extern u32 gRacerTrucks[];
-extern void VehObjPoolInit(void), TruckAssetsClear(void), TruckLoadAsset(u32);
-extern RacerBody *VehObjAlloc(u32);
-extern u32 AssetDescUnpack(u32, u32 *);
+extern void VehObjPoolInit(void), TruckAssetsClear(void);
 
 /* Spawn one object per id (loading its shared asset once), then run the
    first four default ids. */
-void RacerSpawnTruckObjs(u32 *ids, s32 count)
+void RacerSpawnTruckObjs(s32 *ids, s32 count)
 {
     s32 i, n;
     u32 id;
@@ -22,9 +20,9 @@ void RacerSpawnTruckObjs(u32 *ids, s32 count)
     for (i = 0; i < count; i++) {
         id = ids[i];
         TruckLoadAsset(id);
-        object = VehObjAlloc(gTruckModels[id].bodyTemplate);
+        object = VehObjAlloc((u32 *)gTruckModels[id].bodyTemplate);
         if (!gTruckModels[id].imageBase)
-            gTruckModels[id].paletteBase = AssetDescUnpack(gTruckModels[id].sheet, &gTruckModels[id].imageBase);
+            gTruckModels[id].paletteBase = AssetDescUnpack((SheetDesc *)gTruckModels[id].sheet, &gTruckModels[id].imageBase);
         object->paletteBase = gTruckModels[id].paletteBase;
         cached = gTruckModels[id].imageBase;
         object->tag = (i << 16) | 0x2000;

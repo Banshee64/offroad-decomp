@@ -4,9 +4,6 @@
 
 extern OSTask tmp_task;
 extern void bcopy(void *source, void *destination, s32 size);
-extern u32 osVirtualToPhysical(u32 address);
-extern void osWritebackDCache(void *address, s32 size);
-extern void __osSpSetStatus(s32 status);
 extern s32 __osSpSetPc(u32 pc);
 extern s32 __osSpRawStartDma(s32 direction, u32 sp_address, void *dram_address,
                           u32 size);
@@ -21,21 +18,21 @@ static __inline__ OSTask *physical_task(OSTask *input)
     task = &tmp_task;
     bcopy(input, task, 0x40);
     if (task->t.ucode != 0)
-        task->t.ucode = (void *)osVirtualToPhysical((u32)task->t.ucode);
+        task->t.ucode = (void *)osVirtualToPhysical(task->t.ucode);
     if (task->t.ucode_data != 0)
-        task->t.ucode_data = (void *)osVirtualToPhysical((u32)task->t.ucode_data);
+        task->t.ucode_data = (void *)osVirtualToPhysical(task->t.ucode_data);
     if (task->t.dram_stack != 0)
-        task->t.dram_stack = (void *)osVirtualToPhysical((u32)task->t.dram_stack);
+        task->t.dram_stack = (void *)osVirtualToPhysical(task->t.dram_stack);
     if (task->t.output_buff != 0)
-        task->t.output_buff = (void *)osVirtualToPhysical((u32)task->t.output_buff);
+        task->t.output_buff = (void *)osVirtualToPhysical(task->t.output_buff);
     if (task->t.output_buff_size != 0)
         task->t.output_buff_size =
-            (void *)osVirtualToPhysical((u32)task->t.output_buff_size);
+            (void *)osVirtualToPhysical(task->t.output_buff_size);
     if (task->t.data_ptr != 0)
-        task->t.data_ptr = (void *)osVirtualToPhysical((u32)task->t.data_ptr);
+        task->t.data_ptr = (void *)osVirtualToPhysical(task->t.data_ptr);
     if (task->t.yield_data_ptr != 0)
         task->t.yield_data_ptr =
-            (void *)osVirtualToPhysical((u32)task->t.yield_data_ptr);
+            (void *)osVirtualToPhysical(task->t.yield_data_ptr);
     return task;
 }
 

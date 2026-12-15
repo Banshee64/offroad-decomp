@@ -1,10 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_track.h"
 
-typedef RacerVec3 Vec3f;
-
-extern Vec3f *gPathEdgeA;
-extern Vec3f *gPathEdgeB;
+extern RacerVec3 *gPathEdgeA;
+extern RacerVec3 *gPathEdgeB;
 extern float sqrtf(float);
 extern float FloatRecipSafe(float);
 
@@ -14,8 +12,8 @@ extern float FloatRecipSafe(float);
    Flag 0x4000 marks a negative ratio, 0x8000 one above 1. */
 float PathRoadFraction(Racer *racer)
 {
-    Vec3f seg;
-    Vec3f rel;
+    RacerVec3 seg;
+    RacerVec3 rel;
     float len;
     float fraction;
     float ref;

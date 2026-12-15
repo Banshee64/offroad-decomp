@@ -2,11 +2,8 @@
 #include "offroad_os.h"
 #include "offroad_audio.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-extern OSPifRam __osPfsPifRam;
 extern void __osPfsRequestData(unsigned char command);
 extern void __osPfsGetInitData(unsigned char *pattern, OSContStatus *data);
-extern int __osSiRawStartDma(int direction, void *address);
-extern int osRecvMesg(void *queue, void *message, int flags);
 /* __osPfsGetStatus: query controller status over SI and report whether a
  * pak is present (0), missing (1), changed (2) or in error (4). */
 int __osPfsGetStatus(void *queue, int channel) {

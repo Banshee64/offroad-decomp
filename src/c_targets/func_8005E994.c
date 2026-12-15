@@ -2,7 +2,6 @@
 #include "offroad_os.h"
 
 extern u8 D_800970E4;
-extern OSPifRam D_80094B00; /* __osContPifRam */
 
 /* Build the PIF status-request command list for every active controller. */
 void __osPackRequestData(u8 command) {

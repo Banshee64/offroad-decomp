@@ -13,31 +13,32 @@ HARNESS = r"""
 #include "FUNC_SOURCE"
 
 u8 D_80102110;
-u8 D_80094B00[64];
+OSPifRam D_80094B00;
 static char calls[16];
 static int call_count;
 static s32 result_value;
 static void *submitted_queue;
 
 void func_800665A4(void) { calls[call_count++] = 'L'; }
-void func_8005E994(s32 value) {
+void func_8005E994(u8 value) {
     if (value != 0) call_count = -100;
     calls[call_count++] = 'P';
 }
 s32 func_80066490(s32 direction, void *buffer) {
-    if (buffer != D_80094B00) call_count = -100;
+    if (buffer != &D_80094B00) call_count = -100;
     calls[call_count++] = direction ? 'W' : 'R';
     return result_value;
 }
-void func_800623F0(void *queue, void *message, s32 flags) {
+s32 func_800623F0(OSMesgQueue *queue, OSMesg *message, s32 flags) {
     if (message != 0 || flags != 1) call_count = -100;
     submitted_queue = queue;
     calls[call_count++] = 'S';
+    return 0;
 }
 void func_80066610(void) { calls[call_count++] = 'U'; }
 
 int main(void) {
-    int queue;
+    OSMesgQueue queue;
 
     result_value = 17;
     D_80102110 = 1;

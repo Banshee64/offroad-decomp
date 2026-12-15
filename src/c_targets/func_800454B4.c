@@ -1,8 +1,6 @@
 /* kmc-flags: -g */
 #include "offroad_object.h"
 
-extern u32 gObjFlagActive, gObjFlagPersistent;
-
 /* Resolve the two link fields of each record after record (skipping records
    whose flags hit skip_mask). A link with bit 31 set is a pointer to a node;
    an inactive node is replaced by its 16-bit index (when the record's
