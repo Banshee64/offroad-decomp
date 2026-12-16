@@ -28,7 +28,7 @@ void RaceSetupEntrants(void)
         if (gManualShift[i] == 1) {
             gGridEntryFlags[gLinkSlot + i] |= 0x40000000;
         }
-        ArcadeStubCount(gDefaultRacerTrucks[gTruckPickMap[gPlayerRacers[i]]] + 0x9C);
+        ArcadeStubCount(gDefaultRacerTrucks[gTruckPickMap[gPlayerRacers[i]]] + AUDIT_TRUCK_SELECTED);
         gPlayerRacers[i] = gLinkSlot + i;
     }
     gNumHumanRacers = gNumPlayers;

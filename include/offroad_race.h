@@ -136,13 +136,64 @@ typedef struct ContinueCtx {
     /* 0x18 */ s32 blinkTimer; /* prompt shown while >= 0; wraps from -20 to 20 */
 } ContinueCtx;
 
+/* Arcade bookkeeping left over from the cabinet. It kept operator settings
+ * and audit counters in battery-backed RAM under these ids, and the N64
+ * code still passes them to empty functions. The names are the labels of the
+ * arcade's own adjustment and audit screens (revision 1.63), which read the
+ * same ids; ARCADE_VOLUME is named from its use. Id 26 (a setting) and 174
+ * (set and cleared together with AUDIT_GAME_IN_PROGRESS) have no label
+ * there. */
+enum ArcadeSettingId {
+    ARCADE_FIRST_PLACE_FREE_RACE = 29, /* 1: winning awards a free race */
+    ARCADE_DIFFICULTY = 30,
+    ARCADE_START_BONUS_TIME = 31,
+    ARCADE_CHECKPOINT_BONUS_TIME = 32,
+    ARCADE_CONTINUE_CASH = 40, /* x $10000 */
+    ARCADE_MULTI_PLAYER_FREE_RACE = 41, /* 0 off, else 1-3: for 2, 3 or 4 linked players */
+    ARCADE_VOLUME = 47
+};
+
+enum ArcadeAuditId {
+    AUDIT_PAID_CREDITS = 106,
+    AUDIT_FREE_PLAY_CREDITS = 108,
+    AUDIT_SPEED_SHOP_CREDITS = 109,
+    AUDIT_NITROS_USED = 111,
+    AUDIT_TOTAL_PLAYS = 117,
+    AUDIT_TOTAL_STARTS = 118,
+    AUDIT_TOTAL_CONTINUES = 119,
+    AUDIT_EXPIRED_RACES = 120,
+    AUDIT_CONTINUES_ON_EXPIRED_RACES = 121,
+    AUDIT_UNLINKED_PLAYS = 124,
+    AUDIT_UNLINKED_RACE_STARTS = 127,
+    AUDIT_UNLINKED_RACE_CONTINUES = 128,
+    AUDIT_UNLINKED_EXPIRED_RACES = 129,
+    AUDIT_LINKED_FIRSTS = 130,
+    AUDIT_LINKED_FIRST_PLACE_PCT = 131,
+    AUDIT_LINKED_RACE_STARTS = 132,
+    AUDIT_LINKED_EXPIRED_RACES = 133,
+    AUDIT_LOST_LINKED_PLAYERS = 134,
+    AUDIT_LOST_LINKS = 135,
+    AUDIT_LINKED_PLAYS = 137, /* + 1, 2, 3: plays with 2, 3, 4 linked players */
+    AUDIT_LINKED_RACE_CONTINUES = 141, /* + 1, 2, 3: the same for continues */
+    AUDIT_TRUCK_SELECTED = 156, /* + truck: Mini-Metal, Toyota, Baja Buggy, Heavy-Metal, Thunder Bolt, Toyota Monster, The Punisher, The Crusher */
+    AUDIT_TRUCK_WINS = 164, /* + truck */
+    AUDIT_TRACK_STARTS = 180, /* track * 4 +: Mojave, El Paso, Vegas, Pikes Peak, Ol' South, Baja */
+    AUDIT_TRACK_FINISHES = 181,
+    AUDIT_TRACK_FIRST_PLACES = 182,
+    AUDIT_TRACK_EXPIRED_RACES = 183,
+    AUDIT_GAME_IN_PROGRESS = 241, /* checked after a reset */
+    AUDIT_CREDITS = 245,
+    AUDIT_PARTIAL_CREDITS = 246,
+    AUDIT_BONUS_CREDITS = 247
+};
+
 /* Arcade and link leftovers (0x80048328-0x80048430) */
 extern void ArcadeStubCount(s32 event); /* empty */
 extern void ArcadeStubSet(s32 id, s32 value); /* empty */
 extern void LinkStubSetState(s32 state); /* empty */
 extern s32 ArcadeValueGet(s32 selector);
-/* The arcade operator settings ArcadeValueGet returns (ids 30, 40, 31, 32). */
-extern s32 gArcadeValue30, gArcadeValue40, gArcadeValue31, gArcadeValue32;
+/* The four operator settings the N64 keeps. */
+extern s32 gArcadeDifficulty, gArcadeContinueCash, gArcadeStartBonusTime, gArcadeCheckpointBonusTime;
 
 /* Race flow, players, link play, credits, countdown and frame timing. */
 extern s32 gNumPlayers; /* human players, 1 or 2 */

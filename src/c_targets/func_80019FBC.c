@@ -9,7 +9,7 @@ extern float RacerDriveRatioAddTopSpeed(Racer *, float);
 void RacerStartNitro(Racer *racer)
 {
     u32 timer;
-    if (racer->flags & 2) ArcadeStubCount(111);
+    if (racer->flags & 2) ArcadeStubCount(AUDIT_NITROS_USED);
     racer->flags = (racer->flags | 0x1000) & ~0x10000000;
     racer->nitroCount--;
     timer = racer->nitroTimer;

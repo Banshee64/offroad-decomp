@@ -297,7 +297,7 @@ def main():
         run("cache_stride", CACHE, ("80031054", "gTruckModels[i].imageBase = 0;", "gTruckModels[i].paletteBase = 0;"),
             CACHE_UNITS, flags=("-m32",))
         run("region_select", VIDEO, ("8004F8E0", "osTvType == 2", "osTvType == 3"), flags=("-m32",))
-        run("alternate_command", COUNTERS, ("80033348", "ArcadeStubCount(0x6C)", "ArcadeStubCount(0x6A)"))
+        run("alternate_command", COUNTERS, ("80033348", "ArcadeStubCount(AUDIT_FREE_PLAY_CREDITS)", "ArcadeStubCount(AUDIT_PAID_CREDITS)"))
         print("61441 cases passed; all 4 deliberate mutations rejected")
 
 

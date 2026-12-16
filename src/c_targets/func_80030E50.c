@@ -7,7 +7,7 @@ extern s32 gRaceTimeUp, gTimeUpAll, gRaceEndedByTimeout, gTimeUpLocal;
 extern s32 D_8009616C;
 extern s32 D_801067D0, gNewRecordRank, D_80105FF8;
 extern s32 gAttractTrack, D_8009577C, gContinueBonus, gPromptMsgTimer;
-extern float gArcadeValue30Frac;
+extern float gArcadeDifficultyFrac;
 extern void RaceResetState(void), TextInit(void);
 extern void TextFontAdd(s32), TextSetFont(s32);
 
@@ -50,10 +50,10 @@ void GameStateInit(void)
     D_8009577C = -1;
     D_8006EBD4 = selection0;
     D_8006EBDC = selection1;
-    randomValue = ArcadeValueGet(30);
+    randomValue = ArcadeValueGet(ARCADE_DIFFICULTY);
     scale = 0.1f;
-    gArcadeValue30Frac = (float)randomValue * scale;
-    gContinueBonus = ArcadeValueGet(40);
+    gArcadeDifficultyFrac = (float)randomValue * scale;
+    gContinueBonus = ArcadeValueGet(ARCADE_CONTINUE_CASH);
     gPromptMsgTimer = 900;
     RandSetIndex(0);
 }

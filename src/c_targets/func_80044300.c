@@ -9,8 +9,8 @@ extern u32 gObjSortEnabled, D_80096144;
 extern u32 gObjList100[], gObjList200[];
 extern u32 gObjList2000[], gObjList4000[], D_80103AEC;
 extern u32 D_800949B8[16]; /* D_800949B8: only cleared here */
-extern float D_8007F8F8, D_8007F8F0, D_8007F82C; /* only used here: 82C = 8F0, 824 = (s32)8F8 */
-extern s32 D_8007F824;
+extern float gVertFarLimit, gObjFarLimit, gObjFarLimitCur; /* only used here */
+extern s32 gVertFarLimitCur;
 
 /* Reset the object pool: chain all 1600 objects into the free list with
  * flags cleared, empty the active, dormant and per-kind object lists, clear
@@ -53,8 +53,8 @@ void ObjPoolInit(void)
         D_800949B8[i] = 0;
     }
     active = gObjActiveSentinel;
-    initialValue = D_8007F8F0;
-    D_8007F824 = (s32)D_8007F8F8;
+    initialValue = gObjFarLimit;
+    gVertFarLimitCur = (s32)gVertFarLimit;
     D_8007F7A0 = active;
-    D_8007F82C = initialValue;
+    gObjFarLimitCur = initialValue;
 }

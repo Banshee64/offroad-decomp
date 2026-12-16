@@ -20,7 +20,7 @@ void RacerCheckCheckpoint(Racer *racer, u32 event)
     gNextCheckpoint++;
     if (gNextCheckpoint >= gCheckpointCounts[gTrack])
         gNextCheckpoint = 0;
-    bonus = ArcadeValueGet(32);
+    bonus = ArcadeValueGet(ARCADE_CHECKPOINT_BONUS_TIME);
     gRaceTimeLeft += table[gCheckpointBonusIdx] + bonus;
     if (gCheckpointBonusIdx < gCheckpointBonusCounts[gTrack] - 1)
         gCheckpointBonusIdx++;

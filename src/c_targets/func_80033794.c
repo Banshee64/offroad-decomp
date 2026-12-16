@@ -68,11 +68,11 @@ void ContinueStep(void)
         gPadInputPressed[1] &= ~0x20;
         if (CreditsSpend()) {
         finish:
-            ArcadeStubCount(119);
+            ArcadeStubCount(AUDIT_TOTAL_CONTINUES);
             if (gRaceTimeExpired != 0) {
-                ArcadeStubCount(121);
+                ArcadeStubCount(AUDIT_CONTINUES_ON_EXPIRED_RACES);
             }
-            ArcadeStubSet(241, 1);
+            ArcadeStubSet(AUDIT_GAME_IN_PROGRESS, 1);
             ArcadeStubSet(174, 1);
             gPlayerCash[gContinuePlayer] += gContinueBonus;
             gContinuing = 1;

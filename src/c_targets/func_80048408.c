@@ -1,4 +1,4 @@
 #include "offroad_race.h"
-/* Empty arcade bookkeeping hook left over from the cabinet; callers pass (id, value). */
+/* Empty: the cabinet stored a setting or audit value (ArcadeAuditId). */
 void ArcadeStubSet(s32 id, s32 value) {
 }

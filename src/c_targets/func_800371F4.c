@@ -84,7 +84,7 @@ void RacerFinish(Racer *racer)
     if (racer->flags & 2) {
         SoundUpdateEngine(0, 0, 0, RacerPlayerIndex(racer));
         SoundStopPlayer(RacerPlayerIndex(racer));
-        ArcadeStubCount(gTrack * 4 + 0xB5);
+        ArcadeStubCount(gTrack * 4 + AUDIT_TRACK_FINISHES);
         gFinishTime = gRaceTime;
         gRecordTrack = gTrack;
         gNewRecordRank = ScoreBestTimeRank();
@@ -120,14 +120,14 @@ void RacerFinish(Racer *racer)
             MusicPlay(3);
             delay = 20;
             gHudBlinkTimer = delay;
-            ArcadeStubCount(gTrack * 4 + 0xB6);
-            ArcadeStubCount(racer->truck + 0xA4);
+            ArcadeStubCount(gTrack * 4 + AUDIT_TRACK_FIRST_PLACES);
+            ArcadeStubCount(racer->truck + AUDIT_TRUCK_WINS);
             if (gLinkSession != 0) {
-                n = ArcadeValueGet(0x82) + 1;
-                ArcadeStubSet(0x82, n);
+                n = ArcadeValueGet(AUDIT_LINKED_FIRSTS) + 1;
+                ArcadeStubSet(AUDIT_LINKED_FIRSTS, n);
                 scale = n * 100.0f;
-                ArcadeStubSet(0x83, (s32)(scale * FloatRecipSafe(ArcadeValueGet(0x89))));
-                n = ArcadeValueGet(0x29);
+                ArcadeStubSet(AUDIT_LINKED_FIRST_PLACE_PCT, (s32)(scale * FloatRecipSafe(ArcadeValueGet(AUDIT_LINKED_PLAYS))));
+                n = ArcadeValueGet(ARCADE_MULTI_PLAYER_FREE_RACE);
                 if (gFreePlay == 0 && n != 0 && gLinkSession >= n) {
                     gFreeRaceWon = 1;
                     task = TaskCreate((void *)HudFreeRaceBanner, 0xC01);

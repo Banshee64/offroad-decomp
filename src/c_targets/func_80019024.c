@@ -51,14 +51,14 @@ void RaceInputTask(void)
     }
     if (gLinkSession != 0) {
         if (gLinkDisabled != 0) {
-            ArcadeStubCount(135);
+            ArcadeStubCount(AUDIT_LOST_LINKS);
             gLinkSession = 0;
             gNumHumanRacers = 1;
             gHudRacerCount = gNumRacers;
             for (i = 0; i < gNumRacers; i++) {
                 racer = &gRacers[i];
                 if ((racer->flags & 3) == 1) {
-                    ArcadeStubCount(134);
+                    ArcadeStubCount(AUDIT_LOST_LINKED_PLAYERS);
                     racer->flags &= 0x3FFFFFFE; racer->controlFunc = racer->defaultControlFunc = AiControl;
                     if (gMarkers[racer->slot] != 0) {
                         ObjFree(gMarkers[racer->slot]);
@@ -82,7 +82,7 @@ void RaceInputTask(void)
                     if (gLinkSlotMask & bit) {
                         gLinkSlotMask &= ~bit;
                         gLinkPlayerCount--;
-                        ArcadeStubCount(134);
+                        ArcadeStubCount(AUDIT_LOST_LINKED_PLAYERS);
                         racer->flags &= 0x3FFFFFFE; racer->controlFunc = racer->defaultControlFunc = AiControl;
                         if (gMarkers[racer->slot] != 0) {
                             ObjFree(gMarkers[racer->slot]);
@@ -93,7 +93,7 @@ void RaceInputTask(void)
                         }
                         gHudRacerCount = --gNumHumanRacers;
                         if (gNumHumanRacers < 2) {
-                            ArcadeStubCount(135);
+                            ArcadeStubCount(AUDIT_LOST_LINKS);
                             gLinkSession = 0;
                             gNumHumanRacers = 1;
                             gHudRacerCount = gNumRacers;

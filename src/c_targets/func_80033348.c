@@ -15,19 +15,19 @@ s32 CreditsSpend(void)
 {
     if (gFreePlay != 0 || gCreditsAvail >= gCreditsNeeded) {
         if (gFreePlay != 0) {
-            ArcadeStubCount(0x6C);
+            ArcadeStubCount(AUDIT_FREE_PLAY_CREDITS);
         } else {
             gCredits -= gCreditsNeeded;
             if (gCredits < 0) {
                 gExtraCredits += gCredits;
                 gCredits = 0;
             }
-            ArcadeStubCount(0x6A);
+            ArcadeStubCount(AUDIT_PAID_CREDITS);
             gCreditsAvail = gCredits + gExtraCredits;
         }
-        ArcadeStubSet(0xF5, gCredits);
-        ArcadeStubSet(0xF6, gCoins);
-        ArcadeStubSet(0xF7, gExtraCredits);
+        ArcadeStubSet(AUDIT_CREDITS, gCredits);
+        ArcadeStubSet(AUDIT_PARTIAL_CREDITS, gCoins);
+        ArcadeStubSet(AUDIT_BONUS_CREDITS, gExtraCredits);
         return 1;
     }
     return 0;

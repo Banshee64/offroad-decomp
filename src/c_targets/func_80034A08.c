@@ -60,24 +60,24 @@ void RaceStartTask(void)
     if (gLinkSession == 0 && difficulty < gCarriedDifficulty) {
         gDifficulty = gCarriedDifficulty;
     }
-    ArcadeStubCount(117);
+    ArcadeStubCount(AUDIT_TOTAL_PLAYS);
     if (gLinkSession != 0) {
         gTrackTimeLimit -= 5;
-        ArcadeStubCount(137);
-        ArcadeStubCount(gLinkSession + 137);
+        ArcadeStubCount(AUDIT_LINKED_PLAYS);
+        ArcadeStubCount(gLinkSession + AUDIT_LINKED_PLAYS);
     } else {
-        ArcadeStubCount(124);
+        ArcadeStubCount(AUDIT_UNLINKED_PLAYS);
     }
     if (gContinuing != 0) {
         if (gLinkSession != 0) {
-            ArcadeStubCount(141);
-            ArcadeStubCount(gLinkSession + 141);
+            ArcadeStubCount(AUDIT_LINKED_RACE_CONTINUES);
+            ArcadeStubCount(gLinkSession + AUDIT_LINKED_RACE_CONTINUES);
         } else {
-            ArcadeStubCount(128);
+            ArcadeStubCount(AUDIT_UNLINKED_RACE_CONTINUES);
         }
 
     } else {
-        counterId = gLinkSession != 0 ? 132 : 127;
+        counterId = gLinkSession != 0 ? AUDIT_LINKED_RACE_STARTS : AUDIT_UNLINKED_RACE_STARTS;
         ArcadeStubCount(counterId);
     }
     gPathDirection = 1;

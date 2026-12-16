@@ -541,9 +541,9 @@
 #define FrameEndStub func_80048358 /* empty stub called right after GfxEndList in all four frame functions FrameNoScene/FrameOnePlayer/FrameTwoPlayerStart/FrameTwoPlayer (80041148/80041248/80041444/800416F8) */
 #define DemoExitTask func_80048360 /* task that only calls TaskExit; DemoRaceStartTask starts it, LinkWaitTask finds and kills it */
 #define RaceStartStub func_80048380 /* empty; called by the race-start tasks just before gRoadFeelLevel = 127 */
-#define ArcadeValueGet func_80048388 /* Returns D_8008273C/40/44/48 for ids 30/40/31/32, else 0; those start at 0 and only a button-combo routine (80011A3C) raises them */
-#define ArcadeStubSet func_80048408 /* Empty; called as (id, value) e.g. (0x82, master volume), (0xF5, coins): leftover arcade bookkeeping hook */
-#define ArcadeStubCount func_80048410 /* Empty; called with one event id (117, 0x9C+truck, 134/135...) at race events: leftover arcade counter hook */
+#define ArcadeValueGet func_80048388 /* Reads an arcade operator setting (ArcadeSettingId, offroad_race.h): four kept in globals that start at 0 and only PadComboCounters (80011A3C) raises, else 0 */
+#define ArcadeStubSet func_80048408 /* Empty (id, value): the cabinet stored an audit or setting in battery RAM (ArcadeAuditId, offroad_race.h) */
+#define ArcadeStubCount func_80048410 /* Empty (id): the cabinet added 1 to an audit counter in battery RAM (ArcadeAuditId, offroad_race.h) */
 #define TrackLoad func_80048430 /* DMAs the track's two assets (D_80082788/D_800827AC[track]), loads its asset list, copies D_8006E124[track] fields into globals */
 #define TrackObjectsInit func_80048768 /* Clears section flags, sets up the camera, spawns the track-wide placements (D_80096338) and the visible sections */
 #define TrackObjectsRestart func_800487FC /* Kills tasks 0xA00, resets every player's section window to the given section, clears knock bits and respawns */
@@ -1044,6 +1044,8 @@
 #define gObjDrawExtraPartCur D_8007F808 /* per-object copy of gObjDrawExtraPart; nonzero draws RacerBody.partModel (0xD0) of 0x2000 objects via ObjDrawPlaneCulledPart */
 #define gFrontWheelDrawFlag D_8007F814 /* (medium) ObjDrawAll 80011BD0 sets (obj->flags >> 20) & 2 for persistent objects; ModelDrawBsp 8001364C passes it as ObjDrawWheel's 2nd arg for front wheels (that arg is unused by ObjDrawWheel 80013908) */
 #define gRearWheelDrawFlag D_8007F818 /* (medium) ObjDrawAll 80011BD0 sets (obj->flags >> 19) & 2; ModelDrawBsp 8001364C passes it to ObjDrawWheel for rear wheels (arg unused) */
+#define gVertFarLimitCur D_8007F824 /* (s32)gVertFarLimit; never read on the N64 */
+#define gObjFarLimitCur D_8007F82C /* copy of gObjFarLimit; never read on the N64 (ObjDrawAll uses the constant 47296) */
 #define gObjSortEnabled D_8007F830 /* (medium) ObjSortAll sets 1 and stops its pass once cleared; ObjPoolInit writes it */
 #define gObjFreeList D_8007F834 /* Free list of 0x60-byte objects (ObjAlloc pops it) */
 #define gVehObjFreeList D_8007F838 /* Free list of 0xEC-byte vehicle objects (VehObjAlloc) */
@@ -1075,6 +1077,8 @@
 #define gRacerMtxPtrs D_8007F8D0 /* per-racer-id pointer to its gRacerMtx entry, set in RacerCrashPhysics orientation update */
 #define gRacerInvMtxPtrs D_8007F8D4 /* per-racer-id pointer to its gRacerInvMtx entry */
 #define gCameraProbeOffset D_8007F8E0 /* (medium) 184.0f: CameraAdjustToRoad offsets probe point along matrix column 2 and subtracts from target height */
+#define gObjFarLimit D_8007F8F0 /* 47296.0f: far limit for objects (the arcade tests object depth against it); copied to gObjFarLimitCur by ObjPoolInit */
+#define gVertFarLimit D_8007F8F8 /* 63680.0f: far limit for model corners (the arcade tests corner depth against it); copied to gVertFarLimitCur as an integer */
 #define gOneOver32 D_8007F94C /* 0.03125f: ObjViewDistSq scales view coords; ObjSoundZoneStep scales distance */
 #define gLow16Mask D_8007F954 /* ROM constant 0x0000FFFF; masks low halfwords (object kind, surface id, path link, packed pairs) */
 #define gObjFlagActive D_8007F95C /* Mask constant 0x80000000: object is on the active list */
@@ -1111,10 +1115,10 @@
 #define gCoinSettings D_80082730 /* word 5 coins per credit, 8 credits to start, 9 credits to continue */
 #define gFreePlay D_80082734 /* non-zero skips credit checks; "PRESS START" shown */
 #define gFrontEndSound D_80082738 /* (medium) 1 in ROM; GameModeStartTask copies it to gMusicEnabled and gEffectsEnabled */
-#define gArcadeValue30 D_8008273C /* (medium) ArcadeValueGet(30); +1 up to 9 by a button combo in 80011A3C */
-#define gArcadeValue40 D_80082740 /* (medium) ArcadeValueGet(40); +2 up to 10 by a button combo */
-#define gArcadeValue31 D_80082744 /* (medium) ArcadeValueGet(31); +5 up to 20 by a button combo; added to D_800907EC */
-#define gArcadeValue32 D_80082748 /* (medium) ArcadeValueGet(32); +5 up to 20 by a button combo; added to the checkpoint time bonus */
+#define gArcadeDifficulty D_8008273C /* Arcade GAME DIFFICULTY setting (id 30), 0-10 on the cabinet; +1 up to 9 by a button combo in 80011A3C */
+#define gArcadeContinueCash D_80082740 /* Arcade CONTINUE CASH BONUS setting (id 40, x $10000); +2 up to 10 by a button combo */
+#define gArcadeStartBonusTime D_80082744 /* Arcade START BONUS TIME setting (id 31, seconds); +5 up to 20 by a button combo; added to gTrackTimeLimit */
+#define gArcadeCheckpointBonusTime D_80082748 /* Arcade CHECK POINT BONUS TIME setting (id 32, seconds); +5 up to 20 by a button combo; added to the checkpoint time bonus */
 #define gLinkSlot D_8008274C /* This machine's slot in gLinkPackets */
 #define gLinkDisabled D_80082750 /* 0 in ROM: zero runs the (stubbed) link calls/LinkWaitTask; bit 2 set when linked players drop */
 #define gLinkPackets D_8008277C /* Ptr to 4 x 0x24 slot records: state/flags, rng seed, racer flags, controls; arcade link remnant */
@@ -1437,7 +1441,7 @@
 #define gTextMode D_800907C0 /* text render mode: bit 0x10000 batch, 0x2C00 render bits copied into quad mode */
 #define gDigitPaletteBase D_800907E4 /* digit sheet palette base (the old gDigitTexels name was swapped): AssetDescUnpack(D_801ACC30) return; HudDrawSprite/HudDrawSpriteSized take it as the palette argument (palette = it + 2 * sprite palette; 80039D0C adds offset * 2 to pick a palette). Rename to a palette name once the HUD files are free */
 #define gCatchUpBase D_800907E8 /* base of gAiThrottleScale target in AiUpdateCatchUp */
-#define gTrackTimeLimit D_800907EC /* track desc word 7 (TrackLoad); -5 in link; RaceIntroTask ClockResetTime(it + ArcadeValueGet(31)) */
+#define gTrackTimeLimit D_800907EC /* track desc word 7 (TrackLoad); -5 in link; RaceIntroTask ClockResetTime(it + ArcadeValueGet(ARCADE_START_BONUS_TIME)) */
 #define gObjSheetPaletteTables D_800907F0 /* (medium) [2] object +0x48 base: [0] D_801D0560 common, [1] D_8006E16C[track]; with D_80105F64/D_8009697C */
 #define gNumFinished D_800907F8 /* u16 count of finished racers; next finishing place in RacerFinish, reset by race setup */
 #define gFontSlotTexels D_800920B8 /* per font slot: font image address (AssetImageAddr(word3, word2) of the font's sheet descriptor); TextSetFont -> gTextFontTexels D_80102114, the quad texture */
@@ -1462,7 +1466,7 @@
 #define gContinuing D_800949AC /* 1 after a race (mode 4) or continue; 0 when credits start new game; keeps saved camera mode, continue audits */
 #define gCollNormalsOffset D_800949FC /* Byte offset from mesh to its normals, (word7+1)*12, used by 80040648 and samplers */
 #define gCameraKeyParams D_80094A08 /* per-view params interpolated by CameraKeyframeStep/CameraEaseKeyParams */
-#define gContinueBonus D_80094A60 /* ArcadeValueGet(40); drawn x10000 on continue screen and added to player cash on continue */
+#define gContinueBonus D_80094A60 /* ArcadeValueGet(ARCADE_CONTINUE_CASH); drawn x10000 on continue screen and added to player cash on continue */
 #define gGfxYielded D_80094A64 /* Gfx task was yielded for audio and must be resumed */
 #define gTrackLenNegHalf D_80094A68 /* -(desc word 8)/2 (D_800903E4 is the length); ObjDrawAll wraps distance by length when n <= it */
 #define gCameras D_80094A70 /* two 0x48-byte cameras (angles 0x0, pos 0x3C) */
@@ -1649,7 +1653,7 @@
 #define gQualifyMode D_801001C4 /* (medium) read-only mode flag (no C writer): AiPaceMode 80003EC4 uses gAiStagePace[gQualifyStage] when set; ==1 limits prizes by gPrizeLastPlace in RaceFinishTask 80035358 and skips the difficulty step in RaceResultsStep 80035890 */
 #define gTrackSpriteImageBase D_801001C8 /* secondary of the same unpack; image base in HudDrawSpriteScaled (256-byte CI8 rows) */
 #define gRetraceCount D_801001CC /* Incremented by RetraceCallback, consumed each frame into gFrameTicks */
-#define gFreeRaceWon D_801001D0 /* RacerFinish 800371F4 sets 1 and starts HudFreeRaceBanner ("FREE RACE!") when gFreePlay == 0 and gLinkSession >= ArcadeValueGet(0x29); RaceStartTask 80034A08 clears it; the front-end results overlay (ROM 0x38E730) tests it, calls ArcadeStubSet(107, ...) when set and clears it */
+#define gFreeRaceWon D_801001D0 /* RacerFinish 800371F4 sets 1 and starts HudFreeRaceBanner ("FREE RACE!") when gFreePlay == 0 and gLinkSession >= ArcadeValueGet(ARCADE_MULTI_PLAYER_FREE_RACE); RaceStartTask 80034A08 clears it; the front-end results overlay (ROM 0x38E730) tests it, calls ArcadeStubSet(107, ...) when set and clears it */
 #define gSpritePingPongFrame D_801001D4 /* frame 0..3..0 stepped every 6 ticks by SpritePingPongStep */
 #define gTrackObjImageBase D_801001D8 /* (medium) image word stored by each track sheet AssetDescUnpack (TrackLoad); TrackObjCreate stores it at object +0x50 (imageBase) */
 #define gCameraGroundCell D_801001DC /* (medium) per-view cell/shape out (5th arg) of CameraProbeGround; read as Surface flags */
@@ -1662,7 +1666,7 @@
 #define gCoinsNeeded D_80101B08 /* (need-avail)*coinsPerCredit - gCoins; >=2 picks plural INSERT COINS text */
 #define gCollPointScratch D_80101B0C /* (medium) point output CollContactHeight gets from CollGroundHeight/Skip */
 #define gNumRacers D_80101B1C /* loop bound over gRacers everywhere in this range */
-#define gArcadeValue30Frac D_80101B24 /* (medium) ArcadeValueGet(30) * 0.1 at boot; lowers the catch-up speed term (1 - x) in RacerPhysicsTask */
+#define gArcadeDifficultyFrac D_80101B24 /* gArcadeDifficulty * 0.1 at boot; lowers the catch-up speed term (1 - x) in RacerPhysicsTask */
 #define gRaceStarted D_80101B28 /* Set at GO by CountdownShowGo; RaceJudgeLaunchStep waits for it; HUD engine pitch logic uses it */
 #define gSkyQuads D_80101B30 /* Sprite[9] (0x3C each): 8 backdrop tiles + fill quad, filled by SkyLoad, drawn by SkyDraw */
 #define gCatchUpTimer D_80101D54 /* 300 at RacerInitRaceControls; counts gFrameTicks down, then catch-up boost runs every 2 ticks */
@@ -1769,7 +1773,7 @@
 #define gRacers D_80103BF0
 #define gWindowForward D_80105978 /* Per player: 1 = window looks ahead (forward count), else behind; reset from D_801067A4 */
 #define gCreditsTextFlags D_80105D80 /* 4 from CreditsLayoutInit; OR'ed into gTextFlags and passed to TextDrawTruncated for the credits prompt */
-#define gLinkSession D_80105D84 /* (medium) nonzero in a link race: marker sheet loaded, link stats; compared as a count vs ArcadeValueGet(41); cleared when link lost */
+#define gLinkSession D_80105D84 /* nonzero in a link race: marker sheet loaded, link stats; a player count less 1 (the arcade audits give + 1, 2, 3 for 2, 3, 4 linked players); cleared when link lost */
 #define gBodyTorque D_80105D88 /* accumulated x/z torques; angaccel[0]/[2] = .x*invInertiaX / .z*invInertiaZ in RacerPhysicsPreRace */
 #define gPrevFrontContacts D_80105D94 /* front grounded-wheel count of the previous substep (gBitCount2[+0xCC&3] or old D_8009047C) */
 #define gManualShift D_80105D98 /* per-player: enables shift up/down stepping of gPadControls gear 1-4 */

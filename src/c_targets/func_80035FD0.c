@@ -57,12 +57,12 @@ void RaceEndCountdownTask(void)
         gSavedCameraModes[i] = gCameraModeChoice[i];
     }
     gRaceTimeExpired = 1;
-    ArcadeStubCount(120);
-    ArcadeStubCount(gTrack * 4 + 183);
+    ArcadeStubCount(AUDIT_EXPIRED_RACES);
+    ArcadeStubCount(gTrack * 4 + AUDIT_TRACK_EXPIRED_RACES);
     if (gLinkSession != 0) {
-        ArcadeStubCount(133);
+        ArcadeStubCount(AUDIT_LINKED_EXPIRED_RACES);
     } else {
-        ArcadeStubCount(129);
+        ArcadeStubCount(AUDIT_UNLINKED_EXPIRED_RACES);
     }
     gPadEnableMask &= 0xBF8DFFFF;
     MusicPlay(6);

@@ -7,7 +7,7 @@ extern s32 gIdleRpmWobbleIndex, gPhysicsSubsteps;
 extern float gIdleRpmWobble[16];
 extern float gIdleRpm, gPhysicsStep;
 extern s32 gCatchUpActive, gCatchUpTimer;
-extern float gCatchUpWork, gDifficulty, gArcadeValue30Frac;
+extern float gCatchUpWork, gDifficulty, gArcadeDifficultyFrac;
 extern s32 gPrevCheckpointA, gPrevCheckpointB;
 extern s16 gAiPacing;
 extern void PathSelectCurrent(Racer *), PathUpdateProgress(Racer *);
@@ -78,7 +78,7 @@ void RacerPhysicsTask(void)
         racer->droopRate += gCatchUpWork * 0.25f;
         racer->gripScale -= gCatchUpWork * 0.2f;
         if (gAiPacing == 0) {
-            racer->speedBonus += gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
+            racer->speedBonus += gCatchUpWork * ((1.0f - gArcadeDifficultyFrac) * 7.822222f + 62.577778f);
         }
         if (racer->physicsFunc != 0) {
             racer->physicsFunc(racer);
@@ -88,7 +88,7 @@ void RacerPhysicsTask(void)
         racer->droopRate -= gCatchUpWork * 0.25f;
         racer->gripScale += gCatchUpWork * 0.2f;
         if (gAiPacing == 0) {
-            racer->speedBonus -= gCatchUpWork * ((1.0f - gArcadeValue30Frac) * 7.822222f + 62.577778f);
+            racer->speedBonus -= gCatchUpWork * ((1.0f - gArcadeDifficultyFrac) * 7.822222f + 62.577778f);
         }
         PathUpdateProgress(racer);
         racer->roadPos = PathRoadFraction(racer);

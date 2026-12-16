@@ -67,7 +67,7 @@ Where the reading is uncertain, the entry says so.
 | --- | --- | --- |
 | `MtxMulAcc33` | 0x80042074 | No caller. A 3x3-by-3x4 multiply-accumulate that resets its input and output pointers for every column, so it is not a real matrix product. |
 | `RandSkip` | 0x8004671C | No caller. Does not mask the table index. |
-| `PadComboCounters` | 0x80011A3C | No caller. Button combos that raise the arcade values (medium). |
+| `PadComboCounters` | 0x80011A3C | No caller. Button combos that raise four arcade operator settings (see below). |
 | Master volume (`gMasterVolume` and `MasterVolume*`) | 0x80046EB0 - | Adjusted by buttons and faded at the end of a race, but only reaches the empty `ArcadeStubSet`, so it has no effect. |
 | `gSoundZone28BSteps` | 0x8006D708 | Counter with no reader (medium). |
 | `SeqDebug*` | 0x800574B0 - | Debug strings of '0' and '1' per instance, track or voice. |
@@ -75,13 +75,23 @@ Where the reading is uncertain, the entry says so.
 ## Arcade leftovers
 
 Off Road Challenge began as an arcade game. These parts of the N64 code
-make the most sense as cabinet features (all medium confidence):
+make the most sense as cabinet features. The first two are confirmed by the
+arcade program (revision 1.63), which uses the same ids; the rest are medium
+confidence:
 
 - `ArcadeStubSet` (0x80048408) and `ArcadeStubCount` (0x80048410) are empty
-  functions called with audit-style ids and values (coins, master volume,
-  race events).
-- `ArcadeValueGet` (0x80048388) returns `gArcadeValue30/31/32/40`. They start
-  at 0 and only the uncalled `PadComboCounters` raises them.
+  functions. The cabinet kept audit counters in battery-backed RAM: plays,
+  continues, expired races, wins per truck and track, credits
+  (`ArcadeAuditId`, named from the arcade's audit screens).
+- `ArcadeValueGet` (0x80048388) returns four arcade operator settings:
+  `gArcadeDifficulty`, `gArcadeStartBonusTime`, `gArcadeCheckpointBonusTime`
+  and `gArcadeContinueCash`. They start at 0 and only the uncalled
+  `PadComboCounters` raises them. Every other setting reads as 0, so the
+  linked-play free race can never be awarded and the first-place one is never
+  announced.
+- The far limits `gObjFarLimit` (47296) and `gVertFarLimit` (63680) are
+  copied by `ObjPoolInit` to words that nothing reads; the arcade compares
+  object and corner depths with its copies.
 - `gCabinetLamps` (0x80094960) gets lamp bits (start prompt, chosen view,
   link-slot blink) that nothing reads.
 - `gRoadFeelRate` (0x8012C51C) and `gRoadFeelLevel` (0x8012C5A4) are eased by

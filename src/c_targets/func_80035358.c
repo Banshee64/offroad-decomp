@@ -45,7 +45,7 @@ void RaceFinishTask(void)
         TaskSetNext(CTX[1], 1);
         return;
     }
-    ArcadeStubSet(241, 0);
+    ArcadeStubSet(AUDIT_GAME_IN_PROGRESS, 0);
     ArcadeStubSet(174, 0);
     ClockStop();
     TaskKillClass(2048, 2049);

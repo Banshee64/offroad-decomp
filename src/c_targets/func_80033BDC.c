@@ -43,8 +43,8 @@ void CreditsStartWatchTask(void)
     D_80101D58 = -1;
     if ((gPadInputPressed[0] & 4) || (gPadInputPressed[1] & 4)) {
         if (CreditsSpend()) {
-            ArcadeStubCount(118);
-            ArcadeStubSet(241, 1);
+            ArcadeStubCount(AUDIT_TOTAL_STARTS);
+            ArcadeStubSet(AUDIT_GAME_IN_PROGRESS, 1);
             ArcadeStubSet(174, 1);
             D_80097144 = 0;
             gContinuing = 0;

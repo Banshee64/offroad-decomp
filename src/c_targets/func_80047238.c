@@ -18,6 +18,6 @@ void MasterVolumeTask(void)
         }
         TaskWait(0, 1);
         MasterVolumeInput();
-        ArcadeStubSet(47, gMasterVolume);
+        ArcadeStubSet(ARCADE_VOLUME, gMasterVolume);
     }
 }

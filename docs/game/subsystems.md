@@ -373,10 +373,12 @@ still in the N64 code. All entries below are (medium) confidence.
 - **Coins and credits.** `Credits*` and `ContinueTask` (0x8003371C) draw
   INSERT COINS and continue screens, with credit counts.
 - **Audit hooks.** `ArcadeStubSet` (0x80048408) and `ArcadeStubCount`
-  (0x80048410) are empty functions called with audit-style ids and values.
-  `ArcadeValueGet` (0x80048388) returns values that start at 0 and are
-  raised only by a button-combo routine (`PadComboCounters`, 0x80011A3C,
-  which has no caller).
+  (0x80048410) are empty functions; the cabinet stored audit counters and
+  operator settings there. `ArcadeValueGet` (0x80048388) returns four of the
+  operator settings, which start at 0 and are raised only by a button-combo
+  routine (`PadComboCounters`, 0x80011A3C, which has no caller). The ids are
+  `ArcadeSettingId` and `ArcadeAuditId`, named from the labels on the
+  arcade's own adjustment and audit screens.
 - **Cabinet outputs.** `gCabinetLamps` gets lamp bits that nothing reads.
   `gRoadFeelRate` and `gRoadFeelLevel` are eased by the one-player HUD and
   never read (likely force-feedback values).

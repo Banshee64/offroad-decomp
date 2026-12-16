@@ -22,13 +22,13 @@ s32 CreditsSpendCoins(void)
             }
             gCoins += gCoinSettings[5];
     }
-    ArcadeStubCount(0x6A);
+    ArcadeStubCount(AUDIT_PAID_CREDITS);
     whole = gCredits;
     gCreditsAvail = (whole + gExtraCredits) * gCoinSettings[5] + gCoins;
-    ArcadeStubSet(0xF5, whole);
-    ArcadeStubSet(0xF6, gCoins);
-    ArcadeStubSet(0xF7, gExtraCredits);
-    ArcadeStubCount(0x6D);
+    ArcadeStubSet(AUDIT_CREDITS, whole);
+    ArcadeStubSet(AUDIT_PARTIAL_CREDITS, gCoins);
+    ArcadeStubSet(AUDIT_BONUS_CREDITS, gExtraCredits);
+    ArcadeStubCount(AUDIT_SPEED_SHOP_CREDITS);
     gPlayerCash[gContinuePlayer] += 20;
     SoundPlay(0x43B);
     child = (u32 *)TASK_CTX(u32)[6];
