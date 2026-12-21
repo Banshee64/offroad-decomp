@@ -202,26 +202,37 @@ s32 FeShiftChoice(void)
 
 /* Checksum of the cabinet's settings memory: nine 50-word blocks read with
  * ArcadeStubRead, the first from 1600, then 2600 down to 1200. */
-/* 19 words differ: retail reduces block*25 as the induction (init 200,
- * -25 per block) and forms the offset as (n << 3) + 1200 after the
- * decrement; this form reduces block*200 as one induction. */
+/* 2 words differ: retail shifts n straight into the argument register
+ * (sll a0; addiu a0,a0,1200), here through v0. `n` steps by 25 on its own:
+ * any form that multiplies block inside the loop lets loop.c fold the
+ * offset into one induction (and with the offset set after the decrement,
+ * GCC 2.7 then starts it at 2800 instead of 1600: wrong code, real KMC
+ * too). The only exact form found reuses the inner loop's pointer `p` for
+ * n * 8, which no evidence supports. */
 s32 FeSettingsChecksum(void)
 {
     s32 *buffer = gRecordRows;
-    s32 sum = 0;
+    s32 sum;
     s32 block;
     s32 offset;
     s32 *p;
     s32 i;
+    s32 n;
 
+    block = 8;
+    sum = 0;
     offset = 1600;
-    for (block = 8; block >= 0; block--) {
+    n = 200;
+    while (block >= 0) {
         ArcadeStubRead(offset, 50, buffer);
         p = buffer;
         for (i = 49; i >= 0; i--) {
             sum += *p++;
         }
-        offset = block * 200 + 1000;
+        n -= 25;
+        block--;
+        offset = 1200;
+        offset += n * 8;
     }
     return sum;
 }
