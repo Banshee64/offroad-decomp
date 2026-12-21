@@ -1,6 +1,6 @@
 /* Front-end overlay: best-times name entry and best-times table
  * (0x803140A0-0x80315880). One retail object: pad words follow it. */
-/* Draft (not built): 10 of 11 functions match; func_803146C0 differs only
+/* Draft (not built): 10 of 11 functions match; FeCycleStep differs only
  * in its frame size (2 words). Move to src/frontend/ with this line as a
  * module line and add the rows when all match:
  * module: 0x803140A0 0x80315880 */
@@ -22,7 +22,7 @@ typedef struct FeRecord {
     /* 0x10 */ s32 truck;
 } FeRecord; /* 0x14 bytes */
 
-/* A sprite rectangle for func_8030F5F8. */
+/* A sprite rectangle for FeBlitRect. */
 typedef struct FeRect {
     s32 x, y, u, v, w, h;
 } FeRect;
@@ -49,38 +49,38 @@ extern void GameModeStartTask(void);
 extern s16 gContinuePlayer;
 extern s32 gNewRecordRank, gRecordTrack, gCreditStartUnused, gFirstBootMenu;
 extern FeRecord gBestTimeTables[][10];
-extern char *D_80082758[];        /* track names */
-extern u32 D_8009048C;            /* front-end sheet image base */
-extern u32 D_8012C34C;            /* front-end sheet palette base */
-extern FeRecord *D_8006E120;      /* best-times table of gRecordTrack */
-extern s32 D_8006D9C4;
+extern char *gTrackNames[];        /* track names */
+extern u32 gFeSheetImage;            /* front-end sheet image base */
+extern u32 gFeSheetPalette;            /* front-end sheet palette base */
+extern FeRecord *gRecordRows;      /* best-times table of gRecordTrack */
+extern s32 gBestTimesView;
 extern s32 D_800903B4;
-extern s32 D_800903C4;
-extern s32 D_800903C8;
+extern s32 gFeRowCount;
+extern s32 gFeCycle;
 extern u8 D_800903C9;
 extern s32 D_80090410;            /* row drop offset, halves each frame */
 extern s32 D_80096158;            /* last row that ticks as it scrolls in */
-extern s32 D_80096360;            /* blink timer: shown while >= 0 */
+extern s32 gFeBlinkTimer;            /* blink timer: shown while >= 0 */
 extern float D_80096A94;          /* table slide speed */
-extern s32 D_80097138;            /* letter being entered (0-2, 3 done) */
-extern s32 D_80097170;            /* letter under the cursor (0-38) */
-extern FeRecord D_80097188;       /* the new record: initials, then gNewRecordTime, gNewRecordTruck */
+extern s32 gFeEntryPos;            /* letter being entered (0-2, 3 done) */
+extern s32 gFeLetterCursor;            /* letter under the cursor (0-38) */
+extern FeRecord gNewRecordName;       /* the new record: initials, then gNewRecordTime, gNewRecordTruck */
 extern float D_800D4268;          /* table scroll */
 extern s32 D_800D5308;
-extern s32 D_80103B7C;            /* panel slide offset: 100 off screen */
+extern s32 gFePanelSlide;            /* panel slide offset: 100 off screen */
 extern float D_8012C360;          /* row drop position */
 
-extern s32 D_8031DF30;
-extern u8 D_8031F158[], D_8031FAD0[];
-extern s32 D_80322B54, D_80322B5C, D_80322C10, D_80322C3C, D_80322C64, D_80322C70;
+extern s32 gFeRecordInserted;
+extern u8 gFeMenuViewBestTimes[], gFeMenuSaveTimes[];
+extern s32 D_80322B54, gFePanelOffset, D_80322C10, D_80322C3C, D_80322C64, gMenuScreen;
 
-extern void func_8030DDF8(void);
-extern void func_8030F5F8(FeRect *rect, u32 image, u32 palette, s32 mode);
-void func_803140A0(s32 x, s32 y, s32 letter, s32 palette);
-void func_8031414C(s32 y, FeRecord *rec, s32 mode);
-void func_80314784(void);
-void func_80314AF4(u32 sound);
-void func_80314EE8(void);
+extern void FeInputReset(void);
+extern void FeBlitRect(FeRect *rect, u32 image, u32 palette, s32 mode);
+void FeDrawLetter(s32 x, s32 y, s32 letter, s32 palette);
+void FeDrawRecordRow(s32 y, FeRecord *rec, s32 mode);
+void FeNameEntryDraw(void);
+void FeCountdownSound(u32 sound);
+void FeRecordTableEnter(void);
 
 static const FeSprite D_80320D7C[8] = {
     { 0x48, 0x406, 0x00 }, { 0x00, 0x3DE, 0x10 }, { 0x90, 0x3D2, 0x20 }, { 0x48, 0x3D2, 0x30 },
@@ -94,7 +94,7 @@ static const FeSprite D_80320DDC[9] = {
 };
 
 /* One 24x40 letter from the letter sheet (10 per row). */
-void func_803140A0(s32 x, s32 y, s32 letter, s32 palette)
+void FeDrawLetter(s32 x, s32 y, s32 letter, s32 palette)
 {
     FeRect r;
 
@@ -104,13 +104,13 @@ void func_803140A0(s32 x, s32 y, s32 letter, s32 palette)
     r.v = (letter / 10) * 40;
     r.w = 24;
     r.h = 40;
-    func_8030F5F8(&r, D_8009048C + 0x8000, D_8012C34C + 0x2A0 + palette * 2, 0x300);
+    FeBlitRect(&r, gFeSheetImage + 0x8000, gFeSheetPalette + 0x2A0 + palette * 2, 0x300);
 }
 
 /* One best-times row at y: panel, initials, truck, time. Mode 0 is the
  * row being entered (letters up to the current one, the current one
  * blinking), 1 the new record's row, 2 other rows. */
-void func_8031414C(s32 y, FeRecord *rec, s32 mode)
+void FeDrawRecordRow(s32 y, FeRecord *rec, s32 mode)
 {
     FeRect r;
     FeSprite pic; /* unused: retail has 16 unused frame bytes here */
@@ -127,27 +127,27 @@ void func_8031414C(s32 y, FeRecord *rec, s32 mode)
     r.h = 66 - inset;
     r.u = 0;
     r.v = 0;
-    func_8030F5F8(&r, D_8009048C + 0x16600, D_8012C34C + 0x100, 0x300);
+    FeBlitRect(&r, gFeSheetImage + 0x16600, gFeSheetPalette + 0x100, 0x300);
     r.x = 212;
     r.w = 78;
     r.h = 66 - inset;
     r.u = 120;
-    func_8030F5F8(&r, D_8009048C + 0x17A00, D_8012C34C + 0x120, 0x300);
+    FeBlitRect(&r, gFeSheetImage + 0x17A00, gFeSheetPalette + 0x120, 0x300);
     r.x = 290;
     r.w = 134 - inset;
     r.h = 66 - inset;
     r.u = 0;
-    func_8030F5F8(&r, D_8009048C + 0x14500, D_8012C34C + 0x140, 0x300);
+    FeBlitRect(&r, gFeSheetImage + 0x14500, gFeSheetPalette + 0x140, 0x300);
     if (mode == 0) {
-        for (i = 0; i <= D_80097138; i++) {
-            if ((i != D_80097138 || D_80096360 >= 0) && i != 3) {
-                func_803140A0(114 + i * 31, y + 14, rec->initials[i], 0);
+        for (i = 0; i <= gFeEntryPos; i++) {
+            if ((i != gFeEntryPos || gFeBlinkTimer >= 0) && i != 3) {
+                FeDrawLetter(114 + i * 31, y + 14, rec->initials[i], 0);
             }
         }
     } else {
         palette = mode == 2 ? 0x70 : 0;
         for (i = 0; i < 3; i++) {
-            func_803140A0(114 + i * 31, y + 14, rec->initials[i], palette);
+            FeDrawLetter(114 + i * 31, y + 14, rec->initials[i], palette);
         }
     }
     truck = rec->truck;
@@ -157,8 +157,8 @@ void func_8031414C(s32 y, FeRecord *rec, s32 mode)
     r.v = 0;
     r.w = 72;
     r.h = 52;
-    func_8030F5F8(&r, D_8009048C + (D_80320D7C[truck].image << 7),
-                  D_8012C34C + D_80320D7C[truck].palette * 2, 0x300);
+    FeBlitRect(&r, gFeSheetImage + (D_80320D7C[truck].image << 7),
+                  gFeSheetPalette + D_80320D7C[truck].palette * 2, 0x300);
     palette = gDigitPaletteBase;
     if (mode < 2) {
         palette += 64;
@@ -178,7 +178,7 @@ void func_8031414C(s32 y, FeRecord *rec, s32 mode)
 }
 
 /* The table's header panel at y: track picture and name. */
-void func_803144DC(s32 y)
+void FeDrawRecordHeader(s32 y)
 {
     FeRect r;
     FeSprite pic; /* unused: retail has 16 unused frame bytes here */
@@ -189,65 +189,65 @@ void func_803144DC(s32 y)
     r.h = 64;
     r.u = 0;
     r.v = 0;
-    func_8030F5F8(&r, D_8009048C + 0x10500, D_8012C34C + 0x160, 0x300);
+    FeBlitRect(&r, gFeSheetImage + 0x10500, gFeSheetPalette + 0x160, 0x300);
     r.x = 180;
     r.w = 150;
     r.h = 64;
     r.u = 0;
-    func_8030F5F8(&r, D_8009048C + 0x12500, D_8012C34C + 0x180, 0x300);
+    FeBlitRect(&r, gFeSheetImage + 0x12500, gFeSheetPalette + 0x180, 0x300);
     r.x = 330;
     r.w = 154;
     r.h = 64;
     r.u = 0;
-    func_8030F5F8(&r, D_8009048C + 0xE500, D_8012C34C + 0x1A0, 0x300);
+    FeBlitRect(&r, gFeSheetImage + 0xE500, gFeSheetPalette + 0x1A0, 0x300);
     r.x = 48;
     r.y = y + 4;
     r.u = D_80320DDC[gRecordTrack].u;
     r.v = 0;
     r.w = 72;
     r.h = 52;
-    func_8030F5F8(&r, D_8009048C + (D_80320DDC[gRecordTrack].image << 7),
-                  D_8012C34C + D_80320DDC[gRecordTrack].palette * 2, 0x300);
+    FeBlitRect(&r, gFeSheetImage + (D_80320DDC[gRecordTrack].image << 7),
+                  gFeSheetPalette + D_80320DDC[gRecordTrack].palette * 2, 0x300);
     TextSetFont(0);
     gTextPalette = 96;
     gTextFlags |= 4;
-    TextDraw(230, y + 5, D_80082758[gRecordTrack]);
+    TextDraw(230, y + 5, gTrackNames[gRecordTrack]);
     TextSetFont(0);
 }
 
-/* Steps the cycling index in the low byte of D_800903C8 every 8 ticks
+/* Steps the cycling index in the low byte of gFeCycle every 8 ticks
  * (byte 1 is the tick count): up to count, then down to 0, bit 31 holds
  * the direction. Returns the index. */
 /* 2 words differ: retail frame is 16 bytes, ours 8 (one phantom pseudo
  * short). */
-s32 func_803146C0(s32 count)
+s32 FeCycleStep(s32 count)
 {
     s32 ticks;
     s32 state;
 
     ticks = D_800903C9;
     ticks -= gFrameTicks;
-    state = D_800903C8;
+    state = gFeCycle;
     if (ticks <= 0) {
         if (state & 0x80000000) {
-            if (((D_800903C8 = D_800903C8 - 1) & 0xFF) == 0) {
-                D_800903C8 ^= 0x80000000;
+            if (((gFeCycle = gFeCycle - 1) & 0xFF) == 0) {
+                gFeCycle ^= 0x80000000;
             }
         } else {
-            if (((D_800903C8 = D_800903C8 + 1) & 0xFF) == count) {
-                D_800903C8 ^= 0x80000000;
+            if (((gFeCycle = gFeCycle + 1) & 0xFF) == count) {
+                gFeCycle ^= 0x80000000;
             }
         }
-        D_800903C8 &= ~0x80000;
+        gFeCycle &= ~0x80000;
         ticks += 8;
     }
-    D_800903C8 = (D_800903C8 & 0xFF00FFFF) | (ticks << 16);
-    return D_800903C8 & 0xFF;
+    gFeCycle = (gFeCycle & 0xFF00FFFF) | (ticks << 16);
+    return gFeCycle & 0xFF;
 }
 
 /* Draws the name-entry screen: frame, blinking arrows, the letter strip
  * around the cursor and the new record's row. */
-void func_80314784(void)
+void FeNameEntryDraw(void)
 {
     FeRect r = { 55, 0, 0, 0, 256, 256 };
     s32 shift;
@@ -255,50 +255,50 @@ void func_80314784(void)
     s32 letter;
 
     TextSetFont(0);
-    shift = D_80103B7C * 4;
+    shift = gFePanelSlide * 4;
     r.x += shift;
-    func_8030F5F8(&r, D_8009048C, D_8012C34C + 0x1C0, 0xB00);
+    FeBlitRect(&r, gFeSheetImage, gFeSheetPalette + 0x1C0, 0xB00);
     r.u = 154;
     r.w = 80;
     r.h = 256;
     r.x += 256;
-    func_8030F5F8(&r, D_8009048C + 0xFA00, D_8012C34C + 0x1E0, 0xB00);
+    FeBlitRect(&r, gFeSheetImage + 0xFA00, gFeSheetPalette + 0x1E0, 0xB00);
     r.u = 0;
     r.w = 70;
     r.h = 256;
     r.x += 80;
-    func_8030F5F8(&r, D_8009048C + 0x20900, D_8012C34C + 0x240, 0xB00);
+    FeBlitRect(&r, gFeSheetImage + 0x20900, gFeSheetPalette + 0x240, 0xB00);
     r.u = 144;
     r.w = 70;
     r.h = 42;
     r.y += 256;
-    func_8030F5F8(&r, D_8009048C + 0x20300, D_8012C34C + 0x260, 0xB00);
+    FeBlitRect(&r, gFeSheetImage + 0x20300, gFeSheetPalette + 0x260, 0xB00);
     r.u = 154;
     r.w = 80;
     r.h = 42;
     r.x -= 80;
-    func_8030F5F8(&r, D_8009048C + 0xE500, D_8012C34C + 0x220, 0xB00);
+    FeBlitRect(&r, gFeSheetImage + 0xE500, gFeSheetPalette + 0x220, 0xB00);
     r.u = 0;
     r.w = 256;
     r.h = 42;
     r.x -= 256;
-    func_8030F5F8(&r, D_8009048C + 0xD000, D_8012C34C + 0x200, 0xB00);
-    if (D_80096360 >= 0) {
+    FeBlitRect(&r, gFeSheetImage + 0xD000, gFeSheetPalette + 0x200, 0xB00);
+    if (gFeBlinkTimer >= 0) {
         r.x = shift + 247;
         r.y = 205;
         r.w = 20;
         r.h = 22;
         r.u = 234;
         r.v = 0;
-        func_8030F5F8(&r, D_8009048C + 0xF000, D_8012C34C + 0x280, 0xB00);
+        FeBlitRect(&r, gFeSheetImage + 0xF000, gFeSheetPalette + 0x280, 0xB00);
         r.w = 20;
         r.h = 22;
         r.u = 234;
         r.y += 61;
-        func_8030F5F8(&r, D_8009048C + 0xE500, D_8012C34C + 0x280, 0xB00);
+        FeBlitRect(&r, gFeSheetImage + 0xE500, gFeSheetPalette + 0x280, 0xB00);
     }
     for (i = 0; i < 7; i++) {
-        letter = D_80097170 + i - 3;
+        letter = gFeLetterCursor + i - 3;
         if (letter < 0) {
             letter = 39;
         }
@@ -306,23 +306,23 @@ void func_80314784(void)
             letter = 39;
         }
         gTextX = shift + 137 + i * 36;
-        if (letter == D_80097170) {
-            func_803140A0(gTextX, 226, letter, 0);
+        if (letter == gFeLetterCursor) {
+            FeDrawLetter(gTextX, 226, letter, 0);
         } else {
-            func_803140A0(gTextX, 226, letter, 0x70);
+            FeDrawLetter(gTextX, 226, letter, 0x70);
         }
     }
-    shift = 19 - D_80103B7C * 4;
-    if (D_80097138 < 7) {
-        func_8031414C(shift, &D_80097188, 0);
+    shift = 19 - gFePanelSlide * 4;
+    if (gFeEntryPos < 7) {
+        FeDrawRecordRow(shift, &gNewRecordName, 0);
     } else {
-        func_8031414C(shift, &D_80097188, 1);
+        FeDrawRecordRow(shift, &gNewRecordName, 1);
     }
 }
 
 /* Counts D_80322C10 down and plays sound when it runs out; no countdown
  * without a new record. */
-void func_80314AF4(u32 sound)
+void FeCountdownSound(u32 sound)
 {
     if (gNewRecordRank == -1) {
         D_80322C10 = -1;
@@ -333,64 +333,64 @@ void func_80314AF4(u32 sound)
 }
 
 /* Enter the name-entry screen. */
-void func_80314B4C(void)
+void FeNameEntryEnter(void)
 {
-    D_80097188.initials[0] = 39;
-    D_80097188.initials[1] = 39;
-    D_80097188.initials[2] = 39;
-    D_80096360 = 15;
+    gNewRecordName.initials[0] = 39;
+    gNewRecordName.initials[1] = 39;
+    gNewRecordName.initials[2] = 39;
+    gFeBlinkTimer = 15;
     D_800903B4 = 19;
-    D_80097170 = 19;
+    gFeLetterCursor = 19;
     D_80322C10 = 4;
     D_800D5308 = 0;
-    D_80103B7C = 100;
+    gFePanelSlide = 100;
 }
 
 /* Name-entry input: right/left move the cursor over the letters, A or
  * Start picks (37 deletes, 38 ends). With three letters or the time up,
  * fills the rest and goes to the best-times table (state 6). */
-void func_80314BB0(void)
+void FeNameEntryUpdate(void)
 {
     s32 i;
 
     gContinuePlayer = 0;
-    D_80096360 -= gFrameTicks;
-    if (D_80096360 < -15) {
-        D_80096360 = 15;
+    gFeBlinkTimer -= gFrameTicks;
+    if (gFeBlinkTimer < -15) {
+        gFeBlinkTimer = 15;
     }
-    if (D_80103B7C > 16) {
-        D_80103B7C -= 8;
+    if (gFePanelSlide > 16) {
+        gFePanelSlide -= 8;
     } else {
-        D_80103B7C >>= 1;
+        gFePanelSlide >>= 1;
     }
     if (gPadInput[gContinuePlayer] & 0x1000000) {
-        if (D_80097170 < 38 && D_80322C3C == 0) {
-            D_80097170++;
+        if (gFeLetterCursor < 38 && D_80322C3C == 0) {
+            gFeLetterCursor++;
             SoundPlay(0x444);
             D_80322C3C += 6;
         }
-    } else if ((gPadInput[gContinuePlayer] & 0x800000) && D_80097170 > 0 && D_80322C3C == 0) {
-        D_80097170--;
+    } else if ((gPadInput[gContinuePlayer] & 0x800000) && gFeLetterCursor > 0 && D_80322C3C == 0) {
+        gFeLetterCursor--;
         SoundPlay(0x444);
         D_80322C3C += 6;
     }
-    func_80314AF4(0x48C);
+    FeCountdownSound(0x48C);
     D_80322C3C -= gFrameTicks;
     if (D_80322C3C < 0) {
         D_80322C3C = 0;
     }
-    if (D_80097170 < 37) {
-        D_80097188.initials[D_80097138] = D_80097170;
+    if (gFeLetterCursor < 37) {
+        gNewRecordName.initials[gFeEntryPos] = gFeLetterCursor;
     } else {
-        D_80097188.initials[D_80097138] = 39;
+        gNewRecordName.initials[gFeEntryPos] = 39;
     }
     if (gPadInputPressed[gContinuePlayer] & 0x24) {
         gPadInputPressed[gContinuePlayer] &= ~0x24;
-        switch (D_80097170) {
+        switch (gFeLetterCursor) {
         case 37:
-            if (D_80097138 > 0) {
+            if (gFeEntryPos > 0) {
                 SoundPlay(0x432);
-                D_80097138--;
+                gFeEntryPos--;
             }
             break;
         case 38:
@@ -399,65 +399,65 @@ void func_80314BB0(void)
             break;
         default:
             SoundPlay(0x43B);
-            D_80097138++;
-            if (D_80097138 > 3) {
-                D_80097138 = 3;
+            gFeEntryPos++;
+            if (gFeEntryPos > 3) {
+                gFeEntryPos = 3;
             }
             break;
         }
     }
-    if (gRaceTimeLeft == 0 || D_80097138 >= 3) {
-        if (D_80097138 < 3) {
-            if (D_80097170 >= 37) {
-                if (D_80097138 == 0) {
-                    D_80097170 = 0;
+    if (gRaceTimeLeft == 0 || gFeEntryPos >= 3) {
+        if (gFeEntryPos < 3) {
+            if (gFeLetterCursor >= 37) {
+                if (gFeEntryPos == 0) {
+                    gFeLetterCursor = 0;
                 } else {
-                    D_80097170 = 39;
+                    gFeLetterCursor = 39;
                 }
             }
-            for (i = D_80097138; i < 3; i++) {
-                D_80097188.initials[i] = D_80097170;
+            for (i = gFeEntryPos; i < 3; i++) {
+                gNewRecordName.initials[i] = gFeLetterCursor;
             }
         }
-        func_8030DDF8();
-        D_80322C70 = 6;
-        func_80314EE8();
-        D_80103B7C += 20;
+        FeInputReset();
+        gMenuScreen = 6;
+        FeRecordTableEnter();
+        gFePanelSlide += 20;
     }
 }
 
 /* Enter the best-times table: inserts the new record at gNewRecordRank
  * (once) and sets the rows to drop in from the top. */
-void func_80314EE8(void)
+void FeRecordTableEnter(void)
 {
     s32 i;
     s32 rows;
 
-    D_80096360 = 15;
-    D_80103B7C = 100;
+    gFeBlinkTimer = 15;
+    gFePanelSlide = 100;
     gRaceTimeLeft = 0;
     D_80322C3C = 0;
     D_80322C10 = 4;
     D_80322B54 = 0;
     D_800D4268 = 69.0f;
-    D_8006E120 = gBestTimeTables[gRecordTrack];
+    gRecordRows = gBestTimeTables[gRecordTrack];
     D_80096A94 = 5.75f;
-    if (gNewRecordRank != -1 && D_8031DF30 == 0) {
+    if (gNewRecordRank != -1 && gFeRecordInserted == 0) {
         for (i = 9; i >= gNewRecordRank; i--) {
             if (i != 9) {
-                D_8006E120[i + 1] = D_8006E120[i];
+                gRecordRows[i + 1] = gRecordRows[i];
             }
         }
-        D_8006E120[gNewRecordRank] = D_80097188;
-        D_800903C4 = 10;
-        D_80322B5C = 200;
+        gRecordRows[gNewRecordRank] = gNewRecordName;
+        gFeRowCount = 10;
+        gFePanelOffset = 200;
     } else {
         /* Same stores in both arms: retail cross-jumps them and reloads
-         * D_800903C4 after the join. */
-        D_800903C4 = 10;
-        D_80322B5C = 200;
+         * gFeRowCount after the join. */
+        gFeRowCount = 10;
+        gFePanelOffset = 200;
     }
-    rows = D_800903C4;
+    rows = gFeRowCount;
     D_800D4268 = (10 - rows) * 65;
     if (D_800D4268 >= 371.0f) {
         D_800D4268 = 371.0f;
@@ -476,20 +476,20 @@ void func_80314EE8(void)
 
 /* Draws the best-times table: rows drop in one by one, then the table
  * scrolls up to the header. */
-void func_8031512C(void)
+void FeRecordTableDraw(void)
 {
     s32 i;
     s32 y;
     s32 d;
 
-    if (D_80103B7C < 100) {
-        func_80314784();
-        if (D_80103B7C < 16) {
-            D_80103B7C *= 2;
+    if (gFePanelSlide < 100) {
+        FeNameEntryDraw();
+        if (gFePanelSlide < 16) {
+            gFePanelSlide *= 2;
         } else {
-            D_80103B7C += 8;
-            if (D_80103B7C > 100) {
-                D_80103B7C = 100;
+            gFePanelSlide += 8;
+            if (gFePanelSlide > 100) {
+                gFePanelSlide = 100;
             }
         }
     }
@@ -543,7 +543,7 @@ void func_8031512C(void)
         y += (s32)(D_800D4268 + 0.5f);
         if (y >= -66 && y < 377) {
             if (i == gNewRecordRank) {
-                if (D_80096360 >= 0) {
+                if (gFeBlinkTimer >= 0) {
                     gTextPalette = 0;
                     goto draw;
                 }
@@ -557,9 +557,9 @@ void func_8031512C(void)
                 gTextFlags &= ~10;
             }
             if (i == gNewRecordRank) {
-                func_8031414C(y, &D_8006E120[i], 1);
+                FeDrawRecordRow(y, &gRecordRows[i], 1);
             } else {
-                func_8031414C(y, &D_8006E120[i], 2);
+                FeDrawRecordRow(y, &gRecordRows[i], 2);
             }
         }
     }
@@ -573,41 +573,41 @@ void func_8031512C(void)
     }
     y += (s32)(D_800D4268 + 0.5f);
     if (y >= -63) {
-        func_803144DC(y);
+        FeDrawRecordHeader(y);
     }
-    if (D_80103B7C >= 100 && D_80322B5C < 200) {
-        D_80322B5C += 8;
+    if (gFePanelSlide >= 100 && gFePanelOffset < 200) {
+        gFePanelOffset += 8;
     }
 }
 
 /* Best-times table input: on Start (results mode) or when the scroll has
  * ended, leaves to the menu or back to GameModeStartTask. */
-void func_80315684(void)
+void FeRecordTableUpdate(void)
 {
     FeMenuTask *task;
 
-    func_80314AF4(0x468);
-    D_80096360 -= gFrameTicks;
-    if (D_80096360 < -15) {
-        D_80096360 = 15;
+    FeCountdownSound(0x468);
+    gFeBlinkTimer -= gFrameTicks;
+    if (gFeBlinkTimer < -15) {
+        gFeBlinkTimer = 15;
     }
     if ((gGameMode == 4 && (gPadInputPressed[gContinuePlayer] & 4))
         || (D_80322C3C <= 0 && D_80322B54 != 0)) {
-        if (D_8006D9C4 == 1) {
+        if (gBestTimesView == 1) {
             gFirstBootMenu = 1;
             gFrameFunc = gFrameFuncDefault;
             task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            task->menu = D_8031F158;
+            task->menu = gFeMenuViewBestTimes;
             task->flag = 0;
-            D_8006D9C4 = 0;
+            gBestTimesView = 0;
             return;
         }
-        if (gNewRecordRank != -1 && gGameMode != 7 && D_8031DF30 == 0) {
+        if (gNewRecordRank != -1 && gGameMode != 7 && gFeRecordInserted == 0) {
             gFirstBootMenu = 1;
-            D_8031DF30 = 1;
+            gFeRecordInserted = 1;
             gFrameFunc = gFrameFuncDefault;
             task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            task->menu = D_8031FAD0;
+            task->menu = gFeMenuSaveTimes;
             task->flag = 0;
             TaskExit();
             return;
@@ -618,8 +618,8 @@ void func_80315684(void)
             gGameMode = 0;
         }
         gNewRecordRank = -1;
-        D_80322C70 = -1;
-        D_8031DF30 = 0;
+        gMenuScreen = -1;
+        gFeRecordInserted = 0;
         TaskKillClass(0xC000, 0xC000);
         TaskCreate(GameModeStartTask, 0xC000);
         GfxFullScreenQuad();

@@ -120,10 +120,10 @@ it to 0x8030CA40 before calling into it. Named entry points:
 | 0x8030D078 | `FrontEndResultsTask` | Results after a race with no new record |
 | 0x8030D4F8 | `FrontEndStateTask` | State machine for record entry and the attract mode |
 | 0x8030EF04 | `FrontEndAssetsInit` | Loads banks 0x0F and 0x0E and unpacks sprite sheets |
-| 0x80310254 | (unnamed) | Truck-select input: a direct pick from `TruckSelectReadButton` (0x80007A20) goes to 0x8030E308, else the stick moves `gPlayerTruckPick` |
+| 0x80310254 | `FeScreenTruckSelect` | Truck-select input: a direct pick from `TruckSelectReadButton` (0x80007A20) goes to `FeTruckSwap`, else the stick moves `gPlayerTruckPick` |
 | 0x803159E4 | `FrontEndSplashTask` | Splash screen for modes 0 and 6 |
 | 0x8031C454 | `FrontEndMenuTask` | Menu task; takes a menu table |
-| 0x8031EF68 | `gFrontEndMainMenu` | Data, not code: the main menu table |
+| 0x8031EF68 | `gFeMenuMain` | The main menu table |
 
 Layout: ROM 0x38A370-0x39FC10 (0x158A0 bytes, stored raw), loaded to
 0x8030CA40-0x803222E0. Code runs to 0x8031D0B0 (232 functions, listed in

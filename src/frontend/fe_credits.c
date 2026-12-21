@@ -25,35 +25,35 @@ extern void DemoRaceStartTask(void);
 /* Credits lines, four words each: y in scroll space (-1 ends the list),
  * font, palette and the text address. Read as a word table: the y
  * reads must not pass the gTextPalette store (retail order). */
-extern s32 D_8031E760[];
-extern s32 D_80322C9C;
-extern void func_8030EAC8(void);
-extern void func_80315F70(void);
+extern s32 gFeCreditLines[];
+extern s32 gFeCreditsTimer;
+extern void FeRecordSceneInit(void);
+extern void FeLogoZoomOutStep(void);
 
-/* Shared setup: a 240-frame countdown in D_80322C9C, func_8030EAC8 and
+/* Shared setup: a 240-frame countdown in gFeCreditsTimer, FeRecordSceneInit and
  * the keyframe camera. */
-void func_80313C80(void)
+void FeCreditsSetup(void)
 {
-    D_80322C9C = 240;
-    func_8030EAC8();
+    gFeCreditsTimer = 240;
+    FeRecordSceneInit();
     CameraStartKeyTrack();
 }
 
-void func_80313CB4(void)
+void FeCreditsStub(void)
 {
 }
 
-/* Draw the sky and objects until D_80322C9C counts down to 0, then clear
+/* Draw the sky and objects until gFeCreditsTimer counts down to 0, then clear
  * the pads, kill the front-end tasks and start the attract-mode demo race
  * (DemoRaceStartTask, start time 30, game mode 1). */
-void func_80313CBC(void)
+void FeCreditsToDemoTask(void)
 {
     for (;;) {
         SkyDraw(2);
-        func_80313CB4();
+        FeCreditsStub();
         ObjSortAll(0);
         ObjDrawAll();
-        if (--D_80322C9C != 0) {
+        if (--gFeCreditsTimer != 0) {
             TaskWait(0, 1);
             continue;
         }
@@ -72,23 +72,23 @@ void func_80313CBC(void)
 }
 
 /* Like the credits without text: run the scene for 240 frames, then hand
- * over to func_80313CBC with 30 frames. */
-void func_80313DCC(void)
+ * over to FeCreditsToDemoTask with 30 frames. */
+void FeCreditsIdleTask(void)
 {
     gSpriteQuad = gFullScreenSprite;
-    func_80313C80();
+    FeCreditsSetup();
     for (;;) {
         SkyDraw(2);
-        func_80313CB4();
+        FeCreditsStub();
         ObjSortAll(0);
         ObjDrawAll();
-        func_80315F70();
-        if (--D_80322C9C != 0) {
+        FeLogoZoomOutStep();
+        if (--gFeCreditsTimer != 0) {
             TaskWait(0, 1);
             continue;
         }
-        D_80322C9C = 30;
-        TaskCreateRaw(func_80313CBC, 0xC000);
+        gFeCreditsTimer = 30;
+        TaskCreateRaw(FeCreditsToDemoTask, 0xC000);
         TaskExit();
     }
 }
@@ -97,20 +97,20 @@ void func_80313DCC(void)
  * 96 lines and font 1 palette 64 lines), then scroll them up one row a
  * frame over the sky and objects, drawing the lines with y 1-399, until
  * the offset passes -3799; then reset the racer trucks and start
- * func_80313CBC. */
-void func_80313E80(void)
+ * FeCreditsToDemoTask. */
+void FeCreditsScrollTask(void)
 {
     s32 *line;
     s32 y; /* line y while laying out, then the scroll offset */
 
-    line = D_8031E760;
+    line = gFeCreditLines;
     gDemoRacer = 0;
     gSpriteQuad = gFullScreenSprite;
     y = 400;
     RaceSetupEntrants();
     RaceChooseAiTrucks();
     RacerSpawnTruckObjs(gRacerTrucks, gNumRacers);
-    func_80313C80();
+    FeCreditsSetup();
     SoundStart(438, gEffectsVolume);
     do {
         line[0] = y;
@@ -131,7 +131,7 @@ void func_80313E80(void)
     y = 0;
     for (;;) {
         y--;
-        line = D_8031E760;
+        line = gFeCreditLines;
         do {
             if ((u32)(line[0] + y - 1) < 399) {
                 TextSetFont(line[1]);
@@ -141,10 +141,10 @@ void func_80313E80(void)
             line += 4;
         } while (line[0] != -1);
         SkyDraw(2);
-        func_80313CB4();
+        FeCreditsStub();
         ObjSortAll(0);
         ObjDrawAll();
-        func_80315F70();
+        FeLogoZoomOutStep();
         if (y >= -3799) {
             TaskWait(0, 1);
             continue;
@@ -153,8 +153,8 @@ void func_80313E80(void)
         gRacerTrucks[1] = 1;
         gRacerTrucks[2] = 2;
         gRacerTrucks[3] = 3;
-        D_80322C9C = 30;
-        TaskCreateRaw(func_80313CBC, 0xC000);
+        gFeCreditsTimer = 30;
+        TaskCreateRaw(FeCreditsToDemoTask, 0xC000);
         SoundStopAll();
         gNewRecordRank = -1;
         TaskExit();

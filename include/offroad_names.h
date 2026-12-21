@@ -61,7 +61,7 @@
 #define CameraProbeGround func_80006B34 /* ground height under a point for the view: func_8003DE0C off-road, func_8003DA6C on-road */
 #define CameraProgressDelta func_80006C10 /* progress minus the camera's track distance; minimum over both views in 2P */
 #define CameraResetAll func_80006C50 /* resets both views' cameras, modes, params and per-view tables */
-#define CameraStartKeyTrack func_80006EE4 /* single view in mode 7 (keyframe) on D_80096A50[D_80097128]; starts CameraTask; only caller is front-end overlay 5 (0x80313C9C) */
+#define CameraStartKeyTrack func_80006EE4 /* single view in mode 7 (keyframe) on D_80096A50[D_80097128]; starts CameraTask; only caller is FeCreditsSetup in the front-end overlay */
 #define CameraStartDemo func_80007088 /* single view in mode 6 or 9 by D_80096178; starts CameraTask; called from demo race setup func_80032B7C */
 #define CameraStartRace func_800072BC /* sets 1P/2P camera constants, binds each player's camera to their racer object and mode, starts CameraTask */
 #define RacerCheckCheckpoint func_80007760 /* human racer crossing the track's next checkpoint section adds the bonus time to gRaceTimeLeft; flags announcer */
@@ -72,7 +72,7 @@
 #define ClockStopCountdown func_80007904 /* gCountdownActive = 0 */
 #define ClockStartCountdown func_80007914 /* gCountdownActive = 1, gClockRunning = 1 */
 #define ClockTick func_80007930 /* adds 1-2 hundredths per frame (60 Hz carry), rolls seconds/minutes, decrements gRaceTimeLeft per second */
-#define TruckSelectReadButton func_80007A20 /* only caller is the overlay-5 truck-select handler 80310254 (jal at 80310294): a choice >= 0 goes straight to 8030E308(choice, 0), which looks up gDefaultRacerTrucks[choice]; otherwise the stick moves gPlayerTruckPick. Returns 0-3 for the four menu input flags 0x20000000/0x20000/0x10000000/0x700000 of player gContinuePlayer, -1 for none */
+#define TruckSelectReadButton func_80007A20 /* only caller is FeScreenTruckSelect (front-end overlay): a choice >= 0 goes straight to FeTruckSwap(choice, 0), which looks up gDefaultRacerTrucks[choice]; otherwise the stick moves gPlayerTruckPick. Returns 0-3 for the four menu input flags 0x20000000/0x20000/0x10000000/0x700000 of player gContinuePlayer, -1 for none */
 #define TruckSelectUnused1 func_80007A94 /* empty; no callers or pointers in the ROM */
 #define TruckSelectStub func_80007A9C /* empty; the front-end overlay calls it when it resets its screens (0x8030D5DC) */
 #define RacerHitObjStub func_80007AB0 /* empty; called with (object, racer) by RacerCollideProps for unbreakable props and by RacerCollideObjects */
@@ -420,7 +420,7 @@
 #define AssetImageAddr func_80040E4C /* identity helper applied to the descriptor image word (word 3, metadata word 2) by AssetDescUnpack and TextFontAdd; result used as image/texture base */
 #define TruckAssetsClear func_80040E60 /* Zeroes the 12-entry loaded flags D_800963E0 (one per truck id spawned by 80031054) */
 #define TruckLoadAsset func_80040E84 /* DMA-loads table entry D_8006EBE0[id]; ids {1,5,8},{3,7,9},{2,6,10},{0,4,11} share a buffer so others are cleared */
-#define AssetLoadFrontEndBankF func_80040FBC /* AssetLoad(15,0) (asset 0x0F -> 0x8024F7C0); only caller is overlay-5 front-end init 8030EF04 (jal at 8030EF1C), notes/missing_nonvehicle_recovery: bank 0F holds the 47 front-end object templates */
+#define AssetLoadFrontEndBankF func_80040FBC /* AssetLoad(15,0) (asset 0x0F -> 0x8024F7C0); only caller is FrontEndAssetsInit in the front-end overlay; bank 0F holds the 47 front-end object templates */
 #define AssetLoadFrontEndBankE func_80040FE0 /* AssetLoad(14,0) (asset 0x0E, 0x90E30 bytes -> 0x801BE990); called by overlay 8030EF04 (8030EF24) and the overlay menu task 8031C454 (8031C490), which then unpacks its trailer descriptor with AssetDescUnpack */
 #define AssetLoadHudFonts func_80041004 /* GameMain (80041030) boot: AssetLoad(4,0); asset 4 loads to 0x801A6490-0x801BE990, the range holding gFontTable D_801A9E00, the HUD glyph sheet D_801ACC30 and gHudSheetDesc/gHudSprites D_801BE768/778 */
 #define GameMain func_80041030 /* Boot: video init, VI callback 80041918, waits 5 retraces, inits tasks/sound/objects, sets gFrameFunc, enters 80041118 */
@@ -547,7 +547,7 @@
 #define LinkStubDropped func_80048310 /* (medium) empty stub, called only when gLinkDisabled & 2 (linked players dropped): GameModeStartTask (80032630) modes 0 and 2, and the overlay-5 race start at 803110B4 */
 #define TrackStubTask func_80048318 /* empty task; the front-end overlay creates it (TaskCreateRaw, 0xC000) after calling TrackStub */
 #define LinkStubTask func_80048320 /* empty task body started by LinkWaitTask and 80032630 when the link is off */
-#define LinkStubSetState func_80048328 /* empty stub taking s32: RaceStartTask (80034A08) calls it with 3 when gLinkSession != 0, DemoRaceStartTask (80032B7C) with 7 when gLinkDisabled == 0; 3/7 are the RaceLinkPacket header slot states (3 racing, 7 waiting for the start) */
+#define LinkStubSetState func_80048328 /* empty stub taking s32: RaceStartTask (80034A08) calls it with 3 when gLinkSession != 0, DemoRaceStartTask (80032B7C) with 7 when gLinkDisabled == 0, the front-end splash with 6; 3/7 are the RaceLinkPacket header slot states (3 racing, 7 waiting for the start) */
 #define LinkSendStub func_80048330 /* empty; called after gLinkSyncTimeLeft is stored (RaceInputTask, LinkWaitTask, GfxFullScreenQuad) */
 #define TrackStub func_80048338 /* empty; the front-end overlay calls it before creating TrackStubTask */
 #define LinkStubModeBegin func_80048340 /* empty stub, called only under gLinkDisabled == 0 as the first step of GameModeStartTask (80032630), DemoRaceStartTask (80032B7C) and RaceStartTask (80034A08) */
@@ -612,7 +612,7 @@
 #define ObjRelease func_8004C4AC /* Runs the release hooks (flags D_8007F970/D_8007F96C) and pushes the object onto the free list D_8007F834 */
 #define ObjFreeFromList func_8004C524 /* Unlinks object from a secondary-linked list (+4) and frees it (0x2000 objects go to free list D_8007F838) */
 #define ObjFree func_8004C658 /* Removes an object from whichever list its flags put it on and returns it to the free list; ~20 callers */
-#define ObjFreeFromList2000 func_8004C7BC /* ObjFreeFromList on the 0x2000-flag list D_8007F874; no callers */
+#define ObjFreeFromList2000 func_8004C7BC /* ObjFreeFromList on the 0x2000-flag list D_8007F874; called by the front-end overlay (FeTruckSwap, FeSceneFree) */
 #define ObjFreeTagged func_8004C7E4 /* Frees every object on all lists whose tag (+0x18) & mask == tag (used for section unloads) */
 #define ObjFreeTaggedActive func_8004C83C /* (medium) ObjFreeTagged pass over list D_8007F848 (the drawn list), skipping D_8007F964-flagged objects */
 #define ObjSubListFreeTagged func_8004C954 /* Frees tag-matching objects of a secondary-linked list; persistent (D_8007F964) ones only unresolve links */
@@ -921,13 +921,238 @@
 #define __moddi3 func_80069B80 /* KMC libgcc signed 64-bit remainder: negates operands, sign from the dividend only, returns remainder (t1 / a0:a1) with tail 80069C18 negating; caller __ll_mod in 80061910 (jal then sign-adjust loop) */
 #define __udivdi3 func_80069C40 /* unsigned 64-bit quotient: hi(divisor) == 0 -> 80069A04 else 80069908; caller __ull_divremi 80061950 (its comment already says __udivdi3) and 80061884 */
 #define __umoddi3 func_80069C60 /* asm-only entry (disasm 80069C60): same split as __udivdi3 but returns the remainder (v1 = t1 from mfhi, or a0:a1 after the long loop); callers 80061870, 800618E0, 800619B4 and __ull_divremi (comment already says __umoddi3) */
+#define FeNewGameReset func_8030CA40 /* front end: a new game resets both players' tuning and cash */
+#define FeMainStub func_8030CB2C /* front end: empty */
+#define FeShopBuy func_8030CB34 /* front end: buy one level of the selected upgrade with the player's cash */
+#define FeStickChoice func_8030CD18 /* front end: left/right on the stick as 1/0, else the current choice */
+#define FeStickChoiceClick func_8030CD8C /* front end: FeStickChoice with a click when the choice changes */
+#define FeShiftChoice func_8030CDD4 /* front end: automatic/manual shift choice, confirmed by A/Start or time out */
+#define FeSettingsChecksum func_8030CEC8 /* front end: checksum of the cabinet settings memory (ArcadeStubRead blocks) */
+#define FeSettingsSave func_8030CF58 /* front end: write the cabinet settings and their checksum (arcade stubs) */
+#define FeStateReset func_8030CFA4 /* front end: reset truck pick, sprite timers, input words, road feel and tuning */
 #define FrontEndResultsTask func_8030D078 /* (medium) overlay task for mode 4 without a record: with gContinuing writes a packed gFinishTime/place record (gQualifyStage, gPrizeLastPlace, gRaceEndedByTimeout), loops SkyDraw/ObjSortAll/ObjDrawAll, then SoundStopAll, TaskCreate(RaceStartTask), sets gGameMode/gFrameFunc, TaskKillClass, TaskExit */
-#define FrontEndStateTask func_8030D4F8 /* (medium) overlay task started by GameModeStartTask for mode 4 with gNewRecordRank set and for mode 7: each frame SpriteDrawFullScreen, calls enter/step pointers from the {fn,fn} table 8031E6B4 indexed by state 80322C70 (0..15), draws via 8030FA1C, TaskExit when state leaves 0..15 */
+#define FrontEndStateTask func_8030D4F8 /* (medium) overlay task started by GameModeStartTask for mode 4 with gNewRecordRank set and for mode 7: each frame SpriteDrawFullScreen, calls the {enter, update} pointers of gFeScreens indexed by gMenuScreen (0..15), draws via FeDrawFrame, TaskExit when the screen leaves 0..15 */
+#define FeScreensReset func_8030D5DC /* front end: reset the state, build the turntable scene, reset the frame counters */
+#define FeTruckPickDefaults func_8030D614 /* front end: default truck pick order and racer trucks */
+#define FeClockReset func_8030D690 /* front end: ClockResetTime(time), or altTime when gFeAltClock is set */
+#define FeCameraClearanceSync func_8030D6C0 /* front end: road clearance from the camera height */
+#define FeSelectTruckSlot func_8030D6DC /* front end: make a truck slot's platform, object and body current */
+#define FeTruckBounce func_8030D73C /* front end: bounce/settle the current truck on its platform */
+#define FeTruckPlaceOnPlatform func_8030DB7C /* front end: put the current truck on its platform */
+#define FeCameraTrackTruck func_8030DCC0 /* front end: turn the camera a step towards the current truck */
+#define FeInputReset func_8030DDF8 /* front end: clear the front-end input and screen state */
+#define FeSceneDepthSort func_8030DE48 /* front end: depth keys that keep the turntable scene drawn in order */
+#define FeTruckSwap func_8030E308 /* front end: swap a slot's truck with its alternative */
+#define FeSceneFree func_8030E5F4 /* front end: free the turntable scene but one truck and the lights */
+#define FeVecLerpStep func_8030E750 /* front end: move a vector 1/steps of the way to a target */
+#define FeAngleLerpStep func_8030E7FC /* front end: the same for binary angles, the shorter way round */
+#define FeCreditsLayoutTask func_8030EA08 /* front end: credits text layout, then the end-of-step task */
+#define FeContinueLayout func_8030EA7C /* front end: continue text layout, then ContinueTask */
+#define FeRecordSceneInit func_8030EAC8 /* front end: the record-entry scene (demo truck and four sky objects) */
+#define FeSceneObjSpawn func_8030EDF0 /* front end: spawn one scene object from a template at its placement */
 #define FrontEndAssetsInit func_8030EF04 /* overlay 5 (asset 5 at 0x8030CA40, loaded by GameModeStartTask 80032630 just before this call): zeroes gSpriteQuadOffsetS/gSpriteSrcY, loads banks 0F/0E, switch on gGameMode unpacks sheet descriptors (AssetDescUnpack x9, digit sheet gHudGlyphSheetDesc -> gDigitPaletteBase/Palette), SkyLoad */
-#define FrontEndSplashTask func_803159E4 /* (medium) overlay task for modes 0/6: MasterVolumeSet, gSpriteQuad=gFullScreenSprite, holds SpriteDrawFullScreen for a 120-tick countdown (8031EBC0 -= gFrameTicks), then creates tasks 80316038 and 80315990 and exits */
-#define FrontEndMenuTask func_8031C454 /* (medium) overlay task; GameModeStartTask passes a data table in t[5] (8031EF68 mode 2, 8031FB20 when D_8006D9B0==1) and a flag in t[6]; loads bank 0E + truck assets, TextSetFont/gTextPalette text, reads gPadInputPressed and plays SoundPlay on moves, starts CreditsPromptTask/CreditsStartWatchTask on exit */
-#define gFrontEndMainMenu func_8031EF68 /* data, not code: overlay-5 menu table passed by GameModeStartTask (80032630, mode 2) to FrontEndMenuTask in t[5]; ROM 0x39C898 holds item records {x,y,z?,string,handler} with strings ONE_PLAYER (80320F58), TWO_PLAYER (80320F4C), OPTIONS (80320F44); sibling 8031FB20 is the CONNECT AGAIN / REPAIR (Controller Pak) menu */
-#define gFrontEndPakMenu func_8031FB20 /* data, not code: the overlay-5 CONNECT AGAIN / REPAIR (Controller Pak) menu table */
+#define FeTurntableInit func_8030F0D0 /* front end: build the truck-select turntable scene */
+#define FeBlitRect func_8030F5F8 /* front end: blit an image rectangle at its own size */
+#define FeBlitRectScaled func_8030F754 /* front end: blit an image rectangle stretched to width x height */
+#define FeDrawTitle func_8030F8A8 /* front end: the title panel of a screen */
+#define FeDrawFrame func_8030FA1C /* front end: bottom panel, flags and the screen title */
+#define FeScreenIntro func_8030FC20 /* front end screen 0: the camera flies in to the player's truck */
+#define FePlatformRaise func_8030FD24 /* front end: raise a truck platform */
+#define FePlatformLower func_8030FDDC /* front end: lower a truck platform */
+#define FeDrawStatsPanel func_8030FE50 /* front end: the truck's name and four stat bars */
+#define FeScreenSelectPanel func_8031003C /* front end screen 1: slide the stats panel in */
+#define FeTurntableTurn func_80310094 /* front end: turn the turntable and place the platforms */
+#define FeScreenTruckSelect func_80310254 /* front end screen 1: truck select */
+#define FeLightsPlace func_80310538 /* front end: place the 32 turntable lights */
+#define FeScreenToShift func_803105E8 /* front end screen 2: move to the shift choice */
+#define FeScreenShiftDraw func_8031080C /* front end screen 3: draw the automatic/manual signs */
+#define FeShiftChoiceUpdate func_803109A0 /* front end: shift choice screen update */
+#define FeShopEnter func_80310BE0 /* front end: enter the upgrade shop (or the free-race screen) */
+#define FeShopTimeout func_80310F0C /* front end: leave the shop on B or time out */
+#define FeGameOverScreen func_80311030 /* front end: GAME OVER, then the attract mode */
+#define FeFreeGameScreen func_80311174 /* front end: FREE GAME, then the continue screen */
+#define FeMenuCursorStep func_80311270 /* front end: move the screen cursor with wrap-around and a click */
+#define FeShopDraw func_80311338 /* front end: draw the upgrade shop */
+#define FeShopUpdate func_803119CC /* front end: the upgrade shop */
+#define FeTrackSelectDraw func_80312878 /* front end: draw the track select */
+#define FeShopToTrackSelect func_80312C70 /* front end: from the shop to the track select */
+#define FeQualifyNextTrack func_80312F24 /* front end: next qualifying track; unlocks bonus tracks */
+#define FeTrackGridCursor func_8031324C /* front end: move the track-select cursor on its 2x3 grid */
+#define FeTrackSelectUpdate func_80313398 /* front end: the track select */
+#define FePrepareToRace func_80313704 /* front end: PREPARE TO RACE and the track name */
+#define FeTurnTruckTick func_803139FC /* front end: count frames while turning the truck */
+#define FeSelectStub func_80313A64 /* front end: empty */
+#define FeDrawPlayerLabel func_80313A6C /* front end: PLAYER 1/2 or B-MAIN MENU at the foot of the screen */
+#define FeQuitCheck func_80313B80 /* front end: B on screens 1, 3 and 10 gives up (GAME OVER) */
+#define FeCreditsSetup func_80313C80 /* front end: countdown, record scene and keyframe camera */
+#define FeCreditsStub func_80313CB4 /* front end: empty */
+#define FeCreditsToDemoTask func_80313CBC /* front end: run the scene, then start the attract-mode demo race */
+#define FeCreditsIdleTask func_80313DCC /* front end: the scene without text for 240 frames */
+#define FeCreditsScrollTask func_80313E80 /* front end: scroll the credits */
+#define FeDrawLetter func_803140A0 /* front end: one letter of the letter sheet */
+#define FeDrawRecordRow func_8031414C /* front end: one best-times row */
+#define FeDrawRecordHeader func_803144DC /* front end: the best-times header (track picture and name) */
+#define FeCycleStep func_803146C0 /* front end: ping-pong an index every 8 ticks */
+#define FeNameEntryDraw func_80314784 /* front end: the name-entry screen */
+#define FeCountdownSound func_80314AF4 /* front end: count down and play a sound at the end */
+#define FeNameEntryEnter func_80314B4C /* front end: enter the name-entry screen */
+#define FeNameEntryUpdate func_80314BB0 /* front end: name-entry input */
+#define FeRecordTableEnter func_80314EE8 /* front end: insert the new record and set up the table */
+#define FeRecordTableDraw func_8031512C /* front end: draw the best-times table */
+#define FeRecordTableUpdate func_80315684 /* front end: best-times table input and exit */
+#define FeSplashDraw func_80315880 /* front end: draw the splash picture */
+#define FeSplashHoldTask func_80315990 /* front end: keep the splash picture up */
+#define FrontEndSplashTask func_803159E4 /* (medium) overlay task for modes 0/6: MasterVolumeSet, gSpriteQuad=gFullScreenSprite, holds SpriteDrawFullScreen for a 120-tick countdown (8031EBC0 -= gFrameTicks), then creates FeLogoTask and FeSplashHoldTask and exits */
+#define FeLogoZoomInit func_80315AD0 /* front end: start the logo zoom */
+#define FeLogoZoomInStep func_80315B1C /* front end: one step of the logo zoom-in */
+#define FeLogoDraw func_80315C04 /* front end: draw the logo */
+#define FeDrawImageBlock func_80315DB4 /* front end: draw a texel block of the logo image */
+#define FeDrawBackdropA func_80315EB8 /* front end: backdrop, two image blocks */
+#define FeDrawBackdropB func_80315F10 /* front end: backdrop, two image blocks */
+#define FeLogoZoomOutStep func_80315F70 /* front end: spin the logo away */
+#define FeLogoTask func_80316038 /* front end: the logo, then FeCreditsIdleTask */
+#define FePakErrorShow func_803160DC /* front end: show the menu for a Controller Pak error */
+#define FePakErrorEnter func_80316198 /* front end: enter the menu for a Controller Pak error */
+#define FePakErrorReplace func_80316254 /* front end: replace the menu with the one for a Controller Pak error */
+#define FeSaveFindFreeSlot func_80316310 /* front end: first free saved-game slot */
+#define FeSaveCircuit func_80316344 /* front end: save the circuit into a saved-game slot */
+#define FePakReadSave func_803166DC /* front end: read the save block from the Controller Pak */
+#define FePakNoteName func_8031672C /* front end: a note's name as text */
+#define FeDrawSelectedNote func_80316808 /* front end: the highlighted note */
+#define FeDrawNoteList func_80316928 /* front end: the note list */
+#define FeNoteListPage func_80316B3C /* front end: the note list page */
+#define FeSelectedNotePage func_80316CFC /* front end: the highlighted note page */
+#define FeNotesEnter func_80316D34 /* front end: read the notes and open the note list */
+#define FeLegalScreen func_80316DA0 /* front end: legal screen, then the Controller Pak checks */
+#define FeMsgPakDamaged func_803170FC /* front end message: the Controller Pak may be damaged */
+#define FeMsgPakReconnected func_80317198 /* front end message: Controller Pak reconnected */
+#define FeMsgReconnectFailed func_803171F8 /* front end message: reconnect failed */
+#define FeMsgPakRepaired func_80317230 /* front end message: Controller Pak repaired */
+#define FeMsgRepairFailed func_8031727C /* front end message: repair failed */
+#define FeMsgButtonsRemapped func_803172C8 /* front end message: two controls on one button */
+#define FeMsgPakFull func_8031733C /* front end message: not enough free space */
+#define FeMsgCircuitIntro func_803173D8 /* front end message: the circuit introduction */
+#define FeMsgNoPak func_80317610 /* front end message: no Controller Pak found */
+#define FeMsgNoController func_80317670 /* front end message: no controller in socket 1, restart */
+#define FeMsgControllerReset func_80317720 /* front end message: controller reset to defaults */
+#define FeMsgOverwriteConfig func_80317780 /* front end message: overwrite the saved configuration? */
+#define FeMsgOverwriteTimes func_80317824 /* front end message: overwrite the saved best times? */
+#define FeSavingCircuitPage func_803178B4 /* front end: SAVING CIRCUIT DATA, then save */
+#define FeSavingConfigPage func_80317930 /* front end: SAVING GAME CONFIGURATION DATA, then save */
+#define FeSavingTimesPage func_803179A8 /* front end: SAVING BEST TIMES DATA, then save */
+#define FeLoadedPage func_80317A20 /* front end: what was loaded from the Controller Pak */
+#define FeMsgConfigSaved func_80317B20 /* front end message: configuration saved */
+#define FeMsgTimesSaved func_80317BB4 /* front end message: best times saved */
+#define FeMsgConfigLoaded func_80317C34 /* front end message: configuration loaded */
+#define FeMsgTimesLoaded func_80317C94 /* front end message: best times loaded */
+#define FeHiddenTrackPage func_80317CE0 /* front end message: a hidden track was won */
+#define FeMsgNoConfig func_80317F74 /* front end message: no saved configuration */
+#define FeMsgNoTimes func_80317FFC /* front end message: no saved best times */
+#define FeMsgQuitConfirm func_80318070 /* front end message: quit? */
+#define FeMsgRumble1P func_803180B8 /* front end message: insert a Rumble Pak (one player) */
+#define FeMsgRumble2P func_8031812C /* front end message: insert Rumble Paks (two players) */
+#define FeMsgCircuitSaved func_803181A0 /* front end message: circuit saved */
+#define FeMsgPakNotInserted func_80318220 /* front end message: no Controller Pak in controller 1 */
+#define FeMsgDataCorrupt func_803182A8 /* front end message: the data is corrupted */
+#define FeMsgCheckConnection func_803182F4 /* front end message: check the Controller Pak connection */
+#define FeMsgPakChanged func_80318354 /* front end message: the Controller Pak has changed */
+#define FeMsgPakFullDelete func_803183D0 /* front end message: Controller Pak full, delete notes? */
+#define FeMsgNoFreeSlot func_8031844C /* front end message: no free saved-game slot, delete one? */
+#define FeSaveCircuitEnter func_803184C8 /* front end: check the pak and slots before saving a circuit */
+#define FeSaveListSlot func_80318540 /* front end: the slot of the n-th saved game */
+#define FeSaveListDraw func_80318584 /* front end: the saved-game list */
+#define FeSaveListDrawOne func_8031887C /* front end: one row of the saved-game list */
+#define FeSaveListUpdate func_80318B2C /* front end: move through the saved-game list */
+#define FeSaveListScreen func_80318C44 /* front end: the saved-game list, or no saved games */
+#define FeDeleteListEnter func_80318D08 /* front end: read the pak and open the delete list */
+#define FeDeleteConfirmPage func_80318D4C /* front end: the saved game to delete */
+#define FeResumeListEnter func_80318D6C /* front end: read the pak and open the resume list */
+#define FeMsgRankTooLow func_80318DB0 /* front end message: ranking too low to go on */
+#define FeMsgNoPad1 func_80318EB0 /* front end message: no controller in socket 1 */
+#define FeMsgNoPad2 func_80318F24 /* front end message: no controller in socket 2 */
+#define FeCircuitRecordsDraw func_80318F98 /* front end: the circuit's records */
+#define FeCircuitRecordsScreen func_80319404 /* front end: circuit records, or a hidden-track page first */
+#define FeLabelSetSky func_803194B0 /* front end: sky choice into a menu label */
+#define FeLabelSetOnOff func_80319650 /* front end: ON/OFF into a menu label */
+#define FeLabelSetOffOn func_80319684 /* front end: OFF/ON into a menu label */
+#define FeLabelSetBar func_803196BC /* front end: a bar into a menu label */
+#define FeLabelSetScale func_80319700 /* front end: a scale into a menu label */
+#define FeLabelSetSteering func_80319740 /* front end: LOOSE/NORMAL/TIGHT into a menu label */
+#define FeLabelSetButton func_803197E8 /* front end: a pad button name into a menu label */
+#define FeFeaturesLabels func_8031988C /* front end: features menu labels */
+#define FeCircuitFeaturesLabels func_80319994 /* front end: circuit features menu labels */
+#define FeControllerLabels func_80319A34 /* front end: controller menu labels */
+#define FeHiddenTrackContinue func_80319BC8 /* front end: after a hidden-track page */
+#define FeOpenSaveCircuit func_80319C14 /* front end: open the save-circuit menu */
+#define FeOpenControls func_80319C3C /* front end: open the controls menu */
+#define FeMenuBack func_80319C64 /* front end: back to the parent menu, or end the front end */
+#define FePadMapSetDefault func_80319CF4 /* front end: default button map and steering for a player */
+#define FeDefaultControls1 func_80319D90 /* front end: player 1 default controls */
+#define FeDefaultControls2 func_80319DC0 /* front end: player 2 default controls */
+#define FeOpenController1 func_80319DF0 /* front end: open the controller menu for player 1 */
+#define FeOpenController2 func_80319E20 /* front end: open the controller menu for player 2 */
+#define FeOpenDefaultControls func_80319E54 /* front end: open the default controls menu */
+#define FeOpenOnePlayer func_80319E7C /* front end: open the one-player menu */
+#define FeOpenFeatures func_80319EA4 /* front end: open the features menu */
+#define FeOpenCircuitFeatures func_80319ECC /* front end: open the circuit features menu */
+#define FeMenuPush func_80319EF4 /* front end: enter a submenu (the current menu becomes its parent) */
+#define FeMenuReplace func_80319F20 /* front end: replace the current menu, keeping its parent */
+#define FeMenuSetWithParent func_80319F4C /* front end: set the menu and its parent */
+#define FeMenuSet func_80319F6C /* front end: set the menu */
+#define FeMenuQuit func_80319F84 /* front end: end the menu task */
+#define FeStartRace func_80319FA0 /* front end: start the race */
+#define FePakConnectAgain func_8031A000 /* front end: CONNECT AGAIN */
+#define FePakRepair func_8031A058 /* front end: REPAIR */
+#define FeFirstBootLoad func_8031A0C4 /* front end: first boot: load best times and options from the pak */
+#define FeOpenDeleteNote func_8031A420 /* front end: open the delete-note menu */
+#define FePakDeleteNoteAction func_8031A448 /* front end: delete the selected note */
+#define FeOpenNotes func_8031A4C0 /* front end: open the note list */
+#define FeSaveDeleteSlot func_8031A4E8 /* front end: delete the selected saved game */
+#define FeOpenDeleteList func_8031A5D0 /* front end: open the delete list */
+#define FeOpenDeleteConfirm func_8031A5F8 /* front end: open the delete confirmation */
+#define FeBackToCircuitMenu func_8031A620 /* front end: back to the circuit menu (new Controller Pak accepted) */
+#define FeSaveLoadSlot func_8031A648 /* front end: load the selected saved game and start */
+#define FeOpenQuitConfirm func_8031A7F0 /* front end: open the quit confirmation */
+#define FeToMainMenu func_8031A818 /* front end: quit to the main menu */
+#define FeMenuStepValue func_8031A860 /* front end: step a menu value by dir, clamped or wrapping */
+#define FeAdjustMusic func_8031A930 /* front end adjuster: music volume */
+#define FeAdjustEffects func_8031A9A8 /* front end adjuster: effects volume */
+#define FeAdjustSky func_8031A9F8 /* front end adjuster: sky type */
+#define FeAdjustTrophyGirls func_8031AA2C /* front end adjuster: trophy girls */
+#define FeAdjustAiPacing func_8031AA60 /* front end adjuster: AI pacing */
+#define FeAdjustAiDifficulty func_8031AA94 /* front end adjuster: AI difficulty */
+#define FeAdjustSpeedUnits func_8031AAC8 /* front end adjuster: mph/kph */
+#define FeAdjustSteering func_8031AAFC /* front end adjuster: steering sensitivity */
+#define FeButtonSetupExit func_8031AB50 /* front end: leave the button setup (warn on a shared button) */
+#define FeAdjustButton func_8031AC34 /* front end adjuster: the selected control's button */
+#define FeStartTwoPlayer func_8031AEBC /* front end: two-player game */
+#define FeStartRaceRumbleCheck func_8031AF84 /* front end: start the race, asking for a Rumble Pak first */
+#define FeNewCircuit func_8031AFD4 /* front end: START CIRCUIT: reset tuning and cash, circuit mode */
+#define FeOpenDeleteCircuit func_8031B0C0 /* front end: DELETE CIRCUIT (reads the pak, then the delete list) */
+#define FeOpenCircuitOptions func_8031B0E8 /* front end: open the circuit options menu */
+#define FeOpenOptions func_8031B110 /* front end: open the options menu */
+#define FeOpenBestTimes func_8031B138 /* front end: open the best-times menu */
+#define FeOpenViewBestTimes func_8031B160 /* front end: open the track list of the best times */
+#define FePakLoadOptions func_8031B188 /* front end: load the options from the pak */
+#define FePakLoadTimes func_8031B3BC /* front end: load the best times from the pak */
+#define FeSaveTimesConfirm func_8031B4F0 /* front end: save the best times (confirmed) */
+#define FeSaveTimesAsk func_8031B524 /* front end: save the best times, asking first */
+#define FePakSaveTimes func_8031B5B0 /* front end: write the best times to the pak */
+#define FeSaveOptionsConfirm func_8031B71C /* front end: save the options (confirmed) */
+#define FeSaveOptionsAsk func_8031B750 /* front end: save the options, asking first */
+#define FePakSaveOptions func_8031B7E8 /* front end: write the options to the pak */
+#define FeShowBestTimes func_8031BA38 /* front end: show the best times of the selected track */
+#define FeCircuitStart func_8031BB18 /* front end: start the next circuit race */
+#define FeCircuitContinue func_8031BB70 /* front end: continue the circuit */
+#define FeCircuitRetry func_8031BB9C /* front end: retry with the saved tuning and cash */
+#define FeOpenResumeCircuit func_8031BC60 /* front end: RESUME CIRCUIT (circuit mode, then the saved-game list) */
+#define FeAfterCircuitRace func_8031BCA4 /* front end: after a circuit race */
+#define FeJustPlay func_8031BE74 /* front end: JUST PLAY: single race after the pak checks */
+#define FeTextDrawCentered func_8031BF08 /* front end: draw text centred on x */
+#define FeCameraReset func_8031C298 /* front end: the front-end camera */
+#define FeCursorArrowTask func_8031C318 /* front end: the spinning cursor arrow */
+#define FeIsAdjuster func_8031C40C /* front end: whether a menu function is in the adjuster list */
+#define FrontEndMenuTask func_8031C454 /* (medium) overlay menu task; GameModeStartTask passes the first menu (gFeMenuMain in mode 2, gFeMenuLegal on the first boot) and a flag; draws gFeMenu with cursor arrows and the hint line, runs its item functions and adjusters, ends on gFeMenuDone */
 #define osTvType D_80000300 /* libultra fixed-address global 0x80000300; compared 0 (PAL) / 1 (NTSC) / 2 (MPAL) in IdleThread 8004EFCC (picks the VI mode table), VideoOnPreNmi 8004FD3C, osInitialize 800620A0 (sets osViClock 49656530 PAL / 48628316 MPAL), PakLoadSave 8004E248 ("NOFP" when 0) */
 #define osResetType D_8000030C /* libultra fixed-address global 0x8000030C (boot segment, next to osTvType 0x80000300): osInitialize 800620A0 clears osAppNMIBuffer only when it is 0 (cold reset), exactly libultra's `if (osResetType == 0) bzero(osAppNMIBuffer, OS_APP_NMI_BUFSIZE)` */
 #define osAppNMIBuffer D_8000031C /* libultra fixed-address 64-byte buffer at 0x8000031C: osInitialize 800620A0 passes it with size 0x40 (OS_APP_NMI_BUFSIZE) to func_80061790 (bzero) when osResetType == 0 */
@@ -962,7 +1187,7 @@
 #define gClockFracStep D_8006CF40 /* 0.6667: per-frame fraction so 60 frames add 100 hundredths */
 #define gObjBreakDebris D_8006CF50 /* per object kind {count, templates...}: clones spawned when a racer hits a 0x400000 object */
 #define gPadInputPrev D_8006D000 /* previous frame's gPadInput per player */
-#define gRaceInputActive D_8006D008 /* bit 1 set at RaceStartTask, cleared in results: enables race view/radio/nitro pad handling */
+#define gRaceInputActive D_8006D008 /* bit 1 set at RaceStartTask, cleared in results: enables race view/radio/nitro pad handling. Bits 0x10000/0x20000/0x40000 are the bonus-track unlocks (front end: FeQualifyNextTrack sets them, the pak save keeps them) */
 #define gSteerCurve D_8006D014 /* 16 floats 0..1 indexed by |stick x|/5 in PadReadSteering */
 #define gSteerSensitivityScale D_8006D054 /* 4 floats (0.85,0.88,0.9,1.0) indexed by per-player D_8006D9B4 */
 #define gPadEnableMask D_8006D068 /* (medium) 0x340 at race start; bits 0x700000/0x40000000/0x20000 set/cleared alongside gPadInputPressed; never read in C */
@@ -1009,15 +1234,20 @@
 #define gTextFont D_8006D9A4 /* current font slot set by TextSetFont */
 #define gTextScale D_8006D9A8 /* glyph scale factor used throughout TextDraw */
 #define gFirstBoot D_8006D9B0 /* ROM init 1; GameModeStartTask 80032630 race path: when 1 runs the front-end overlay task (func_8031C454/func_8031FB20) instead of CreditsPromptTask; overlay (ROM 0x397A00) calls PakInitPort+PakLoadSave only while it is 1 and then stores 0 */
-#define gSteerSensitivity D_8006D9B4 /* per-player index 0-3 into gSteerSensitivityScale */
+#define gSteerSensitivity D_8006D9B4 /* [2] per player: index 0-3 into gSteerSensitivityScale (gTimesLoaded and gOptionsLoaded follow it) */
+#define gTimesLoaded D_8006D9BC /* 1 when the best times were loaded from or saved to the Controller Pak (front end) */
+#define gOptionsLoaded D_8006D9C0 /* 1 when the options were loaded from or saved to the Controller Pak (front end) */
+#define gBestTimesView D_8006D9C4 /* set by the front end's best-times view */
 #define gPrizeLastPlace D_8006D9C8 /* {4,3,2,1,1} by D_80103378: in mode D_801001C4==1 a worse place earns no prize */
 #define gWinShowTrackSprite D_8006D9D8 /* (medium) 1 in ROM: race winner in 1P also gets HudDrawTrackSprite before the blink (HudDrawRace1P/2P) */
 #define gAnnouncerEvents D_8006D9DC /* pending announcer event bits; bit 2 set on checkpoint */
 #define gSkyChoice D_8006D9E0 /* RaceStartTask switch 0-3 picks the SkyLoad range (0 random of all, 1-3 groups; track 5 own set) */
+#define gHiddenTrackWon D_8006D9E4 /* (medium) hidden track won, 1-3 (front end) */
 #define gRacerTrucks D_8006D9E8 /* Truck index per racer; RaceChooseAiTrucks fills entries from the player count up */
 #define gNumPlayers D_8006DA10
 #define gContinuePlayer D_8006DA14 /* (medium) s16 pad index for continue/credit cash (gPlayerCash[it]); 0 in ROM and written by the front-end overlay */
-#define gBestTimeTables D_8006DA18 /* Per-track pointers (index track+1) to end of 10 x 20-byte {?,min,sec,hund,?} best-time rows */
+#define gBestTimeTables D_8006DA18 /* best-time rows, 10 per track: RaceRecordTime[][10] (initials as letter codes, then min, sec, hund, truck); the front end copies all of them to and from the Controller Pak */
+#define gRecordRows D_8006E120 /* best-time rows of gRecordTrack (front end) */
 #define gTrackDescs D_8006E124 /* Per-track descriptor pointers read by TrackLoad (assets, section table, placements, start camera) */
 #define gTrackSlot1Descs D_8006E148 /* (medium) per-track asset descriptor unpacked into D_80105F64[1] at race start */
 #define gTrackSlot1Words D_8006E16C /* (medium) per-track word stored to D_800907F0[1] at race start (pairs with gTrackSlot1Descs) */
@@ -1167,7 +1397,9 @@
 #define gArcadeStartBonusTime D_80082744 /* Arcade START BONUS TIME setting (id 31, seconds); +5 up to 20 by a button combo; added to gTrackTimeLimit */
 #define gArcadeCheckpointBonusTime D_80082748 /* Arcade CHECK POINT BONUS TIME setting (id 32, seconds); +5 up to 20 by a button combo; added to the checkpoint time bonus */
 #define gLinkSlot D_8008274C /* This machine's slot in gLinkPackets */
-#define gLinkDisabled D_80082750 /* 0 in ROM: zero runs the (stubbed) link calls/LinkWaitTask; bit 2 set when linked players drop */
+#define gLinkDisabled D_80082750 /* 0 in ROM: zero runs the (stubbed) link calls/LinkWaitTask; bit 2 set when linked players drop; bit 0 also picks the front-end logo variant */
+#define gTrackNameTable D_80082754 /* "TRACK", then gTrackNames */
+#define gTrackNames D_80082758 /* track names, in track order (front end) */
 #define gLinkPackets D_8008277C /* Ptr to 4 x 0x24 slot records: state/flags, rng seed, racer flags, controls; arcade link remnant */
 #define gSpawnAllPlacements D_80082780 /* 0 in ROM, never written: nonzero would spawn placements marked in D_8008708C */
 #define gSectionObjCounts D_80082784 /* objects per track section; bounds the walk in RacerCollideObjects and grows when pieces are spawned */
@@ -1493,10 +1725,13 @@
 #define siAccessBuf D_800903A0 /* libultra siacs.c: __osSiCreateAccessQueue 80066550 (and inlined in __osSiGetAccess 800665A4) sets D_80085E20 = 1, osCreateMesgQueue(D_8015E5E8, D_800903A0, 1), osSendMesg(D_8015E5E8, 0, 0) */
 #define gRearAxleBaseLoad D_800903B8 /* float in RacerPhysicsPreRace 8001ADA4 / RacerPhysicsDrive 8001D390 (twin of gFrontAxleBaseLoad, already named in its header comment); PauseMenuUpdate 80041AC4's D_800903B8[gPausePlayer] is really gPadInputPressed[gPausePlayer - 1] (gPausePlayer is 1-based) */
 #define gPadInputPressed D_800903BC /* newly set input flags: gPadInput & ~previous */
+#define gFeRowCount D_800903C4 /* front end: best-times rows shown */
+#define gFeCycle D_800903C8 /* front end: FeCycleStep state */
 #define gPadButtons D_800903D0 /* remapped button bits per player [2], from func_8004D910 */
 #define gHudBlinkTimer D_800903D8 /* counter for HudBlinkSprite (draw while >0, restart 20 after -10); RacerFinish sets delay */
 #define gDifficulty D_800903E0 /* per-track value D_800875C4[track]; scales AI start delay, catch-up coefficients and catch-up boost */
 #define gPathWrapLength D_800903E4 /* track description[8] (D_8012C250 = negative) added to object path deltas to wrap them (TrackLoad, ObjDrawAll) */
+#define gFeAltClock D_800903E8 /* front end: selects the alternative clock time and track */
 #define gFxPaletteBase D_800903EC /* was gFxPaletteBase: AssetDescUnpack(gFxSheetDesc) primary = palette base; stored to paletteBase (+0x4C) in 8002DB68 and word 19 in ParticleSpawnAt */
 #define gWheelTriSetLast D_800903F0 /* (medium) last index in the wheels' triangle CollWheelSet (WheelFindGround) */
 #define gRaceEndReady D_800903F4 /* set from race-over flag D_8015E5D0 (or all link slots done); DemoRaceEnd waits for it */
@@ -1512,15 +1747,18 @@
 #define gSavedPhysicsFuncs D_80090440 /* u32[8] racer physicsFunc (0x14) saved and cleared by func_80031364, restored by func_800313CC */
 #define gPathLeaderEndPos D_80090468 /* Vec3 of the leader's last path node, objects move here in PathEnd tasks */
 #define gSinCosTmp D_80090474 /* Cosine out-slot used by MtxSetRotY/MtxSetRotYTrans */
+#define gCircuitRace D_80090478 /* race index within the circuit (front end) */
 #define gFrontWheelsDown D_8009047C /* count of front wheels (0-2) on ground: gBitCount2[groundedWheels & 3]; == 2 picks damping */
 #define gPromptMsgRecord D_80090480 /* (medium) record with three string pointers (+0x34/38/3C) drawn by HudDrawMessageLines; writer not in C */
 #define gRumbleOffTime D_80090484 /* Per port: ticks per off pulse */
 #define gSpriteQuadDepth D_80090488 /* (medium) added to z before perspective divide in SpriteQuadDraw3D; set by SpriteQuadSetView */
+#define gFeSheetImage D_8009048C /* front-end sheet image base (AssetDescUnpack) */
 #define gCollSectionProps D_80090490 /* section data + 0x28: count header then 0x24-byte prop records walked by RacerCollideProps */
 #define _motorstopbuf D_80090498 /* 32 zero bytes: the Rumble Pak stop block */
 #define gAudioTaskRunning D_800904B8 /* Audio task on the RSP (vs. waiting for the gfx task to yield) */
 #define gCountdownSprite D_800904BC /* 1-3 during the countdown (0 none); HUD draws HudDrawCentredSprite(gCountdownSprite-1, scale) */
 #define gTextMode D_800907C0 /* text render mode: bit 0x10000 batch, 0x2C00 render bits copied into quad mode */
+#define gCircuitSaved D_800907C8 /* saved circuit tuning (6 words) and cash, for a retry (front end) */
 #define gDigitPaletteBase D_800907E4 /* digit sheet palette base (the old gDigitTexels name was swapped): AssetDescUnpack(D_801ACC30) return; HudDrawSprite/HudDrawSpriteSized take it as the palette argument (palette = it + 2 * sprite palette; 80039D0C adds offset * 2 to pick a palette). Rename to a palette name once the HUD files are free */
 #define gCatchUpBase D_800907E8 /* base of gAiThrottleScale target in AiUpdateCatchUp */
 #define gTrackTimeLimit D_800907EC /* track desc word 7 (TrackLoad); -5 in link; RaceIntroTask ClockResetTime(it + ArcadeValueGet(ARCADE_START_BONUS_TIME)) */
@@ -1579,6 +1817,8 @@
 #define gCameraTerrainFlags D_80095F88 /* per-view OR of section flag 2, wheel flags, ground surface flags 0xFF0000 */
 #define gDigitImageBase D_80095F90 /* digit sheet image base (the old gDigitPalette name was swapped): AssetDescUnpack(D_801ACC30) stored word; HudDrawSprite uses it as texture = it + 128 * row. Rename to an image name once the HUD files are free */
 #define gCollRadius D_80095F9C /* gCollBounds->radius; added to object radius for the distance prefilter */
+#define gFeSceneObjs D_80095FA0 /* the 89 front-end scene objects */
+#define gFeTruckObjs D_80096014 /* gFeSceneObjs[29]: the truck platform objects */
 #define gStickSatMargin D_80096134 /* u8[2]: |stick x| above 75 - margin is treated as 75; 4 at PadInit */
 #define __osViIntrCount D_8009613C /* viMgrMain 8005DD08 increments it on every retrace event (case 13) next to the __osCurrentTime/__osBaseCounter update; __osTimerServicesInit 80062A10 clears it with D_80097160/D_80090438; configs/symbol_addrs agrees */
 #define gObjPersistentList D_80096140 /* (medium) doubly linked list sentinel (head at +4, D_80096144) that ObjLink 800448E8 / ObjAddDormant 80044A50 push persistent objects with gObjDoubleListMask bits on (ObjListPushDouble), like gObjList100/200 */
@@ -1606,6 +1846,7 @@
 #define gFontSlotIds D_80096340 /* per font slot: gFontTable index, set by TextFontAdd, read by TextSetFont */
 #define gSkyTexture D_80096348 /* Backdrop texture base; tiles at +row*0x4D00 and +0xE700 */
 #define gMarkers D_80096350 /* Four marker objects created by MarkerCreate, updated by MarkerUpdateTask, drawn by MarkerDraw */
+#define gFeBlinkTimer D_80096360 /* front end: blink timer */
 #define gCollHitFace D_80096364 /* Face record set by CollPointInFace on a hit */
 #define gRumbleOnTime D_80096368 /* Per port: ticks per on pulse */
 #define gRumbleOnTimeHi D_8009636C /* gRumbleOnTime[2..3] as one word; RaceRewardsReset clears it with the reward state */
@@ -1649,6 +1890,7 @@
 #define gFontSlotPalettes D_80096A2C /* (medium) per loaded font slot: font palette address (func_80040E44(word1), the descriptor's palette word); TextSetFont -> gTextFontPalette D_8012C228, the quad palette */
 #define gNumParticles D_80096A34 /* Live particle count; spawns refused at 90 (100 for ParticleSpawnAt) */
 #define gFrontAxleBaseLoad D_80096A3C /* front axle load (clamped <= 0), twin of D_800903B8 gRearAxleBaseLoad; split to wheel 0/1 loads by roll */
+#define gSaveSlot D_80096A44 /* last saved-game slot, -1 for none (front end) */
 #define gPlayerSection D_80096A48 /* Per player: pointer to the player's current TrackSection record */
 #define gRacerObjs D_80096A50 /* truck object per racer slot, filled by RacerSpawnTruckObjs, passed to RacerInit */
 #define gMarkerPaletteBase D_80096A78 /* AssetDescUnpack(D_801E4060) in link sessions: palette base of MarkerCreate objects */
@@ -1682,6 +1924,7 @@
 #define gWheelSink3 D_8009712C /* (medium) ground intrusion of wheel 2 (-b); averaged with three siblings to push the body out */
 #define gNitroIconFrame D_80097130 /* counts 0..5 while nitroTimer runs; >>1 selects nitro HUD sprite D_801BE8F8[i] */
 #define gViSavedYScale D_80097134 /* PAL mode-table +0x2C saved before patch, restored in VideoOnPreNmi */
+#define gFeEntryPos D_80097138 /* front end: name-entry position */
 #define gWindowAheadEnd D_8009713C /* Per player: last section record marked ahead */
 #define gCreditStartUnused D_80097144 /* cleared when a credit starts a game; the front-end overlay also writes it; never read */
 #define gFinishedBeforePlayer D_80097148 /* Counts non-player finishers while player 1 has not finished; results show "YOU RANKED" +1 */
@@ -1691,9 +1934,11 @@
 #define gCollProbeZ D_80097158 /* World Z of the current height probe */
 #define __osCurrentTime D_80097160 /* 64-bit OS time in CP0 counts */
 #define gPlayerCash D_80097168 /* Per-player cash, increased by RewardCash */
+#define gFeLetterCursor D_80097170 /* front end: name-entry letter cursor */
 #define gCameraKeyClock D_80097174 /* per-view key clock in CameraKeyframeStep */
 #define gHudPrevGear D_8009717C /* per-player gear (float) saved each frame; downshift test gear < prev plays shift sound */
 #define gNewRecordRank D_80097184 /* ScoreBestTimeRank result; -1 none; enables record-entry task in RacerFinish/func_80032630 */
+#define gNewRecordName D_80097188 /* the new record's initials (row with gNewRecordTime, gNewRecordTruck) */
 #define gNewRecordTime D_8009718C /* {min,sec,hund} copy of gFinishTime when gNewRecordRank != -1 (1P) before name-entry overlay task */
 #define gNewRecordTruck D_80097198 /* gRacers[player].truck stored with gNewRecordTime */
 #define gViSavedXScale D_800971A0 /* mode-table +0x20 saved before first-frame patch, restored in VideoOnPreNmi */
@@ -1733,6 +1978,7 @@
 #define gPlayerRacers D_800D5310
 #define gPlayer2Racer D_800D5314 /* gPlayerRacers[1]: the racer index of player 2 */
 #define gPathObjStarted D_800D5318 /* ObjFollowPathTwoPointTask 80029948: zeroed at start, set from RaceAnyPlayerPast(progress-51200); path objects wait until set (comment already describes it); pairs with gPathObjKnocked */
+#define gTruckSlot D_800D531C /* per player: the chosen truck slot (front end) */
 #define gHudResetUnused1 D_800D5324 /* cleared by HudRaceInit; never read */
 #define gPakFs D_800D5328 /* OSPfs[2] (0x68 each) for the Controller Pak per port */
 #define __osPiAccessQueue D_800D53F8 /* one-message queue that serialises PI access */
@@ -1791,6 +2037,7 @@
 #define gSkyQuads D_80101B30 /* Sprite[9] (0x3C each): 8 backdrop tiles + fill quad, filled by SkyLoad, drawn by SkyDraw */
 #define gCatchUpTimer D_80101D54 /* 300 at RacerInitRaceControls; counts gFrameTicks down, then catch-up boost runs every 2 ticks */
 #define gContinueUnused D_80101D58 /* set to -1 by ContinueTask and the credit prompt; never read */
+#define gLogoMusic D_80101D5C /* music played by the front-end logo */
 #define gCurWheelPair D_80101D64 /* scratch second wheel pointer (wheel 1/3) in racer physics */
 #define gInvContacts D_80101D68 /* gReciprocals[grounded wheel count D_80094B48] (FLT_MAX-like default when none) */
 #define gRandIndexA D_80101D6C /* Cursor into gRandTable for RandSignedA */
@@ -1818,6 +2065,7 @@
 #define __osContLastCmd D_80102110 /* last command written to the PIF RAM, so a repeat can skip the setup */
 #define gTextFontTexels D_80102114 /* TextSetFont: current font image (gFontSlotTexels D_800920B8[slot]); TextDraw stores it as the quad texture */
 #define gFxImageBase D_80102118 /* was gFxImageBase: AssetDescUnpack secondary output = image base; stored to imageBase (+0x50) in 8002DB68 and word 20 in ParticleSpawnAt */
+#define gCircuitResults D_80102120 /* per stage and race: place<<24 | min<<16 | sec<<8 | hund (front end) */
 #define gFrontAxleForce D_801021B0 /* sum of wheel 0+1 forces (D_80100120 + D_800959A4) in racer physics; weights grip on wheel[0] */
 #define gRearAxleForce D_801021B4 /* sum of wheel 2+3 forces (D_80096328 + D_80101F80); weights grip on wheel[2] */
 #define gCreditsTextY D_801021B8 /* CreditsLayoutInit 800332DC sets 352 next to gCreditsTextX=256; y of every TextDraw(gCreditsTextX, ...) in ContinueStep 80033794 and CreditsPromptShow 80033EDC */
@@ -1842,6 +2090,7 @@
 #define gProjMtx D_801022E0 /* Mtx loaded as G_MTX_PROJECTION in GfxBeginFrame */
 #define gTrackStartCamPos D_80102320 /* (medium) Descriptor words 13-14: camera x/z at race start (copied to camera +0x3C/+0x44) */
 #define gPrimColorB D_80102328 /* third color byte of gDPSetPrimColor in face renderers */
+#define gTruckChoice D_8010232C /* per player: the chosen truck (front end) */
 #define gGameOptionBits D_80102334 /* (medium) RaceResetState 80030FD0: gShifterInverted = it & 2; no C writer (settings/cabinet option word) */
 #define gAnimPool D_80102340 /* 200 20-byte anim states linked by AnimInitPool */
 #define gAnimPoolLast D_801032CC /* gAnimPool[199], the last entry */
@@ -1881,6 +2130,7 @@
 #define gAirTimeBonus D_80103A60 /* airtime gained past gAirTimeRecord; on landing RandUpToA(20) < it sets announcer event 8 */
 #define gPadControls D_80103A68 /* per-player 0x10 record: steer, throttle, brake floats and selected gear (see fields) */
 #define gPalTimer D_80103A88 /* OSTimer set in VideoInit (PAL only) to post to D_800CF5F0 for PalTimerThread */
+#define gShopShortOfCash D_80103AA8 /* set when the shop refuses a purchase (front end) */
 #define gWindowForwardPrev D_80103AAC /* Per player: last frame's gWindowForward, to detect changes in TrackStreamTask */
 #define gRaceTimeExpired D_80103AB4 /* set when RaceEndCountdownTask (time-up path) ends the race; ContinueStep then counts stat 121 */
 #define gObjList200 D_80103ABC /* doubly linked list sentinel for active flag-0x200 objects (ObjLink); head at +4 */
@@ -1894,6 +2144,7 @@
 #define gTrackSections D_80103AFC /* 0x10-byte section records: flags at +0 (value 2 tested by RacerCollideCeiling), data pointer at +0xC */
 #define gSkyPalette D_80103B74 /* Backdrop palette from func_80040DE8, used by fill quad */
 #define gParticleImageBase D_80103B78 /* ParticleInit: image base of particle sheet D_801DF530; SceneObject.imageBase of wheel particles and clones */
+#define gFePanelSlide D_80103B7C /* front end: panel slide offset */
 #define gPaths D_80103BB0 /* array of path node pointers (count +4, edges +8/+0xC, prev/next links +0x10/+0x20) */
 #define gWheelLoad1 D_80103BB4 /* wheel 1 load: smoothed with racer +0xBC; force D_800959A4 = -load*0.91 */
 #define gModelViewMtx D_80103BB8 /* 3x4 object-to-view matrix built per object in ObjDrawAll; translation column = view-space position */
@@ -1989,6 +2240,7 @@
 #define gCollPointOut D_8012C340 /* Pointer the height samplers write the world-space hit point to */
 #define gGfxFrameUnusedB D_8012C344 /* set to -1 by GfxBeginFrame; never read */
 #define gTrackStartSection D_8012C348 /* Descriptor word 11 (TrackLoad 80048430): start section index, also used for every window at load */
+#define gFeSheetPalette D_8012C34C /* front-end sheet palette base (AssetDescUnpack) */
 #define gFrameFunc D_8012C350 /* Frame function called forever by GameLoop; swapped by 80041444/80041AC4 */
 #define gObjLowCorner D_8012C354 /* copy of ObjBoxLowestCorner(o) in bounce/drop tasks; ground test uses .y + o->y */
 #define gWindowAheadEndId D_8012C368 /* Per player: id of gWindowAheadEnd */
@@ -2066,7 +2318,127 @@
 #define gTrack1DataEnd D_802EEA60 /* GfxPlaceListBuffers case 1: end of track 1 data */
 #define gTrack5DataEnd D_802F2B70 /* GfxPlaceListBuffers case 5: end of track 5 data */
 #define gTrack4DataEnd D_80311870 /* GfxPlaceListBuffers case 4: end of track 4 data */
+#define gFePlacements D_8031DDC4 /* front end: per scene object, x, y, z and three angles */
+#define gFeRecordInserted D_8031DF30 /* front end: the new record is already in the table */
+#define gFeSettingsBuffer D_8031DF34 /* front end: cabinet settings words written by FeSettingsSave */
+#define gFeShopPrices D_8031E5C4 /* front end: upgrade prices by item */
+#define gFeCameraEyes D_8031E5DC /* front end: camera positions of the screens */
+#define gFeShopEyeKeys D_8031E5F4 /* front end: camera eye keys of the shop */
+#define gFeCameraAngles D_8031E624 /* front end: camera angles of the screens */
+#define gFeShopAngleKeys D_8031E63C /* front end: camera angle keys of the shop */
+#define gFeShopTruckKeys D_8031E678 /* front end: truck position keys of the shop */
+#define gFeOrdinals D_8031E6A0 /* front end: "1ST2ND3RD4TH" */
+#define gFeScreens D_8031E6B4 /* front end: {enter, update} per screen, indexed by gMenuScreen */
+#define gFeTruckNames D_8031E734 /* front end: truck names, by truck */
+#define gFeCreditLines D_8031E760 /* front end: credit lines {y, font, palette, text}, ending at y == -1 */
+#define gFeSplashTimer D_8031EBC0 /* front end: splash countdown */
+#define gFeMsgTimer D_8031EBD0 /* front end: message page timer */
+#define gFeNoteStatus D_8031EBD8 /* front end: per-note directory results */
+#define gFeFreePages D_8031EC18 /* front end: free Controller Pak pages */
+#define gFeSaveNames D_8031EC1C /* front end: saved-game names by truck ("XX" for the number) */
+#define gFeDifficultyNames D_8031EC3C /* front end: difficulty names */
+#define gFeSaveNameDigits D_8031EC50 /* front end: offset of the "XX" in each saved-game name */
+#define gFeMenuMain D_8031EF68 /* front end menu: ONE PLAYER / TWO PLAYER / OPTIONS (FrontEndMenuTask, game mode 2) */
+#define gFeMenuOnePlayer D_8031EFD0 /* front end menu: one player */
+#define gFeMenuResumeEnter D_8031F080 /* front end menu: read the pak for the resume list */
+#define gFeMenuResumeList D_8031F0A0 /* front end menu: saved games to resume */
+#define gFeMenuBestTimes D_8031F0F0 /* front end menu: best times */
+#define gFeMenuViewBestTimes D_8031F158 /* front end menu: best times by track */
+#define gFeMenuOptions D_8031F220 /* front end menu: options */
+#define gFeMenuFeatures D_8031F2B8 /* front end menu: features (all settings) */
+#define gFeMenuCircuitFeatures D_8031F398 /* front end menu: features during a circuit */
+#define gFeMenuControls D_8031F448 /* front end menu: controls */
+#define gFeMenuController D_8031F4C8 /* front end menu: one player's controller setup */
+#define gFeMenuDefaultControls D_8031F5C0 /* front end menu: default controls */
+#define gFeMenuCircuit D_8031F628 /* front end menu: during a circuit */
+#define gFeMenuRankTooLow D_8031F690 /* front end menu: ranking too low (retry / quit) */
+#define gFeMenuCircuitOptions D_8031F6E0 /* front end menu: circuit options */
+#define gFeMenuPakNotInserted D_8031F760 /* front end menu: no Controller Pak */
+#define gFeMenuCircuitSaved D_8031F798 /* front end menu: circuit saved */
+#define gFeMenuPakFullDelete D_8031F7D0 /* front end menu: Controller Pak full */
+#define gFeMenuNotesEnter D_8031F820 /* front end menu: read the notes */
+#define gFeMenuNotes D_8031F840 /* front end menu: note list */
+#define gFeMenuDeleteNote D_8031F890 /* front end menu: delete this note? */
+#define gFeMenuDataCorrupt D_8031F8E0 /* front end menu: data corrupted */
+#define gFeMenuPakChanged D_8031F918 /* front end menu: Controller Pak changed */
+#define gFeMenuCheckConnection D_8031F968 /* front end menu: check the connection */
+#define gFeMenuNoFreeSlot D_8031F9A0 /* front end menu: no free saved-game slot */
+#define gFeMenuDeleteEnter D_8031F9F0 /* front end menu: read the pak for the delete list */
+#define gFeMenuDeleteList D_8031FA10 /* front end menu: saved games to delete */
+#define gFeMenuDeleteConfirm D_8031FA60 /* front end menu: delete this saved game? */
+#define gFeMenuSaveCircuit D_8031FAB0 /* front end menu: save the circuit */
+#define gFeMenuSaveTimes D_8031FAD0 /* front end menu: save best times after a record */
+#define gFeMenuLegal D_8031FB20 /* front end menu: the legal screen (FrontEndMenuTask on first boot) */
+#define gFeMenuPakDamaged D_8031FB40 /* front end menu: REPAIR / CONNECT AGAIN */
+#define gFeMenuRepairFailed D_8031FB90 /* front end menu: repair failed */
+#define gFeMenuReconnectFailed D_8031FBC8 /* front end menu: reconnect failed */
+#define gFeMenuPakRepaired D_8031FC00 /* front end menu: Controller Pak repaired */
+#define gFeMenuPakReconnected D_8031FC38 /* front end menu: Controller Pak reconnected */
+#define gFeMenuRepairFailedRace D_8031FC70 /* front end menu: repair failed (then the race) */
+#define gFeMenuPakFull D_8031FCA8 /* front end menu: not enough space (continue / delete / quit) */
+#define gFeMenuPakFullRace D_8031FD10 /* front end menu: not enough space (then the race) */
+#define gFeMenuNoPad2 D_8031FD60 /* front end menu: no controller in socket 2 */
+#define gFeMenuNoPad1 D_8031FD98 /* front end menu: no controller in socket 1 */
+#define gFeMenuCircuitRecords D_8031FDD0 /* front end menu: circuit records */
+#define gFeMenuHiddenTrack D_8031FE08 /* front end menu: hidden track won */
+#define gFeMenuConfigLoaded D_8031FE58 /* front end menu: configuration loaded */
+#define gFeMenuNoConfig D_8031FE90 /* front end menu: no saved configuration */
+#define gFeMenuSavingConfig D_8031FEC8 /* front end menu: saving the configuration */
+#define gFeMenuOverwriteConfig D_8031FEE8 /* front end menu: overwrite the configuration? */
+#define gFeMenuConfigSaved D_8031FF38 /* front end menu: configuration saved */
+#define gFeMenuSavingTimes D_8031FF70 /* front end menu: saving the best times */
+#define gFeMenuSavingCircuit D_8031FF90 /* front end menu: saving the circuit */
+#define gFeMenuLoaded D_8031FFB0 /* front end menu: loaded from the pak */
+#define gFeMenuCircuitIntro D_8031FFD0 /* front end menu: circuit introduction */
+#define gFeMenuNoPak D_80320008 /* front end menu: no Controller Pak found */
+#define gFeMenuNoController D_80320040 /* front end menu: no controller, restart */
+#define gFeMenuControllerReset D_80320060 /* front end menu: controller reset */
+#define gFeMenuOverwriteTimes D_80320098 /* front end menu: overwrite the best times? */
+#define gFeMenuTimesSaved D_803200E8 /* front end menu: best times saved */
+#define gFeMenuTimesLoaded D_80320120 /* front end menu: best times loaded */
+#define gFeMenuNoTimes D_80320158 /* front end menu: no saved best times */
+#define gFeMenuQuitConfirm D_80320190 /* front end menu: quit? */
+#define gFeMenuButtonsRemapped D_803201E0 /* front end menu: two controls on one button */
+#define gFeMenuRumble2P D_80320218 /* front end menu: Rumble Paks (two players) */
+#define gFeMenuRumble1P D_80320250 /* front end menu: Rumble Pak (one player) */
+#define gFeNotes D_80320288 /* front end: the Controller Pak notes (OSPfsState[16]) */
+#define gFeAdjusters D_803204A8 /* front end: menu functions that take left/right, -1 terminated */
+#define gFeTrackByRow D_803204F8 /* front end: track of each track-select cell */
+#define gFeTrackPicXY D_80320510 /* front end: track picture x, y pairs */
+#define gFeTrackPicImage D_80320540 /* front end: track picture image index */
+#define gFeTrackPicPalette D_80320558 /* front end: track picture palette index */
+#define gFeTrackPicRect D_80320588 /* front end: track picture s, w, h triples */
+#define gFeTrackPicAngles D_803205D0 /* front end: track picture fly-in angles */
+#define gFeSceneTemplates D_803205E8 /* front end: template of each scene object */
+#define gFeTruckStats D_8032074C /* front end: stats bars per truck */
+#define gFeBlitScratch D_803222E0 /* front end: blit record for FeTextDrawCentered */
+#define gFeGlyphs D_80322320 /* front end: glyph buffer for FeTextDrawCentered */
+#define gFePakSave D_80322350 /* front end: the Controller Pak save block (0x800 bytes) */
+#define gFeLogoPalette D_80322B58 /* front end: logo palette */
+#define gFePanelOffset D_80322B5C /* front end: vertical offset of the bottom panel */
+#define gFeBounce D_80322B68 /* front end: per truck slot bounce state and timer */
+#define gFeShopSlide D_80322B78 /* front end: shop panel slide */
+#define gFeListRow D_80322B84 /* front end: highlighted list row (99: the menu has the cursor) */
+#define gFeBlit D_80322B90 /* front end: the blit record */
+#define gFeLightSpread D_80322BCC /* front end: turntable light ring spread, 1.0 at rest */
+#define gFeShopCursor D_80322BE8 /* front end: selected shop item */
+#define gFePlatform D_80322BEC /* front end: the current truck's platform */
+#define gFeTurntableAngle D_80322BF0 /* front end: turntable angle */
+#define gFeSlotHeight D_80322C00 /* front end: per truck slot height */
+#define gFeMenuCursor D_80322C18 /* front end: selected menu item */
+#define gFeTruckPos D_80322C2C /* front end: the truck's position kept after the shift choice */
+#define gFeMenu D_80322C48 /* front end: the current menu */
+#define gFeSlotSpeed D_80322C50 /* front end: per truck slot vertical speed */
+#define gFePlatform2 D_80322C6C /* front end: the current truck's second platform object */
 #define gMenuScreen D_80322C70 /* (medium) menu overlay data (below gMenuDataEnd); PadReadSteering 80011748 turns the stick into direction bits when it is 5, 8 or 10 (or paused) */
+#define gFeLogoImage D_80322C80 /* front end: logo image */
+#define gFeSavedName D_80322C98 /* front end: the saved circuit's name */
+#define gFeCreditsTimer D_80322C9C /* front end: credits countdown */
+#define gFeTruckBody D_80322CB4 /* front end: the current truck body */
+#define gFeConfigPlayer D_80322CB8 /* front end: the player whose controller is set up */
+#define gFeMenuDone D_80322CC8 /* front end: set to end the menu task */
+#define gFeListCount D_80322CCC /* front end: rows in the saved-game list */
+#define gFeNoteIndex D_80322CD4 /* front end: the note to delete */
 #define gMenuDataEnd D_80322CE0 /* GfxPlaceListBuffers case 9 (menus): end of menu overlay data */
 #define gTrack3DataEnd D_8032C100 /* GfxPlaceListBuffers case 3: end of track 3 data */
 #define gTrack2DataEnd D_80333C30 /* GfxPlaceListBuffers case 2: end of track 2 data */

@@ -121,10 +121,10 @@ float AngleSinCos(s32 angle, float *cosOut)
     return sine;
 }
 
-/* Apply the fixed half-cycle phase offset before rebuilding the orientation. */
-void AngleCosLerp(u32 phase)
+/* Cosine: the sine a quarter turn on. */
+float AngleCosLerp(u32 phase)
 {
-    AngleSinLerp(phase + 0x40000000U);
+    return AngleSinLerp(phase + 0x40000000U);
 }
 
 /* Quarter-wave sine table interpolation: the low 17 bits of the phase are the

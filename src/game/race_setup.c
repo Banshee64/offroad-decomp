@@ -70,7 +70,8 @@ extern void LinkStubModeReady(void);
 extern void RacerObjsResetDefault(void);
 extern void LinkStubDropped(void);
 extern void CameraTask(void), FrontEndStateTask(void), FrontEndResultsTask(void), FrontEndMenuTask(void);
-extern void gFrontEndMainMenu(void), gFrontEndPakMenu(void), LinkStubTask(void), CreditsPromptTask(void);
+extern u8 gFeMenuMain[], gFeMenuLegal[]; /* front-end overlay menu tables */
+extern void LinkStubTask(void), CreditsPromptTask(void);
 extern void CreditsStartWatchTask(void), FrontEndSplashTask(void), PlayerSlotCycleTask(void);
 extern s32 gDemoRacerTrucks[];
 extern SheetDesc gFxSheetDesc, gObjSheetDesc;
@@ -855,7 +856,7 @@ void GameModeStartTask(void)
         ((CameraViewTask *)TaskCreate(CameraTask, 0xC000))->view = 0;
         gFirstBootMenu = 0;
         task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-        task->menu = gFrontEndMainMenu;
+        task->menu = gFeMenuMain;
         task->flag = 1;
         while (gSoundStopPending != 0) {
         }
@@ -874,7 +875,7 @@ void GameModeStartTask(void)
         if (gFirstBoot == 1) {
             gFirstBootMenu = gFirstBoot;
             task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            task->menu = gFrontEndPakMenu;
+            task->menu = gFeMenuLegal;
             task->flag = 0;
             break;
         }

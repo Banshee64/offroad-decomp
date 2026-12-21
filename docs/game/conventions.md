@@ -33,13 +33,18 @@ Rules for the aliases:
   symbol must name the same address).
 - Names that say little, on purpose:
   - `<Area>Unused<N>`: a function with no callers and no pointers anywhere
-    in the ROM (mostly empty), numbered in address order within its area.
+    in the ROM, the front-end overlay included (mostly empty), numbered in
+    address order within its area.
   - `...Unused...` globals are written but never read; the note says where
     they are written.
   - A field or element of a named global that the code reads by its own
     address gets an alias that names the parent (`gTachLevel1` is
     `gTachLevel[1]`, `gPickupListHead` is word 1 of `gPickupList`). Writing
     the parent form instead can change the code.
+- The front-end overlay (`src/frontend`) uses `Fe` for its functions and
+  `gFe` for its globals (`FeMenuPush`, `gFeMenu`); its menu tables are
+  `gFeMenu<Screen>` and its message pages `FeMsg<Message>`. The overlay's
+  first names (`FrontEndMenuTask` ...) predate this and stay.
 - Files that are assembly scaffolds (`OFFROAD_GAS_EXACT`) must not gain an
   `#include`.
 

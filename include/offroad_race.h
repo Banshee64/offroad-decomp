@@ -108,12 +108,12 @@ typedef struct RaceJoinTask {
     /* 0x18 */ s32 players;
 } RaceJoinTask;
 
-/* FrontEndMenuTask's task (overlay 5), as GameModeStartTask fills it: the
- * menu table and a flag (1 for gFrontEndMainMenu, 0 for the Controller Pak
- * menu at 8031FB20). */
+/* FrontEndMenuTask's task (front-end overlay), as GameModeStartTask fills
+ * it: the first menu (gFeMenuMain, or gFeMenuLegal on the first boot) and
+ * a flag (1 with gFeMenuMain). */
 typedef struct FrontEndMenuCtx {
     GAME_TASK_HEAD
-    /* 0x14 */ void (*menu)(void); /* data table (declared as code by its symbol) */
+    /* 0x14 */ void *menu; /* an FeMenu (src/frontend/fe_menus.c) */
     /* 0x18 */ s32 flag;
 } FrontEndMenuCtx;
 

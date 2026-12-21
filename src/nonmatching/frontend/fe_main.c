@@ -35,22 +35,22 @@ extern Camera *gCamera;
 extern Camera gCameras[];
 extern s32 gRacerTrucks[], gDefaultRacerTrucks[];
 
-extern s32 D_80090478, D_800903C8, D_800903E8, D_80097138, D_80103AA8;
-extern s32 D_8006D9E4;
-extern s32 *D_8006E120;
-extern s32 D_80102120[];
+extern s32 gCircuitRace, gFeCycle, gFeAltClock, gFeEntryPos, gShopShortOfCash;
+extern s32 gHiddenTrackWon;
+extern s32 *gRecordRows;
+extern s32 gCircuitResults[];
 
 /* Overlay data (still raw). */
-extern s32 D_8031DF34[];
-extern s32 D_8031E5C4[];          /* shop price by item */
+extern s32 gFeSettingsBuffer[];
+extern s32 gFeShopPrices[];          /* shop price by item */
 typedef struct FeState {
     void (*enter)(void);
     void (*update)(void);
 } FeState;
-extern FeState D_8031E6B4[];      /* front-end screens, by D_80322C70 */
-extern u8 D_8031F628[], D_8031F690[];
-extern u8 D_80322B68[];
-extern s32 D_80322BE4, D_80322BE8, D_80322C70;
+extern FeState gFeScreens[];      /* front-end screens, by gMenuScreen */
+extern u8 gFeMenuCircuit[], gFeMenuRankTooLow[];
+extern u8 gFeBounce[];
+extern s32 D_80322BE4, gFeShopCursor, gMenuScreen;
 
 typedef struct FeMenuTask {
     u8 pad[0x14];
@@ -58,18 +58,18 @@ typedef struct FeMenuTask {
     /* 0x18 */ s32 flag;
 } FeMenuTask;
 
-extern void func_8030D6C0(void), func_8030DE48(void), func_8030F0D0(void), func_8030FA1C(void);
+extern void FeCameraClearanceSync(void), FeSceneDepthSort(void), FeTurntableInit(void), FeDrawFrame(void);
 extern void FrontEndMenuTask(void);
 extern void RaceStartTask(void);
 extern void FrameTwoPlayer(void);
 extern void *func_80069800(void *, int, u32);
-void func_8030D5DC(void);
-void func_8030D614(void);
+void FeScreensReset(void);
+void FeTruckPickDefaults(void);
 
 /* Entering the front end: a new game resets both players' tuning (5 levels
  * to 0, nitro to 2) and cash; a continue caps cash at 800 and tops nitro up
  * to 2. */
-void func_8030CA40(void)
+void FeNewGameReset(void)
 {
     s32 i;
 
@@ -91,15 +91,15 @@ void func_8030CA40(void)
     }
 }
 
-void func_8030CB2C(void)
+void FeMainStub(void)
 {
 }
 
-/* Upgrade shop: on A or Start, buy one level of item D_80322BE8 (0 engine
+/* Upgrade shop: on A or Start, buy one level of item gFeShopCursor (0 engine
  * torque, 1 tires, 2 nitro, 3 top speed, 4 boost; 5 is the exit) for the
  * player's cash, up to 10 levels. The spend adds to tuning word 5. Short of
- * cash it raises D_80103AA8. */
-void func_8030CB34(void)
+ * cash it raises gShopShortOfCash. */
+void FeShopBuy(void)
 {
     RaceTuning *tuning;
     s32 *slot;
@@ -108,9 +108,9 @@ void func_8030CB34(void)
 
     player = gContinuePlayer;
     if (gPadInputPressed[player] & 0x24) {
-        if (D_80322BE8 != 5) {
+        if (gFeShopCursor != 5) {
             tuning = &gPlayerTuning[player];
-            switch (D_80322BE8) {
+            switch (gFeShopCursor) {
             case 0:
                 level = tuning->value[1];
                 slot = (s32 *)&tuning->value[1];
@@ -133,16 +133,16 @@ void func_8030CB34(void)
                 break;
             }
             if (level < 10) {
-                if (D_8031E5C4[D_80322BE8] > gPlayerCash[gContinuePlayer]) {
-                    D_80103AA8 = 1;
+                if (gFeShopPrices[gFeShopCursor] > gPlayerCash[gContinuePlayer]) {
+                    gShopShortOfCash = 1;
                     gPadInputPressed[gContinuePlayer] &= ~0x24;
                     return;
                 }
-                gPlayerCash[gContinuePlayer] -= D_8031E5C4[D_80322BE8];
-                gPlayerTuning[gContinuePlayer].value[5] += D_8031E5C4[D_80322BE8];
+                gPlayerCash[gContinuePlayer] -= gFeShopPrices[gFeShopCursor];
+                gPlayerTuning[gContinuePlayer].value[5] += gFeShopPrices[gFeShopCursor];
                 level++;
                 *slot = level;
-                if (level == 6 && D_80322BE8 == 3) {
+                if (level == 6 && gFeShopCursor == 3) {
                     SoundPlayInOwnSlot(0x48F);
                 }
                 SoundPlay(0x43B);
@@ -156,7 +156,7 @@ void func_8030CB34(void)
 }
 
 /* Left/right on the stick: 1 past +0.5, 0 past -0.5, else current. */
-s32 func_8030CD18(s32 current)
+s32 FeStickChoice(s32 current)
 {
     if (gPadControls[gContinuePlayer].steer > 0.5f) {
         return 1;
@@ -167,10 +167,10 @@ s32 func_8030CD18(s32 current)
     return current;
 }
 
-/* func_8030CD18 with a click (sound 0x432) when the choice changes. */
-s32 func_8030CD8C(s32 current)
+/* FeStickChoice with a click (sound 0x432) when the choice changes. */
+s32 FeStickChoiceClick(s32 current)
 {
-    s32 choice = func_8030CD18(current);
+    s32 choice = FeStickChoice(current);
     if (choice != current) {
         SoundPlay(0x432);
     }
@@ -179,11 +179,11 @@ s32 func_8030CD8C(s32 current)
 
 /* Automatic or manual shifting: the stick toggles gManualShift; A/Start or
  * the time running out confirms it (audit 0x9A automatic, 0x9B manual). */
-s32 func_8030CDD4(void)
+s32 FeShiftChoice(void)
 {
     s32 sound;
 
-    gManualShift[gContinuePlayer] = func_8030CD8C(gManualShift[gContinuePlayer]);
+    gManualShift[gContinuePlayer] = FeStickChoiceClick(gManualShift[gContinuePlayer]);
     if (!(gPadInputPressed[gContinuePlayer] & 0x20) && gRaceTimeLeft != 0) {
         return 0;
     }
@@ -205,9 +205,9 @@ s32 func_8030CDD4(void)
 /* 19 words differ: retail reduces block*25 as the induction (init 200,
  * -25 per block) and forms the offset as (n << 3) + 1200 after the
  * decrement; this form reduces block*200 as one induction. */
-s32 func_8030CEC8(void)
+s32 FeSettingsChecksum(void)
 {
-    s32 *buffer = D_8006E120;
+    s32 *buffer = gRecordRows;
     s32 sum = 0;
     s32 block;
     s32 offset;
@@ -226,30 +226,30 @@ s32 func_8030CEC8(void)
     return sum;
 }
 
-void func_8030CF58(void)
+void FeSettingsSave(void)
 {
-    ArcadeStubWrite(300, 450, D_8031DF34);
+    ArcadeStubWrite(300, 450, gFeSettingsBuffer);
     ArcadeStubSet(0x12A, 3);
-    func_8030CEC8();
+    FeSettingsChecksum();
     ArcadeStubSet(0x12B, 3);
 }
 
 /* Reset the front-end state: truck pick, sprite timers, input words, the
- * road feel, the tuning (func_8030CA40) and the clock. */
-void func_8030CFA4(void)
+ * road feel, the tuning (FeNewGameReset) and the clock. */
+void FeStateReset(void)
 {
     gPlayerTruckPick[gContinuePlayer] = 0;
     gSpriteSrcY = 0;
     gSpritePingPongFrame = 0;
     gSpriteFrameReverse = 0;
-    D_800903E8 = 0;
+    gFeAltClock = 0;
     gCatchUpDisabled = 0;
-    D_80097138 = 0;
-    D_800903C8 = 0;
+    gFeEntryPos = 0;
+    gFeCycle = 0;
     gRoadFeelLevel = 0x40;
     gRoadFeelRate = 2.0f;
     gPadInputPressed[gContinuePlayer] &= 0xC083;
-    func_8030CA40();
+    FeNewGameReset();
     gSpriteFrameTimer = 6;
     gSpriteQuad = gFullScreenSprite;
     ClockClear();
@@ -259,7 +259,7 @@ void func_8030CFA4(void)
 /* After a race: in qualifying mode (gQualifyMode 1, continuing) record the
  * place and finish time for stage gQualifyStage; a good enough place, or a
  * time-out, goes on to the next menu. Otherwise run the front-end screens
- * (D_8031E6B4) until one leaves the range 0-15, then start the race or the
+ * (gFeScreens) until one leaves the range 0-15, then start the race or the
  * Controller Pak menu. */
 /* 1 word differs: retail adds the update index as addu v0,s0,v0 (table
  * first); here CSE knows screens is the constant table and puts it second. */
@@ -270,36 +270,36 @@ void FrontEndResultsTask(void)
     s32 i;
 
     if (gQualifyMode == 1 && gContinuing != 0) {
-        i = gQualifyStage * 9 + D_80090478;
-        D_80102120[i] = gRacers[gPlayerRacers[0]].place << 24;
-        D_80102120[i] |= gFinishTime.minutes << 16;
-        D_80102120[i] |= gFinishTime.seconds << 8;
-        D_80102120[i] |= gFinishTime.hundredths;
-        if ((D_80102120[i] >> 24) >= gPrizeLastPlace[gQualifyStage] || gRaceEndedByTimeout == gQualifyMode) {
+        i = gQualifyStage * 9 + gCircuitRace;
+        gCircuitResults[i] = gRacers[gPlayerRacers[0]].place << 24;
+        gCircuitResults[i] |= gFinishTime.minutes << 16;
+        gCircuitResults[i] |= gFinishTime.seconds << 8;
+        gCircuitResults[i] |= gFinishTime.hundredths;
+        if ((gCircuitResults[i] >> 24) >= gPrizeLastPlace[gQualifyStage] || gRaceEndedByTimeout == gQualifyMode) {
             gFrameFunc = gFrameFuncDefault;
             menu = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            menu->menu = D_8031F690;
+            menu->menu = gFeMenuRankTooLow;
             menu->flag = 0;
             TaskExit();
             return;
         }
-        if (gQualifyStage == 3 && ((D_80090478 == 5 && gAiDifficulty < 2) || (D_80090478 == 8 && gAiDifficulty >= 2))) {
-            if (D_80090478 == 8 && !(gRaceInputActive & 0x40000)) {
-                D_8006D9E4 = 1;
+        if (gQualifyStage == 3 && ((gCircuitRace == 5 && gAiDifficulty < 2) || (gCircuitRace == 8 && gAiDifficulty >= 2))) {
+            if (gCircuitRace == 8 && !(gRaceInputActive & 0x40000)) {
+                gHiddenTrackWon = 1;
                 gRaceInputActive |= 0x40000;
             }
             gFrameFunc = gFrameFuncDefault;
             menu = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            menu->menu = D_8031F628;
+            menu->menu = gFeMenuCircuit;
             menu->flag = 0;
-            D_80090478++;
+            gCircuitRace++;
             TaskExit();
             return;
         }
     }
-    if (D_80322C70 == 0) {
-        func_80069800(D_80322B68, 0, 0x10);
-        func_8030D614();
+    if (gMenuScreen == 0) {
+        func_80069800(gFeBounce, 0, 0x10);
+        FeTruckPickDefaults();
     }
     if (gLinkDisabled == 0) {
         LinkStubModeBegin();
@@ -309,34 +309,34 @@ void FrontEndResultsTask(void)
     gViewIndex = 0;
     gContinuePlayer = 0;
     gRaceInputActive &= ~3;
-    func_8030D5DC();
+    FeScreensReset();
     TaskWait(0, 1);
     if (gLinkDisabled == 0) {
         LinkStubModeReady();
     }
 loop:
     SkyDraw(1);
-    D_80322BE4 = D_80322C70;
-    screens = &D_8031E6B4[D_80322C70];
+    D_80322BE4 = gMenuScreen;
+    screens = &gFeScreens[gMenuScreen];
     screens->enter();
-    screens = D_8031E6B4;
-    if (D_80322C70 >= 0) {
-        if (D_80322C70 < 16) {
-            func_8030D6C0();
-            func_8030DE48();
+    screens = gFeScreens;
+    if (gMenuScreen >= 0) {
+        if (gMenuScreen < 16) {
+            FeCameraClearanceSync();
+            FeSceneDepthSort();
             ObjSortAll(0);
             ObjDrawAll();
             screens[D_80322BE4].update();
-            func_8030FA1C();
+            FeDrawFrame();
             TaskWait(0, 1);
             goto loop;
         }
         gContinuePlayer = 0;
-        if (gQualifyMode == 1 && (D_80090478 != 0 || gQualifyStage != 0)) {
+        if (gQualifyMode == 1 && (gCircuitRace != 0 || gQualifyStage != 0)) {
             gFirstBootMenu = gQualifyMode;
             gFrameFunc = gFrameFuncDefault;
             menu = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            menu->menu = D_8031F628;
+            menu->menu = gFeMenuCircuit;
             menu->flag = 0;
         } else {
             gPadInputPressed[0] &= ~0x24;
@@ -367,20 +367,20 @@ void FrontEndStateTask(void)
     if (gLinkDisabled == 0) {
         LinkStubModeBegin();
     }
-    func_8030D5DC();
+    FeScreensReset();
     if (gLinkDisabled == 0) {
         LinkStubModeReady();
     }
 loop:
     SpriteDrawFullScreen();
-    D_80322BE4 = D_80322C70;
-    screens = &D_8031E6B4[D_80322C70];
+    D_80322BE4 = gMenuScreen;
+    screens = &gFeScreens[gMenuScreen];
     screens->enter();
-    screens = D_8031E6B4;
-    if (D_80322C70 >= 0) {
-        if (D_80322C70 < 16) {
+    screens = gFeScreens;
+    if (gMenuScreen >= 0) {
+        if (gMenuScreen < 16) {
             screens[D_80322BE4].update();
-            func_8030FA1C();
+            FeDrawFrame();
             TaskWait(0, 1);
             goto loop;
         }
@@ -388,17 +388,17 @@ loop:
     TaskExit();
 }
 
-void func_8030D5DC(void)
+void FeScreensReset(void)
 {
-    func_8030CFA4();
-    func_8030F0D0();
+    FeStateReset();
+    FeTurntableInit();
     TruckSelectStub();
     FrameCountersReset();
 }
 
 /* Default truck pick order (7..0 into gTruckPickMap) and the first four
  * racer trucks, then spawn the default truck objects. */
-void func_8030D614(void)
+void FeTruckPickDefaults(void)
 {
     s32 i;
 

@@ -12,15 +12,15 @@
 extern DrawBlit *gFullScreenSprite;
 extern void SpriteDrawFullScreen(void);
 
-extern s32 D_8031EBC0;
+extern s32 gFeSplashTimer;
 extern s32 D_80322BD8;
 extern u32 D_80322C28, D_80322C44;
-extern void func_80316038(void);
+extern void FeLogoTask(void);
 
 /* Draws the splash picture as two textured quads (x 35-331 and 332-481,
  * y 125-247) from the image at D_80322C44 with palette D_80322C28; the
  * right quad's texels start 0x2500 bytes in. */
-void func_80315880(void)
+void FeSplashDraw(void)
 {
     s32 v; /* one value variable, reassigned: retail re-loads 125/247/0x4900 for the second quad */
 
@@ -73,40 +73,40 @@ void func_80315880(void)
 }
 
 /* Keeps drawing the splash picture while D_80322BD8 is set. */
-void func_80315990(void)
+void FeSplashHoldTask(void)
 {
     for (;;) {
         if (D_80322BD8 == 0) {
             TaskExit();
         }
         SpriteDrawFullScreen();
-        func_80315880();
+        FeSplashDraw();
         TaskWait(0, 1);
     }
 }
 
 /* Splash: set the master volume, show the picture for 120 ticks
- * (D_8031EBC0 counts down by gFrameTicks), then start func_80316038 and
- * func_80315990 (D_80322BD8 = 1) and exit. */
+ * (gFeSplashTimer counts down by gFrameTicks), then start FeLogoTask and
+ * FeSplashHoldTask (D_80322BD8 = 1) and exit. */
 void FrontEndSplashTask(void)
 {
     gSpriteQuad = gFullScreenSprite;
     MasterVolumeSet(gMasterVolume);
     LinkStubSetState(6);
-    D_8031EBC0 = 120;
+    gFeSplashTimer = 120;
     FrameCountersReset();
     for (;;) {
-        if (D_8031EBC0 == 0) {
-            TaskCreateRaw(func_80316038, 0xC000);
+        if (gFeSplashTimer == 0) {
+            TaskCreateRaw(FeLogoTask, 0xC000);
             D_80322BD8 = 1;
-            TaskCreateRaw(func_80315990, 0xC000);
+            TaskCreateRaw(FeSplashHoldTask, 0xC000);
             TaskExit();
         }
         SpriteDrawFullScreen();
-        func_80315880();
-        D_8031EBC0 -= gFrameTicks;
-        if (D_8031EBC0 < 0) {
-            D_8031EBC0 = 0;
+        FeSplashDraw();
+        gFeSplashTimer -= gFrameTicks;
+        if (gFeSplashTimer < 0) {
+            gFeSplashTimer = 0;
         }
         TaskWait(0, 1);
     }
