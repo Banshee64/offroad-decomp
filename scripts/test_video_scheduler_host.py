@@ -3,6 +3,9 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 VIDEO = r'''
@@ -264,7 +267,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="video-scheduler-") as tmp:
         for name, harness in (("video", VIDEO), ("dma", DMA)):
             source, binary = Path(tmp) / f"{name}.c", Path(tmp) / name
-            source.write_text(harness)
+            source.write_text(resolve_includes(harness))
             subprocess.run(["cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT),

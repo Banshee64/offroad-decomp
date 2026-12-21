@@ -3,6 +3,9 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes, mutate  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS = r'''
@@ -179,13 +182,9 @@ def main():
              "object = func_80044510(template); if (!object) return 0;"),
         ]
         for name, before, after in mutations:
-            active = ROOT / "src/c_targets" / (name + ".c")
-            text = active.read_text()
-            assert text.count(before) == 1, (name, before)
-            variants.append((name, HARNESS.replace(
-                '#include "src/c_targets/' + name + '.c"', text.replace(before, after))))
+            variants.append((name, mutate(HARNESS, name, before, after)))
         for name, harness in variants:
-            source.write_text(harness)
+            source.write_text(resolve_includes(harness))
             # -m32: the particle records (Racer, RacerBody, ParticleSprite,
             # Particle) hold pointers, laid over the harness word arrays.
             subprocess.run(["cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",

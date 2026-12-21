@@ -3,6 +3,9 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 SEPARATE = [
@@ -22,11 +25,12 @@ HARNESS = r'''
    sources; built as a separate translation unit (as in the game). */
 void func_8004EFCC(void *argument);
 
-/* Qualifiers follow the sources in this unit (func_8004FFA4, func_80050128,
-   func_8004F7A4, func_8004F7F0). */
-s32 D_80000300,D_800849F0;
-volatile s32 D_800963D8,D_80100138,D_800963A8;
-volatile u32 D_8006D0C4;
+/* Qualifiers follow the declarations of src/game/boot.c. */
+s32 D_80000300;
+volatile s32 D_800849F0; /* gSoundReady */
+s32 D_800963D8,D_80100138;
+volatile s32 D_800963A8;
+u32 D_8006D0C4;
 void *D_80096988;
 void *volatile D_800849FC;
 s16 D_800904B8;
@@ -38,9 +42,10 @@ OSMesgQueue D_8008A000; /* gPiCmdQueue */
 OSThread D_800886C8; /* gMainThread */
 /* func_8004EFCC passes the idle stack top as D_80088880 + 0x1000, which is
    D_80089880 (the PI manager buffer) in the game's layout. */
-u8 D_80088880[0x1000 + 480 * 4] __attribute__((aligned(8)));
+u8 boot_stack_layout[0x1000 + 480 * 4] __attribute__((aligned(8)));
 extern OSMesg D_80089880[480];
-__asm__(".globl D_80089880\n.set D_80089880, D_80088880 + 0x1000");
+__asm__(".globl D_80088880\n.set D_80088880, boot_stack_layout\n"
+        ".globl D_80089880\n.set D_80089880, boot_stack_layout + 0x1000");
 ALHeap D_8012C508; /* gAudioHeap */
 u8 D_800971F0[64],D_00C75030[4],D_00C84340[4],D_00C871C0[4];
 OSMesgQueue D_800CF5F0; /* gPalTimerQueue */
@@ -183,10 +188,10 @@ int main(void) {
 def main():
     with tempfile.TemporaryDirectory(prefix="boot-audio-") as tmp:
         source, binary = Path(tmp) / "test.c", Path(tmp) / "test"
-        source.write_text(HARNESS)
+        source.write_text(resolve_includes(HARNESS))
         separate = [source.with_name("separate%d.c" % i) for i in range(len(SEPARATE))]
         for unit, text in zip(separate, SEPARATE):
-            unit.write_text(text)
+            unit.write_text(resolve_includes(text))
         subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-Wno-unused-variable",
                         "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
                         "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),

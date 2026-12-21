@@ -7,6 +7,9 @@ import shlex
 import struct
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import row_source  # functions merged into modules
 
 
 def main():
@@ -20,7 +23,7 @@ def main():
                               (0x8007F970, 0x04000000)]:
         assert struct.unpack_from(">I", rom, address - 0x80000000 + 0xC00)[0] == expected
     names = ["8004C468", "8004C4AC", "8004C524", "8004C658", "8004C7BC"]
-    sources = [args.sources / f"func_{name}.c" for name in names]
+    sources = [row_source(args.sources, f"func_{name}") for name in names]
     for source in sources:
         assert "OFFROAD_GAS_EXACT" not in source.read_text(), source
     with tempfile.TemporaryDirectory(prefix="offroad-lifecycle-") as tmp:

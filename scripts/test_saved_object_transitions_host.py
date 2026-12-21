@@ -4,6 +4,9 @@ import argparse
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS = r'''
@@ -196,7 +199,7 @@ def main():
     includes += '__asm__(".globl D_80100200_u32_view\\n.set D_80100200_u32_view, D_80100200");\n'
     with tempfile.TemporaryDirectory(prefix='saved-object-transitions-') as tmp:
         source, binary = Path(tmp) / 'test.c', Path(tmp) / 'test'
-        source.write_text(HARNESS.replace('@SOURCES@', includes))
+        source.write_text(resolve_includes(HARNESS.replace('@SOURCES@', includes)))
         # func_80049620 takes a SceneObject (32-bit layout over object[]), so
         # the harness is built with -m32.
         subprocess.run(['cc', '-m32', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',

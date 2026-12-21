@@ -12,6 +12,9 @@ from pathlib import Path
 from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS32, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
 from unicorn import mips_const as r
 from test_transform_pipeline_mips import f32, putf, puti, getf, geti
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 ENTRY, END, LOOKUP, STUB = 0x80042A80, 0x80042BD8, 0x8004239C, 0x80600000
@@ -155,7 +158,7 @@ def main():
     args.report.unlink(missing_ok=True)
     directory = ROOT / "build/asm-differ/func_80042A80"
     metadata = json.loads((directory / "metadata.json").read_text())
-    source = ROOT / "src/c_targets/func_80042A80.c"
+    source = function_source("func_80042A80")
     assert ROOT / metadata["source"] == source, "candidate must use active source"
     source_bytes, test_bytes = source.read_bytes(), Path(__file__).read_bytes()
     assert source_bytes == (directory / "source.c").read_bytes(), "stale candidate"

@@ -6,6 +6,9 @@ import shlex
 import subprocess
 import tempfile
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import row_source  # functions merged into modules
 
 
 def main() -> None:
@@ -18,7 +21,7 @@ def main() -> None:
              "80044158", "800441A8", "80044278", "80043EFC", "80043C50",
              "80043D68", "80043DBC", "80043E28", "80043E6C", "80043EBC",
              "80043ED0", "80043EEC", "8004424C"]
-    sources = [args.sources / f"func_{name}.c" for name in names]
+    sources = [row_source(args.sources, f"func_{name}") for name in names]
     if args.candidates:
         sources = [args.candidates / source.name if (args.candidates / source.name).exists()
                    else source for source in sources]

@@ -48,12 +48,12 @@ def module_for(name: str, repo: Path = REPO):
 
 
 def aliases(repo: Path = REPO) -> dict[str, str]:
-    """Readable function name -> func_XXXXXXXX, from offroad_names.h."""
+    """Readable function name -> func_XXXXXXXX, from the #define aliases in
+    include/ (offroad_names.h and the subsystem headers)."""
     table = {}
-    for line in (repo / "include" / "offroad_names.h").read_text().splitlines():
-        m = re.match(r"#define (\w+) (func_[0-9A-F]{8})\b", line)
-        if m:
-            table[m.group(1)] = m.group(2)
+    for header in sorted((repo / "include").glob("*.h")):
+        for m in re.finditer(r"^#define (\w+) (func_[0-9A-F]{8})\b", header.read_text(errors="replace"), re.M):
+            table.setdefault(m.group(1), m.group(2))
     return table
 
 
@@ -166,22 +166,78 @@ def row_end(name: str, repo: Path = REPO) -> int:
     raise SystemExit(f"{name} is not in the manifest")
 
 
-def view_text(path: Path, name: str, repo: Path = REPO) -> str:
+def view_text(path: Path, name, repo: Path = REPO) -> str:
     """Every declaration of the module plus the functions in name's row (a
-    row can hold several functions); helpers without an address stay too."""
+    row can hold several functions); helpers without an address stay too.
+    `name` may be a list of rows: their functions all go in one view.
+
+    A harness may include views of several rows of one module, each where
+    its own macros apply. So the module's declarations and helpers sit
+    inside `#ifndef OFFROAD_VIEW_<module>` and only the first view defines
+    them, and each #define is preceded by an #undef: a macro can change
+    between the functions of a module."""
     names = aliases(repo)
-    start, end = address(name), row_end(name, repo)
-    parts, found = [], False
+    rows = [name] if isinstance(name, str) else list(name)
+    ranges = [(address(r), row_end(r, repo)) for r in rows]
+    guard = "OFFROAD_VIEW_" + re.sub(r"\W", "_", path.stem).upper()
+    parts, found = [], set()
     for chunk, defined in items(path.read_text()):
         target = names.get(defined, defined) if defined else None
         if target is None or not re.fullmatch(r"func_[0-9A-F]{8}", target):
             parts.append(chunk)
-        elif start <= address(target) < end:
-            parts.append(chunk)
-            found = True
-    if not found:
-        raise SystemExit(f"{path} does not define {name}")
-    return "".join(parts)
+            continue
+        for row, (start, end) in zip(rows, ranges):
+            if start <= address(target) < end:
+                parts.append(chunk)
+                found.add(row)
+                break
+    missing = [r for r in rows if r not in found]
+    if missing:
+        raise SystemExit(f"{path} does not define {' '.join(missing)}")
+    code = [p for p in parts if row_function(p, names)]
+    out = []
+    for part in without_unused_gfx(parts, code):
+        if part in code:
+            out.append(part)
+        elif re.sub(r"/\*.*?\*/", "", part, flags=re.S).lstrip().startswith("#"):
+            out.append(re.sub(r"^#define\s+(\w+)", r"#undef \1\n\g<0>", part, flags=re.M))
+        elif re.fullmatch(r"(\s*extern\b[^;{]*;)+\s*", re.sub(r"/\*.*?\*/", "", part, flags=re.S)):
+            out.append(part)  # repeatable; macros a harness sets before this view apply
+        elif part.strip():
+            out.append(f"#ifndef {guard}\n{part.rstrip()}\n#endif\n")
+        else:
+            out.append(part)
+    out.append(f"#ifndef {guard}\n#define {guard}\n#endif\n")
+    return "".join(out)
+
+
+def row_function(chunk: str, names: dict[str, str]) -> bool:
+    """Whether chunk defines a function that has a func_ address."""
+    found = items(chunk)
+    if not found or not found[-1][1]:
+        return False
+    return bool(re.fullmatch(r"func_[0-9A-F]{8}", names.get(found[-1][1], found[-1][1])))
+
+
+# offroad_gfx.h pulls in the SDK's gbi.h, which host tests cannot include. A
+# view whose functions build no display list leaves it out, together with the
+# declarations that need its types.
+GFX_TOKENS = re.compile(r"\b(Gfx|Vtx|Mtx|gDisplayListHead|gVtxHead|SetVtx|gSP\w*|gDP\w*|G_[A-Z0-9_]+)\b")
+
+
+def without_unused_gfx(parts: list[str], code: list[str]) -> list[str]:
+    if any(GFX_TOKENS.search(re.sub(r"/\*.*?\*/", "", p, flags=re.S)) for p in code):
+        return parts
+    kept = []
+    for part in parts:
+        if part in code:
+            kept.append(part)
+            continue
+        bare = re.sub(r"/\*.*?\*/", "", part, flags=re.S)
+        if GFX_TOKENS.search(bare) and not bare.lstrip().startswith("#"):
+            continue
+        kept.append("".join(l for l in part.splitlines(True) if '"offroad_gfx.h"' not in l))
+    return kept
 
 
 def source_path(name: str, repo: Path = REPO) -> Path:
@@ -216,15 +272,34 @@ def function_source(name: str, repo: Path = REPO) -> Path:
     return path
 
 
-def resolve_includes(text: str, repo: Path = REPO) -> str:
+def resolve_includes(text: str, repo: Path = REPO, inline: bool = False) -> str:
     """Point each `#include "src/c_targets/func_X.c"` of a host-test harness
-    at a file that exists: the c_targets file, or the module view."""
+    at a file that exists: the c_targets file, or a module view (see
+    view_text: several views of one module can share a harness). With
+    inline, the included text replaces each #include line instead."""
     def repl(m):
-        name = m.group(1)
-        if (repo / "src" / "c_targets" / f"{name}.c").exists():
-            return m.group(0)
-        return f'#include "{function_source(name, repo)}"'
+        path = function_source(m.group(1), repo)
+        return path.read_text() if inline else f'#include "{path}"'
     return re.sub(r'#include "src/c_targets/(func_[0-9A-F]{8})\.c"', repl, text)
+
+
+def mutate(harness: str, name: str, old: str, new: str, repo: Path = REPO) -> str:
+    """A harness with its c_targets includes inlined and `old` replaced by
+    `new` inside function `name` (where it must occur once): for the
+    mutation checks of host tests."""
+    text = resolve_includes(harness, repo, inline=True)
+    single = repo / "src" / "c_targets" / f"{name}.c"
+    body = single.read_text() if single.exists() else functions(module_for(name, repo)[0], repo)[name]
+    if body.count(old) != 1 or text.count(body) != 1:
+        raise SystemExit(f"mutation anchor of {name} occurs {body.count(old)} times: {old!r}")
+    return text.replace(body, body.replace(old, new))
+
+
+def row_source(directory: Path, name: str, repo: Path = REPO) -> Path:
+    """directory/name.c if it exists (a draft directory, or src/c_targets),
+    else the function's source via function_source."""
+    path = Path(directory) / f"{name}.c"
+    return path if path.exists() else function_source(name, repo)
 
 
 def manifest_rows(repo: Path = REPO) -> list[tuple[str, int]]:

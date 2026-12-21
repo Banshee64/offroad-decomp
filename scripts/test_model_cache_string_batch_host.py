@@ -4,6 +4,9 @@ import argparse
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes, mutate  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 PRELUDE = r'''
@@ -195,7 +198,7 @@ int main(void) {
 '''
 VIDEO = r'''
 #include "src/c_targets/func_8004F8E0.c"
-s32 D_8012C220,D_801067CC;
+volatile s32 D_8012C220,D_801067CC; /* gFbDrawing, gFbWaiting: volatile in boot.c */
 s32 D_80084A00,D_80100138,D_80000300,D_800963D8;
 u32 D_8006D0C4,D_800971A0,D_8009698C,D_80097134,D_800928D0;
 /* VideoOnDpDone/VideoOnPreNmi write words inside the three OSViMode tables. */
@@ -256,20 +259,26 @@ def main():
         def run(name, harness, mutation=None, units=(), flags=()):
             harness = harness.replace("src/c_targets", directory)
             units = [unit.replace("src/c_targets", directory) for unit in units]
-            if mutation:
+            if mutation and directory == "src/c_targets":
+                anchor = f'"src/c_targets/func_{mutation[0]}.c"'
+                if anchor in harness:
+                    harness = mutate(harness, f"func_{mutation[0]}", *mutation[1:])
+                units = [mutate(unit, f"func_{mutation[0]}", *mutation[1:]) if anchor in unit else unit
+                         for unit in units]
+            elif mutation:
                 function, old, new = mutation
                 path = f"{directory}/func_{function}.c"
                 source = (ROOT / path).read_text()
                 assert source.count(old) == 1
                 changed = Path(tmp) / (name + "_mutation.c")
-                changed.write_text(source.replace(old, new))
+                changed.write_text(resolve_includes(source.replace(old, new)))
                 harness = harness.replace(f'"{path}"', f'"{changed}"')
                 units = [unit.replace(f'"{path}"', f'"{changed}"') for unit in units]
             path, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
-            path.write_text(PRELUDE + harness)
+            path.write_text(resolve_includes(PRELUDE + harness))
             separate = [Path(tmp) / f"{name}_unit{i}.c" for i in range(len(units))]
             for unit, text in zip(separate, units):
-                unit.write_text(text)
+                unit.write_text(resolve_includes(text))
             # Retail adds and subtracts the s32 counters with addu/subu, which
             # wrap; give C the same semantics.
             subprocess.run(["cc", *flags, "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",

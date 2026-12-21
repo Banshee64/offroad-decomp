@@ -6,13 +6,16 @@ from pathlib import Path
 import shlex
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 
 def main():
     root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--caller", type=Path, default=root / "src/nonmatching/geometry/func_80010330.c")
-    parser.add_argument("--reciprocal", type=Path, default=root / "src/c_targets/func_80042A30.c")
+    parser.add_argument("--reciprocal", type=Path, default=function_source("func_80042A30"))
     args = parser.parse_args()
     for source in (args.caller, args.reciprocal):
         assert "OFFROAD_GAS_EXACT" not in source.read_text(), source

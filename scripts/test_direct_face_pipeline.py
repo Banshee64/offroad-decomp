@@ -11,6 +11,9 @@ from pathlib import Path
 
 from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_BIG_ENDIAN, UC_MODE_MIPS32, UC_HOOK_CODE
 from unicorn import mips_const as r
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 DESC, SOURCE, OUTPUT = 0x80300000, 0x80400000, 0x80301000
@@ -81,14 +84,14 @@ def main():
     args = parser.parse_args()
     rom = (ROOT / "baseroms/offroad.us.z64").read_bytes()
     source_path = ROOT / "src/nonmatching/geometry/direct_face_vertices.c"
-    winding_source = ROOT / "src/c_targets/func_80015084.c"
+    winding_source = function_source("func_80015084")
     rng = random.Random(0x13E7C)
     source_size = 0x80000
     with tempfile.TemporaryDirectory(prefix="offroad-direct-face-pipeline-") as temp:
         library_path = Path(temp) / "model.so"
         subprocess.run(["gcc", "-shared", "-fPIC", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-DOFFROAD_HOST_TEST", "-I", str(ROOT / "include"),
-                        str(source_path), str(ROOT / "src/c_targets/func_80014F90.c"),
+                        str(source_path), str(function_source("func_80014F90")),
                         str(winding_source),
                         "-o", str(library_path)],
                        check=True)

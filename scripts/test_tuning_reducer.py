@@ -11,6 +11,9 @@ from pathlib import Path
 from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS32, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
 from unicorn import mips_const as r
 from test_tuning_sample_batch import f32, packed
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY, CALL, STOP, STACK = 0x80031DE4, 0x80046964, 0x80700000, 0x807FF000
@@ -84,7 +87,7 @@ def mips(code, table, objects, initial, index, samples, case):
 
 def main():
     draft = ROOT / 'src/nonmatching/state/func_80031DE4.c'
-    source = ROOT / 'src/c_targets/func_80031DE4.c'
+    source = function_source("func_80031DE4")
     if 'OFFROAD_GAS_EXACT' in source.read_text():
         source = draft
     build = ROOT / 'build/asm-differ/func_80031DE4'

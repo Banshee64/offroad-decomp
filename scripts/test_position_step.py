@@ -6,13 +6,16 @@ from pathlib import Path
 import shlex
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 
 def main():
     root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path,
-                        default=root / "src/c_targets/func_80010A7C.c")
+                        default=function_source("func_80010A7C"))
     args = parser.parse_args()
     assert "OFFROAD_GAS_EXACT" not in args.source.read_text()
     with tempfile.TemporaryDirectory(prefix="offroad-position-") as tmp:

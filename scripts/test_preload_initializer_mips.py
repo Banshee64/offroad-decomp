@@ -12,6 +12,9 @@ from pathlib import Path
 
 from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_BIG_ENDIAN, UC_MODE_MIPS32, UC_HOOK_CODE
 from unicorn import mips_const as r
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -214,7 +217,7 @@ def main():
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
     args.report.unlink(missing_ok=True)
-    source = ROOT / "src/c_targets/func_800175C0.c"
+    source = function_source("func_800175C0")
     directory = args.candidates / "func_800175C0"
     assert source.read_bytes() == (directory / "source.c").read_bytes(), "stale source"
     candidate = (directory / "candidate.full.bin").read_bytes()

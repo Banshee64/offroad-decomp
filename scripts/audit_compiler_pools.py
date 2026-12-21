@@ -42,8 +42,24 @@ def main() -> int:
             mappings.setdefault(source.stem, {".rodata": int(match.group(1), 16)})
             if match.group(2):
                 payload_sizes.setdefault(source.stem, int(match.group(2)))
+    # A module (scripts/c_modules.py) is one object: its kmc-rodata marker
+    # maps the whole object's pool, and rows inside it have no object of
+    # their own (an old per-row object in the build directory is stale).
+    import c_modules
+    module_objs = {}
+    for module, start, _end in c_modules.modules(root):
+        rows = [r for r, _n in c_modules.manifest_rows(root) if start <= c_modules.address(r) < _end]
+        for row in rows:
+            mappings.pop(row, None)
+        match = KMC_RODATA_RE.search(module.read_text(errors="replace"))
+        if match:
+            mappings[module.stem] = {".rodata": int(match.group(1), 16)}
+            module_objs[module.stem] = (root / "split/offroad.us/build" / f"{module.stem}.module.kmc.o",
+                                        rows[0], start)
     for name, sections in mappings.items():
         obj = root / "split/offroad.us/build" / f"{name}.text.kmc.o"
+        if name in module_objs:
+            obj = module_objs[name][0]
         if not obj.exists():
             source = root / "src/c_targets" / f"{name}.c"
             if source.exists() and "OFFROAD_GAS_EXACT" in source.read_text():
@@ -52,8 +68,12 @@ def main() -> int:
             print(f"{name}\tmissing\t0\tobject not built")
             failed = True
             continue
-        offset, _ = read_function_symbol("mips64-elf-readelf", obj, name)
-        text_base = int(name[5:], 16) - offset
+        if name in module_objs:
+            offset, _ = read_function_symbol("mips64-elf-readelf", obj, module_objs[name][1])
+            text_base = module_objs[name][2] - offset
+        else:
+            offset, _ = read_function_symbol("mips64-elf-readelf", obj, name)
+            text_base = int(name[5:], 16) - offset
         with tempfile.TemporaryDirectory(prefix="offroad-pool-audit-") as tmp:
             output = Path(tmp) / "pool.bin"
             subprocess.run(["mips64-elf-objcopy", "-O", "binary", "--only-section=.rodata",
@@ -88,6 +108,9 @@ def main() -> int:
             continue
         start = sections[".rodata"] - 0x80000000 + 0xC00
         payload_size = payload_sizes.get(name, len(data))
+        if name in module_objs:
+            # The object's own alignment padding: zeros past the last pool.
+            payload_size = len(data.rstrip(b"\0")) + -len(data.rstrip(b"\0")) % 4
         padding = data[payload_size:]
         if payload_size > len(data) or any(padding):
             print(f"{name}\tunsupported\t{len(data)}\tunexpected pool size or nonzero padding")

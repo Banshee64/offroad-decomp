@@ -3,6 +3,9 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 PRELUDE = r'''
@@ -29,7 +32,6 @@ HUD = r'''
 void func_8003A120(s32 flags, s32 x, s32 y, s32 width, s32 height);
 /* The blit command D_800969F0..D_80096A28 is one 15-word block in the game. */
 volatile u32 hud_blit[15];
-extern volatile u32 D_800969F0;
 extern volatile u32 D_800969F8, D_800969FC, D_80096A00, D_80096A04;
 extern volatile u32 D_80096A08, D_80096A0C, D_80096A10, D_80096A14;
 __asm__(".globl D_800969F0\n.set D_800969F0, hud_blit\n"
@@ -53,7 +55,7 @@ static u32 x, y, w, h, flags, cursor, texels, palettes, arg;
 static int calls, cases, blink, bank, length;
 static signed char expected[16];
 void func_80015160(DrawBlit *p) {
-    assert((volatile void *)p == &D_800969F0 && D_800969F0 == (flags ? flags : 0x2000));
+    assert((volatile void *)p == (volatile void *)&D_800969F0 && hud_blit[0] == (u32)(flags ? flags : 0x2000));
     assert(D_800969F8 == x && D_80096A10 == x);
     assert(D_800969FC == y && D_80096A04 == y);
     assert(D_80096A00 == x + w && D_80096A08 == x + w);
@@ -252,11 +254,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix="hud-object-batch-") as tmp:
         for name, harness in (("hud", HUD), ("reset", RESET), ("search", SEARCH)):
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
-            source.write_text(PRELUDE + harness)
+            source.write_text(resolve_includes(PRELUDE + harness))
             separate = []
             if name == "hud":
                 separate = [Path(tmp) / "hud_separate.c"]
-                separate[0].write_text(HUD_SEPARATE)
+                separate[0].write_text(resolve_includes(HUD_SEPARATE))
             flags = ["-m32"] if name in ("reset", "search") else []
             subprocess.run(["cc", *flags, "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-no-pie", "-fno-strict-aliasing", "-ffp-contract=off", "-fwrapv",

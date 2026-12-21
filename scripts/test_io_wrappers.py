@@ -6,6 +6,9 @@ from pathlib import Path
 import shlex
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import row_source  # functions merged into modules
 
 NAMES = ("8004D5C0", "8004D5F0", "8004D65C", "8004D700", "8004D75C",
          "8004D85C", "8004D88C", "8004D8BC", "8004D8DC", "8004DB48", "8004D7CC", "8004DB7C")
@@ -19,7 +22,7 @@ def main():
     args = parser.parse_args()
     sources = []
     for name in NAMES:
-        source = args.sources / f"func_{name}.c"
+        source = row_source(args.sources, f"func_{name}")
         if not source.exists() or "OFFROAD_GAS_EXACT" in source.read_text():
             source = args.drafts / source.name
         sources.append(source)

@@ -11,6 +11,9 @@ from pathlib import Path
 
 from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS32, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
 from unicorn import mips_const as r
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 STACK, STOP = 0x807FF000, 0x80700000
@@ -185,7 +188,7 @@ def host_projection(directory, count):
                     "-c", str(ROOT / "src/nonmatching/geometry/func_8001328C.c"),
                     "-o", str(directory / "transform-wrapper-host.o")], check=True)
     library = directory / "projection-host.so"
-    source = ROOT / "src/c_targets/func_80017370.c"
+    source = function_source("func_80017370")
     subprocess.run(["gcc", "-shared", "-fPIC", "-O2", "-DOFFROAD_HOST_TEST",
                     "-ffp-contract=off", "-fno-fast-math", "-I", str(ROOT / "include"),
                     str(source), str(ROOT / "tests/projection_host_globals.c"),

@@ -16,6 +16,9 @@ import tempfile
 from pathlib import Path
 from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS32, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
 from unicorn import mips_const as r
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY, SIZE, CALL = 0x80048CA4, 84, 0x8004904C
@@ -92,7 +95,7 @@ uint32_t run(float x, float z, int32_t index, uint32_t *table, uint32_t *a, uint
 
 
 def main():
-    source = ROOT / 'src/c_targets/func_80048CA4.c'
+    source = function_source("func_80048CA4")
     if 'OFFROAD_GAS_EXACT' in source.read_text():
         source = ROOT / 'src/nonmatching/state/func_80048CA4.c'
     build = ROOT / 'build/asm-differ/func_80048CA4'

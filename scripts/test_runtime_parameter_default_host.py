@@ -4,9 +4,12 @@
 import subprocess
 import tempfile
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "src/c_targets/func_80046EB0.c"
+SOURCE = function_source("func_80046EB0")
 
 HARNESS = r"""
 #define OFFROAD_HOST_TEST

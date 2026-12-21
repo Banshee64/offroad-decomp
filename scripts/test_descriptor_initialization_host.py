@@ -3,6 +3,9 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS = r'''
@@ -199,7 +202,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="offroad-descriptor-") as temp:
         source = Path(temp) / "test.c"
         executable = Path(temp) / "test"
-        source.write_text(HARNESS)
+        source.write_text(resolve_includes(HARNESS))
         subprocess.run([
             "cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
             "-no-pie", "-fsanitize=undefined", "-fno-sanitize-recover=all",

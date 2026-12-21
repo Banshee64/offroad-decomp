@@ -4,6 +4,9 @@ import argparse
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes, mutate  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 PRELUDE = r'''
@@ -285,16 +288,18 @@ def main():
     with tempfile.TemporaryDirectory(prefix="lifecycle-view-") as tmp:
         def run(name, harness, mutation=None):
             harness = harness.replace("src/c_targets", directory)
-            if mutation:
+            if mutation and not args.draft:
+                harness = mutate(harness, f"func_{mutation[0]}", *mutation[1:])
+            elif mutation:
                 function, old, new = mutation
                 relative = f"{directory}/func_{function}.c"
                 source = (ROOT / relative).read_text()
                 assert source.count(old) == 1, (function, old)
                 altered = Path(tmp) / (name + "_mutant.c")
-                altered.write_text(source.replace(old, new))
+                altered.write_text(resolve_includes(source.replace(old, new)))
                 harness = harness.replace(f'"{relative}"', f'"{altered}"')
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
-            source.write_text(PRELUDE + harness)
+            source.write_text(resolve_includes(PRELUDE + harness))
             subprocess.run(["cc", *(["-m32"] if name in ("start", "followup", "slot", "pending", "detach_bit", "selector", "list_precedence", "range_boundary") else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                             "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),

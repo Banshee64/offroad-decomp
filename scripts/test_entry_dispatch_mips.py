@@ -10,6 +10,9 @@ from pathlib import Path
 
 from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS32, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
 from unicorn import mips_const as r
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 ENTRY, END = 0x800110B0, 0x800111EC
@@ -121,7 +124,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--source", type=Path,
-                        default=ROOT / "src/c_targets/func_800110B0.c")
+                        default=function_source("func_800110B0"))
     parser.add_argument("--random-cases", type=int, default=1000)
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()

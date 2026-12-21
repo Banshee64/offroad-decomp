@@ -13,6 +13,9 @@ from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS32, UC_MODE_BIG_ENDIAN, UC_HOO
 from unicorn import mips_const as r
 import test_basis_builder_mips as basis
 from test_transform_pipeline_mips import f32, putf, puti, geti
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 ENTRY, END, LOOKUP, STUB = 0x800433A4, 0x800434E0, 0x8004239C, 0x80600000
@@ -112,7 +115,7 @@ def main():
         parser.error("--cases must be positive")
     directory = ROOT / "build/asm-differ/func_800433A4"
     metadata = json.loads((directory / "metadata.json").read_text())
-    source = ROOT / "src/c_targets/func_800433A4.c"
+    source = function_source("func_800433A4")
     assert ROOT / metadata["source"] == source, "candidate must use active source"
     source_bytes = source.read_bytes()
     assert source_bytes == (directory / "source.c").read_bytes(), "stale candidate"

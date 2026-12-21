@@ -3,6 +3,9 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = r'''
@@ -219,7 +222,7 @@ def main():
         for name, content in [("windows", WINDOWS), ("helpers", HELPERS)]:
             source = Path(temp) / (name + ".c")
             executable = Path(temp) / name
-            source.write_text(content)
+            source.write_text(resolve_includes(content))
             subprocess.run([
                 # -m32: TrackSection holds a pointer, and the window helpers
                 # read the 16-byte records as u32 words, as on the N64.

@@ -3,6 +3,9 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 SEPARATE = r'''
@@ -25,13 +28,15 @@ void func_80041444(void);
 #include "src/c_targets/func_80041918.c"
 #include "src/c_targets/func_80041118.c"
 
-volatile s32 D_801001CC,D_8006EC20;
+volatile s32 D_801001CC;
+s32 D_8006EC20; /* plain in main_loop.c */
 s32 D_800969AC;
 s32 D_8006D0A0;
-volatile s32 D_8012C1F0,D_8015E5B0,D_8009639C;
+volatile s32 D_8012C1F0,D_8015E5B0;
+s32 D_8009639C; /* plain in main_loop.c */
 u32 D_8009599C;
 s32 D_80102210;
-volatile u32 D_8012C500;
+u32 D_8012C500; /* plain in main_loop.c */
 Camera D_80094A70[2]; /* gCameras */
 Camera *D_80100100;
 u32 D_800CF60C[2];
@@ -185,9 +190,9 @@ int main(void) {
 def main():
     with tempfile.TemporaryDirectory(prefix="frame-callbacks-") as tmp:
         source, binary = Path(tmp) / "test.c", Path(tmp) / "test"
-        source.write_text(HARNESS)
+        source.write_text(resolve_includes(HARNESS))
         separate = Path(tmp) / "separate.c"
-        separate.write_text(SEPARATE)
+        separate.write_text(resolve_includes(SEPARATE))
         subprocess.run(["cc", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-no-pie", "-fno-strict-aliasing", "-fsanitize=undefined",
                         "-fno-sanitize-recover=all", "-I", str(ROOT), "-I", str(ROOT / "include"),

@@ -6,6 +6,9 @@ import shlex
 import struct
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -20,7 +23,7 @@ def main():
         offset = pointer - 0x80000000 + 0xC00
         assert rom[offset:offset + len(label) + 1] == label + b"\0"
     names = ["800462F8", "800464AC", "80046600", "80046624", "80046654", "800466D8"]
-    sources = [ROOT / "src/c_targets" / f"func_{name}.c" for name in names]
+    sources = [function_source(f"func_{name}") for name in names]
     for source in sources:
         assert "OFFROAD_GAS_EXACT" not in source.read_text(), source
     with tempfile.TemporaryDirectory(prefix="offroad-rewards-") as tmp:

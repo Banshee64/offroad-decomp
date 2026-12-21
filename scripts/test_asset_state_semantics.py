@@ -5,12 +5,15 @@ from pathlib import Path
 import shlex
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source  # functions merged into modules
 
 
 def main():
     root = Path(__file__).resolve().parent.parent
     names = ("80040DC0", "80040DE8", "80040E60", "80041004", "8004E858", "8004E890")
-    sources = [root / f"src/c_targets/func_{name}.c" for name in names]
+    sources = [function_source(f"func_{name}") for name in names]
     for source in sources:
         if "OFFROAD_GAS_EXACT" in source.read_text():
             raise SystemExit(f"not a recovered semantic source: {source}")

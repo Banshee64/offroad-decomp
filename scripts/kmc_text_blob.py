@@ -513,6 +513,10 @@ def module_text(repo: Path, source: Path, start: int, end: int, first: str, obj_
     patch_known_relocations(repo, readelf, obj_out, full_bin, start - offset,
                             source_section_addrs(first, source))
     data = full_bin.read_bytes()[offset:]
+    if len(data) > end - start and not any(data[end - start:]):
+        # A module that stops inside a retail object: the bytes past its
+        # range are this compile's own alignment padding.
+        data = data[:end - start]
     if len(data) > end - start:
         raise SystemExit(f"{source} emitted {len(data):#x} bytes from {first}, "
                          f"more than its range {start:#010x}-{end:#010x}")

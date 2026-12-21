@@ -12,6 +12,9 @@ from pathlib import Path
 from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS32, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
 from unicorn import mips_const as r
 from test_transform_pipeline_mips import f32, putf, puti, getf, geti
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 ENTRY, END = 0x80013908, 0x80013AC8
@@ -206,7 +209,7 @@ def main():
     if args.cases < 1:
         parser.error("--cases must be positive")
     args.report.unlink(missing_ok=True)
-    source = ROOT / "src/c_targets/func_80013908.c"
+    source = function_source("func_80013908")
     directory = ROOT / "build/asm-differ/func_80013908"
     source_bytes, test_bytes = source.read_bytes(), Path(__file__).read_bytes()
     assert source_bytes == (directory / "source.c").read_bytes(), "stale candidate"

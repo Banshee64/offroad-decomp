@@ -8,7 +8,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 import sys
 sys.path.insert(0, str(ROOT / "scripts"))
-from c_modules import function_source, resolve_includes  # functions merged into modules
+from c_modules import function_source, resolve_includes, mutate  # functions merged into modules
 PRELUDE = r'''
 #include <assert.h>
 #include <stdint.h>
@@ -350,14 +350,16 @@ def main():
              "s32 cached = D_800D52E0;\n    while ((D_800D52E0 = --cached) != -1) {"),
         )
         for name, harness, function, old, new in mutations:
-            directory = "src/nonmatching/state" if args.draft else "src/c_targets"
-            path = f"{directory}/func_{function}.c"
-            original = (ROOT / path).read_text()
-            assert original.count(old) == 1, (name, "mutation anchor changed")
-            changed = Path(tmp) / (name + "_source.c")
-            changed.write_text(original.replace(old, new))
-            harness = harness.replace("src/c_targets/", directory + "/")
-            harness = harness.replace(f'"{path}"', f'"{changed}"')
+            if args.draft:
+                path = f"src/nonmatching/state/func_{function}.c"
+                original = (ROOT / path).read_text()
+                assert original.count(old) == 1, (name, "mutation anchor changed")
+                changed = Path(tmp) / (name + "_source.c")
+                changed.write_text(original.replace(old, new))
+                harness = harness.replace("src/c_targets/", "src/nonmatching/state/")
+                harness = harness.replace(f'"{path}"', f'"{changed}"')
+            else:
+                harness = mutate(harness, f"func_{function}", old, new)
             binary = compile_harness(name, harness)
             result = subprocess.run([str(binary)], cwd=tmp, capture_output=True, text=True)
             assert result.returncode != 0 and "Assertion" in result.stderr, (name, result.stderr)

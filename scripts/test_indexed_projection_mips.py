@@ -13,6 +13,9 @@ from pathlib import Path
 from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS32, UC_MODE_BIG_ENDIAN
 from unicorn import mips_const as r
 from test_transform_pipeline_mips import f32, putf, puti, getf, geti, half_integer
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 ENTRY, SIZE = 0x80013450, 0x1FC
@@ -158,7 +161,7 @@ def main():
     if args.seeds < 1:
         parser.error("--seeds must be positive")
     args.report.unlink(missing_ok=True)
-    source = ROOT / "src/c_targets/func_80013450.c"
+    source = function_source("func_80013450")
     directory = ROOT / "build/asm-differ/func_80013450"
     assert source.read_bytes() == (directory / "source.c").read_bytes(), "stale candidate"
     candidate = (directory / "candidate.full.bin").read_bytes()

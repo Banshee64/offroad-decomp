@@ -4,6 +4,9 @@ import argparse
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS = r'''
@@ -16,7 +19,7 @@ HARNESS = r'''
 OffroadDmaRequestQueue D_8008837C, D_80088384;
 volatile OffroadDmaRequest *volatile D_800849E0;
 s32 D_8012C208; /* gDmaStopped */
-u32 D_80088368[4];
+DmaTransfer D_80088368; /* gDmaReadState, typed in dma.c */
 OffroadDmaRequest D_80106020[16];
 OSIoMesg D_80103950; /* gDmaIoMesg */
 OSMesgQueue D_80105EE8; /* gDmaMesgQueue */
@@ -201,7 +204,7 @@ OffroadDmaRequest *submit_probe(OffroadDmaRequest *r) {
     assert(r->reserved18 == 0xdeadbeef);
     probes++;
     if (chunk_mutation && probes == 1) {
-        D_80088368[0] += 16; D_80088368[1] += 32;
+        D_80088368.romAddr += 16; D_80088368.dramAddr += 32;
         chunk_source += 16; chunk_dest += 32;
     }
     chunk_remaining -= amount;
@@ -210,12 +213,7 @@ OffroadDmaRequest *submit_probe(OffroadDmaRequest *r) {
     return 0;
 }
 #define func_8004ECF8 submit_probe
-/* func_8004EBF0 views D_80088368 as a four-word transfer struct; give that
-   view its own name and alias it to the harness's word array. */
-#define D_80088368 D_80088368_transfer_view
 #include "@DIRECTORY@/func_8004EBF0.c"
-#undef D_80088368
-__asm__(".globl D_80088368_transfer_view\n.set D_80088368_transfer_view, D_80088368");
 #undef func_8004ECF8
 static void test_chunks(void) {
     static const u32 sizes[] = {0, 1, 0x5fff, 0x6000, 0x6001, 0xbfff, 0xc000,
@@ -229,8 +227,8 @@ static void test_chunks(void) {
         chunk_remaining = sizes[s]; chunk_flags = flags; probes = 0;
         expected_probes = sizes[s] && sizes[s] < 0x80000000U ? (sizes[s]+0x5fff)/0x6000 : 1;
         result = func_8004EBF0(chunk_source, chunk_dest, chunk_remaining, flags);
-        assert(probes == expected_probes && !D_80088368[2]);
-        assert(D_80088368[0] == chunk_source && D_80088368[1] == chunk_dest);
+        assert(probes == expected_probes && !D_80088368.size);
+        assert(D_80088368.romAddr == chunk_source && D_80088368.dramAddr == chunk_dest);
         assert(result == (flags & 0x20 ? 0x20 : 0x8000)); cases++;
     }
 }
@@ -251,7 +249,7 @@ def main():
     includes = '\n'.join(f'#include "{directory}/func_{n}.c"' for n in names)
     with tempfile.TemporaryDirectory(prefix='dma-queue-') as tmp:
         source, binary = Path(tmp) / 'test.c', Path(tmp) / 'test'
-        source.write_text(HARNESS.replace('@SOURCES@', includes).replace('@DIRECTORY@', directory))
+        source.write_text(resolve_includes(HARNESS.replace('@SOURCES@', includes).replace('@DIRECTORY@', directory)))
         subprocess.run(['cc', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',
                         '-no-pie', '-Wno-int-to-pointer-cast', '-fno-strict-aliasing', '-fsanitize=undefined',
                         '-fno-sanitize-recover=all', '-I', str(ROOT), '-I', str(ROOT / 'include'),

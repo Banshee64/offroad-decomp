@@ -11,6 +11,9 @@ from pathlib import Path
 from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS32, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
 from unicorn import mips_const as r
 from test_relative_projection import pack, float_bits
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY, SIZE = 0x8004A53C, 260
@@ -156,7 +159,7 @@ uint32_t run(uint32_t *words, uint32_t *inputs, uint32_t *out) {
 
 
 def main():
-    active = ROOT / 'src/c_targets/func_8004A53C.c'
+    active = function_source("func_8004A53C")
     source = active if 'OFFROAD_GAS_EXACT' not in active.read_text() else ROOT / 'src/nonmatching/state/func_8004A53C.c'
     build = ROOT / 'build/asm-differ/func_8004A53C'
     assert source.read_bytes() == (build / 'source.c').read_bytes()

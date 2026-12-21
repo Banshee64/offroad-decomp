@@ -194,13 +194,27 @@ use a separate `WINEPREFIX`. Do not run other KMC jobs at the same time.
 
 ```sh
 python3 tools/ngcc/score.py src/game/obj_list.c   # native KMC replica: every function of a module
-python3 tools/ngcc/score.py src/c_targets/func_80001DCC.c
+python3 tools/ngcc/score.py src/c_targets/func_8003D0A0.c  # a function left in src/c_targets
 ```
 
-A module's range must start and end on manifest rows, and its end must be
-the end of a retail object: a pad word follows it, or the next function
-starts a new subject on a 16-byte boundary. Inside a module, function order
-and code are the retail ones; declarations at the top are free.
+A module's range must start and end on manifest rows. Normally it is one
+whole retail object: a pad word follows it, or the next function starts a
+new subject on a 16-byte boundary. Inside a module, function order and code
+are the retail ones; declarations at the top are free.
+
+A module has one declaration per symbol. When two functions of an object
+need different qualifiers for the same global (volatile in one, plain in
+the other) and no single declaration matches both, the function that
+disagrees stays in src/c_targets and the object is split into modules
+around it; the module header says so (camera.c, race_setup.c,
+collision.c). A macro that changes between functions gets an #undef
+before each new #define.
+
+Host tests read a function through `c_modules.function_source(name)` or
+`resolve_includes(harness)`: a view with the module's declarations and that
+function. Views of one module can share a harness (types and helpers are
+guarded, extern declarations repeat). Mutation checks use
+`c_modules.mutate(harness, name, old, new)`.
 
 ### One function
 

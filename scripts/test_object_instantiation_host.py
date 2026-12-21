@@ -3,6 +3,9 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK_INC = ROOT / "sdk/os20i/extracted-20260903-1/usr/include"
@@ -192,7 +195,7 @@ def main():
         for name, content in [("spawn", SPAWN), ("task", TASK)]:
             source = Path(temp) / (name + ".c")
             executable = Path(temp) / name
-            source.write_text(content)
+            source.write_text(resolve_includes(content))
             subprocess.run([
                 "cc", "-m32", "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
                 "-fno-strict-aliasing", "-ffp-contract=off", "-fsanitize=undefined",

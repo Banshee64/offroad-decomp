@@ -6,15 +6,18 @@ from pathlib import Path
 import shlex
 import subprocess
 import tempfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 
 def main():
     root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--initializer", type=Path,
-                        default=root / "src/c_targets/func_80010FB0.c")
+                        default=function_source("func_80010FB0"))
     parser.add_argument("--dispatcher", type=Path,
-                        default=root / "src/c_targets/func_800110B0.c")
+                        default=function_source("func_800110B0"))
     args = parser.parse_args()
     initializer = args.initializer
     dispatcher = args.dispatcher
