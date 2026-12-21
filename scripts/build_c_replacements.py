@@ -64,12 +64,13 @@ def main() -> int:
                               " ".join(f'{r["name"]}:{r["byte_count"]}' for r in covered))
         outputs = [(split_dir / f'{r["name"]}.wrapper.s', build_dir / f'{r["name"]}.text.bin',
                     build_dir / f'{r["name"]}.replacement.sha256') for r in covered]
-        if all(w.exists() and b.exists() and st.exists() and st.read_text().strip() == key
-               for w, b, st in outputs):
+        obj = build_dir / f"{c_modules.object_stem(module, repo)}.module.kmc.o"
+        # The object is kept for audit_compiler_pools.py, so a missing one is rebuilt too.
+        if obj.exists() and all(w.exists() and b.exists() and st.exists() and st.read_text().strip() == key
+                                for w, b, st in outputs):
             continue
         for _w, _b, st in outputs:
             st.unlink(missing_ok=True)
-        obj = build_dir / f"{module.stem}.module.kmc.o"
         obj.unlink(missing_ok=True)
         text = kmc_text_blob.module_text(repo, module, start, end, covered[0]["name"], obj)
         for row, (wrapper, text_bin, stamp) in zip(covered, outputs):

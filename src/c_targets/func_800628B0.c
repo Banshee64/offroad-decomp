@@ -1,8 +1,8 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-extern OSThread *D_80085AD8; /* __osRunQueue */
-extern OSThread *D_80085AE0; /* __osRunningThread */
+extern OSThread *__osRunQueue; /* __osRunQueue */
+extern OSThread *__osRunningThread; /* __osRunningThread */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 extern void __osEnqueueAndYield(OSThread **queue);
@@ -18,24 +18,24 @@ void osStartThread(OSThread *t) {
     switch (t->state) {
     case 8:
         t->state = 2;
-        __osEnqueueThread(&D_80085AD8, t);
+        __osEnqueueThread(&__osRunQueue, t);
         break;
     case 1:
-        if (t->queue == 0 || t->queue == &D_80085AD8) {
+        if (t->queue == 0 || t->queue == &__osRunQueue) {
             t->state = 2;
-            __osEnqueueThread(&D_80085AD8, t);
+            __osEnqueueThread(&__osRunQueue, t);
         } else {
             t->state = 8;
             __osEnqueueThread(t->queue, t);
-            __osEnqueueThread(&D_80085AD8, __osPopThread(t->queue));
+            __osEnqueueThread(&__osRunQueue, __osPopThread(t->queue));
         }
         break;
     }
-    if (D_80085AE0 == 0) {
+    if (__osRunningThread == 0) {
         __osDispatchThread();
-    } else if (D_80085AE0->priority < D_80085AD8->priority) {
-        D_80085AE0->state = 2;
-        __osEnqueueAndYield(&D_80085AD8);
+    } else if (__osRunningThread->priority < __osRunQueue->priority) {
+        __osRunningThread->state = 2;
+        __osEnqueueAndYield(&__osRunQueue);
     }
     __osRestoreInt(savedMask);
 }

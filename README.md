@@ -14,17 +14,18 @@ match shows the code compiles identically, not that a name is the original.
 ## Status
 
 - Indexed code: 432,144 bytes in 1,083 function ranges.
-- Semantic C: **424,364 bytes (98.2%)** in 1,045 ranges, each matching its
-  retail bytes exactly; the rest is still assembly.
+- Semantic C: **424,268 bytes (98.2%)** in 1,039 ranges, each matching its
+  retail bytes exactly; the rest is assembly.
 - Of that, **423,276 bytes (97.9%)** is clean C with no inline asm at all;
-  6 ranges (96 bytes) are 16-byte stubs that still use inline asm and were
-  assembly in retail too, and 2 ranges (992 bytes, the Controller Pak open/init code) keep
+  2 ranges (992 bytes, the Controller Pak open/init code) keep
   inline asm the original also needed to move `$sp` onto a separate stack,
   which C cannot express (`configs/offroad.us.inherent_asm.tsv`;
-  `scripts/report_semantic_progress.py` reports all three figures).
+  `scripts/report_semantic_progress.py` reports these figures).
 - 42 ranges (6,124 bytes) were hand-written assembly in the retail build
   (libultra `.s` routines, the compiler's 64-bit integer runtime and the
   game's context switch), listed in `configs/offroad.us.handwritten_asm.tsv`.
+  Locally they are readable `.s` files, one per retail object; being
+  disassembled from the ROM, they are not in this repository.
   Leaving those out, clean C covers **99.4% of compiler-generated code**.
 - Game code (below `0x800501A0`) was built with KMC GCC using `-g`. Sources
   opt in with a `/* kmc-flags: -g */` marker. libultra code was not built

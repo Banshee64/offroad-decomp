@@ -53,8 +53,9 @@ def main() -> int:
             mappings.pop(row, None)
         match = KMC_RODATA_RE.search(module.read_text(errors="replace"))
         if match:
-            mappings[module.stem] = {".rodata": int(match.group(1), 16)}
-            module_objs[module.stem] = (root / "split/offroad.us/build" / f"{module.stem}.module.kmc.o",
+            stem = c_modules.object_stem(module, root)
+            mappings[stem] = {".rodata": int(match.group(1), 16)}
+            module_objs[stem] = (root / "split/offroad.us/build" / f"{stem}.module.kmc.o",
                                         rows[0], start)
     for name, sections in mappings.items():
         obj = root / "split/offroad.us/build" / f"{name}.text.kmc.o"

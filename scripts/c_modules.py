@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """C modules: one source file for several retail functions.
 
-A module is a C file under src/ (outside src/c_targets) whose first lines hold
+A module is a C or assembly (.s) file under one of SOURCE_DIRS, in any
+subdirectory, whose first lines hold
 
     /* module: 0x80044300 0x80045940 */
 
@@ -22,7 +23,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 MODULE_RE = re.compile(r"/\*\s*module:\s*(0x[0-9A-Fa-f]{8})\s+(0x[0-9A-Fa-f]{8})\s*\*/")
 VIEW_DIR = REPO / "build" / "function_views"
-SOURCE_DIRS = ("src/game", "src/audio", "src/libultra")
+SOURCE_DIRS = ("src/game", "src/audio", "src/libultra", "src/libgcc")
 
 
 def address(name: str) -> int:
@@ -32,11 +33,18 @@ def address(name: str) -> int:
 def modules(repo: Path = REPO) -> list[tuple[Path, int, int]]:
     found = []
     for directory in SOURCE_DIRS:
-        for path in sorted((repo / directory).glob("*.c")):
+        paths = [p for p in (repo / directory).rglob("*") if p.suffix in (".c", ".s")]
+        for path in sorted(paths):
             match = MODULE_RE.search(path.read_text(errors="replace")[:2000])
             if match:
                 found.append((path, int(match.group(1), 16), int(match.group(2), 16)))
     return found
+
+
+def object_stem(module: Path, repo: Path = REPO) -> str:
+    """Build-object name of a module: its path under src/ with '/' as '_'
+    (src/audio/interrupt.s -> audio_interrupt), unique across directories."""
+    return "_".join(module.resolve().relative_to((repo / "src").resolve()).with_suffix("").parts)
 
 
 def module_for(name: str, repo: Path = REPO):
@@ -253,7 +261,7 @@ def source_path(name: str, repo: Path = REPO) -> Path:
 
 def all_sources(repo: Path = REPO) -> list[Path]:
     """Every C source of the build: c_targets files and modules."""
-    return sorted((repo / "src" / "c_targets").glob("*.c")) + [p for p, _s, _e in modules(repo)]
+    return sorted((repo / "src" / "c_targets").glob("*.c")) + [p for p, _s, _e in modules(repo) if p.suffix == ".c"]
 
 
 def function_source(name: str, repo: Path = REPO) -> Path:
@@ -314,6 +322,8 @@ def write_all_views(repo: Path = REPO) -> int:
     """Write a view for every manifest row a module defines code for."""
     count = 0
     for path, start, end in modules(repo):
+        if path.suffix != ".c":
+            continue
         defined = {address(n) for n in functions(path, repo) if re.fullmatch(r"func_[0-9A-F]{8}", n)}
         for name, size in manifest_rows(repo):
             a = address(name)
@@ -326,7 +336,8 @@ def write_all_views(repo: Path = REPO) -> int:
 def main() -> int:
     if sys.argv[1:2] == ["list"]:
         for path, start, end in modules():
-            print(f"{path.relative_to(REPO)}\t0x{start:08X}\t0x{end:08X}\t{len(functions(path))} functions")
+            count = len(functions(path)) if path.suffix == ".c" else len(re.findall(r"^\s*\.globl\s", path.read_text(), re.M))
+            print(f"{path.relative_to(REPO)}\t0x{start:08X}\t0x{end:08X}\t{count} functions")
     elif sys.argv[1:2] == ["view"]:
         text = view_text(module_for(sys.argv[2])[0], sys.argv[2])
         if len(sys.argv) > 3:

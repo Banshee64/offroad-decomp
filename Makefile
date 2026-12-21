@@ -346,24 +346,23 @@ vi-black:
 
 .PHONY: sqrtf-leaf
 sqrtf-leaf:
-	python3 scripts/asm_diff.py func_8005D190 --check
-	python3 scripts/test_sqrtf_host.py
+	python3 tools/ngcc/score.py src/libultra/gu/sqrtf.s
 
 .PHONY: os-get-count
 os-get-count:
-	python3 scripts/asm_diff.py func_80061B60 --check
+	python3 tools/ngcc/score.py src/libultra/os/getcount.s
 
 .PHONY: os-set-compare
 os-set-compare:
-	python3 scripts/asm_diff.py func_80068FF0 --check
+	python3 tools/ngcc/score.py src/libultra/os/setcompare.s
 
 .PHONY: os-set-fpc-csr
 os-set-fpc-csr:
-	python3 scripts/asm_diff.py func_80069000 --check
+	python3 tools/ngcc/score.py src/libultra/os/setfpccsr.s
 
 .PHONY: os-get-sr
 os-get-sr:
-	python3 scripts/asm_diff.py func_80068F20 --check
+	python3 tools/ngcc/score.py src/libultra/os/getsr.s
 
 .PHONY: al-heap-check
 al-heap-check:

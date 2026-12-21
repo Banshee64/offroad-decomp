@@ -1,8 +1,8 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-extern OSThread *D_80085AD8; /* __osRunQueue */
-extern OSThread *D_80085AE0; /* __osRunningThread */
+extern OSThread *__osRunQueue; /* __osRunQueue */
+extern OSThread *__osRunningThread; /* __osRunningThread */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 extern void __osDequeueThread(
@@ -18,16 +18,16 @@ extern void __osEnqueueThread(
  */
 void osSetThreadPri(OSThread *t, int pri) {
     register unsigned int savedMask = __osDisableInt();
-    if (t == 0) t = D_80085AE0;
+    if (t == 0) t = __osRunningThread;
     if (t->priority != pri) {
         t->priority = pri;
-        if (t != D_80085AE0 && t->state != 1) {
+        if (t != __osRunningThread && t->state != 1) {
             __osDequeueThread(t->queue, t);
             __osEnqueueThread(t->queue, t);
         }
-        if (D_80085AE0->priority < D_80085AD8->priority) {
-            D_80085AE0->state = 2;
-            __osEnqueueAndYield(&D_80085AD8);
+        if (__osRunningThread->priority < __osRunQueue->priority) {
+            __osRunningThread->state = 2;
+            __osEnqueueAndYield(&__osRunQueue);
         }
     }
     __osRestoreInt(savedMask);

@@ -26,6 +26,24 @@ def uses_asm(source):
     return "__asm__" in code or bool(ASM_MACRO_RE.search(code))
 
 
+def body_uses_asm(source, name, other_names=()):
+    """True when the definition of name (or one of its aliases) in a module
+    uses inline asm, directly or through a macro defined with __asm__."""
+    asm_macros = set(re.findall(r"#define\s+(\w+)\([^)]*\)[^\n]*(?:\\\n[^\n]*)*__asm__", source))
+    for candidate in (name, *other_names):
+        match = re.search(r"^[^\n;#]*\b" + re.escape(candidate) + r"\s*\([^;{]*\)\s*\{", source, re.M)
+        if not match:
+            continue
+        depth, at = 0, match.end() - 1
+        for at in range(match.end() - 1, len(source)):
+            depth += {"{": 1, "}": -1}.get(source[at], 0)
+            if depth == 0:
+                break
+        body = source[match.end():at]
+        return uses_asm(body) or any(re.search(r"\b" + m + r"\s*\(", body) for m in asm_macros)
+    return True
+
+
 def handwritten_names(path):
     """Names listed in the hand-written assembly config (retail asm, not compiler output)."""
     if not path.exists():
@@ -35,7 +53,7 @@ def handwritten_names(path):
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from c_modules import source_path  # noqa: E402
+from c_modules import aliases, source_path  # noqa: E402
 
 
 def main():
@@ -46,16 +64,25 @@ def main():
     handwritten = handwritten_names(repo / "configs/offroad.us.handwritten_asm.tsv")
     inherent_names = handwritten_names(repo / "configs/offroad.us.inherent_asm.tsv")
     retail_asm = {"ranges": 0, "bytes": 0}
+    names_of = {}
+    for alias, target in aliases(repo).items():
+        names_of.setdefault(target, []).append(alias)
     with (repo / "configs/offroad.c_replacements.tsv").open() as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
-            source = source_path(row["name"], repo).read_text()
-            kind = source_kind(source)
+            path = source_path(row["name"], repo)
+            source = path.read_text()
+            # An assembly module (.s) is written as mnemonics, like the old
+            # OFFROAD_GAS_EXACT wrappers it replaced.
+            kind = "mnemonic" if path.suffix == ".s" else source_kind(source)
             counts[kind]["ranges"] += 1
             counts[kind]["bytes"] += int(row["byte_count"], 0)
             if row["name"] in handwritten:
                 retail_asm["ranges"] += 1
                 retail_asm["bytes"] += int(row["byte_count"], 0)
-            if kind == "semantic" and uses_asm(source):
+            # In a module, judge inline asm by the function's own body.
+            if kind == "semantic" and uses_asm(source) and (
+                    path.parent.name == "c_targets"
+                    or body_uses_asm(source, row["name"], names_of.get(row["name"], ()))):
                 bucket = inherent if row["name"] in inherent_names else assisted
                 bucket["ranges"] += 1
                 bucket["bytes"] += int(row["byte_count"], 0)
@@ -73,7 +100,7 @@ def main():
     built = built_path.read_bytes() if built_path.exists() else None
     print(json.dumps({
         "scope": "Indexed code ranges, including SDK code and alignment padding; not whole-game completion.",
-        "semantic_definition": "Sources without raw-word or OFFROAD_GAS_EXACT scaffolds; may contain small inline assembly helpers, constraints, or padding.",
+        "semantic_definition": "C sources without raw-word or OFFROAD_GAS_EXACT scaffolds; may contain small inline assembly helpers, constraints, or padding. Assembly modules (.s) count as mnemonic.",
         "totals": totals, "coverage": counts,
         "semantic_breakdown": {
             "clean": clean,

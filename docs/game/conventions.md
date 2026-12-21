@@ -210,6 +210,16 @@ around it; the module header says so (camera.c, race_setup.c,
 collision.c). A macro that changes between functions gets an #undef
 before each new #define.
 
+An assembly module (`.s`) uses the same `/* module: */` header and is put
+through GNU as. Labels and calls can use the readable names: the build
+swaps in the address names from the `#define` aliases before assembling.
+Write ABI register names (`$a0`, `$t9`, `$ra`), keep coprocessor register
+numbers (`mfc0 $t0, $12`) with a comment naming the register, use `.L`
+labels inside a routine, and `.set NAME, offset` for structure fields
+(context.s, exceptasm.s). A routine inside another routine's object needs
+no `.globl` unless other code calls it. `score.py` scores a `.s` module like
+any other.
+
 Host tests read a function through `c_modules.function_source(name)` or
 `resolve_includes(harness)`: a view with the module's declarations and that
 function. Views of one module can share a harness (types and helpers are

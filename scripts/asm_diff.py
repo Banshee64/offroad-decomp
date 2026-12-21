@@ -22,6 +22,18 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def ends_module(name):
+    """True when name is the last row of a module: the build keeps the zero
+    padding after a module's code, so its last row may end in padding."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import c_modules
+    found = c_modules.module_for(name, ROOT)
+    if not found:
+        return False
+    rows = [r for r, _n in c_modules.manifest_rows(ROOT) if found[1] <= c_modules.address(r) < found[2]]
+    return rows[-1] == name
+
+
 def choose_source(name, explicit=None):
     if explicit:
         source = explicit.resolve()
@@ -29,7 +41,13 @@ def choose_source(name, explicit=None):
         drafts = sorted((ROOT / "src/nonmatching").rglob(name + ".c"))
         if len(drafts) > 1:
             raise ValueError("Multiple drafts; select one with --source")
-        source = drafts[0] if drafts else ROOT / "src/c_targets" / (name + ".c")
+        if drafts:
+            source = drafts[0]
+        else:
+            # A function in a module gets a one-function view of it.
+            sys.path.insert(0, str(ROOT / "scripts"))
+            from c_modules import function_source
+            source = function_source(name, ROOT)
     text = source.read_text()
     if "OFFROAD_GAS_EXACT" in text or re.search(r"\.word\s+0x", text):
         raise ValueError("Select semantic C, not an exact-assembly scaffold")
@@ -161,7 +179,7 @@ def run(args):
         raise ValueError("Indexed range exceeds reference ROM")
     missing = len(reference) - len(compiled)
     if (0 < missing <= 12 and reference[-missing:] == b"\0" * missing and
-            b"OFFROAD_TRAILING_ZERO_PADDING" in original_source):
+            (b"OFFROAD_TRAILING_ZERO_PADDING" in original_source or ends_module(name))):
         compiled += b"\0" * missing
     current, status = comparison(reference, compiled, symbol_size)
     (directory / "reference.bin").write_bytes(reference)

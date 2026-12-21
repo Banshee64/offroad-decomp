@@ -878,6 +878,9 @@
 #define __osLeoAbnormalResume func_8006967C /* waits PI busy, writes BM_CTL (0xA5000510) = bmCtlShadow | 0x10000000 (BM reset) then shadow, __osLeoResume, PI_STATUS = 2 (clear intr), __OSGlobalIntMask |= 0x100401; caller __osLeoInterrupt */
 #define __osLeoResume func_8006974C /* posts __osEventStateTab[8] (OS_EVENT_PI) message into its queue if not full and wakes the queue's first waiting thread onto __osRunQueue (__osEnqueueThread(__osPopThread)); callers __osLeoInterrupt, __osLeoAbnormalResume */
 #define MemFill func_800698A0 /* (dst, n, value) wrapper around memset (80069800); TaskInit */
+#define __muldi3 func_800698D0 /* KMC libgcc 64-bit multiply, low 64 bits of a0:a1 * a2:a3 in v0:v1; nothing in the game calls it (libultra's __ll_mul is used instead) */
+#define __udivmoddi_wide func_80069908 /* KMC libgcc unsigned 64-bit divide for divisors of 2^32 or more: quotient (fits 32 bits) in v1, remainder in a0:a1; shared by __udivdi3, __umoddi3, __divdi3, __moddi3 */
+#define __udivmoddi_narrow func_80069A04 /* KMC libgcc unsigned 64-bit divide for divisors below 2^32: quotient in v0:v1, remainder in t1 */
 #define __divdi3 func_80069AD0 /* KMC libgcc signed 64-bit divide (a0:a1 / a2:a3): negates negative operands, result sign = sign(a) xor sign(b) (tail 80069B5C negates v0:v1), small-divisor path 80069A04 when hi(b) == 0 else 80069908; only caller __ll_div 800618F4 */
 #define __moddi3 func_80069B80 /* KMC libgcc signed 64-bit remainder: negates operands, sign from the dividend only, returns remainder (t1 / a0:a1) with tail 80069C18 negating; caller __ll_mod in 80061910 (jal then sign-adjust loop) */
 #define __udivdi3 func_80069C40 /* unsigned 64-bit quotient: hi(divisor) == 0 -> 80069A04 else 80069908; caller __ull_divremi 80061950 (its comment already says __udivdi3) and 80061884 */
@@ -1181,6 +1184,17 @@
 #define osViClock D_80085AB8 /* osInitialize 800620A0 sets 49656530 (PAL) / 48628316 (MPAL) / 48681812 (NTSC) by osTvType = VI_PAL/MPAL/NTSC_CLOCK; osAiSetFrequency 8005D6B0 divides it by the frequency (dacRate). The name already appears in the osInitialize comment but is not defined */
 #define __OSGlobalIntMask D_80085AC0 /* ROM value 0x003FFF01 (OS_IM_ALL); 80062700 ORs a mask in and 80062520 clears bits (keeping 0x401) under disabled interrupts (__osSetGlobalIntMask/__osResetGlobalIntMask); osGetIntMask comment and 80069170 already call it __OSGlobalIntMask */
 #define __osThreadTail D_80085AD0 /* osCreateMesgQueue 80061EF0 sets mtqueue and fullqueue to &it; ROM {0, -1 priority, &self, &self} is the libultra thread-queue tail sentinel {next=NULL, priority=-1, queue, tlnext} */
+#define __osPreNmiSent D_80085ABC /* exceptasm.s: set to 1 the first time the pre-NMI interrupt (Status IP4) arrives, so its message goes out once */
+#define __osRunQueue D_80085AD8 /* queue of runnable threads, highest priority first; exceptasm.s __osDispatchThread runs its head */
+#define __osRunningThread D_80085AE0 /* the thread now running; exceptasm.s saves the interrupted registers into it */
+#define __osFaultedThread D_80085AE4 /* exceptasm.s: the thread that took an unhandled exception (posted as OS_EVENT_FAULT) */
+#define __osHwIntTable D_80085F20 /* per-interrupt handler words; exceptasm.s calls entry 1 (the cartridge interrupt) and skips the message when it returns nonzero */
+#define __osIntOffsetTable D_80087F70 /* exceptasm.s: byte table, highest pending interrupt bit -> word offset into __osIntJumpTable */
+#define __osIntJumpTable D_80087F90 /* exceptasm.s: code addresses of the per-interrupt cases of __osException */
+#define __osThreadSave D_80091C00 /* exceptasm.s: register save area used on exception entry before the running thread is known */
+#define __osEventStateTab D_8012C178 /* {queue, message} per OS event; osSetEventMesg fills it, exceptasm.s send_mesg posts from it */
+#define __osRcpImTable D_80087CA0 /* u16 per 6-bit RCP interrupt mask: the MI_INTR_MASK write that sets exactly those bits; osSetIntMask and exceptasm.s __osDispatchThread index it */
+#define leoDiskStack D_80090800 /* stack for the cartridge interrupt handler that exceptasm.s calls through __osHwIntTable; it runs from the top, +0xFF0 */
 #define SMALLROOM_PARAMS D_80085B00 /* libultra reverb.c table: the fxType 1 (AL_FX_SMALLROOM) case of alFxNew 80062E74; 26 words (3 sections) to 80085B68 */
 #define BIGROOM_PARAMS D_80085B68 /* fxType 2 (AL_FX_BIGROOM) case of alFxNew 80062E74; 34 words (4 sections) */
 #define ECHO_PARAMS D_80085BF0 /* fxType 5 (AL_FX_ECHO) case of alFxNew 80062E74; 10 words */

@@ -2,7 +2,7 @@
 #include "offroad_os.h"
 #include "offroad_audio.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-extern OSThread *D_80085AE0; /* __osRunningThread */
+extern OSThread *__osRunningThread; /* __osRunningThread */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 extern void __osEnqueueAndYield(OSThread **queue);
@@ -18,7 +18,7 @@ int osRecvMesg(OSMesgQueue *mq, void **msg, int flags) {
             __osRestoreInt(savedMask);
             return -1;
         }
-        D_80085AE0->state = 8;
+        __osRunningThread->state = 8;
         __osEnqueueAndYield(&mq->mtqueue);
     }
     if (msg != 0) {

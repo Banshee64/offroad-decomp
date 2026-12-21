@@ -1,6 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
-extern OSThread *D_80085AE0; /* __osRunningThread */
+extern OSThread *__osRunningThread; /* __osRunningThread */
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 extern void __osEnqueueAndYield(OSThread **queue);
@@ -14,7 +14,7 @@ int osSendMesg(OSMesgQueue *mq, void *msg, int flags) {
     savedMask = __osDisableInt();
     while (mq->validCount >= mq->msgCount) {
         if (flags == 1) {
-            D_80085AE0->state = 8;
+            __osRunningThread->state = 8;
             __osEnqueueAndYield(&mq->fullqueue);
         } else {
             __osRestoreInt(savedMask);

@@ -463,8 +463,36 @@ def toolchain(repo: Path):
     return gcc_root, bin_dir, bin_dir / "Exew32.exe", bin_dir / "Gcc.out", os20i_include
 
 
+def assemble_object(repo: Path, source: Path, obj_out: Path) -> None:
+    """Assemble a hand-written assembly module (.s) with GNU as. Like a C file
+    it may use the readable names of include/*.h: each `#define Name func_X`
+    or `#define Name D_X` alias is replaced by its address name first, as the
+    C preprocessor would."""
+    sys.path.insert(0, str(repo / "scripts"))
+    import c_modules
+    names = c_modules.aliases(repo)
+    for header in sorted((repo / "include").glob("*.h")):
+        for match in re.finditer(r"^#define (\w+) (D_[0-9A-F]{8})\b", header.read_text(errors="replace"), re.M):
+            names.setdefault(match.group(1), match.group(2))
+    text = re.sub(r"(?<![$%.\w])([A-Za-z_]\w*)\b", lambda m: names.get(m.group(1), m.group(1)),
+                  source.read_text())
+    expanded = obj_out.with_suffix(".expanded.s")
+    expanded.write_text(text)
+    assembler = shutil.which("mips64-elf-as")
+    if not assembler:
+        raise SystemExit("missing mips64-elf-as")
+    assembled = run([assembler, "-mtune=vr4300", "-march=vr4300", "-mgp32", "-mfp32",
+                     "-o", str(obj_out), str(expanded)])
+    if assembled.returncode != 0:
+        raise SystemExit(f"{source}:\n{assembled.stdout}")
+
+
 def compile_object(repo: Path, source: Path, obj_out: Path) -> None:
-    """Compile one C file with the compiler its markers ask for (IDO or KMC)."""
+    """Compile one C file with the compiler its markers ask for (IDO or KMC);
+    an assembly module (.s) goes to assemble_object."""
+    if source.suffix == ".s":
+        assemble_object(repo, source, obj_out)
+        return
     gcc_root, bin_dir, exew32, gcc_out, os20i_include = toolchain(repo)
     ido = ido_settings(source)
     if ido is not None:
