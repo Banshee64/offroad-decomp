@@ -42,6 +42,10 @@ def rom_offset(addr: int) -> int:
     return addr - 0x80000400 + 0x1000
 
 
+def in_overlay(addr: int) -> bool:
+    return any(ram <= addr < end for _asset, ram, _rom, _code_end, end in OVERLAYS)
+
+
 def address(name: str) -> int:
     return int(name[5:], 16)
 

@@ -1,9 +1,10 @@
 /* Front-end overlay: entry tasks, the upgrade shop and the shift choice
  * (0x8030CA40-0x8030D690). One retail object: pad words follow it. The
  * overlay (asset 0x05) is loaded to 0x8030CA40 by GameModeStartTask. */
-/* Draft (not built): 9 of 13 functions match; 8030CB34 (7 words, load
- * order), 8030CEC8 (outer offset induction), FrontEndResultsTask and
- * FrontEndStateTask (loop shape) still differ. Move to src/frontend/ with
+/* Draft (not built): 10 of 13 functions match; 8030CEC8 (outer offset
+ * induction), FrontEndResultsTask (1 word, addu operand order) and
+ * FrontEndStateTask (enter-call registers, addu order) still differ.
+ * Move to src/frontend/ with
  * this line as a module line and add the rows when all match:
  * module: 0x8030CA40 0x8030D690 */
 /* kmc-flags: -g */
@@ -37,7 +38,7 @@ extern s32 gRacerTrucks[], gDefaultRacerTrucks[];
 extern s32 D_80090478, D_800903C8, D_800903E8, D_80097138, D_80103AA8;
 extern s32 D_8006D9E4;
 extern s32 *D_8006E120;
-extern u32 D_80102120[];
+extern s32 D_80102120[];
 
 /* Overlay data (still raw). */
 extern s32 D_8031DF34[];
@@ -103,8 +104,6 @@ void func_8030CB34(void)
     RaceTuning *tuning;
     s32 *slot;
     s32 level;
-    s32 *price;
-    s32 *cash;
     s32 player;
 
     player = gContinuePlayer;
@@ -134,16 +133,13 @@ void func_8030CB34(void)
                 break;
             }
             if (level < 10) {
-                price = &D_8031E5C4[D_80322BE8];
-                player = gContinuePlayer;
-                cash = &gPlayerCash[player];
-                if (*price > *cash) {
+                if (D_8031E5C4[D_80322BE8] > gPlayerCash[gContinuePlayer]) {
                     D_80103AA8 = 1;
-                    gPadInputPressed[player] &= ~0x24;
+                    gPadInputPressed[gContinuePlayer] &= ~0x24;
                     return;
                 }
-                *cash -= *price;
-                gPlayerTuning[player].value[5] += *price;
+                gPlayerCash[gContinuePlayer] -= D_8031E5C4[D_80322BE8];
+                gPlayerTuning[gContinuePlayer].value[5] += D_8031E5C4[D_80322BE8];
                 level++;
                 *slot = level;
                 if (level == 6 && D_80322BE8 == 3) {
@@ -206,6 +202,9 @@ s32 func_8030CDD4(void)
 
 /* Checksum of the cabinet's settings memory: nine 50-word blocks read with
  * ArcadeStubRead, the first from 1600, then 2600 down to 1200. */
+/* 19 words differ: retail reduces block*25 as the induction (init 200,
+ * -25 per block) and forms the offset as (n << 3) + 1200 after the
+ * decrement; this form reduces block*200 as one induction. */
 s32 func_8030CEC8(void)
 {
     s32 *buffer = D_8006E120;
@@ -262,20 +261,21 @@ void func_8030CFA4(void)
  * time-out, goes on to the next menu. Otherwise run the front-end screens
  * (D_8031E6B4) until one leaves the range 0-15, then start the race or the
  * Controller Pak menu. */
+/* 1 word differs: retail adds the update index as addu v0,s0,v0 (table
+ * first); here CSE knows screens is the constant table and puts it second. */
 void FrontEndResultsTask(void)
 {
     FeMenuTask *menu;
-    u32 *entry;
-    s32 slot;
+    FeState *screens; /* the entered screen, then the table */
+    s32 i;
 
     if (gQualifyMode == 1 && gContinuing != 0) {
-        slot = D_80090478;
-        entry = &D_80102120[gQualifyStage * 9 + slot];
-        *entry = gRacers[gPlayerRacers[0]].place << 24;
-        *entry |= gFinishTime.minutes << 16;
-        *entry |= gFinishTime.seconds << 8;
-        *entry |= gFinishTime.hundredths;
-        if ((*entry >> 24) >= gPrizeLastPlace[gQualifyStage] || gRaceEndedByTimeout == gQualifyMode) {
+        i = gQualifyStage * 9 + D_80090478;
+        D_80102120[i] = gRacers[gPlayerRacers[0]].place << 24;
+        D_80102120[i] |= gFinishTime.minutes << 16;
+        D_80102120[i] |= gFinishTime.seconds << 8;
+        D_80102120[i] |= gFinishTime.hundredths;
+        if ((D_80102120[i] >> 24) >= gPrizeLastPlace[gQualifyStage] || gRaceEndedByTimeout == gQualifyMode) {
             gFrameFunc = gFrameFuncDefault;
             menu = TaskCreateRaw(FrontEndMenuTask, 0xC000);
             menu->menu = D_8031F690;
@@ -283,7 +283,7 @@ void FrontEndResultsTask(void)
             TaskExit();
             return;
         }
-        if (gQualifyStage == 3 && ((slot == 5 && gAiDifficulty < 2) || (slot == 8 && gAiDifficulty >= 2))) {
+        if (gQualifyStage == 3 && ((D_80090478 == 5 && gAiDifficulty < 2) || (D_80090478 == 8 && gAiDifficulty >= 2))) {
             if (D_80090478 == 8 && !(gRaceInputActive & 0x40000)) {
                 D_8006D9E4 = 1;
                 gRaceInputActive |= 0x40000;
@@ -314,22 +314,23 @@ void FrontEndResultsTask(void)
     if (gLinkDisabled == 0) {
         LinkStubModeReady();
     }
-    for (;;) {
-        SkyDraw(1);
-        D_80322BE4 = D_80322C70;
-        D_8031E6B4[D_80322C70].enter();
-        if (D_80322C70 < 0 || D_80322C70 >= 16) {
-            break;
-        }
-        func_8030D6C0();
-        func_8030DE48();
-        ObjSortAll(0);
-        ObjDrawAll();
-        D_8031E6B4[D_80322BE4].update();
-        func_8030FA1C();
-        TaskWait(0, 1);
-    }
+loop:
+    SkyDraw(1);
+    D_80322BE4 = D_80322C70;
+    screens = &D_8031E6B4[D_80322C70];
+    screens->enter();
+    screens = D_8031E6B4;
     if (D_80322C70 >= 0) {
+        if (D_80322C70 < 16) {
+            func_8030D6C0();
+            func_8030DE48();
+            ObjSortAll(0);
+            ObjDrawAll();
+            screens[D_80322BE4].update();
+            func_8030FA1C();
+            TaskWait(0, 1);
+            goto loop;
+        }
         gContinuePlayer = 0;
         if (gQualifyMode == 1 && (D_80090478 != 0 || gQualifyStage != 0)) {
             gFirstBootMenu = gQualifyMode;
@@ -343,7 +344,11 @@ void FrontEndResultsTask(void)
             SoundStopAll();
             TaskCreate(RaceStartTask, 0x1800);
             gPathDirection = 1;
-            gFrameFunc = gNumPlayers == 1 ? gFrameFuncRace : FrameTwoPlayer;
+            if (gNumPlayers == 1) {
+                gFrameFunc = gFrameFuncRace;
+            } else {
+                gFrameFunc = FrameTwoPlayer;
+            }
             gGameMode = 3;
             TaskKillClass(0xC000, 0xC000);
         }
@@ -353,8 +358,12 @@ void FrontEndResultsTask(void)
 
 /* The attract-mode / record-entry front end: the same screen loop drawn
  * over the full-screen sprite. */
+/* 8 words differ: in the enter call retail keeps the index in v1 and the
+ * function in v0 (here swapped), and the update addu as above. */
 void FrontEndStateTask(void)
 {
+    FeState *screens; /* the entered screen, then the table */
+
     if (gLinkDisabled == 0) {
         LinkStubModeBegin();
     }
@@ -362,17 +371,19 @@ void FrontEndStateTask(void)
     if (gLinkDisabled == 0) {
         LinkStubModeReady();
     }
-    for (;;) {
-        SpriteDrawFullScreen();
-        D_80322BE4 = D_80322C70;
-        D_8031E6B4[D_80322C70].enter();
-        if (D_80322C70 >= 0 && D_80322C70 < 16) {
-            D_8031E6B4[D_80322BE4].update();
+loop:
+    SpriteDrawFullScreen();
+    D_80322BE4 = D_80322C70;
+    screens = &D_8031E6B4[D_80322C70];
+    screens->enter();
+    screens = D_8031E6B4;
+    if (D_80322C70 >= 0) {
+        if (D_80322C70 < 16) {
+            screens[D_80322BE4].update();
             func_8030FA1C();
             TaskWait(0, 1);
-            continue;
+            goto loop;
         }
-        break;
     }
     TaskExit();
 }

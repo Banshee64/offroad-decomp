@@ -77,6 +77,11 @@ def main() -> int:
             offset = c_modules.address(row["name"]) - start
             text_bin.write_bytes(text[offset:offset + int(row["byte_count"], 16)])
             kmc_text_blob.write_blob_wrapper(wrapper, text_bin, row["name"])
+            if c_modules.in_overlay(c_modules.address(row["name"])):
+                # Linked inside the overlay's ROM image, not at its run
+                # address: keep the label local, so the main code's absolute
+                # symbol for it (undefined_symbols.inc) stays the one used.
+                wrapper.write_text(wrapper.read_text().replace(f'.global {row["name"]}\n', ""))
             stamp.write_text(key + "\n")
 
     for row in rows:

@@ -130,18 +130,30 @@ Layout: ROM 0x38A370-0x39FC10 (0x158A0 bytes, stored raw), loaded to
 `configs/offroad.us.overlay_functions.tsv`; no branch crosses a return, so
 every return ends a function), then read-only data (switch tables from
 0x803204D0 ...) and data (menu tables, screen table `0x8031E6B4`, shop prices
-`0x8031E5C4`); its BSS follows (0x80322B68 ...). Pad words split the code into
-at least six objects: 0x8030CA40, 0x8030D690, 0x80313C80, 0x803140A0,
-0x80315880 and 0x80315AD0 (the last one, 30 KB, may hold several objects
-that end aligned).
+`0x8031E5C4`); its BSS follows (0x80322B68 ...). Pad words and the
+string pools give six objects (source files):
 
-It was built like the game code: KMC GCC 2.7.2 -O2 -g (the first object's
-functions match with the game's flags). The build splits the asset into
-labelled words at each function (`scripts/generate_c_integration.py`), so a
-module under `src/frontend` replaces overlay rows like main-code rows;
-`c_modules.rom_offset` maps overlay addresses to the ROM. A draft of the
-first object is in `src/nonmatching/frontend/fe_main.c` (9 of 13 functions
-match).
+| Code | Functions | Source | What |
+| --- | --- | --- | --- |
+| 0x8030CA40-0x8030D690 | 13 | `src/nonmatching/frontend/fe_main.c` (10 match) | entry tasks, shop purchase, shift choice, results |
+| 0x8030D690-0x80313C80 | 50 | `src/frontend/fe_select.c` | truck-select turntable, blits, shop and track-select screens |
+| 0x80313C80-0x803140A0 | 5 | `src/frontend/fe_credits.c` | credits scroll |
+| 0x803140A0-0x80315880 | 11 | `src/nonmatching/frontend/fe_obj4.c` (10 match) | best-times table and initials entry |
+| 0x80315880-0x80315AD0 | 3 | `src/frontend/fe_splash.c` | splash screen |
+| 0x80315AD0-0x8031D0B0 | 150 | `src/frontend/fe_menus.c` | logo, Controller Pak screens, menus and the menu task |
+
+The last object is one translation unit (its string literals are shared
+across the whole range); `fe_menus.c` defines its .data (0x8031EBD0-
+0x803204D0) and .rodata (0x80320E60-0x803222D8), which compile to the
+retail bytes.
+
+It was built like the game code: KMC GCC 2.7.2 -O2 -g. The build splits the
+asset into labelled words at each function (`scripts/generate_c_integration.py`),
+so a module under `src/frontend` replaces overlay rows like main-code rows;
+`c_modules.rom_offset` maps overlay addresses to the ROM. The wrappers of
+overlay rows keep their labels local: they are linked inside the asset's ROM
+image, and the main code's absolute symbols for overlay functions
+(`undefined_symbols.inc`) keep the run addresses.
 
 What the first object shows: an upgrade shop (`0x8030CB34`: one level of
 engine, tires, nitro, top speed or boost per purchase, at most 10, paid from

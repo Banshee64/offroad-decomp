@@ -65,6 +65,7 @@ def expand_overlays(text: str, repo: Path, split_dir: Path) -> str:
             if addr in starts:
                 lines.append(f"func_{addr:08X}:")
             lines.append(f"/* {rom + offset:06X} {addr:08X} */ .word 0x{data[offset:offset + 4].hex().upper()}")
+        lines.append(f"{asset}_data:")
         lines.append(f'.incbin "{match.group(2)}", 0x{code_end - ram:X}')
         text = text[:match.start()] + "\n".join(lines) + "\n" + text[match.end():]
     return text
