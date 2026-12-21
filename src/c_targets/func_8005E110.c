@@ -2,7 +2,7 @@
 #include "offroad_os.h"
 #include "offroad_audio.h"
 
-extern __OSViContext *D_80085E10; /* __osViCurr */
+extern __OSViContext *__osViCurr;
 
 #ifdef OFFROAD_HOST_TEST
 extern volatile u32 test_vi_current, test_vi_origin, test_vi_width, test_vi_burst;
@@ -51,7 +51,7 @@ void __osViSwapContext(void)
     u32 field;
 
     field = 0;
-    context = D_80085E14;
+    context = __osViNext;
     mode = context->modep;
     field = VI_CURRENT_REG & 1;
     origin = osVirtualToPhysical(context->framep) + mode->fldRegs[field].origin;
@@ -90,7 +90,7 @@ void __osViSwapContext(void)
     VI_X_SCALE_REG = context->x.scale;
     VI_Y_SCALE_REG = context->y.scale;
     VI_CONTROL_REG = context->control;
-    D_80085E14 = D_80085E10;
-    D_80085E10 = context;
-    *D_80085E14 = *D_80085E10;
+    __osViNext = __osViCurr;
+    __osViCurr = context;
+    *__osViNext = *__osViCurr;
 }

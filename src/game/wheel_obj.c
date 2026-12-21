@@ -21,7 +21,7 @@ typedef struct {
 } WheelGroundView;
 
 extern SceneObject *gObjActiveSentinel;
-extern s32 D_8007F9B8; /* initialised data 0x0000FFFF and never written in the C, so the != 0x8000 test always passes */
+extern s32 gWheelNodeSkipTag; /* initialised data 0x0000FFFF and never written in the C, so the != 0x8000 test always passes */
 
 /* Allocate a kind-6 object that copies the parent's position and angles,
    takes its tag without bits 16-23 and keeps the parent in its slot word. */
@@ -180,7 +180,7 @@ s32 ObjFindNearestAt(float x, float z, s32 *key, SceneObject **out, s32 unused, 
         if (!(node->flags & 0x300)) {
             continue;
         }
-        if (D_8007F9B8 != 0x8000 && (node->tag & 1)) {
+        if (gWheelNodeSkipTag != 0x8000 && (node->tag & 1)) {
             continue;
         }
         diff = *key - OBJ_SECTION(node);

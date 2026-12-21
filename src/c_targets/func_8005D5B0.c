@@ -26,7 +26,7 @@ static __inline__ void pack(float mf[4][4], u32 *matrix)
         }
 }
 
-void func_8005D5B0(u32 *matrix)
+void guMtxIdent(u32 *matrix)
 {
     float mf[4][4];
     identity(mf);

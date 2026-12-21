@@ -37,8 +37,8 @@ extern s32 gCheckpointBonusIdx;
 extern s32 AngleAtan2(float, float);
 extern void PathSnapNearest(Racer *);
 extern float PathRoadFraction(Racer *);
-extern float D_80103EC8;
-extern float D_80103ED4;
+extern float gRacer0TorqueScale;
+extern float gRacer0SpeedBonus;
 extern void RacerPhysicsDrive(Racer *);
 extern void AiStartControl(Racer *);
 extern s32 gCatchUpTimer;
@@ -62,17 +62,17 @@ extern RacerVec3 *gAiEdgeA;
 extern RacerVec3 *gAiEdgeB;
 extern RacerVec3 gAiSteerTarget;
 extern s32 gAiLaneOccupied[];
-extern s32 D_800D5314;
+extern s32 gPlayer2Racer;
 extern float gAiThrottleScale;
 extern s32 AiPaceMode(Racer *);
 extern float gCatchUpBase, gCatchUpGain;
-extern s32 D_801067D0;
+extern s32 gCatchUpDisabled;
 extern void RacerSyncBody(Racer *, RacerBody *);
 extern s32 gPhysicsSubsteps;
 extern float gPhysicsStep;
 extern void AiUpdateCatchUp(void);
 extern Racer *gLeadHuman;
-extern s32 D_800CF608; /* write-only: cleared here, never read */
+extern s32 gPhysicsTaskUnused; /* write-only: cleared here, never read */
 extern s32 gIdleRpmWobbleIndex;
 extern float gIdleRpmWobble[16];
 extern float gIdleRpm;
@@ -86,7 +86,7 @@ extern TrackAiPace gAiTrackPace[];
 extern TrackAiPace gAiStagePace[];
 extern s32 gQualifyMode;
 extern s32 gQualifyStage;
-extern AnimState gAnimPool[], D_801032CC[]; /* D_801032CC: the last entry, gAnimPool[199] (through the parent GCC reuses the address register and drops retail's second lui) */
+extern AnimState gAnimPool[], gAnimPoolLast[]; /* gAnimPoolLast: the last entry, gAnimPool[199] (through the parent GCC reuses the address register and drops retail's second lui) */
 extern AnimState *gAnimFreeList, *gAnimActiveList;
 
 /* Dot product of two vectors in the XZ plane (Y ignored). */
@@ -492,11 +492,11 @@ void AiStartControl(Racer *racer)
         if (gAiPacing != 0) {
             racer->torqueScale = gAiPaceTable[slot].torqueScale + gAiDifficultyPace[gAiDifficulty].bias;
             if (gAiDifficultyPace[gAiDifficulty].count >= slot) {
-                if (racer->torqueScale < D_80103EC8) {
-                    racer->torqueScale = D_80103EC8 * 0.85f;
+                if (racer->torqueScale < gRacer0TorqueScale) {
+                    racer->torqueScale = gRacer0TorqueScale * 0.85f;
                 }
-                if (racer->speedBonus < D_80103ED4) {
-                    racer->speedBonus = D_80103ED4 * 0.85f;
+                if (racer->speedBonus < gRacer0SpeedBonus) {
+                    racer->speedBonus = gRacer0SpeedBonus * 0.85f;
                 }
                 if (gAiDifficulty >= 3 && racer->place == 0) {
                     racer->speedBonus += -0.02f;
@@ -839,8 +839,8 @@ void AiUpdatePlaceBits(Racer *racer)
         }
         return;
     }
-    if (gNumPlayers == 2 && gRacers[D_800D5314].place > other->place) {
-        other = &gRacers[D_800D5314];
+    if (gNumPlayers == 2 && gRacers[gPlayer2Racer].place > other->place) {
+        other = &gRacers[gPlayer2Racer];
     }
     if (gGameMode == 3 && gLinkSession == 0) {
         n = other->place;
@@ -1089,7 +1089,7 @@ void AiInitCatchUp(void)
    progress); outside mode 3 it is 1.0. */
 void AiUpdateCatchUp(void)
 {
-    if (gAiPacing == 0 && gGameMode == 3 && D_801067D0 == 0) {
+    if (gAiPacing == 0 && gGameMode == 3 && gCatchUpDisabled == 0) {
         Racer *flagged;
         Racer *front;
         Racer *back;
@@ -1264,7 +1264,7 @@ void RacerPhysicsTask(void)
     s32 i;
     Racer *racer;
 
-    D_800CF608 = 0;
+    gPhysicsTaskUnused = 0;
     gIdleRpm = gIdleRpmWobble[gIdleRpmWobbleIndex] + 750.0f;
     gIdleRpmWobbleIndex = (gIdleRpmWobbleIndex + 1) & 0xF;
     gPhysicsSubsteps = gFrameTicks;
@@ -1488,13 +1488,13 @@ s32 AiPaceMode(Racer *racer)
 /* Chain the 200 20-byte AnimState records of gAnimPool into the free list (last one ends it) and empty the active list. Retail walks the pool by byte offset (an index or pointer walk compiles differently). */
 void AnimInitPool(void)
 {
-    AnimState *next=D_801032CC;
+    AnimState *next=gAnimPoolLast;
     s32 offset=3960;
     do {
         ((AnimState *)((u8 *)gAnimPool+offset))->next=next;
         offset-=20;next--;
     }while(offset>=0);
-    D_801032CC->next=0;
+    gAnimPoolLast->next=0;
     gAnimFreeList=gAnimPool;
     gAnimActiveList=0;
 }

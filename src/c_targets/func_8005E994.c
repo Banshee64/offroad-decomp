@@ -1,7 +1,7 @@
 #include "offroad_scheduler_matching.h"
 #include "offroad_os.h"
 
-extern u8 D_800970E4;
+extern u8 __osMaxControllers;
 
 /* Build the PIF status-request command list for every active controller. */
 void __osPackRequestData(u8 command) {
@@ -11,11 +11,11 @@ void __osPackRequestData(u8 command) {
     u32 *word;
     u32 *status;
 
-    for (index = 15, word = &D_80094B00.pifstatus; index >= 0; index--) {
+    for (index = 15, word = &__osContPifRam.pifstatus; index >= 0; index--) {
         *word = 0;
         word--;
     }
-    status = &D_80094B00.pifstatus;
+    status = &__osContPifRam.pifstatus;
     output = (u8 *)status - 0x3c;
     *status = 1;
 
@@ -28,7 +28,7 @@ void __osPackRequestData(u8 command) {
     request.status = 0xff;
     request.dummy1 = 0xff;
 
-    for (index = 0; index < D_800970E4; index++, output += sizeof(request)) {
+    for (index = 0; index < __osMaxControllers; index++, output += sizeof(request)) {
         *(__OSContRequesFormat *)output = request;
     }
     *output = 0xfe;

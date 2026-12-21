@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 #include "offroad_audio.h"
-extern unsigned char D_800970E4; /* __osMaxControllers */
+extern unsigned char __osMaxControllers;
 extern void __osSiGetAccess(void);
 extern void __osSiRelAccess(void);
 extern void __osPfsRequestData(unsigned char command);
@@ -30,16 +30,16 @@ long osPfsIsPlug(OSMesgQueue *mq, unsigned char *pattern)
         ret = __osSiRawStartDma(0, &__osPfsPifRam);
         osRecvMesg(mq, &dummy, 1);
         __osPfsGetInitData(&bitpattern, data);
-        for (channel = 0; channel < D_800970E4; channel++) {
+        for (channel = 0; channel < __osMaxControllers; channel++) {
             if ((data[channel].status & 4) == 0) {
                 crcErrorCount--;
                 break;
             }
         }
-        if (channel == D_800970E4) crcErrorCount = 0;
+        if (channel == __osMaxControllers) crcErrorCount = 0;
         if (crcErrorCount < 1) break;
     }
-    for (channel = 0; channel < D_800970E4; channel++) {
+    for (channel = 0; channel < __osMaxControllers; channel++) {
         if (data[channel].errno == 0 && (data[channel].status & 1) != 0) {
             bits |= 1 << channel;
         }

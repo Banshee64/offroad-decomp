@@ -1,9 +1,9 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 #include "offroad_audio.h"
-extern OSDevMgr D_80085A70; /* __osPiDevMgr */
+extern OSDevMgr __osPiDevMgr;
 extern int __osPiAccessQueueEnabled;
-extern OSThread D_8008F1C0; /* piThread */
+extern OSThread piThread;
 extern char piThreadStack[0x1000];
 extern OSMesgQueue piEventQueue;
 extern OSMesg piEventBuf;
@@ -25,7 +25,7 @@ void osCreatePiManager(
     unsigned int saved_mask;
     int old_priority;
     int current_priority;
-    if (!D_80085A70.active) {
+    if (!__osPiDevMgr.active) {
         osCreateMesgQueue(command_queue, command_buffer, command_count);
         osCreateMesgQueue(&piEventQueue, &piEventBuf, 1);
         if (!__osPiAccessQueueEnabled) __osPiCreateAccessQueue();
@@ -37,16 +37,16 @@ void osCreatePiManager(
             osSetThreadPri(0, priority);
         }
         saved_mask = __osDisableInt();
-        D_80085A70.active = 1;
-        D_80085A70.thread = &D_8008F1C0;
-        D_80085A70.cmdQueue = command_queue;
-        D_80085A70.evtQueue = &piEventQueue;
-        D_80085A70.acsQueue = &D_800D53F8;
-        D_80085A70.dma = osPiRawStartDma;
-        D_80085A70.edma = osEPiRawStartDma;
-        osCreateThread(&D_8008F1C0, 0, __osDevMgrMain, &D_80085A70,
+        __osPiDevMgr.active = 1;
+        __osPiDevMgr.thread = &piThread;
+        __osPiDevMgr.cmdQueue = command_queue;
+        __osPiDevMgr.evtQueue = &piEventQueue;
+        __osPiDevMgr.acsQueue = &__osPiAccessQueue;
+        __osPiDevMgr.dma = osPiRawStartDma;
+        __osPiDevMgr.edma = osEPiRawStartDma;
+        osCreateThread(&piThread, 0, __osDevMgrMain, &__osPiDevMgr,
                      &piThreadStack[0x1000], priority);
-        osStartThread(&D_8008F1C0);
+        osStartThread(&piThread);
         __osRestoreInt(saved_mask);
         if (old_priority != -1) osSetThreadPri(0, old_priority);
     }

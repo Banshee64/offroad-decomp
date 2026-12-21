@@ -23,7 +23,7 @@ extern u32 gSeqClockFrac;
 extern void SeqRunCommands(void);
 extern void SeqUpdateTracks(void);
 extern RomFile gRomFile;
-extern s32 D_8008B6B8; /* the word after gRomFile (8 bytes); only func_80057480 returns its address */
+extern s32 gRomFileUnusedWord; /* the word after gRomFile (8 bytes); only RomFileUnused3 returns its address */
 extern char gSeqDebugInstanceStr[128];
 extern char gSeqDebugTrackStr[128];
 extern char gSeqDebugVoiceStr[128];
@@ -170,7 +170,7 @@ void SeqTimerStop(void)
 }
 
 /* No callers: a stub that always returns 1 (next to the RomFile functions). */
-s32 func_800573B0(s32 arg0) {
+s32 RomFileUnused1(s32 arg0) {
     return 1;
 }
 
@@ -217,22 +217,22 @@ void RomFileClose(RomFile *file)
 {
 }
 
-s32 func_80057474(s32 arg0)
+s32 RomFileUnused2(s32 arg0)
 {
     return 1;
 }
 
-s32 *func_80057480(s32 arg0)
+s32 *RomFileUnused3(s32 arg0)
 {
-    return &D_8008B6B8;
+    return &gRomFileUnusedWord;
 }
 
-s32 func_80057490(s32 arg0, s32 arg1, s32 arg2, s32 arg3)
+s32 RomFileUnused4(s32 arg0, s32 arg1, s32 arg2, s32 arg3)
 {
     return 0;
 }
 
-void func_800574A8(s32 arg0)
+void RomFileUnused5(s32 arg0)
 {
 }
 

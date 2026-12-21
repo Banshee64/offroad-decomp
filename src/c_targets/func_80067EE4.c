@@ -9,7 +9,7 @@ extern int __osPfsRWInode(OSPfs *pfs,
  * own bank and in banks the corrupted_init map says may refer to it (reads each
  * inode through the one-bank cache). Returns 0 or 1, or 2 if shared.
  */
-int func_80067EE4(OSPfs *pfs, __OSInodeUnit filePage,
+int corrupted(OSPfs *pfs, __OSInodeUnit filePage,
                   __OSInodeCache *cache) {
     int i;
     int mapIndex;

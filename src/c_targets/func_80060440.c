@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 #include "offroad_audio.h"
-extern unsigned char D_80102110;
+extern unsigned char __osContLastCmd;
 extern void __osSiGetAccess(void);
 extern void __osSiRelAccess(void);
 /* osMotorStart: send the prebuilt rumble-on write for this channel and
@@ -13,8 +13,8 @@ int osMotorStart(OSPfs *pfs) {
     __OSContRamReadFormat response;
     pointer = (unsigned char *)&__osPfsPifRam;
     __osSiGetAccess();
-    D_80102110 = 3;
-    __osSiRawStartDma(1, &D_80096188[pfs->channel]);
+    __osContLastCmd = 3;
+    __osSiRawStartDma(1, &_MotorStartData[pfs->channel]);
     osRecvMesg(pfs->queue, 0, 1);
     result = __osSiRawStartDma(0, &__osPfsPifRam);
     osRecvMesg(pfs->queue, 0, 1);

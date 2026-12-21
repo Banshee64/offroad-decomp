@@ -74,8 +74,8 @@ extern void guFrustumF(float mf[4][4], float l, float r, float b, float t, float
 extern void guMtxF2L(float mf[4][4], Mtx *m);
 extern void guMtxIdent(Mtx *m);
 extern volatile s32 gGfxBufferIndex;
-extern s32 D_800969A8; /* write-only: set to -1 here, never read */
-extern s32 D_8012C344; /* write-only: set to -1 here, never read */
+extern s32 gGfxFrameUnusedA; /* write-only: set to -1 here, never read */
+extern s32 gGfxFrameUnusedB; /* write-only: set to -1 here, never read */
 extern u8 gVtxBuffers[][0x19000]; /* byte areas, one per graphics buffer: GfxBeginFrame casts the start to gVtxHead's Vtx * */
 extern s32 gTexFilterSetting;
 extern s32 gDitherSetting;
@@ -125,7 +125,7 @@ extern s32 gRaceEndReady, gTimeUpAll;
 extern void PlayerUpdateInput(s32);
 extern void LinkSendStub(void);
 extern void RaceEndCountdownTask(void);
-extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
+extern s32 gModeChangeCode; /* write-only: set to 0/4/6/8 on game-state changes, never read */
 extern void ClockStop(void);
 extern void HudJoinNowStep(void), DemoExitTask(void), LinkStubTask(void);
 extern float gLinkSteerBase;
@@ -224,7 +224,7 @@ extern float gLateralAccel;
 extern float gSideDragForce;
 extern float gFwdDragForce;
 extern float gFwdDragSum;
-extern float D_800881E8;
+extern float gLongAccelBias;
 extern float gYawDelta;
 extern s32 gSlopeEulerAngles[3];
 extern float gPathBoostSpeed;
@@ -2165,8 +2165,8 @@ void GfxBeginFrame(s32 mode)
 {
     while (GfxBeginList() != 0) {
     }
-    D_800969A8 = -1;
-    D_8012C344 = -1;
+    gGfxFrameUnusedA = -1;
+    gGfxFrameUnusedB = -1;
     gVtxHead = (Vtx *)gVtxBuffers[gGfxBufferIndex];
     gSPSegment(gDisplayListHead++, 1, 0);
     gSPSegment(gDisplayListHead++, 2, 0);
@@ -3060,7 +3060,7 @@ void LinkWaitTask(void)
                 TaskCreateRaw(LinkStubTask, 17);
                 ClockStop();
                 GfxFullScreenQuad();
-                D_800CF620 = 8;
+                gModeChangeCode = 8;
                 gFrameFunc = gFrameFuncDefault;
                 TaskSetNext(gCurrentTask->callback, -1);
                 return;
@@ -4277,7 +4277,7 @@ void RacerPhysicsPreRace(Racer *racer)
  * fake third argument and the wheel flag is a plain temp. Shapes: in-place
  * `q *= -0.91f; gUphillFactor = q;`, surface indices through n, stepwise
  * surface==9 count, `count = racer->flags & 0x30` before the wheel flags,
- * `j += D_800881E8` split, `wheel->suspLen > params->frontSuspMax/rearSuspMax` operand order, the
+ * `j += gLongAccelBias` split, `wheel->suspLen > params->frontSuspMax/rearSuspMax` operand order, the
  * spin-angle wrap/abs written into j, spin product through j, m2 * gTotalAxleForce
  * into its own local (sc), axle 2.2f products in short locals with the
  * negation in q, vec scaling grouped before the 903FC.y update, p's clamp web
@@ -4746,7 +4746,7 @@ void RacerPhysicsDrive(Racer *racer)
             gFwdDragSum += gFwdDragForce;
         }
         gGripSum = 0.0f;
-        D_800881E8 = 0.0f;
+        gLongAccelBias = 0.0f;
 
         /* Front axle. */
         gCurWheel = &racer->wheel[0];
@@ -5501,7 +5501,7 @@ void RacerPhysicsDrive(Racer *racer)
         /* Integrate. */
         gAxleForce.x = gRacerForce.x * gCurRacerInvMtx->m[0][0] + gRacerForce.y * gCurRacerInvMtx->m[0][1] + gRacerForce.z * gCurRacerInvMtx->m[0][2];
         gAxleForce.y = gRacerForce.x * gCurRacerInvMtx->m[1][0] + gRacerForce.y * gCurRacerInvMtx->m[1][1] + gRacerForce.z * gCurRacerInvMtx->m[1][2];
-        D_800881E8 *= gTotalLoadRecip;
+        gLongAccelBias *= gTotalLoadRecip;
         gAxleForce.z = gRacerForce.x * gCurRacerInvMtx->m[2][0] + gRacerForce.y * gCurRacerInvMtx->m[2][1] + gRacerForce.z * gCurRacerInvMtx->m[2][2];
         if ((gAxleForce.x < 0.0f) == (racer->sideSpeed < 0.0f)) {
             if (racer->sideSpeed < 0.0f) {
@@ -6329,7 +6329,7 @@ void RacerPhysicsDrive(Racer *racer)
         }
         racer->uphill = racer->uphill * 0.67f + gUphillFactor * 0.33f;
         b = racer->accel.x * gCurRacerInvMtx->m[2][0] + racer->accel.y * gCurRacerInvMtx->m[2][1] + racer->accel.z * gCurRacerInvMtx->m[2][2];
-        b += D_800881E8;
+        b += gLongAccelBias;
         racer->longAccel = racer->longAccel * 0.65f + b * 0.35f;
         c = racer->forwardSpeed;
         if (c < 1.0f) {

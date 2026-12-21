@@ -75,6 +75,12 @@ extern OSMesg *D_8008B5B4;
 extern OSMesgQueue D_8008B5B8;
 extern OSMesg D_8008B5D0[];
 
+/* ROM addresses of the sound data that GameMain hands to the sequencer
+ * and the synthesizer. */
+#define gRomSeqFile D_00C75030 /* SN64 sequence file: SeqGetMemorySize, SeqOpen */
+#define gRomSeqTable D_00C84340 /* SSEQ table: SeqGetTableSize, SeqLoadTable */
+#define gRomWaveData D_00C871C0 /* sample data: AudioConfig.waveRom */
+
 #define gAudioFrame D_80084A50
 #define gAudioNumDmas D_80084A54        /* started this frame */
 #define gAudioCmdListIndex D_80084A58

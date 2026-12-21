@@ -69,7 +69,7 @@ typedef struct SheetDesc {
  * into the text globals. */
 typedef struct FontDesc {
     /* 0x00 */ SheetDesc *sheet; /* TextFontAdd loads it into a font slot */
-    /* 0x04 */ u32 unk04; /* -> D_8009617C */
+    /* 0x04 */ u32 unk04; /* -> gTextFontWord1 */
     /* 0x08 */ u32 glyphHeight;
     /* 0x0C */ u32 cellWidth;
     /* 0x10 */ u32 lineHeight;

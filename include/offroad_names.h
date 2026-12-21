@@ -73,6 +73,8 @@
 #define ClockStartCountdown func_80007914 /* gCountdownActive = 1, gClockRunning = 1 */
 #define ClockTick func_80007930 /* adds 1-2 hundredths per frame (60 Hz carry), rolls seconds/minutes, decrements gRaceTimeLeft per second */
 #define TruckSelectReadButton func_80007A20 /* only caller is the overlay-5 truck-select handler 80310254 (jal at 80310294): a choice >= 0 goes straight to 8030E308(choice, 0), which looks up gDefaultRacerTrucks[choice]; otherwise the stick moves gPlayerTruckPick. Returns 0-3 for the four menu input flags 0x20000000/0x20000/0x10000000/0x700000 of player gContinuePlayer, -1 for none */
+#define TruckSelectUnused1 func_80007A94 /* empty; no callers or pointers in the ROM */
+#define TruckSelectUnused2 func_80007A9C /* empty; no callers or pointers in the ROM */
 #define RacerHitObjStub func_80007AB0 /* empty; called with (object, racer) by RacerCollideProps for unbreakable props and by RacerCollideObjects */
 #define RacerStartRecovery func_80007AB8 /* unless finished, installs control func_80019C08 (back toward road) for base+10/25/-5 frames by speed */
 #define RacerCollideRacers func_80007B5C /* movement check of a racer's next position against all other racers: push, damage, sounds */
@@ -89,7 +91,9 @@
 #define RacerMoveCollide func_80010C1C /* sets collision globals from racer, steps position, runs six collision passes, commits move unless hit; called from 8001D390 */
 #define RacerMoveCollideTrack func_80010E04 /* (medium) twin of RacerMoveCollide running only 80009C68 and 8000FC1C passes; alternate physics sub-steps in 8001D390/8002601C */
 #define PadInit func_80010FB0 /* called once from boot 80041030: default button maps x4 (A accel, B brake...), view flag 0x400000 both players, clears D_8006D008 */
+#define PadUnused1 func_800110A8 /* empty; no callers or pointers in the ROM */
 #define PadRaceViewRadioButtons func_800110B0 /* in race (D_80102210==3, D_8006D008&1): pressed view flags spawn view tasks 8004CDD0/CF20/D030; radio flag in 1P runs RadioOpenTask */
+#define PadUnused2 func_800111E4 /* empty; no callers or pointers in the ROM */
 #define PadUpdateControls func_800111EC /* per frame: read pads, map buttons through map to input flags D_801021FC, throttle/brake floats, view cycle, pressed edges, gear select */
 #define PadReadSteering func_80011748 /* steer = sensitivity(D_8006D054[D_8006D9B4]) * curve D_8006D014[|stick x|/5] while left/right held; menu modes flag stick dirs */
 #define TimeGetLow32 func_800119FC /* returns (u32)osGetTime() (func_80062010 per sdk-labels); both callers pass it to func_80046700 as a random seed */
@@ -235,6 +239,7 @@
 #define MusicVolumeRestoreTask func_8002F42C /* raises music slot volume by 4 per tick towards gMusicStartVolume (see notes: bug) */
 #define ObjRemoveTask func_8002F4A4 /* behaviour table entry; detaches and frees (func_8004C658) the object, ends task */
 #define ObjDetachExit func_8002F508 /* clears object's has-task flag and task link, ends task (no free) */
+#define ObjTaskUnused1 func_8002F558 /* empty; no callers or pointers in the ROM */
 #define ObjHoverRunTask func_8002F560 /* behaviour table entry; random speed, waits a player at sector-1 (func_80032560), then 8002F650 */
 #define ObjHoverRunWait func_8002F5F4 /* waits func_80032560(sector-1) then switches to 8002F650 */
 #define ObjHoverRunStep func_8002F650 /* moves along heading keeping 96 above ground (max 32/tick), sound 129 within 9600, frees after 32000 */
@@ -295,6 +300,7 @@
 #define CreditsInsertCoinsStep func_80033438 /* draws "INSERT"/"COINS" with credit count while ctx timer runs */
 #define CreditsSpendCoins func_80033584 /* deducts cost using partial coins D_8012C2E0, adds 20 to D_80097168[player], sound 0x43B */
 #define TaskEndStep func_800336E8 /* only ends the current task (TaskSetNext(resume,-1)) */
+#define RaceFlowUnused1 func_80033714 /* empty; no callers or pointers in the ROM */
 #define ContinueTask func_8003371C /* entry: credits needed = D_80082730[9], blink timer 20, then 80033794 */
 #define ContinueStep func_80033794 /* draws PRESS A/INSERT COIN(S)/TO CONTINUE/PRESS B TO EXIT; continues when CreditsSpend agrees */
 #define CreditsStartWatchTask func_80033BDC /* on start (bit 4 of D_800903BC) and CreditsSpend: stops race/demo, mode 2, GameModeStartTask */
@@ -407,6 +413,7 @@
 #define RacerDetachWheelObj func_80040A78 /* Clears racer flag 0x02000000, frees racer+0x4C object, clears wheel refs to it */
 #define CollSectionItemsHeight func_80040AF0 /* Walks flag-0x200 items of track cell *index within item radius, returns first 8003E4B8 height or FLT_MIN */
 #define ObjFindNearestAt func_80040C68 /* (medium) Refreshes cell key (80048CA4); among active 0x300-flag objects within radius and cell+-1, picks smallest key[slot] */
+#define AssetSelectionSave func_80040DC0 /* copies gAssetSelection0/1 into gAssetSelectionSaved0/1; RaceResetState calls it */
 #define AssetDescUnpack func_80040DE8 /* Unpacks a sheet descriptor {paletteMeta, paletteAddr, imageMeta, imageAddr}: stores the image address (AssetImageAddr) through its pointer argument and returns the palette address (AssetPaletteAddr); every caller keeps the return as a palette base (DrawBlit/SceneObject palette) and the stored word as an image base */
 #define AssetPaletteAddr func_80040E3C /* identity helper AssetDescUnpack applies to the descriptor palette word (word 1); every caller keeps the result as a palette base */
 #define TextFontPaletteAddr func_80040E44 /* identity helper TextFontAdd applies to the font palette word; twin of AssetPaletteAddr (80040E3C) */
@@ -450,6 +457,7 @@
 #define VecRotEulerInt func_800434E0 /* Rotates an s32 vector by the three-angle rotation, truncating with +0.01 bias */
 #define SpriteQuadSetTexture func_800436F8 /* Fills gSpriteQuad scratch: flags 0x4900, palette, per-corner s/t bytes, texture pointer */
 #define SpriteQuadDraw3D func_80043784 /* Unreferenced: rotates 4 corners by view angles, perspective-divides, fills corners, draws via 80015160 */
+#define SpriteQuadUnused1 func_80043BF8 /* empty but for a 12-byte frame; no callers or pointers in the ROM */
 #define SpriteQuadSetView func_80043C08 /* Sets the six globals 80043784 uses: screen centre x/y, depth, and three rotation angles */
 #define TaskInit func_80043C50 /* scheduler */
 #define TaskCreateRaw func_80043CF0 /* scheduler */
@@ -472,6 +480,7 @@
 #define ObjPoolInit func_80044300 /* Links 1600 0x60-byte records of gObjPool into gObjFreeList, clears all list heads */
 #define VehObjPoolInit func_80044410 /* Links 16 0xEC-byte records of D_8007F844 into D_8007F838 (only 80031054 truck spawner uses them) */
 #define GameMainStub func_80044450 /* empty; called once from GameMain */
+#define ObjListUnused1 func_80044458 /* empty; no callers or pointers in the ROM */
 #define ObjAllocClear func_80044460 /* Unreferenced twin of ObjAlloc that also zeroes pos, angles and +0x18..+0x2C */
 #define ObjAlloc func_80044510 /* Pops gObjFreeList, sets flags (+0x14) and model (+0x54) from template words 0/1; counts failures */
 #define VehObjAlloc func_80044598 /* Pops D_8007F838 0xEC record, fills it from a 17-word template; only caller is truck spawner 80031054 */
@@ -503,6 +512,9 @@
 #define ListCount func_800458DC /* Counts nodes of a null-terminated singly linked list */
 #define ObjTrackFreeLow func_800458F8 /* Keeps the lowest seen gObjFreeList length in gObjFreeLowWater */
 #define BootClearWriteOnlyFlags func_80045940 /* called once from GameMain; zeroes four words nothing reads */
+#define PickupsUnused1 func_80045968 /* empty; no callers or pointers in the ROM */
+#define PickupsUnused2 func_80045970 /* empty; no callers or pointers in the ROM */
+#define PickupsUnused3 func_80045978 /* empty; no callers or pointers in the ROM */
 #define RaceRewardsReset func_80045980 /* Called by race setup 80034A08: clears pickup count and reward display state, picks gPickupSchedule for track */
 #define PickupWaitTask func_80045A40 /* Race task (80034A08): reruns until D_80101B28 is set, then switches to PickupSpawnTask */
 #define PickupSpawnTask func_80045A90 /* Every 600 ticks, <15 pickups, 50%: spawn nitro/cash ahead; also spawns timed placements from gPickupSchedule */
@@ -529,12 +541,15 @@
 #define RacerRumblePulse func_80046AD4 /* RumbleStart on the racer's pad once its field 0x104 reaches 16, stronger as it grows (cap 150) */
 #define RumbleRacerShort func_80046B78 /* Fixed rumble pulse (10, 6) on the racer's pad if it is a player */
 #define RumbleRacerCollide func_80046BCC /* Rumble level scale*6+5 on racer's pad; called for both racers of a racer-racer collision */
+#define FrameResetUnused1 func_80046C60 /* empty; no callers or pointers in the ROM */
 #define GfxFullScreenQuad func_80046C68 /* Draws a 512x400 quad via 80015160 twice (around 80048330), sets D_8015E5B0=1 and D_8015E5B4=1 */
 #define FrameCountersReset func_80046D4C /* Zeroes retrace count, gFrameTicks, max frame ticks D_8012C1F0, D_80105EDC, D_8015E5B4 */
 #define LinkStubDropped func_80048310 /* (medium) empty stub, called only when gLinkDisabled & 2 (linked players dropped): GameModeStartTask (80032630) modes 0 and 2, and the overlay-5 race start at 803110B4 */
+#define TrackUnused1 func_80048318 /* empty; no callers or pointers in the ROM (between the link stubs) */
 #define LinkStubTask func_80048320 /* empty task body started by LinkWaitTask and 80032630 when the link is off */
 #define LinkStubSetState func_80048328 /* empty stub taking s32: RaceStartTask (80034A08) calls it with 3 when gLinkSession != 0, DemoRaceStartTask (80032B7C) with 7 when gLinkDisabled == 0; 3/7 are the RaceLinkPacket header slot states (3 racing, 7 waiting for the start) */
 #define LinkSendStub func_80048330 /* empty; called after gLinkSyncTimeLeft is stored (RaceInputTask, LinkWaitTask, GfxFullScreenQuad) */
+#define TrackUnused2 func_80048338 /* empty; no callers or pointers in the ROM */
 #define LinkStubModeBegin func_80048340 /* empty stub, called only under gLinkDisabled == 0 as the first step of GameModeStartTask (80032630), DemoRaceStartTask (80032B7C) and RaceStartTask (80034A08) */
 #define LinkStubModeReady func_80048348 /* empty stub, called only under gLinkDisabled == 0 after the mode's tasks are set up: RaceStartTask/DemoRaceStartTask after RacerControlTask is created (then LinkStubSetState), GameModeStartTask before its gGameMode switch */
 #define BootStub func_80048350 /* empty; called once from GameMain */
@@ -544,6 +559,9 @@
 #define ArcadeValueGet func_80048388 /* Reads an arcade operator setting (ArcadeSettingId, offroad_race.h): four kept in globals that start at 0 and only PadComboCounters (80011A3C) raises, else 0 */
 #define ArcadeStubSet func_80048408 /* Empty (id, value): the cabinet stored an audit or setting in battery RAM (ArcadeAuditId, offroad_race.h) */
 #define ArcadeStubCount func_80048410 /* Empty (id): the cabinet added 1 to an audit counter in battery RAM (ArcadeAuditId, offroad_race.h) */
+#define TrackUnused3 func_80048418 /* empty; no callers or pointers in the ROM */
+#define TrackUnused4 func_80048420 /* empty; no callers or pointers in the ROM */
+#define TrackUnused5 func_80048428 /* empty; no callers or pointers in the ROM */
 #define TrackLoad func_80048430 /* DMAs the track's two assets (D_80082788/D_800827AC[track]), loads its asset list, copies D_8006E124[track] fields into globals */
 #define TrackObjectsInit func_80048768 /* Clears section flags, sets up the camera, spawns the track-wide placements (D_80096338) and the visible sections */
 #define TrackObjectsRestart func_800487FC /* Kills tasks 0xA00, resets every player's section window to the given section, clears knock bits and respawns */
@@ -564,6 +582,9 @@
 #define PropApplyKnocked func_80049620 /* On spawn, if the prop's knocked bit is set, lays it down (rotX -90 deg or tilted by stored angle) and clears task flags */
 #define PropFallTask func_8004976C /* Task: records the knock, then rotates the prop's rotX through 90 degrees at 9 deg/tick and exits */
 #define PropFallAngledTask func_80049910 /* Like PropFallTask but tilts rotX/rotZ by cos/sin of the hit angle relative to the prop's yaw */
+#define TrackUnused6 func_80049B14 /* empty; no callers or pointers in the ROM */
+#define TrackUnusedExitTask func_80049B1C /* task step that only calls TaskExit; no callers or pointers in the ROM */
+#define TrackUnused7 func_80049B3C /* empty; no callers or pointers in the ROM */
 #define ObjBounce50Task func_80049B44 /* Task entry: ObjBounceRun(0) (bounce keeps half the speed, rail sound, settles) */
 #define ObjBounce75Task func_80049B64 /* Task entry: ObjBounceRun(1) (bounce keeps 0.75 of the speed, no settle) */
 #define ObjBounceRun func_80049B84 /* Thread body: object spins, falls on the ground grid, bounces (mode 0 x0.5, else x0.75), mode!=1 settles flat */
@@ -682,7 +703,17 @@
 #define AudioErrorStub func_8004FF9C /* Empty function given to AudioSetErrorCallback by AudioStartup */
 #define AudioStartup func_8004FFA4 /* alHeapInit, AudioInit (50/60 fps by TV type), loads the sequence bank and table, stops all */
 #define SeqLoadAll func_80050128 /* AudioStartup (8004FFA4) tail: alHeapDBAlloc(SeqGetRangeLoadSize(0, SeqGetNumSequences())) then SeqLoadRange(0, all, mem); sets gSoundReady */
+#define SeqSetStartedFlag func_800513F0 /* sets gSeqStartedFlag once; no callers */
+#define SeqHandleUnused1 func_80055638 /* only calls SeqIsOpen; no callers */
 #define SeqFreeTrackBuffers func_80056BD0 /* (medium) only use of the buffer D_80084AB4 besides the unreferenced builder at 80056C64 (same asm blob): if the owned flag D_80084AB0 is set, SeqFree(D_80084AB4) (800571E8) and clears both; 80056C64 sets the flag when it SeqAlloc()s the buffer itself (heap arg 0) and carves it into per-track writable data (label slots + 0x00,0x22 SEQ_OP_TRACK_END); no callers in ROM (library leftover) */
+#define RomFileUnused1 func_800573B0 /* returns 1; no callers */
+#define RomFileUnused2 func_80057474 /* returns 1; no callers */
+#define RomFileUnused3 func_80057480 /* returns &gRomFileUnusedWord; no callers */
+#define RomFileUnused4 func_80057490 /* four arguments, returns 0; no callers */
+#define RomFileUnused5 func_800574A8 /* empty; no callers */
+#define SeqOpsUnused1 func_80057DB0 /* only calls SeqIsLoaded(handle); no callers */
+#define SeqOpsUnused2 func_80057DD4 /* only calls SeqIsOpen; no callers */
+#define SeqOpsUnused3 func_80057DF8 /* SeqIsLoaded(handle), then SeqIsLoaded(arg1); no callers */
 #define SeqNullDriver3 func_80057FBC /* ROM table gSeqDrivers[0] (D_80084AC0 -> 0x80084BE0) slot 3, between SeqNullUpdate (80057FB4, slot 2) and slot 4 80057FC4; the synth table D_80084C90 has SynthDriver3 (8005A05C) in the same slot; empty body */
 #define SeqNullDriver4 func_80057FC4 /* ROM table gSeqDrivers[0] slot 4, before SeqNullStop (80057FCC, slot 5 = SEQ_OP_STOP); synth table slot 4 is SynthDriver4 (8005A064); empty body */
 #define alSynNew func_8005C410 /* only caller alInit (8005C2D0); builds the synth: allocs from the heap with alHeapDBAlloc (8005C3C0) the save/aux/main filters, links max_physical voices onto free_list with alLink (8005C32C), calls alSynAllocFX (8005D0F0) when config->fxType != 0, sets maxOutSamples 160 (libaudio synthesizer.c) */
@@ -696,10 +727,12 @@
 #define alSynDelete func_8005CAA0 /* `drvr->head = 0` only; sole caller alClose (8005C2FC), which deletes alGlobals->drvr (libaudio syndelete.c) */
 #define _allocatePVoice func_8005CCC8 /* takes a voice from lameList, else freeList (moving it to allocatedList), else steals the lowest-priority allocated voice with offset 0 and returns 1 (stolen); caller alSynAllocVoice (8005CBA0) */
 #define alSynAllocFX func_8005D0F0 /* alFxNew(&drvr->auxBus[bus].fx, config, heap) (80062E74), alFxParam(fx, AL_FILTER_SET_SOURCE=1, &auxBus[bus]) (80065740), alMainBusParam(mainBus, AL_FILTER_ADD_SOURCE=2, fx) (800650B0); returns the fx; caller alSynNew (8005C410) */
+#define guFrustumF func_8005D1A0 /* float frustum matrix (inlined into guFrustum too) */
 #define guFrustum func_8005D2D0 /* inside 8005D1A0's indexed range: float frustum (guFrustumF body) into a stack matrix then guMtxF2L (8005D420) into the Mtx; no ROM callers */
 #define guMtxF2L func_8005D420 /* converts float mf[4][4] to the split integer/fraction Mtx (x65536, ai = m, af = m+8); its twin 8005D4B8 in the same file is guMtxL2F; GfxBeginFrame (80016A28) calls guMtxF2L(gProjMtxF, &gProjMtx) */
 #define guMtxL2F func_8005D4B8 /* inside guMtxF2L's range (8005D420.c): unpacks the integer/fraction halves (m, m+8) and divides by 65536.0 into float mf[4][4]; the exact inverse of guMtxF2L (header comment on guMtxF2L already calls it guMtxL2F) */
 #define guMtxIdentF func_8005D560 /* writes 1.0 on the diagonal, 0.0 elsewhere of float m[4][4]; callers guFrustumF (8005D1E4) and guFrustum (8005D320) */
+#define guMtxIdent func_8005D5B0 /* fixed-point identity matrix */
 #define osSpTaskLoad func_8005D880 /* copies OSTask to static 8008DF60, OS_K0_TO_PHYSICAL (80062D10) on ucode/data/stack/output/data/yield ptrs, OS_TASK_YIELDED handling, writeback, __osSpSetStatus(0x2B00), __osSpSetPc(0x04001000), DMA task to 0x04000FC0 and boot ucode to 0x04001000; RspStartTask 8004FE8C */
 #define osSpTaskStartGo func_8005DA8C /* while(__osSpDeviceBusy()); __osSpSetStatus(0x125 = CLR_HALT|CLR_BROKE|CLR_SSTEP|SET_INTR_BREAK); called by RspStartTask (8004FE8C) after osSpTaskLoad */
 #define osSpTaskYield func_8005DAC0 /* __osSpSetStatus(0x400 = SP_SET_YIELD); caller 8004FBD0 */
@@ -784,6 +817,7 @@
 #define __osSetTimerIntr func_80062BA0 /* __osTimerCounter = osGetCount(); __osSetCompare(counter + time) under disabled ints; osSetTimer comment already calls 80062BA0 __osSetTimerIntr */
 #define __osInsertTimer func_80062C00 /* inserts into the delta-sorted circular __osTimerList, subtracting earlier values and adjusting the successor; osSetTimer comment already calls 80062C00 __osInsertTimer */
 #define osYieldThread func_80062D70 /* running thread state = OS_STATE_RUNNABLE (2), __osEnqueueAndYield(&__osRunQueue) under disabled ints; __osDevMgrMain calls it after a 64DD block 1 */
+#define __assert func_80062DC0 /* empty in this ROM build */
 #define _init_lpfilter func_80062DD0 /* low-pass coefficient init: fgain = 16384 - fc, first = 1, fccoef[0..7] = 0, [8] = fc, then powers of fc/16384; the same body is inlined into alFxNew 80062E74 (reverb.c) */
 #define alFxNew func_80062E74 /* alFilterNew(f, 0, alFxParam, AL_FX 5), handler = alFxPull, paramHdl = alFxParamHdl; picks param table by fxType 1-6 (SMALLROOM..CUSTOM), allocates delays/base via alHeapDBAlloc, resamplers and low-pass filters (reverb.c) */
 #define alEnvmixerNew func_8006330C /* alFilterNew(e, alEnvmixerPull, alEnvmixerParam, AL_ENVMIX 4), allocates 0x50-byte state, volume/targets/cvol 1, pan/dry/wet 0 (env.c) */
@@ -826,6 +860,7 @@
 #define __osSpGetStatus func_80066120 /* returns SP_STATUS (0xA4040010); caller osSpTaskYielded 8005DAE0 (its comment already says __osSpGetStatus) */
 #define __osSpSetStatus func_80066130 /* writes SP_STATUS (0xA4040010); callers osSpTaskLoad (0x2B00), osSpTaskStartGo (0x125), osSpTaskYield (0x400) whose comments already say __osSpSetStatus */
 #define __osSpSetPc func_80066140 /* if SP_STATUS & 1 (halted) writes SP_PC 0xA4080000 and returns 0, else -1; osSpTaskLoad 8005D880 sets 0x04001000 (comment says __osSpSetPc) */
+#define __osSpUnused1 func_80066168 /* empty, after __osSpSetPc in the same object; no callers */
 #define __osSpRawStartDma func_80066170 /* (direction, devAddr, dramAddr, size): 8-byte alignment asserts, -1 if __osSpDeviceBusy, writes SP_MEM_ADDR 0xA4040000, SP_DRAM_ADDR = K0_TO_PHYSICAL(dram), RD_LEN/WR_LEN = size-1 by direction; caller osSpTaskLoad 8005D880 */
 #define __osViInit func_80066270 /* bzero (80061790) of the two VI contexts D_80085DB0, __osViCurr/__osViNext (D_80085E10/14) = [0]/[1], retraceCount 1, framep 0x80000000, modep by osTvType (PAL/MPAL/NTSC tables), state 0x20, waits VI_CURRENT (0xA4400010) <= 10, VI_CONTROL 0xA4400000 = 0, then __osViSwapContext 8005E110; caller osCreateViManager 8005DB70 */
 #define __osViGetCurrentContext func_80066380 /* returns __osViCurr (D_80085E10); caller the VI manager thread 8005DD08 */
@@ -851,6 +886,7 @@
 #define __osPfsSelectBank func_800678EC /* fills 32 bytes with pfs->activebank and __osContRamWrite to pak address 0x400 (1024, bank select); called whenever activebank is reset to 0 */
 #define osPfsChecker func_80067940 /* __osCheckId/__osGetId, then walks every dir entry's inode chain (corrupted_init/80067EE4 checks), clears broken entries, rebuilds each bank's inode table with unused pages 3, sets/clears pfs->status bit 2; caller osPfsInit 8005FE40 */
 #define corrupted_init func_80067D8C /* static helper of osPfsChecker (pfschecker.c): clears cache->map[256], bank 0xFF, reads each bank's inode and sets map bits for pages pointing into another bank; only caller osPfsChecker. Its partner 80067EE4 is libultra 'corrupted' but that word is used in scripts/ *.py, so not proposed */
+#define corrupted func_80067EE4 /* pfschecker: how many inodes point at a page (0, 1, or 2 if shared) */
 #define osPfsIsPlug func_80068050 /* (mq, *pattern): SI access, __osPfsRequestData(0), SI DMA write/read, __osPfsGetInitData, retries up to 3 on status bit 2 (CONT_ADDR_CRC_ER) over __osMaxControllers (D_800970E4), pattern bit per channel with no error and status & 1 (CONT_CARD_ON); file comment already says osPfsIsPlug */
 #define __osPfsRequestData func_800681CC /* __osContLastCmd = command, clears D_8012C2E8 PIF RAM, pifstatus 1, one {0xFF,1,3,cmd,0xFF x4} request packet per __osMaxControllers, 0xFE end; callers osPfsIsPlug, __osPfsGetStatus 800601B0 */
 #define __osPfsGetInitData func_80068290 /* reads __osMaxControllers 8-byte status packets from D_8012C2E8: error = (rxsize & 0xC0) >> 4, type = typel<<8|typeh, status, sets the bit pattern; callers osPfsIsPlug, __osPfsGetStatus (pfs copy of __osContGetInitData 8005E8E0) */
@@ -891,6 +927,7 @@
 #define FrontEndSplashTask func_803159E4 /* (medium) overlay task for modes 0/6: MasterVolumeSet, gSpriteQuad=gFullScreenSprite, holds SpriteDrawFullScreen for a 120-tick countdown (8031EBC0 -= gFrameTicks), then creates tasks 80316038 and 80315990 and exits */
 #define FrontEndMenuTask func_8031C454 /* (medium) overlay task; GameModeStartTask passes a data table in t[5] (8031EF68 mode 2, 8031FB20 when D_8006D9B0==1) and a flag in t[6]; loads bank 0E + truck assets, TextSetFont/gTextPalette text, reads gPadInputPressed and plays SoundPlay on moves, starts CreditsPromptTask/CreditsStartWatchTask on exit */
 #define gFrontEndMainMenu func_8031EF68 /* data, not code: overlay-5 menu table passed by GameModeStartTask (80032630, mode 2) to FrontEndMenuTask in t[5]; ROM 0x39C898 holds item records {x,y,z?,string,handler} with strings ONE_PLAYER (80320F58), TWO_PLAYER (80320F4C), OPTIONS (80320F44); sibling 8031FB20 is the CONNECT AGAIN / REPAIR (Controller Pak) menu */
+#define gFrontEndPakMenu func_8031FB20 /* data, not code: the overlay-5 CONNECT AGAIN / REPAIR (Controller Pak) menu table */
 #define osTvType D_80000300 /* libultra fixed-address global 0x80000300; compared 0 (PAL) / 1 (NTSC) / 2 (MPAL) in IdleThread 8004EFCC (picks the VI mode table), VideoOnPreNmi 8004FD3C, osInitialize 800620A0 (sets osViClock 49656530 PAL / 48628316 MPAL), PakLoadSave 8004E248 ("NOFP" when 0) */
 #define osResetType D_8000030C /* libultra fixed-address global 0x8000030C (boot segment, next to osTvType 0x80000300): osInitialize 800620A0 clears osAppNMIBuffer only when it is 0 (cold reset), exactly libultra's `if (osResetType == 0) bzero(osAppNMIBuffer, OS_APP_NMI_BUFSIZE)` */
 #define osAppNMIBuffer D_8000031C /* libultra fixed-address 64-byte buffer at 0x8000031C: osInitialize 800620A0 passes it with size 0x40 (OS_APP_NMI_BUFSIZE) to func_80061790 (bzero) when osResetType == 0 */
@@ -1003,6 +1040,7 @@
 #define gGearSpriteIds D_8006E748 /* per gear sprite index into D_801ACC40 for the gear indicator */
 #define gCountdownSpriteIds D_8006E75C /* Sprite indices 9..12 for HudDrawCentredSprite */
 #define gTachLevel D_8006E770 /* Per player rpm (0xD8) * 1/8000 capped at 1; drives needle and engine pitch */
+#define gTachLevel1 D_8006E774 /* gTachLevel[1]; HudRaceInit clears it next to gTachLevel[0] */
 #define gTachNeedleKeys D_8006E778 /* {x, y, angle} keys for the tach needle, interpolated by HudDrawTachNeedle */
 #define gGlyphMap D_8006E824 /* Char (+bank) -> sprite index map used by HudDrawNumber */
 #define gSizedDigitSprites D_8006E854 /* byte map (font + digit) -> sprite index used by HudDrawNumberSized */
@@ -1025,6 +1063,10 @@
 #define gWheelObjSetPtr D_8006EBC4 /* ROM pointer 0x80103558: WheelFindGround's list of distinct wheel objects */
 #define gWheelTriWheelLists D_8006EBC8 /* pointer to 8 per-triangle wheel-id lists used by WheelFindGround */
 #define gWheelObjWheelLists D_8006EBCC /* pointer to 8 per-object wheel-id lists used by WheelFindGround */
+#define gAssetSelectionSaved0 D_8006EBD0 /* copy of gAssetSelection0 made by AssetSelectionSave; GameStateInit reads it back */
+#define gAssetSelection0 D_8006EBD4 /* cleared by GameStateInit around RaceResetState, then restored; nothing else reads it */
+#define gAssetSelectionSaved1 D_8006EBD8 /* copy of gAssetSelection1 made by AssetSelectionSave */
+#define gAssetSelection1 D_8006EBDC /* second word of the gAssetSelection0 pair */
 #define gTruckAssetIds D_8006EBE0 /* asset id per truck loaded by TruckLoadAsset */
 #define gFrameFuncRace D_8006EC10 /* (medium) ROM pointer to FrameOnePlayer (adjacent table entry) */
 #define gFrameFuncDefault D_8006EC14 /* ROM value 0x80041148, copied to gFrameLoopFn by RaceLeaveTask */
@@ -1038,6 +1080,7 @@
 #define gAsinTable D_8007EE5C /* 257 floats, asin in 2^32-per-turn units ([256] = 0x40000000) */
 #define gAtanTable D_8007F264 /* 257 floats, atan of ratio in angle units ([256] = 2^29) */
 #define gSinTablePtr D_8007F668 /* Pointer to the 16384-entry quarter-wave sine table (0x8006EE54) */
+#define gObjActiveSentinelPtr D_8007F7A0 /* set to gObjActiveSentinel by ObjPoolInit; no other C reference */
 #define gDrawModelRadius D_8007F7C4 /* (medium) ObjDrawAll stores model->radius, ObjDrawWheel the wheel header value; no reader in C */
 #define gBspVerts D_8007F7C8 /* model->verts set by ObjDrawAll for ModelDrawBsp's node eye tests */
 #define gXformCursor D_8007F7D0 /* (medium) output cursor of func_80017370 left after the last transform; D_8007F7D4 (gXformSrcCursor) is its source cursor */
@@ -1099,6 +1142,7 @@
 #define gPropFallStartClear D_8007F9A8 /* 0x00800015: flag bits PropFallTask/PropFallAngledTask clear when the fall starts */
 #define gPropFallEndClear D_8007F9AC /* 0x04800015: flag bits cleared when a prop finishes falling (also PropApplyKnocked) */
 #define gParticleDetachFlag D_8007F9B0 /* ROM mask 0x00800000 tested on owner flags (word 5) in ParticleInitWheel 8003BE78 / ParticleInitWheelAlt 8003C080: set -> particle gets flag 4 and is ObjLink'ed standalone, else attached at owner+0x80+slot*20 */
+#define gWheelNodeSkipTag D_8007F9B8 /* initialised 0x0000FFFF and never written, so WheelObj's != 0x8000 test always passes */
 #define gObjAllocFailures D_8007F9BC /* Counts ObjAlloc calls with an empty free list */
 #define gObjTemplates D_8007F9C0 /* (medium) {base, offset} template entries used by ObjAllocIndexed */
 #define gTruckWheelVerts D_8007FC70 /* (medium) per object kind (8 trucks) vertex buffer for the 4 wheel parts at LOD 0 (ObjDrawAll) */
@@ -1178,23 +1222,19 @@
 #define osViModePalLpn1 D_800851A0 /* 80 bytes identical to libultra vimodepallpn1.o .data (type 14, burst 0x04541E3A); IdleThread 8004EFCC uses it when osTvType == 0 */
 #define osViModeMpalLpn1 D_80085600 /* currently osViModeMpalLpn1; 80 bytes identical to libultra vimodempallpn1.o .data (type 28, burst 0x04651E39); IdleThread 8004EFCC uses it when osTvType == 2 */
 #define __osContinitialized D_80085A60 /* osContInit (8005E710) once-only flag (libultra contsetch/controller.c) */
+#define __osPiDevMgr D_80085A70 /* PI device manager (OSDevMgr): active flag, thread, command and access queues */
 #define __osCurrentHandle D_80085A90 /* OSPiHandle *[2] indexed by handle->domain in 80060B80 (osEPiRawStartDma per osCreatePiManager's edma): when it differs from the handle, reprograms PI_BSD_DOMx latency/pulse/pageSize/relDuration (0xA4600014..0x30) and stores the handle */
 #define __osPiAccessQueueEnabled D_80085AA0 /* osCreatePiManager 800609F0 calls 800612D0 when it is 0; 800612D0 (__osPiCreateAccessQueue) sets it 1 and creates __osPiAccessQueue with one message; 80061324 (__osPiGetAccess) tests it */
 #define osClockRate D_80085AB0 /* u64; osInitialize 800620A0 stores the PIF clock then *3/4; osContInit 8005E710 waits until count >= osClockRate/2 (0.5 s); VideoInit 8004F148 timer period osClockRate*16666/1000000 */
 #define osViClock D_80085AB8 /* osInitialize 800620A0 sets 49656530 (PAL) / 48628316 (MPAL) / 48681812 (NTSC) by osTvType = VI_PAL/MPAL/NTSC_CLOCK; osAiSetFrequency 8005D6B0 divides it by the frequency (dacRate). The name already appears in the osInitialize comment but is not defined */
+#define __osPreNmiSent D_80085ABC /* exceptasm.s: set to 1 the first time the pre-NMI interrupt (Status IP4) arrives, so its message goes out once */
 #define __OSGlobalIntMask D_80085AC0 /* ROM value 0x003FFF01 (OS_IM_ALL); 80062700 ORs a mask in and 80062520 clears bits (keeping 0x401) under disabled interrupts (__osSetGlobalIntMask/__osResetGlobalIntMask); osGetIntMask comment and 80069170 already call it __OSGlobalIntMask */
 #define __osThreadTail D_80085AD0 /* osCreateMesgQueue 80061EF0 sets mtqueue and fullqueue to &it; ROM {0, -1 priority, &self, &self} is the libultra thread-queue tail sentinel {next=NULL, priority=-1, queue, tlnext} */
-#define __osPreNmiSent D_80085ABC /* exceptasm.s: set to 1 the first time the pre-NMI interrupt (Status IP4) arrives, so its message goes out once */
 #define __osRunQueue D_80085AD8 /* queue of runnable threads, highest priority first; exceptasm.s __osDispatchThread runs its head */
+#define __osActiveQueue D_80085ADC /* list of every created thread (tlnext links) */
 #define __osRunningThread D_80085AE0 /* the thread now running; exceptasm.s saves the interrupted registers into it */
 #define __osFaultedThread D_80085AE4 /* exceptasm.s: the thread that took an unhandled exception (posted as OS_EVENT_FAULT) */
-#define __osHwIntTable D_80085F20 /* per-interrupt handler words; exceptasm.s calls entry 1 (the cartridge interrupt) and skips the message when it returns nonzero */
-#define __osIntOffsetTable D_80087F70 /* exceptasm.s: byte table, highest pending interrupt bit -> word offset into __osIntJumpTable */
-#define __osIntJumpTable D_80087F90 /* exceptasm.s: code addresses of the per-interrupt cases of __osException */
-#define __osThreadSave D_80091C00 /* exceptasm.s: register save area used on exception entry before the running thread is known */
-#define __osEventStateTab D_8012C178 /* {queue, message} per OS event; osSetEventMesg fills it, exceptasm.s send_mesg posts from it */
-#define __osRcpImTable D_80087CA0 /* u16 per 6-bit RCP interrupt mask: the MI_INTR_MASK write that sets exactly those bits; osSetIntMask and exceptasm.s __osDispatchThread index it */
-#define leoDiskStack D_80090800 /* stack for the cartridge interrupt handler that exceptasm.s calls through __osHwIntTable; it runs from the top, +0xFF0 */
+#define __osTimerList D_80085AF0 /* sentinel of the OSTimer ring, sorted by remaining time */
 #define SMALLROOM_PARAMS D_80085B00 /* libultra reverb.c table: the fxType 1 (AL_FX_SMALLROOM) case of alFxNew 80062E74; 26 words (3 sections) to 80085B68 */
 #define BIGROOM_PARAMS D_80085B68 /* fxType 2 (AL_FX_BIGROOM) case of alFxNew 80062E74; 34 words (4 sections) */
 #define ECHO_PARAMS D_80085BF0 /* fxType 5 (AL_FX_ECHO) case of alFxNew 80062E74; 10 words */
@@ -1203,10 +1243,13 @@
 #define NULL_PARAMS D_80085C68 /* default (AL_FX_NONE) case of alFxNew 80062E74 (6 = AL_FX_CUSTOM uses c->params); 10 words */
 #define eqpower D_80085C90 /* libultra s16 equal-power pan table (32767, 32764, 32757, ...): env mixer 80064220/80064840 read [pan] and [127 - pan] for left/right volume and [effect_mix]/[127 - mix] for dry/wet */
 #define __osViContexts D_80085DB0 /* libultra vi.c `static __OSViContext vi[2]`: __osViInit 80066270 clears it and points __osViCurr/__osViNext (D_80085E10/E14) at [0]/[1]. Real name `vi` is unusable as a macro */
+#define __osViCurr D_80085E10 /* VI context in use */
+#define __osViNext D_80085E14 /* VI context for the next retrace */
 #define __osSiAccessQueueEnabled D_80085E20 /* 80066550 (__osSiCreateAccessQueue) sets it 1 and creates __osSiAccessQueue (8015E5E8) with one message; 800665A4 (__osSiGetAccess) tests it; the files' comments already name it */
 #define osViModeNtscLan1 D_80085E30 /* __osViInit 80066270 default (NTSC) mode; data type byte 2 = OS_VI_NTSC_LAN1, burst 0x03E52239 like osViModeNtscLpn1 */
 #define osViModePalLan1 D_80085E80 /* __osViInit 80066270 mode when osTvType == 0; type byte 16 = OS_VI_PAL_LAN1, burst 0x04541E3A */
 #define osViModeMpalLan1 D_80085ED0 /* __osViInit 80066270 mode when osTvType == 2; type byte 30 = OS_VI_MPAL_LAN1, burst 0x04651E39 */
+#define __osHwIntTable D_80085F20 /* per-interrupt handler words; exceptasm.s calls entry 1 (the cartridge interrupt) and skips the message when it returns nonzero */
 #define gRacerHitSounds D_80086A00 /* 2 sound ids (111,165) indexed by RacerHitInline (in-line vs side hit) in RacerCollideRacers */
 #define gRacerImpactSounds D_80086A08 /* 10 sound ids indexed by relative impact speed*9 (clamped 0..9) in RacerCollideRacers */
 #define gPropHitSounds D_80086A30 /* 13 sound ids indexed by knocked prop kind (<13) in RacerCollideProps/RacerCollideLooseProps */
@@ -1283,6 +1326,24 @@
 #define gAudioMaxRspCmdsMsg D_80087BB4 /* string "MAXRSPCMDS" passed to AudioReportError by AudioBuildTask 80050A78 (file-local sMaxRspCmds) */
 #define gAudioDmaPtrNullMsg D_80087BC0 /* string "DMAPTRNULL" passed to AudioReportError by AudioBuildTask 80050A78 (file-local sDmaPtrNull) */
 #define gAudioDmaNotDoneMsg D_80087BCC /* string "DMANOTDONE" passed to AudioReportError by AudioClearDma 80050E30 (file-local sDmaNotDone) */
+#define alUsecScale D_80087C20 /* rodata double 1000000.0: microseconds per second (alSynth delta conversion) */
+#define alRoundHalf D_80087C28 /* rodata double 0.5 added before the cast to round */
+#define __osRcpImTable D_80087CA0 /* u16 per 6-bit RCP interrupt mask: the MI_INTR_MASK write that sets exactly those bits; osSetIntMask and exceptasm.s __osDispatchThread index it */
+#define lpFilterCoefScale D_80087D20 /* rodata double 16384.0: Q14 scale of the low-pass filter coefficients */
+#define envAssertExpr D_80087D60 /* __assert expression string "EX" (env.c) */
+#define envAssertFile D_80087D64 /* __assert file string "env.c" */
+#define siRawReadAssertExpr D_80087F0C /* __assert expression string "EX" (sirawread.c) */
+#define siRawReadAssertFile D_80087F10 /* __assert file string "sirawread.c" */
+#define siRawWriteAssertExpr D_80087F1C /* __assert expression string "EX" (sirawwrite.c) */
+#define siRawWriteAssertFile D_80087F20 /* __assert file string "sirawwrite.c" */
+#define siRawDmaAssertExpr D_80087F30 /* __assert expression string "EX" (sirawdma.c) */
+#define siRawDmaAssertFile D_80087F34 /* __assert file string "sirawdma.c" */
+#define piRawReadAssertExpr D_80087F40 /* __assert expression string "EX" (pirawread.c) */
+#define piRawReadAssertFile D_80087F44 /* __assert file string "pirawread.c" */
+#define ePiRawReadAssertExpr D_80087F50 /* __assert expression string "EX" (epirawread.c) */
+#define ePiRawReadAssertFile D_80087F54 /* __assert file string "epirawread.c" */
+#define __osIntOffsetTable D_80087F70 /* exceptasm.s: byte table, highest pending interrupt bit -> word offset into __osIntJumpTable */
+#define __osIntJumpTable D_80087F90 /* exceptasm.s: code addresses of the per-interrupt cases of __osException */
 #define gPathPrevPoint D_80087FC0 /* path point index behind the racer (edge pair) in PathUpdateProgress */
 #define gPathCurPoint D_80087FC4 /* path point index ahead of the racer in PathUpdateProgress */
 #define gPathSegProgress D_80087FC8 /* racer distance along current path segment, clamped to its length, added to r->base as r->progress */
@@ -1362,6 +1423,7 @@
 #define gSideDragForce D_800881DC /* sideSpeed^2 x 0.00175 with sign, subtracted from D_800903FC (RacerPhysicsDrive) */
 #define gFwdDragForce D_800881E0 /* forwardSpeed^2 x 0.00175 x params dragScale with sign (halved when airborne) (RacerPhysicsDrive) */
 #define gFwdDragSum D_800881E4 /* sum of positive gFwdDragForce minus axle force z (RacerPhysicsDrive) */
+#define gLongAccelBias D_800881E8 /* zeroed and scaled by gTotalLoadRecip each step, then added to the longitudinal acceleration; nothing adds to it, so it stays 0 */
 #define gYawDelta D_800881EC /* start-of-step yaw, then yaw change in degrees accumulated into r->spinAngle (RacerPhysicsDrive) */
 #define gCrashEngineTorque D_800881F0 /* params engineTorque x torque curve in RacerCrashPhysics (same role as gEngineTorque) */
 #define gCrashDriveTorque D_800881F4 /* drive torque compared with gCrashRearBrake in RacerCrashPhysics */
@@ -1390,10 +1452,12 @@
 #define gPalTimerStackTop D_8008B500 /* VideoInit 8004F148 passes it as the stack pointer to osCreateThread(gPalTimerThread, 8, PalTimerThread, 0, sp, 85); gPalTimerThread comment already says the stack ends here */
 #define gAudioVoiceFlags D_8008B594 /* (medium) AudioCreateManager 800504B0 heap-allocates gSynthMaxVoices bytes (one per voice) right after gAudioVoices and clears them; no other reader in C */
 #define gAudioSeqPlayerNode D_8008B5F0 /* file-local sSeqPlayerNode (ALPlayer): AudioAddSeqPlayer 80050FB0 fills next/handler = AudioSeqPlayerHandler/clientData/callTime and passes it to alSynAddPlayer */
+#define gAudioSeqPlayerClientData D_8008B604 /* the word after gAudioSeqPlayerNode; AudioSeqPlayerInit copies it into the node's clientData */
 #define gSeqBank D_8008B610 /* file-local sBank (SeqBank): SeqOpen 800518EC / SeqGetMemorySize 80051620 set gSeqPlayer->bank = &it and read the SN64 header into it */
 #define gSeqBankInfo D_8008B638 /* file-local sBankInfo (SynthBankInfo): gSeqPlayer->info = &it; SeqOpen reads the 0x18-byte bank info into it */
 #define gSeqPlayerData D_8008B658 /* file-local sPlayer: the SeqPlayer record itself; SeqOpen 800518EC / SeqGetMemorySize 80051620 set gSeqPlayer = &it */
 #define gRomFile D_8008B6B0 /* the single RomFile record: RomFileOpen 800573BC sets base/pos to the ROM address and returns &it ("only one file can be open") */
+#define gRomFileUnusedWord D_8008B6B8 /* the word after gRomFile; only RomFileUnused3 returns its address */
 #define gAudioErrorCallback D_8008B6C0 /* AudioSetErrorCallback 80057140 stores it; AudioReportError 8005714C calls it when nonzero */
 #define gSeqDecompressor D_8008B6C4 /* SeqSetDecompressor 80057178 stores it; SeqDecompress 80057184 calls it (returns -1 when unset; the game sets none) */
 #define gSeqSavedInterrupts D_8008B6C8 /* file-local sSavedInterrupts: SeqLock 8005720C saves SeqDisableInterrupts' mask on the outer lock, SeqUnlock 8005724C restores it */
@@ -1421,6 +1485,7 @@
 #define viEventBuf D_8008F178 /* libultra vimgr.c static OSMesg[5]: the buffer osCreateViManager 8005DB70 gives osCreateMesgQueue for viEventQueue */
 #define viRetraceMsg D_8008F190 /* libultra vimgr.c static OSIoMesg: osCreateViManager 8005DB70 sets type 13 (OS_MESG_TYPE_VRETRACE) and registers it for OS_EVENT_VI */
 #define viCounterMsg D_8008F1A8 /* libultra vimgr.c static OSIoMesg: osCreateViManager 8005DB70 sets type 14 (OS_MESG_TYPE_COUNTER) and registers it for OS_EVENT_COUNTER */
+#define piThread D_8008F1C0 /* the PI manager thread (__osDevMgrMain) that osCreatePiManager starts */
 #define piThreadStack D_8008F370 /* libultra pimgr.c static stack: osCreatePiManager 800609F0 passes &D_8008F370[0x1000] (OS_PIM_STACKSIZE 4096) as the PI thread's stack top */
 #define piEventQueue D_80090370 /* libultra pimgr.c static: osCreatePiManager 800609F0 does osCreateMesgQueue(&D_80090370, &D_80090388, 1) then osSetEventMesg(8 = OS_EVENT_PI, &D_80090370, 0x22222222) and stores it as the manager's event queue (D_80085A70.event_queue) */
 #define piEventBuf D_80090388 /* one-message buffer of piEventQueue: osCreatePiManager 800609F0 osCreateMesgQueue(&D_80090370, &D_80090388, 1) */
@@ -1439,9 +1504,11 @@
 #define gRacerForce D_800903FC /* Vec3f total chassis force accumulator (drag, suspension, tyre forces) in racer physics */
 #define gCarriedDifficulty D_80090408 /* float 0..1 difficulty floor between races: raised to gDifficulty, + gFinishDifficultyStep; RaceStartTask uses max */
 #define gPathEdgeB D_8009040C /* other edge point array of gCurPath */
+#define gTrackSpriteMode D_80090420 /* set to 5 by HudLoadTrackSprite; never read */
 #define gPathObjKnocked D_8009042C /* set when a racer knocks a kind-1 object; ObjFollowPathTwoPointTask then throws its object off */
 #define gTrackObjPaletteBase D_80090430 /* (medium) AssetDescUnpack(track assets[0]) return (palette base); TrackObjCreate stores it at object +0x4C (paletteBase) */
 #define gHudRateTimer D_80090434 /* (medium) 15-tick period timer in HUD draw (mode 3) stepping D_800970E8 up/down */
+#define __osBaseCounter D_80090438 /* CP0 count at the last timer update */
 #define gSavedPhysicsFuncs D_80090440 /* u32[8] racer physicsFunc (0x14) saved and cleared by func_80031364, restored by func_800313CC */
 #define gPathLeaderEndPos D_80090468 /* Vec3 of the leader's last path node, objects move here in PathEnd tasks */
 #define gSinCosTmp D_80090474 /* Cosine out-slot used by MtxSetRotY/MtxSetRotYTrans */
@@ -1450,6 +1517,7 @@
 #define gRumbleOffTime D_80090484 /* Per port: ticks per off pulse */
 #define gSpriteQuadDepth D_80090488 /* (medium) added to z before perspective divide in SpriteQuadDraw3D; set by SpriteQuadSetView */
 #define gCollSectionProps D_80090490 /* section data + 0x28: count header then 0x24-byte prop records walked by RacerCollideProps */
+#define _motorstopbuf D_80090498 /* 32 zero bytes: the Rumble Pak stop block */
 #define gAudioTaskRunning D_800904B8 /* Audio task on the RSP (vs. waiting for the gfx task to yield) */
 #define gCountdownSprite D_800904BC /* 1-3 during the countdown (0 none); HUD draws HudDrawCentredSprite(gCountdownSprite-1, scale) */
 #define gTextMode D_800907C0 /* text render mode: bit 0x10000 batch, 0x2C00 render bits copied into quad mode */
@@ -1458,6 +1526,8 @@
 #define gTrackTimeLimit D_800907EC /* track desc word 7 (TrackLoad); -5 in link; RaceIntroTask ClockResetTime(it + ArcadeValueGet(ARCADE_START_BONUS_TIME)) */
 #define gObjSheetPaletteTables D_800907F0 /* (medium) [2] object +0x48 base: [0] D_801D0560 common, [1] D_8006E16C[track]; with D_80105F64/D_8009697C */
 #define gNumFinished D_800907F8 /* u16 count of finished racers; next finishing place in RacerFinish, reset by race setup */
+#define leoDiskStack D_80090800 /* stack for the cartridge interrupt handler that exceptasm.s calls through __osHwIntTable; it runs from the top, +0xFF0 */
+#define __osThreadSave D_80091C00 /* exceptasm.s: register save area used on exception entry before the running thread is known */
 #define gFontSlotTexels D_800920B8 /* per font slot: font image address (AssetImageAddr(word3, word2) of the font's sheet descriptor); TextSetFont -> gTextFontTexels D_80102114, the quad texture */
 #define gPromptMsgEnabled D_800920C0 /* ArcadeValueGet(26)!=0 (not free play); 0 zeroes gPromptMsgTimer in the credits prompt */
 #define gCurWheel D_800920C4 /* Wheel* being processed in physics/RacerSyncBody */
@@ -1478,18 +1548,22 @@
 #define gLinkSlotMaskInit D_8009496C /* (medium) BSS, never written in ROM (always 0); GameModeStartTask 80032630 copies it to gLinkSlotMask in modes 2 and 4 */
 #define gTimeUpLocal D_80094970 /* set by RaceTimerStep when time left hits 0 (1P); sets link packet header bit 0x800 */
 #define gContinuing D_800949AC /* 1 after a race (mode 4) or continue; 0 when credits start new game; keeps saved camera mode, continue audits */
+#define gObjListUnusedWords D_800949B8 /* u32[16] cleared by ObjPoolInit with gObjSlotRotMtx; never read */
+#define gAttractResetFlag D_800949F8 /* cleared on the attract-mode reset; never read */
 #define gCollNormalsOffset D_800949FC /* Byte offset from mesh to its normals, (word7+1)*12, used by 80040648 and samplers */
 #define gCameraKeyParams D_80094A08 /* per-view params interpolated by CameraKeyframeStep/CameraEaseKeyParams */
 #define gContinueBonus D_80094A60 /* ArcadeValueGet(ARCADE_CONTINUE_CASH); drawn x10000 on continue screen and added to player cash on continue */
 #define gGfxYielded D_80094A64 /* Gfx task was yielded for audio and must be resumed */
 #define gTrackLenNegHalf D_80094A68 /* -(desc word 8)/2 (D_800903E4 is the length); ObjDrawAll wraps distance by length when n <= it */
 #define gCameras D_80094A70 /* two 0x48-byte cameras (angles 0x0, pos 0x3C) */
+#define __osContPifRam D_80094B00 /* PIF RAM buffer for controller commands */
 #define gCollContactFace D_80094B40 /* (medium) CollContactHeightLocal's copy of the hit face */
 #define gWheelsDown D_80094B48 /* front + rear wheels on ground; gReciprocals index; gates force terms */
 #define gRumbleOffStep D_80094B4C /* Per port: added to off time every gRumbleOffRepeat pulses */
 #define gObjBehaviorMap D_80094B54 /* per-track pointer (track descriptor word 5) to (object key, starter index) pairs ended by 0xFFFF */
 #define gTaskGp D_80094B58 /* (medium) copied to each new task's context.gp by TaskCreateRaw; writer not in C */
 #define gSkyPitchScale D_80094B60 /* Set 0.0079 by SkyLoad; scales pitch offset in SkyDraw */
+#define gDemoExitRequest D_8009577C /* -1 at game-state init and when a credit starts a game; DemoRaceStartTask starts DemoExitTask when >= 0; no other writer */
 #define gPathEdgeA D_80095780 /* edge point array of gCurPath (word 2 or 3 by direction) */
 #define gObjList2000 D_80095988 /* list head for flag-0x2000 objects (ObjLink/ObjAddDormant/ObjRelinkList2000) */
 #define gCurRacerParams D_80095994 /* racer+0x6C params of the racer being simulated */
@@ -1497,6 +1571,8 @@
 #define gFrameParity D_8009599C /* Toggled each frame; selects the view rendered in FrameTwoPlayer */
 #define gRewardShowing D_800959A0 /* Per-player flag: RewardDisplayTask running */
 #define gWheel1GripLoad D_800959A4 /* -wheel1 load * 0.91 */
+#define gItemsHeightUnusedArg D_800959A8 /* only passed as a fifth argument that CollSectionItemsHeight (four parameters) ignores */
+#define gRewardResetFlag1 D_800959AC /* cleared by BootClearWriteOnlyFlags; never read */
 #define gGridEntryFlags D_800959B0 /* per grid slot: 0x80000000 human, 0x40000000 manual, 0x08000000 link, low 16 tuning slot; RacerInitAll flags */
 #define gBspStack D_800959E0 /* node stack for the BSP walk in ModelDrawBsp */
 #define gHudPrevThrottle D_80095F80 /* per-player throttle saved each frame by HUD engine-sound code; cleared in HudRaceInit */
@@ -1506,14 +1582,19 @@
 #define gStickSatMargin D_80096134 /* u8[2]: |stick x| above 75 - margin is treated as 75; 4 at PadInit */
 #define __osViIntrCount D_8009613C /* viMgrMain 8005DD08 increments it on every retrace event (case 13) next to the __osCurrentTime/__osBaseCounter update; __osTimerServicesInit 80062A10 clears it with D_80097160/D_80090438; configs/symbol_addrs agrees */
 #define gObjPersistentList D_80096140 /* (medium) doubly linked list sentinel (head at +4, D_80096144) that ObjLink 800448E8 / ObjAddDormant 80044A50 push persistent objects with gObjDoubleListMask bits on (ObjListPushDouble), like gObjList100/200 */
+#define gObjPersistentListHead D_80096144 /* gObjPersistentList head (word 1 of the sentinel) */
 #define gWheel1WorldPos D_8009614C /* RacerSyncBody copies wheel[1] world x/y/z */
 #define gCreditsAvail D_8009615C /* gCredits + D_80101F58; compared with gCreditsNeeded by CreditsSpend/prompts (coins in CreditsSpendCoins) */
 #define gPlayerTruckPick D_80096168 /* [2] per-player truck selection: D_80096378[pick] -> D_800876B4 truck; -1 at boot, 0 in demo */
+#define gPlayerTruckPick1 D_8009616C /* gPlayerTruckPick[1] */
 #define gCameraKeyIndex D_80096170 /* per-view current key in CameraKeyframeStep */
 #define gDemoSegment D_80096178 /* demo laps on one track: 0 picks next track, 1 grid start, else resume; reset at >=3; picks camera mode 6/9 */
+#define gTextFontWord1 D_8009617C /* TextSetFont copies the font table's word 1 here; never read */
 #define gTrackSprite D_80096180 /* sprite def D_8006EB34[track] drawn by HudDrawTrackSprite */
+#define _MotorStartData D_80096188 /* per-channel PIF command that switches the Rumble Pak on (osMotorStart) */
 #define gStartTime D_80096288 /* passed to ClockResetTime at race setup; mode-9 camera halves it */
 #define gEngineVolCamBias D_8009628C /* smoothed (0.33/0.67) engine volume offset from camera mode (40/16) and nitro (+24) */
+#define _motorstartbuf D_800962D8 /* 32 bytes of 1: the Rumble Pak start block */
 #define gRaceTime D_800962F8 /* {minutes, seconds +4, hundredths +8} advanced by ClockTick */
 #define gBounceGroundNormal D_80096304 /* RacerVec3: ObjBounceRun 80049B84 passes &it as CollSectionItemsHeight's normal output and scales vy by its y (D_80096308) */
 #define gCollProposedPos D_80096310 /* proposed next position tested by the collision passes, copied to racer pos if no hit */
@@ -1527,8 +1608,11 @@
 #define gMarkers D_80096350 /* Four marker objects created by MarkerCreate, updated by MarkerUpdateTask, drawn by MarkerDraw */
 #define gCollHitFace D_80096364 /* Face record set by CollPointInFace on a hit */
 #define gRumbleOnTime D_80096368 /* Per port: ticks per on pulse */
+#define gRumbleOnTimeHi D_8009636C /* gRumbleOnTime[2..3] as one word; RaceRewardsReset clears it with the reward state */
 #define gRecordTrack D_80096370 /* Track index of the last finish (set from D_8012C594), selects the best-times table */
+#define gGfxFrameWordCopy D_80096374 /* GfxBeginList copies gGfxFrameWord here; never read */
 #define gTruckPickMap D_80096378 /* (medium) selection index -> default truck slot (identity reset in RacerObjsResetDefault) */
+#define gFrameEndFlag D_8009639C /* set to 1 at every frame end; never read */
 #define gCameraPitchDist D_800963A0 /* per-view eased ground distance feeding AngleAtan2Lerp pitch in CameraAdjustToRoad */
 #define gGfxListRunning D_800963A8 /* Slot of the list the RSP is running, -1 none */
 #define gLeadLampTimer D_800963AC /* HudDrawRace1P 800380E0: in a link race while leading, counts down by gFrameTicks and blinks gCabinetLamps 0xC0 (off below 0, reset to 15 below -15); 15 when not leading; HudRaceInit 80037EA0 clears */
@@ -1537,6 +1621,8 @@
 #define gRaceTimeLeft D_800963B8 /* decremented per clock second while counting down, raised by checkpoint bonuses */
 #define gCollFaceCache D_800963BC /* (medium) Pointer to cached face offsets tried first by 80040554 (negative = empty) */
 #define gLinkPlayerCount D_800963C0 /* active link players: 1 at mode start, -- when a slot drops; all-ready when ready count == it */
+#define __osDiskHandle D_800963C4 /* 64DD PI handle */
+#define gRewardResetFlag2 D_800963CC /* cleared by BootClearWriteOnlyFlags; never read */
 #define gTrackSpriteX D_800963D0 /* x origin (180) added by HudDrawSpriteScaled */
 #define gTrackSpriteY D_800963D4 /* y origin (-154), slid through D_8006EB58 keys by HudDrawTrackSprite */
 #define gViUnblanked D_800963D8 /* 1 right before osViBlack(0) on first frame; 0 before osViBlack(1) at boot/pre-NMI */
@@ -1549,9 +1635,11 @@
 #define gViModeCurrent D_80096988 /* (medium) mode pointer passed to osViSetMode in IdleThread */
 #define gViSavedHStart D_8009698C /* mode-table +0x1C saved before patch (+0xFFFF0), restored in VideoOnPreNmi */
 #define gCollNormalOut D_80096990 /* Pointer the height samplers write the face normal (s8/128) to */
+#define gGameStateUnused D_80096994 /* cleared by GameStateInit; never read */
 #define gGfxListReady D_80096998 /* Slot of the finished list waiting to run, -1 none */
 #define gRaceEndedByTimeout D_800969A0 /* 1 when RaceEndCountdownTask (time-up path) sets game mode 4, 0 when RaceFinishCountdownTask does */
 #define gSoundZoneFindKey D_800969A4 /* key compared by SoundZoneTaskMatch, set by SoundZoneTaskFind */
+#define gGfxFrameUnusedA D_800969A8 /* set to -1 by GfxBeginFrame; never read */
 #define gFrameTicks D_800969AC
 #define gPropKnockedBitCount D_800969B0 /* (medium) Descriptor word 17: number of knock bits to clear */
 #define gSpriteQuadCenterY D_800969B4 /* screen centre y (+200) for SpriteQuadDraw3D; set by SpriteQuadSetView */
@@ -1571,9 +1659,12 @@
 #define gRearWheelsDownPrev D_80096A9C /* gBitCount2[(prevGroundedWheels >> 2) & 3]: rear count from previous contact mask */
 #define gCameraFollower D_80096AA0 /* per-view 0x2F4 racer-shaped record run through path code for the camera */
 #define gParticlePaletteBase D_80097088 /* ParticleInit first sheet primary: palette base (SceneObject.paletteBase); used by ParticleInitWheel, ObjSpawnDropAtCurrent */
+#define gTrackSpriteSlot D_8009708C /* index * 2, set by HudLoadTrackSprite; never read */
 #define gLocalVel D_80097090 /* RacerVec3 scratch: RacerPhysicsPreRace 8001ADA4 = vel x gCurRacerInvMtx (racer-local velocity, y scaled by bump/rebound then rotated back); RacerPhysicsStep 8001D390 front/rear axle local x/z slip velocity */
 #define gWheel3Load D_8009709C /* wheel 3 vertical load (r->wheelLoad[3]), eased 0.75/0.25; wheels 0-2 are D_8015E5C4/D_80103BB4/D_8010336C */
 #define gPathBoostSpeed D_800970A0 /* 8001D390: = r->speedBonus*r->speed*func_8001A1DC (magnitude of gPathBoostVel) or 0 when rear wheels airborne; added to r->wheelSpeed when grounded */
+#define gCreditsTextUnused D_800970A4 /* cleared by CreditsLayoutInit with the credits text words; never read */
+#define gFbUnusedIndex D_800970A8 /* set to -1 with the framebuffer indices at boot; never read */
 #define gObjChildLinked D_800970B0 /* flag-0x800 objects whose parent resolved; ObjChildrenUnresolve moves them back to D_8010223C */
 #define gPropObjList D_800970B4 /* object list searched by prop tag when a loose prop is hit (starts PropFall task); head cleared in ObjPoolInit */
 #define gCameraRoadHeading D_800970BC /* per-view segment heading from PathRoadFractionEx (angle out) */
@@ -1583,6 +1674,7 @@
 #define gRearWheelsDownRecip D_800970D8 /* gReciprocals[rear count] (fallback const); scales averaged rear contact vector */
 #define gTotalLoadRecip D_800970DC /* FloatRecipSafe(D_8012C488 = sum of wheel grip loads); accel = force * it */
 #define gDmaMesgs D_800970E0 /* message buffer (1) of gDmaMesgQueue in MainThread */
+#define __osMaxControllers D_800970E4 /* number of controller channels in use (4 at most) */
 #define gEngineSoundVolume D_800970E8 /* engine volume base: 16..40 by start state, +9 on shift/rev events; SoundUpdateEngine volume arg */
 #define gBillboardMtx D_800970F0 /* built by GfxBuildBillboardMtx; rotation for flag-4 objects and ObjDrawSpriteList */
 #define gPadViewFlag D_80097120 /* (medium) per-player cycle 0x100000->0x200000->0x400000; 0x400000 set with camera mode 2 in 800072BC */
@@ -1591,11 +1683,13 @@
 #define gNitroIconFrame D_80097130 /* counts 0..5 while nitroTimer runs; >>1 selects nitro HUD sprite D_801BE8F8[i] */
 #define gViSavedYScale D_80097134 /* PAL mode-table +0x2C saved before patch, restored in VideoOnPreNmi */
 #define gWindowAheadEnd D_8009713C /* Per player: last section record marked ahead */
+#define gCreditStartUnused D_80097144 /* cleared when a credit starts a game; never read */
 #define gFinishedBeforePlayer D_80097148 /* Counts non-player finishers while player 1 has not finished; results show "YOU RANKED" +1 */
 #define gCollFaceStride D_8009714C /* Face record stride (0x18 or 0x1C) for the face scans */
 #define gCollLastItem D_80097150 /* (medium) last ground TrackItem a wheel stood on (WheelFindGround); also a key base for the hit index */
 #define gPathLeaderStarted D_80097154 /* set by ObjPathLeaderWaitRacer; awaited by ObjPathFollowerWaitLead */
 #define gCollProbeZ D_80097158 /* World Z of the current height probe */
+#define __osCurrentTime D_80097160 /* 64-bit OS time in CP0 counts */
 #define gPlayerCash D_80097168 /* Per-player cash, increased by RewardCash */
 #define gCameraKeyClock D_80097174 /* per-view key clock in CameraKeyframeStep */
 #define gHudPrevGear D_8009717C /* per-player gear (float) saved each frame; downshift test gear < prev plays shift sound */
@@ -1604,20 +1698,25 @@
 #define gNewRecordTruck D_80097198 /* gRacers[player].truck stored with gNewRecordTime */
 #define gViSavedXScale D_800971A0 /* mode-table +0x20 saved before first-frame patch, restored in VideoOnPreNmi */
 #define gFramebuffers D_800971A8 /* Two {address, free} framebuffers at D_803B5000 + i*0x25800 */
+#define gFramebuffer0Free D_800971AC /* gFramebuffers[0].free */
+#define gFramebuffer1Address D_800971B0 /* gFramebuffers[1].address */
 #define gTrackSpritePaletteBase D_800971B8 /* AssetDescUnpack(D_8006EB10[track]) primary; palette base in HudDrawSpriteScaled */
 #define gFxSheetData D_800971BC /* (medium) object +0x48 (= D_801E44C0) for particles/clones; texels D_800903EC, palette D_80102118 */
 #define gPathLeaderDone D_800971C0 /* set by ObjPathLeaderStep at the path end; awaited by the PathEnd/Topple tasks */
 #define gVtxHead D_800971C4 /* Vtx* filled with face vertices and advanced by 3/4/count after gSPVertex */
 #define gHudRacerCount D_800971C8 /* "/N" total drawn after place on HUD; gNumRacers (2/8) or link-adjusted count */
 #define gPrimColorG D_800971CC /* second color byte of gDPSetPrimColor in face renderers */
+#define gGfxFrameWord D_800971D0 /* only read by GfxBeginList, which copies it to gGfxFrameWordCopy */
 #define gCameraRoadWidth D_800971D4 /* per-view road width from PathRoadFractionEx (width out) */
 #define gPalTimerMesgs D_800971E0 /* message buffer (2) of gPalTimerQueue */
 #define gAudioHeapMem D_800971F0 /* memory given to alHeapInit (0x38400 bytes) in AudioStartup */
 #define gPalTimerQueue D_800CF5F0 /* PAL timer queue: created in VideoInit, osSetTimer target, PalTimerThread waits on it */
+#define gPhysicsTaskUnused D_800CF608 /* cleared by RacerPhysicsTask each frame; never read */
 #define gPlayerSectionId D_800CF60C /* Per player: id of the section the player is in (window centre); read as [0] for the sky choice */
 #define gClockRunning D_800CF614 /* ClockTick does nothing while clear */
 #define gHudImageBase D_800CF618 /* secondary of AssetDescUnpack(D_801BE768): HUD sheet image base (DrawBlit texture = base + 128 * row) */
 #define gCurRacerInvMtx D_800CF61C /* &D_8007F8CC[id]: rows dotted with velocity to get local speeds */
+#define gModeChangeCode D_800CF620 /* set to 0/4/6/8 on game-state changes; never read */
 #define gTextQuads D_800CF630 /* queued text quads (15 words each) */
 #define gObjSoundZoneTask D_800D425C /* sound-zone task just created by ObjStartThreadSoundZone/ObjStartTaskSoundZone */
 #define gCreditsNeeded D_800D4264 /* cost: gCoinSettings[8] (start) in CreditsStartWatchTask, [9] (continue) in ContinueTask; shown by prompt */
@@ -1632,8 +1731,11 @@
 #define gAiThrottleScale D_800D52E4 /* multiplies CPU throttle in AiThrottle; eased in AiUpdateCatchUp */
 #define gSoundStopPending D_800D530C /* (medium) volatile; SoundInit 80046D80 zeroes it; GameModeStartTask 80032630 (after SoundStopAll) and RaceResultsStep 80035890 (after SoundStopPlayer) spin until it is 0; writer not in game C (audio side) */
 #define gPlayerRacers D_800D5310
+#define gPlayer2Racer D_800D5314 /* gPlayerRacers[1]: the racer index of player 2 */
 #define gPathObjStarted D_800D5318 /* ObjFollowPathTwoPointTask 80029948: zeroed at start, set from RaceAnyPlayerPast(progress-51200); path objects wait until set (comment already describes it); pairs with gPathObjKnocked */
+#define gHudResetUnused1 D_800D5324 /* cleared by HudRaceInit; never read */
 #define gPakFs D_800D5328 /* OSPfs[2] (0x68 each) for the Controller Pak per port */
+#define __osPiAccessQueue D_800D53F8 /* one-message queue that serialises PI access */
 #define gLinkPresentMask D_800D5410 /* bit per link slot present; slots missing here are dropped from D_8012C204 */
 #define gCollShapeCos D_800D5414 /* cosine out-param of AngleSinCosLerp(shape angle) in Coll*HeightRot/Local/Mesh */
 #define gTimeUpAll D_800D541C /* all link slots flagged time-up (0x800); starts RaceEndCountdownTask then cleared; set by RaceTimerStep 1P */
@@ -1644,6 +1746,7 @@
 #define gSectionObjCountBuf D_800D5520 /* array gSectionObjCounts (D_80082784) points to (ROM word 0x83384 = 0x800D5520); TrackLoad 80048430 / TrackObjectsRestart 800487FC fill it per section from descriptor+18 / gTrackSectionInit */
 #define gShifterInverted D_800D5920 /* D_80102334 & 2; when set shifter buttons (0x3C00) are XORed */
 #define gFullScreenQuad D_800D67F8 /* blit command filled to 0..511 x 0..399 by GfxFullScreenQuad */
+#define gTaskInitUnused D_800FDC60 /* cleared by TaskInit; never read */
 #define gXformVerts D_800FE110 /* output buffer of transformed/projected object vertices (6 words each) consumed by face renderers */
 #define gAvgWheelNormal D_801000F0 /* mean of the four wheels' ground normals (x0.25) in RacerPhysicsDrive/RacerCrashPhysics */
 #define gCatchUpActive D_801000FC /* RacerPhysicsTask: = gRaceStarted, cleared while D_80101D54 timer runs; gates catch-up boost */
@@ -1654,8 +1757,11 @@
 #define gTrackSpriteKey D_8010011C /* current y-key index for the track sprite slide (HudDrawTrackSprite) */
 #define gWheel0GripLoad D_80100120 /* (medium) -wheel0 load * 0.91; summed with gWheel1GripLoad into front grip D_801021B0 */
 #define gAttractTrack D_80100124 /* (medium) demo track cycled 0..5 by DemoRaceStartTask (gTrack = it); 6 at boot, 8 after results; gRecordTrack source */
+#define gRewardResetFlag0 D_80100128 /* cleared by BootClearWriteOnlyFlags; never read */
+#define gTrackSpriteStep D_8010012C /* cleared by HudLoadTrackSprite; never read */
 #define gTextFlags D_80100130 /* 1 proportional, 2 right-to-left, 4 centre x, 8 centre y, 0x10 hex, 0x20 unsigned */
 #define gDmaRecvMesg D_80100134 /* osRecvMesg target in DmaThread */
+#define gViFeaturesPending D_80100138 /* set to 1 before each osViSetSpecialFeatures call; never read */
 #define gSiMesgs D_80100148 /* message buffer (2) of gSiQueue in PadSiInit osCreateMesgQueue */
 #define gCameraRacer D_80100198 /* per-view racer index followed */
 #define gCameraTrackDist D_801001A0 /* per-view camera distance along track (CameraProgressDelta) */
@@ -1684,6 +1790,7 @@
 #define gRaceStarted D_80101B28 /* Set at GO by CountdownShowGo; RaceJudgeLaunchStep waits for it; HUD engine pitch logic uses it */
 #define gSkyQuads D_80101B30 /* Sprite[9] (0x3C each): 8 backdrop tiles + fill quad, filled by SkyLoad, drawn by SkyDraw */
 #define gCatchUpTimer D_80101D54 /* 300 at RacerInitRaceControls; counts gFrameTicks down, then catch-up boost runs every 2 ticks */
+#define gContinueUnused D_80101D58 /* set to -1 by ContinueTask and the credit prompt; never read */
 #define gCurWheelPair D_80101D64 /* scratch second wheel pointer (wheel 1/3) in racer physics */
 #define gInvContacts D_80101D68 /* gReciprocals[grounded wheel count D_80094B48] (FLT_MAX-like default when none) */
 #define gRandIndexA D_80101D6C /* Cursor into gRandTable for RandSignedA */
@@ -1705,7 +1812,10 @@
 #define gLinkSyncTimeLeft D_80102068 /* (medium) write-only: copy of gRaceTimeLeft stored just before the empty link-send stub func_80048330 in LinkWaitTask 8001968C and RaceInputTask 80019024 */
 #define gPartMtx D_80102070 /* 3x4 scratch product for wheels/submodels/sprites (MtxMulRot34 output) before vertex transform */
 #define gKnockedObjVel D_801020A0 /* (medium) Vec3 reached through ROM pointer D_8006D460: set on kind-1 object hit; ObjFollowPathTwoPointTask flies with it */
+#define gKnockedObjVelY D_801020A4 /* gKnockedObjVel.y */
+#define gKnockedObjVelZ D_801020A8 /* gKnockedObjVel.z */
 #define gObjDormantHead D_801020B0 /* Head of the dormant (out-of-window) object list */
+#define __osContLastCmd D_80102110 /* last command written to the PIF RAM, so a repeat can skip the setup */
 #define gTextFontTexels D_80102114 /* TextSetFont: current font image (gFontSlotTexels D_800920B8[slot]); TextDraw stores it as the quad texture */
 #define gFxImageBase D_80102118 /* was gFxImageBase: AssetDescUnpack secondary output = image base; stored to imageBase (+0x50) in 8002DB68 and word 20 in ParticleSpawnAt */
 #define gFrontAxleForce D_801021B0 /* sum of wheel 0+1 forces (D_80100120 + D_800959A4) in racer physics; weights grip on wheel[0] */
@@ -1720,8 +1830,10 @@
 #define gTextX D_8010220C /* text cursor x, set by TextDraw and advanced per glyph */
 #define gGameMode D_80102210 /* 0 new race,1 demo race,2 menu,3 racing,4 race over,6 boot,7 attract (from assignments/tests) */
 #define gRewardShown D_80102218 /* [player][kind] reward amounts shown by RewardDisplayTask */
+#define gRewardShownTail D_80102228 /* gRewardShown[1][0] onwards; [4..7] run past that table; only cleared */
 #define gRandIndex D_80102238 /* Cursor into gRandTable for RandSigned (masked 0x3FF) */
 #define gObjOrphanList D_8010223C /* list sentinel for flag-0x800 child objects whose parent is not active; head at +4 (D_80102240) */
+#define gRewardResetFlag3 D_8010224C /* cleared by BootClearWriteOnlyFlags; never read */
 #define gRumblePriority D_80102250 /* Per port: running rumble priority, -1 idle */
 #define gPauseSelection D_80102278 /* Pause menu cursor: 0 CONTINUE, 1 QUIT, 2 QUIT? NO, 3 QUIT? YES */
 #define gCameraMode D_8010227C /* per-view mode indexing gCameraModeFuncs/gCameraPresets */
@@ -1732,6 +1844,7 @@
 #define gPrimColorB D_80102328 /* third color byte of gDPSetPrimColor in face renderers */
 #define gGameOptionBits D_80102334 /* (medium) RaceResetState 80030FD0: gShifterInverted = it & 2; no C writer (settings/cabinet option word) */
 #define gAnimPool D_80102340 /* 200 20-byte anim states linked by AnimInitPool */
+#define gAnimPoolLast D_801032CC /* gAnimPool[199], the last entry */
 #define gWheelPos3 D_801032E0 /* RacerSyncBody: world position of wheel 3 for pitch/roll and centroid */
 #define gCreditsAuxX D_801032EC /* (medium) x of a credits text pair with D_8012C20C: CreditsLayoutInit 800332DC = 20; ContinueStep 80033794 = gCreditsTextX before calling the empty stub func_80034524; no reader */
 #define gObjSlotRotMtx D_801032F0 /* [16] one-shot rotation-matrix pointers by obj slot; ObjDrawAll copies and clears; ObjPoolInit zeroes */
@@ -1775,6 +1888,7 @@
 #define gWindowBackEnd D_80103AD8 /* Per player: last section record marked behind */
 #define gGfxListsSubmitted D_80103AE0 /* (medium) write-only counter: GfxEndList 8004F600 increments it once per finished display list */
 #define gWheelEulerAngles D_80103AE4 /* angle triple for MtxEuler of front/rear wheel matrices in ObjDrawAll ([2] = D_80103AEC) */
+#define gWheelEulerAngle2 D_80103AEC /* gWheelEulerAngles[2] */
 #define gCollRacerMtx D_80103AF0 /* D_8007F8C8 + racer index*12: racer's 3x4 matrix during collision */
 #define gRumbleTime D_80103AF8 /* Per port: remaining rumble duration */
 #define gTrackSections D_80103AFC /* 0x10-byte section records: flags at +0 (value 2 tested by RacerCollideCeiling), data pointer at +0xC */
@@ -1785,6 +1899,8 @@
 #define gModelViewMtx D_80103BB8 /* 3x4 object-to-view matrix built per object in ObjDrawAll; translation column = view-space position */
 #define gNitroBlinkTimer D_80103BE8 /* 30-tick cycle blinking D_80094960 bit 1 while nitro is held but not in use */
 #define gRacers D_80103BF0
+#define gRacer0TorqueScale D_80103EC8 /* gRacers[0].torqueScale */
+#define gRacer0SpeedBonus D_80103ED4 /* gRacers[0].speedBonus */
 #define gWindowForward D_80105978 /* Per player: 1 = window looks ahead (forward count), else behind; reset from D_801067A4 */
 #define gCreditsTextFlags D_80105D80 /* 4 from CreditsLayoutInit; OR'ed into gTextFlags and passed to TextDrawTruncated for the credits prompt */
 #define gLinkSession D_80105D84 /* nonzero in a link race: marker sheet loaded, link stats; a player count less 1 (the arcade audits give + 1, 2, 3 for 2, 3, 4 linked players); cleared when link lost */
@@ -1796,6 +1912,7 @@
 #define gAnimActiveList D_80105EAC /* active anim states run by AnimTask */
 #define gGfxLists D_80105EB0 /* Two 0x14-byte display-list slots {start, ?, length, free, ?} */
 #define gSpriteFrameReverse D_80105ED8 /* SpritePingPongStep direction flag: 1 counting down after frame 3, 0 after frame 0 */
+#define gFrameCounterUnused D_80105EDC /* cleared by FrameCountersReset; never read */
 #define gCreditsCountY D_80105EE0 /* 332 from CreditsLayoutInit; y of the credit count line; HudDrawMessageLines starts there */
 #define gDmaMesgQueue D_80105EE8 /* PI completion queue received by DmaThread */
 #define gCameraPrevPos D_80105F00 /* per-view camera position of the previous frame (velocity) */
@@ -1807,6 +1924,7 @@
 #define gParticle2ImageBase D_80105FA4 /* image base of the second particle sheet (ParticleInit: AssetDescUnpack(gParticleSheet2Desc, &it)); ParticleInitWheelAlt stores it to SceneObject.imageBase (+0x50). Retail code that reads 0x80105FA4 as a racer table is gRacersByPlace[place - 1] with the -1 folded into the address */
 #define gRacersByPlace D_80105FA8 /* racer pointers indexed by place (0-based); written in RacerPlaceOnGrid/RacerCheckOvertake. GCC folds constant index offsets into the address, so gRacersByPlace[i - 1], [i - 2] and [i + 1] load from 0x80105FA4, 0x80105FA0 and 0x80105FAC: the separate globals gParticle2ImageBase and gTextCellWidth sit just below it */
 #define gShiftSoundCooldown D_80105FD0 /* per player [2]: 60-tick cooldown for the missed-shift / over-rev sounds in HudDrawRace1P/2P */
+#define gGameStateUnused2 D_80105FF8 /* cleared by GameStateInit; never read */
 #define gPhysicsSubsteps D_80105FFC /* gFrameTicks capped at 4, set by both racer tasks */
 #define gCurrentTask D_80106000
 #define gWheelSink0 D_80106004 /* wheel 0 ground penetration depth in RacerPhysicsDrive; >0 sets contact bit 1, pushes body out */
@@ -1823,14 +1941,18 @@
 #define gMarkerImageBase D_801067A8 /* image base of marker sheet D_801E4060 (link races); SceneObject.imageBase of MarkerCreate objects */
 #define gCountdownScale D_801067B4 /* Scale of the countdown sprite, grown 0.1 per tick to 1.0 */
 #define gPickupList D_801067B8 /* List sentinel for flag-0x400 objects (pickups), head word at +4 */
+#define gPickupListHead D_801067BC /* gPickupList head (word 1 of the sentinel) */
 #define gCameraEasing D_801067C4 /* per-view flag: ease toward params (else snap); cleared when deltas are 0 */
 #define gFbWaiting D_801067CC /* Framebuffer drawn and waiting to be shown, -1 none */
+#define gCatchUpDisabled D_801067D0 /* cleared by GameStateInit; AiUpdateCatchUp and the race flow run catch-up only while it is 0 */
 #define gSiQueue D_801067D8 /* SI OSMesgQueue (osContInit, osPfs*, osMotor*) */
 #define gCullPartMtx D_801067F0 /* matrix built by ObjDrawAll for a plane-culled part; ObjDrawPlaneCulledPart tests camera vs its plane */
+#define _MotorStopData D_8012C020 /* per-channel PIF command that switches the Rumble Pak off (osMotorStop) */
 #define gCheckpointBonusIdx D_8012C120 /* index into the bonus table, capped at its count-1 */
 #define gCollFaceOut D_8012C128 /* CollGroundHeight arg 6 (face-offset out pointer); WheelFindGround reuses it as a cached face index */
 #define gProjMtxF D_8012C130 /* float[4][4] guFrustumF output, z row negated, converted to gProjMtx */
 #define gPrimColorR D_8012C170 /* first color byte of gDPSetPrimColor with gDrawAlpha in face renderers */
+#define __osEventStateTab D_8012C178 /* {queue, message} per OS event; osSetEventMesg fills it, exceptasm.s send_mesg posts from it */
 #define gFrameTicksMax D_8012C1F0 /* Largest gFrameTicks seen (updated in frame functions, zeroed by 80046D4C) */
 #define gCollLocalProbe D_8012C1F4 /* Probe in mesh-local space (x at [0], y = D_8012C1F8, z at [2]); 80040648 tests -[0],-[2] */
 #define gCollItemBaseY D_8012C1F8 /* the hit item's y, added to the plane height by the samplers */
@@ -1839,14 +1961,18 @@
 #define gDmaStopped D_8012C208 /* Set at pre-NMI; DmaStart then no longer calls osPiStartDma */
 #define gCreditsAuxY D_8012C20C /* (medium) y paired with D_801032EC: CreditsLayoutInit 800332DC = 352; ContinueStep 80033794 = gTextY+gTextLineHeight+8 (line under the continue bonus) before the empty stub func_80034524; no reader */
 #define gCameraYawCos D_8012C210 /* written by 80004420 from camera yaw (+4); multiplies like cos in GfxBuildBillboardMtx */
+#define gFirstBootMenu D_8012C218 /* 0 on the menu entry, gFirstBoot on the first boot; never read */
 #define gCollSectionOut D_8012C21C /* CollGroundHeight(Skip) arg 3: pointer to caller's section id, read and updated during the search */
 #define gFbDrawing D_8012C220 /* Framebuffer being drawn, -1 none */
 #define gTextFontPalette D_8012C228 /* TextSetFont: current font palette base (gFontSlotPalettes D_80096A2C[slot]); quad palette = this + gTextPalette */
 #define gLastFinishTime D_8012C22C /* gRaceTime at the previous racer's finish; used for the close-finish announcer bits */
+#define gHudResetUnused2 D_8012C244 /* cleared by the race HUD reset; never read */
 #define gCatchUpGain D_8012C24C /* gain on human's relative position in AiUpdateCatchUp */
 #define gTrackLengthNeg D_8012C250 /* TrackLoad: -track length (desc[8]); wrap adjustment for track distances in ObjDrawAll */
 #define gEngineSoundUnused D_8012C254 /* (medium) word zeroed by HudRaceInit 80037EA0 next to gEngineSoundVolume; its low byte D_8012C257 is SoundUpdateEngine's unused 3rd argument in HudDrawRace1P/2P */
+#define gEngineSoundUnusedByte D_8012C257 /* low byte of gEngineSoundUnused: SoundUpdateEngine's unused third argument */
 #define gPrevContacts D_8012C258 /* previous substep grounded-wheel total (D_80105D94 + D_80096A9C or old D_80094B48) */
+#define gTaskScratchFlag D_8012C25C /* cleared by TaskRunAll with gTaskScratch before each resume; never read */
 #define __osFinalrom D_8012C260 /* first store of osInitialize 800620A0 is D_8012C260 = 1, followed by __osSetSR(__osGetSR() | 0x20000000 SR_CU1), exactly libultra initialize.c's __osFinalrom = TRUE; configs/symbol_addrs agrees */
 #define gCollBounds D_8012C264 /* gCollObj->model: radius and box extents used for the car footprint */
 #define gCredits D_8012C268 /* whole credits; spent by CreditsSpend, CMOS value 0xF5 */
@@ -1861,6 +1987,7 @@
 #define gAnimFreeList D_8012C338 /* free anim state list (AnimStart pops, AnimStop pushes) */
 #define gLinkHeaderFlags D_8012C33C /* OR'ed into every gLinkPackets header (RadioOpenTask sets 0x400, RaceInputTask clears it); zeroed by mode changes */
 #define gCollPointOut D_8012C340 /* Pointer the height samplers write the world-space hit point to */
+#define gGfxFrameUnusedB D_8012C344 /* set to -1 by GfxBeginFrame; never read */
 #define gTrackStartSection D_8012C348 /* Descriptor word 11 (TrackLoad 80048430): start section index, also used for every window at load */
 #define gFrameFunc D_8012C350 /* Frame function called forever by GameLoop; swapped by 80041444/80041AC4 */
 #define gObjLowCorner D_8012C354 /* copy of ObjBoxLowestCorner(o) in bounce/drop tasks; ground test uses .y + o->y */
@@ -1878,6 +2005,7 @@
 #define gFbShown D_8012C518 /* Framebuffer on screen (osViGetCurrentFramebuffer), -1 none */
 #define gRoadFeelRate D_8012C51C /* (medium) float eased in HudDrawRace1P 800380E0 toward speed/uphill term*4.5+1 while front wheels grounded, else toward 1; 2P never updates it; no reader in game code (old comment: rumble period; likely arcade force-feedback leftover) */
 #define gTrack D_8012C594 /* index of per-track tables (9 entries) and MusicForceTrack(D_8012C594) */
+#define gHudResetUnused3 D_8012C598 /* s32[3] cleared by the race HUD reset; never read */
 #define gRoadFeelLevel D_8012C5A4 /* (medium) u8 0..127: 127 at race/demo/mode start (80032630, 80032B7C, 80034A08); HudDrawRace1P eases it to 127*(0.65+0.25*speed+0.45*uphill) grounded, else 24.8; no reader in game code (pairs with D_8012C51C) */
 #define gVtxBuffers D_8012C5B0 /* u8[][0x19000] per-buffer vertex work areas (GfxBeginFrame) */
 #define gMinRetraces D_8015E5B0 /* Frames wait until gRetraceCount reaches this before swapping */
@@ -1895,6 +2023,7 @@
 #define gWheelSink2 D_8015E628 /* wheel 2 ground penetration depth (contact bit 4) in RacerPhysicsDrive */
 #define gSpriteFrameTimer D_8015E62C /* SpritePingPongStep 6-tick frame timer */
 #define gCurRacerBody D_8015E630 /* racer+0x10 body object of the racer being simulated */
+#define gHudResetUnused4 D_8015E634 /* cleared by HudRaceInit; never read */
 #define gCreditsCountX D_8015E638 /* CreditsLayoutInit 800332DC = 256; x of TextDrawIntSuffix(x, gCreditsCountY, credits, gCreditsPromptSuffix) in 80033438, 80033EDC, 80034134 */
 #define gTrackSpriteTimer D_8015E63C /* 10 from HudLoadTrackSprite; HudDrawTrackSprite counts it by gFrameTicks per y key */
 #define gPickupPaletteBases D_8015E640 /* (medium) [4] by pickup kind: HUD sheet texels + 0x1E0/0x240/0x200/0x260; +0x4C of PickupSpawnRing objects */
@@ -1905,12 +2034,14 @@
 #define gCameraSmoothed D_8015E698 /* per-view eased params in CameraFollow */
 #define gWheelObjSetLast D_8015E6F4 /* (medium) last index in the wheels' object CollWheelSet (WheelFindGround) */
 #define gHexDigits D_801A9DC0 /* 16 hex digit characters used by TextFormatHex */
+#define gTextCharMapBias D_801A9DC8 /* gTextCharMap minus 0x80 bytes, indexed by the raw character */
 #define gFontTable D_801A9E00 /* font descriptors indexed by TextFontAdd/TextSetFont */
 #define gTextCharMap D_801A9E48 /* maps character-0x20 to glyph index (D_801A9DC8 is this minus 0x80) */
 #define gHudGlyphSheetDesc D_801ACC30 /* HudRaceInit: glyph sheet descriptor (palette base D_800907E4, image base D_80095F90; the gDigitPaletteBase/gDigitImageBase names are swapped); gHudGlyphSprites follow */
 #define gHudGlyphSprites D_801ACC40 /* 0x18-byte sprite defs after desc D_801ACC30: digits via gGlyphMap, gear letters, ordinal suffixes */
 #define gHudSheetDesc D_801BE768 /* HudRaceInit: HUD sheet descriptor (texels D_800928E0, palette D_800CF618); sprite defs follow */
 #define gHudSprites D_801BE778 /* 0x18-byte HUD sprite defs drawn with the D_800928E0 sheet; other D_801BE7xx/8xx are its elements */
+#define gHudSpriteBlink D_801BE8B0 /* gHudSprites[13], the blinking HUD sprite */
 #define gObjCommonPaletteTable D_801D0560 /* SceneObject.paletteTable (+0x48) source for the common object sheet: DemoRaceStartTask 80032B7C / RaceStartTask 80034A08 store it in gObjSheetPaletteTables[0] beside gObjSheetDesc; table precedes its sheet desc like the other three */
 #define gObjSheetDesc D_801D2728 /* common object sheet descriptor unpacked into gObjSheetPaletteBases[0] / D_8009697C[0] in race setup */
 #define gParticleSheetDesc D_801DF530 /* ParticleInit: first particle sheet descriptor (texels D_80097088) */

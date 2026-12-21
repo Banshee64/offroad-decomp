@@ -3,9 +3,9 @@
 #include "offroad_os.h"
 
 extern short eqpower[];
-/* rodata strings "EX" and "env.c" passed to the assert stub func_80062DC0 */
-extern char D_80087D60;
-extern char D_80087D64;
+/* rodata strings "EX" and "env.c" passed to the assert stub __assert */
+extern char envAssertExpr;
+extern char envAssertFile;
 extern Acmd *_pullSubFrame(
     void *, short *, short *, int, int, Acmd *
 );
@@ -40,10 +40,10 @@ Acmd *alEnvmixerPull(
             break;
         }
         if (samples < 0) {
-            func_80062DC0(&D_80087D60, &D_80087D64, 105);
+            __assert(&envAssertExpr, &envAssertFile, 105);
         }
         if (samples > 160) {
-            func_80062DC0(&D_80087D60, &D_80087D64, 106);
+            __assert(&envAssertExpr, &envAssertFile, 106);
         }
 
         switch (mixer->ctrlList->type) {

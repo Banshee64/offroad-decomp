@@ -98,7 +98,7 @@ extern void RacerStartFlip(Racer *, s32, s32);
 extern void ObjTumbleTask(void);
 extern void ObjBounce75Task(void);
 extern void ObjBounce50Task(void);
-extern SceneObject *D_801067BC; /* pickup objects */
+extern SceneObject *gPickupListHead; /* pickup objects */
 extern void RacerStepPosition(Racer *, RacerVec3 *);
 extern int RacerCollideEdge(Racer *, RacerVec3 *);
 extern int RacerCollideCeiling(Racer *, RacerVec3 *);
@@ -2349,7 +2349,7 @@ void RacerCollectPickups(Racer *racer)
     if (racer->flags & 0x20) {
         return;
     }
-    pickup = D_801067BC;
+    pickup = gPickupListHead;
     ready = 0;
     for (; pickup != 0; pickup = next) {
         next = pickup->listNext;

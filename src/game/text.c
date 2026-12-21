@@ -14,7 +14,7 @@ extern float gTextScale; /* scale factor */
 extern FontDesc gFontTable[];
 extern u32 gFontSlotPalettes[], gFontSlotTexels[];
 extern s32 gFontSlotIds[];
-extern u32 D_8009617C;
+extern u32 gTextFontWord1;
 extern u8 gHexDigits[];
 extern s8 gTextGlyphBuf[];
 extern s32 gTextCharMap[];
@@ -25,7 +25,7 @@ extern void TextDrawMoney(s32, s32, s32);
 extern u8 gTextAamaRating[];
 extern void TextSetFont(s32);
 extern char gTextBonusSuffix[];
-extern s32 D_801A9DC8[];
+extern s32 gTextCharMapBias[];
 
 /* Reset the text state: mode 0x10800, no fonts loaded, font 0, empty quad batch,
    flags 1, palette 0, cursor (0, 0), scale 1. */
@@ -95,7 +95,7 @@ void TextSetFont(s32 argument)
     gTextFontTexels = image;
     gTextFontPalette = palette;
     gTextScale = one;
-    D_8009617C = word1;
+    gTextFontWord1 = word1;
     gTextGlyphHeight = glyphHeight;
     gTextCellWidth = cellWidth;
     gTextLineHeight = lineHeight;
@@ -518,7 +518,7 @@ s32 StrLen(const char *source)
 }
 
 /* Text width: sum over the characters of (s32)(gTextScale * glyph width
- * + 1.5). D_801A9DC8 is gTextCharMap minus 0x80 bytes, indexed by the raw
+ * + 1.5). gTextCharMapBias is gTextCharMap minus 0x80 bytes, indexed by the raw
  * character. */
 u32 TextMeasure(unsigned char *text)
 {
@@ -528,7 +528,7 @@ u32 TextMeasure(unsigned char *text)
     character=byte << 24;
     text++;
     if(character) {
-        s32 *map=D_801A9DC8;
+        s32 *map=gTextCharMapBias;
         TextGlyph *metrics=gTextGlyphs;
         float scale=gTextScale;
         float bias=1.5f;

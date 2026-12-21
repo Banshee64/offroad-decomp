@@ -17,11 +17,11 @@ extern s32 __osSpDeviceBusy(void);
 s32 __osSpRawStartDma(s32 direction, u32 devAddr, void *dramAddr, u32 size)
 {
     if (devAddr & 7)
-        func_80062DC0(&sprawdma_rodata_0000, &sprawdma_rodata_0004, 0x3a);
+        __assert(&sprawdma_rodata_0000, &sprawdma_rodata_0004, 0x3a);
     if ((u32)dramAddr & 7)
-        func_80062DC0(&sprawdma_rodata_0000, &sprawdma_rodata_0004, 0x3b);
+        __assert(&sprawdma_rodata_0000, &sprawdma_rodata_0004, 0x3b);
     if (size & 7)
-        func_80062DC0(&sprawdma_rodata_0000, &sprawdma_rodata_0004, 0x3c);
+        __assert(&sprawdma_rodata_0000, &sprawdma_rodata_0004, 0x3c);
     if (__osSpDeviceBusy())
         return -1;
     OFFROAD_SP_MEM_ADDRESS = devAddr;

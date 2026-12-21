@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 #include "offroad_audio.h"
-extern OSDevMgr D_80085A70; /* __osPiDevMgr */
+extern OSDevMgr __osPiDevMgr;
 extern void *osPiGetCmdQueue(void);
 /* osPiStartDma: fill an I/O message for a PI read or write and queue it
  * on the PI manager (jammed at the front for high priority). */
@@ -11,7 +11,7 @@ int osPiStartDma(
     OSMesgQueue *return_queue
 ) {
     register int result;
-    if (!D_80085A70.active) return -1;
+    if (!__osPiDevMgr.active) return -1;
     if (direction == 0) message->hdr.type = 11;
     else message->hdr.type = 12;
     message->hdr.pri = priority;

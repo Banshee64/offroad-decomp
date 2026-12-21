@@ -1,8 +1,8 @@
 #include "offroad_scheduler_matching.h"
 #include "offroad_os.h"
 
-extern u8 D_800970E4;
-extern u8 D_80102110;
+extern u8 __osMaxControllers;
+extern u8 __osContLastCmd;
 extern void __osSiGetAccess(void);
 extern void __osSiRelAccess(void);
 
@@ -13,11 +13,11 @@ s32 osContSetCh(u8 channels) {
     result = 0;
     __osSiGetAccess();
     if (channels > 4) {
-        D_800970E4 = 4;
+        __osMaxControllers = 4;
     } else {
-        D_800970E4 = channels;
+        __osMaxControllers = channels;
     }
-    D_80102110 = 0xfe;
+    __osContLastCmd = 0xfe;
     __osSiRelAccess();
     return result;
 }

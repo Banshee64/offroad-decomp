@@ -5,7 +5,7 @@ extern char osAppNMIBuffer[];
 extern unsigned long long osClockRate;
 extern int osViClock;
 extern unsigned int __osFinalrom;
-extern __osExceptionVector D_800685D0; /* __osExceptionPreamble */
+extern __osExceptionVector __osExceptionPreamble; /* the start of exceptasm.s, read as data */
 extern void bzero(void *address, int size);
 extern int __osSiRawReadIo(unsigned int address, unsigned int *value);
 extern int __osSiRawWriteIo(unsigned int address, unsigned int value);
@@ -28,10 +28,10 @@ void osInitialize(void) {
     }
     while (__osSiRawWriteIo(0x1FC007FC, pifData | 8)) {
     }
-    *(__osExceptionVector *)0x80000000 = D_800685D0;
-    *(__osExceptionVector *)0x80000080 = D_800685D0;
-    *(__osExceptionVector *)0x80000100 = D_800685D0;
-    *(__osExceptionVector *)0x80000180 = D_800685D0;
+    *(__osExceptionVector *)0x80000000 = __osExceptionPreamble;
+    *(__osExceptionVector *)0x80000080 = __osExceptionPreamble;
+    *(__osExceptionVector *)0x80000100 = __osExceptionPreamble;
+    *(__osExceptionVector *)0x80000180 = __osExceptionPreamble;
     osWritebackDCache((void *)0x80000000, 0x190);
     osInvalICache((void *)0x80000000, 0x190);
     osMapTLBRdb();

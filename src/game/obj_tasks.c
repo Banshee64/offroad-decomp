@@ -1757,7 +1757,7 @@ void ObjDetachExit(void)
 }
 
 /* Empty stub. */
-void func_8002F558(void)
+void ObjTaskUnused1(void)
 {
 }
 

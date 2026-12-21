@@ -1,17 +1,17 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
-extern OSTimer *D_80085AF0; /* __osTimerList */
-extern unsigned long long D_80097160; /* __osCurrentTime */
-extern unsigned int D_80090438; /* __osBaseCounter */
+extern OSTimer *__osTimerList;
+extern unsigned long long __osCurrentTime;
+extern unsigned int __osBaseCounter;
 extern unsigned int __osViIntrCount;
 /*
- * __osTimerServicesInit: zeroes __osCurrentTime (D_80097160), __osBaseCounter
- * (D_80090438) and __osViIntrCount, and empties the __osTimerList ring.
+ * __osTimerServicesInit: zeroes __osCurrentTime (__osCurrentTime), __osBaseCounter
+ * (__osBaseCounter) and __osViIntrCount, and empties the __osTimerList ring.
  */
 void __osTimerServicesInit(void) {
-    OSTimer *timer = D_80085AF0;
-    D_80097160 = 0;
-    D_80090438 = 0;
+    OSTimer *timer = __osTimerList;
+    __osCurrentTime = 0;
+    __osBaseCounter = 0;
     __osViIntrCount = 0;
     timer->value = 0;
     timer->interval = 0;

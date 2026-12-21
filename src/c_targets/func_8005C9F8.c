@@ -13,7 +13,7 @@ ALPlayer **client;
     ALPlayer *cl;
 
     if (drvr->head == 0) {
-        func_80062DC0(&synthesizer_rodata_0020, &synthesizer_rodata_0024, 0x133);
+        __assert(&synthesizer_rodata_0020, &synthesizer_rodata_0024, 0x133);
     }
     *client = 0;
 

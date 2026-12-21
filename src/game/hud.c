@@ -16,8 +16,8 @@
 
 extern SheetDesc gHudSheetDesc, gHudGlyphSheetDesc, gMarkerSheetDesc;
 extern u32 gEngineSoundUnused;
-extern u32 D_800D5324, gAirTimeBonus, D_8015E634;
-extern u32 D_8006E774;
+extern u32 gHudResetUnused1, gAirTimeBonus, gHudResetUnused4;
+extern u32 gTachLevel1;
 extern u16 gObjSerial;
 extern void ParticleInit(void);
 extern SheetDesc gParticleSheetDesc, gParticleSheet2Desc;
@@ -32,14 +32,14 @@ extern s32 gEnginePitchRange[];
 extern s32 gEnginePitchBase[];
 extern s32 gEngineVolumeBase[];
 extern s32 gEngineGearVolume[];
-extern u8 D_8012C257;
+extern u8 gEngineSoundUnusedByte;
 extern s32 gManualShift[];
 extern s32 gEngineRevSounds[];
 extern DrawPoint gGearSpritePos[];
 extern s32 gGearSpriteIds[];
 extern DrawSprite gHudSprites[];
-extern s32 D_8012C598[3]; /* zeroed at race HUD reset only; never read */
-extern s32 D_8012C244; /* zeroed at race HUD reset only; never read */
+extern s32 gHudResetUnused3[3]; /* zeroed at race HUD reset only; never read */
+extern s32 gHudResetUnused2; /* zeroed at race HUD reset only; never read */
 extern s32 gWinShowTrackSprite;
 extern void TextSetFont(s32);
 extern void HudDrawPlace(s32, s32, s32, s32, s32, s32);
@@ -60,7 +60,7 @@ extern char gTextBuf[];
 extern signed char gSizedDigitSprites[];
 extern s32 gDigitSizes[]; /* (width, height) pairs per digit */
 extern s32 gCountdownSpriteIds[];
-extern u32 D_801BE8B0[];
+extern u32 gHudSpriteBlink[];
 extern char gTextOrdinalTh[];   /* default ("th") suffix text */
 extern char *gOrdinalSuffixes[];  /* suffix text by last digit */
 extern void RacerSurfaceSoundTask(void);
@@ -83,8 +83,8 @@ extern u8 gMarkerPaletteTable[];
 extern u32 gLow16Mask;
 extern SheetDesc *gTrackSpriteSheets[];
 extern DrawSprite *gTrackSpriteDescs[];
-extern u32 D_8009708C, gTrackSpriteImageBase, gTrackSpritePaletteBase, D_80090420;
-extern u32 gTrackSpriteKey, D_8010012C;
+extern u32 gTrackSpriteSlot, gTrackSpriteImageBase, gTrackSpritePaletteBase, gTrackSpriteMode;
+extern u32 gTrackSpriteKey, gTrackSpriteStep;
 extern float gTrackSpriteX, gTrackSpriteY;
 extern float gTrackSpriteSlideY[];
 
@@ -116,16 +116,16 @@ void HudRaceInit(void)
         gPrevRpm[i] = 0;
         gShiftSoundCooldown[i] = 0;
     }
-    D_800D5324 = 0;
+    gHudResetUnused1 = 0;
     gHudBlinkTimer = 0;
     gAirTimeBonus = 0;
     gAirTimeRecord = 30;
-    D_8015E634 = 0;
+    gHudResetUnused4 = 0;
     gNitroBlinkTimer = 0;
     gNitroIconFrame = 0;
     gLeadLampTimer = 0;
     gTachLevel[0] = 0;
-    D_8006E774 = 0;
+    gTachLevel1 = 0;
     gHudSpeed = 0;
     gObjSerial = 0;
 }
@@ -288,7 +288,7 @@ void HudDrawRace1P(s32 player)
             } else {
                 b += gEngineGearVolume[0];
             }
-            SoundUpdateEngine(i & 0xFF, (gEngineSoundVolume + b) & 0xFF, D_8012C257, player);
+            SoundUpdateEngine(i & 0xFF, (gEngineSoundVolume + b) & 0xFF, gEngineSoundUnusedByte, player);
             if (gShiftSoundCooldown[player] != 0) {
                 gShiftSoundCooldown[player] -= gFrameTicks;
                 if (gShiftSoundCooldown[player] < 0) {
@@ -399,11 +399,11 @@ void HudDrawRace1P(s32 player)
         gRoadFeelRate = gRoadFeelRate * 0.8f + 0.2f;
         gRoadFeelLevel = (s32)(gRoadFeelLevel * 0.7f + 24.765001f);
     }
-    D_8012C598[0] = 0;
-    D_8012C598[1] = 0;
-    D_8012C598[2] = 0;
+    gHudResetUnused3[0] = 0;
+    gHudResetUnused3[1] = 0;
+    gHudResetUnused3[2] = 0;
     gFrontScrubSum = 0;
-    D_8012C244 = 0;
+    gHudResetUnused2 = 0;
     if ((racer->flags & 8) && racer == gRaceWinner) {
         if (gWinShowTrackSprite != 0 && gNumPlayers == 1) {
             HudDrawTrackSprite();
@@ -502,7 +502,7 @@ void HudDrawRace2P(s32 player)
             } else {
                 b += gEngineGearVolume[0];
             }
-            SoundUpdateEngine(pitch & 0xFF, (gEngineSoundVolume + b) & 0xFF, D_8012C257, player);
+            SoundUpdateEngine(pitch & 0xFF, (gEngineSoundVolume + b) & 0xFF, gEngineSoundUnusedByte, player);
             if (gShiftSoundCooldown[player] != 0) {
                 gShiftSoundCooldown[player] -= gFrameTicks;
                 if (gShiftSoundCooldown[player] < 0) {
@@ -554,12 +554,12 @@ void HudDrawRace2P(s32 player)
     } else {
         HudDrawSprite(gHudSprites, 0x1B6, 0x105 - player * 15, gHudPaletteBase, gHudImageBase);
     }
-    D_8012C598[0] = 0;
-    D_8012C598[1] = 0;
-    D_8012C598[2] = 0;
+    gHudResetUnused3[0] = 0;
+    gHudResetUnused3[1] = 0;
+    gHudResetUnused3[2] = 0;
     gTextPalette = 0;
     gFrontScrubSum = 0;
-    D_8012C244 = 0;
+    gHudResetUnused2 = 0;
     if ((racer->flags & 8) && gRaceWinner == racer) {
         if (gWinShowTrackSprite != 0 && gNumPlayers == 1) {
             HudDrawTrackSprite();
@@ -985,7 +985,7 @@ void HudDrawCentredSprite(s32 id, float scale)
     GfxDrawSprite(&gBlitCmd);
 }
 
-/* Blink a HUD sprite (D_801BE8B0 = gHudSprites[13]) at (x, y):
+/* Blink a HUD sprite (gHudSpriteBlink = gHudSprites[13]) at (x, y):
  * gHudBlinkTimer counts down by gFrameTicks, drawn while positive, re-armed
  * to 20 below -10. */
 void HudBlinkSprite(u32 x, u32 y)
@@ -993,7 +993,7 @@ void HudBlinkSprite(u32 x, u32 y)
     s32 counter = (u32)gHudBlinkTimer - (u32)gFrameTicks;
     gHudBlinkTimer = counter;
     if (counter > 0)
-        HudDrawSprite((DrawSprite *)D_801BE8B0, x, y, gHudPaletteBase, gHudImageBase); /* a sprite record */
+        HudDrawSprite((DrawSprite *)gHudSpriteBlink, x, y, gHudPaletteBase, gHudImageBase); /* a sprite record */
     else if (counter < -10) gHudBlinkTimer = 20;
 }
 
@@ -1701,11 +1701,11 @@ void MarkerDraw(void)
  * place it at (180, -154). */
 void HudLoadTrackSprite(u32 index)
 {
-    D_8009708C = index * 2;
+    gTrackSpriteSlot = index * 2;
     gTrackSpritePaletteBase = AssetDescUnpack(gTrackSpriteSheets[index], &gTrackSpriteImageBase);
-    D_80090420 = 5;
+    gTrackSpriteMode = 5;
     gTrackSpriteKey = 0;
-    D_8010012C = 0;
+    gTrackSpriteStep = 0;
     gTrackSpriteTimer = 10;
     gTrackSprite = gTrackSpriteDescs[index];
     gTrackSpriteX = 180.0f;

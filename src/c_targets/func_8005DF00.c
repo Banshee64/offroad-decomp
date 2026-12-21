@@ -7,7 +7,7 @@ extern void __osRestoreInt(u32 mask);
 /* Install a VI mode and request that the manager apply it on the next retrace. */
 void osViSetMode(OSViMode *mode) {
     u32 mask = __osDisableInt();
-    __OSViContext *manager = D_80085E14;
+    __OSViContext *manager = __osViNext;
     manager->modep = mode;
     manager->state = 1;
     manager->control = manager->modep->comRegs.ctrl;

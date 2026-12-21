@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-extern OSTimer *D_80085AF0; /* __osTimerList */
+extern OSTimer *__osTimerList;
 extern unsigned int __osDisableInt(void);
 extern void __osRestoreInt(unsigned int mask);
 /*
@@ -13,12 +13,12 @@ unsigned long long __osInsertTimer(OSTimer *timer) {
     unsigned long long time;
     unsigned int savedMask;
     savedMask = __osDisableInt();
-    for (position = D_80085AF0->next, time = timer->value;
-         position != D_80085AF0 && time > position->value;
+    for (position = __osTimerList->next, time = timer->value;
+         position != __osTimerList && time > position->value;
          time -= position->value, position = position->next) {
     }
     timer->value = time;
-    if (position != D_80085AF0) position->value -= time;
+    if (position != __osTimerList) position->value -= time;
     timer->next = position;
     timer->prev = position->prev;
     position->prev->next = timer;

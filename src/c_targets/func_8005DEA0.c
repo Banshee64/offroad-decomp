@@ -7,7 +7,7 @@ extern void __osRestoreInt(u32 mask);
 /* Update the VI retrace notification and preserve the caller's interrupt state. */
 void osViSetEvent(OSMesgQueue *queue, OSMesg message, u32 retrace_count) {
     u32 mask = __osDisableInt();
-    __OSViContext *manager = D_80085E14;
+    __OSViContext *manager = __osViNext;
     manager->msgq = queue;
     manager->msg = message;
     manager->retraceCount = retrace_count;

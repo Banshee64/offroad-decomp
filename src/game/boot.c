@@ -21,7 +21,7 @@ typedef unsigned long long TickCount;
 extern void osInitialize(void);
 extern void IdleThread(void *);
 extern s32 gViUnblanked;
-extern s32 D_80100138; /* write-only: set to 1 before each osViSetSpecialFeatures call, never read */
+extern s32 gViFeaturesPending; /* write-only: set to 1 before each osViSetSpecialFeatures call, never read */
 extern u32 gViSpecialFeatures;
 extern void *gViModeCurrent;
 extern u8 gMainThreadStack[0x1000];       /* main thread stack, ends at gPiCmdBuf */
@@ -30,7 +30,7 @@ extern void osViSetSpecialFeatures(u32);
 extern void MainThread(void *);
 extern void DmaThread(void *), GameMain(void);
 extern volatile s32 gGfxBufferIndex, gGfxListReady, gGfxListRunning, gFbDrawing;
-extern s32 D_800970A8;
+extern s32 gFbUnusedIndex;
 extern volatile s32 gFbWaiting, gFbShown;
 extern u8 gPalTimerStackTop[];
 extern TickCount osClockRate;
@@ -51,7 +51,7 @@ extern u8 gTrack8DataEnd[];
 extern u8 gMenuDataEnd[];
 extern u32 gGfxListSize;
 extern void GfxBeginFrame(s32);
-extern u32 D_800971D0, D_80096374; /* D_80096374 = D_800971D0 is their only use */
+extern u32 gGfxFrameWord, gGfxFrameWordCopy; /* gGfxFrameWordCopy = gGfxFrameWord is their only use */
 extern u32 gGfxListsSubmitted;
 extern void VideoKick(void);
 extern void VideoOnSpDone(void);
@@ -67,12 +67,12 @@ extern s32 gViFirstFrame;
 extern u32 gViSavedXScale, gViSavedHStart, gViSavedYScale;
 extern void osViSwapBuffer(void *);
 extern void * volatile gAudioTaskNew, * volatile gAudioTaskQueued;
-/* gFramebuffers is Framebuffer[2] ({address, free}): D_800971AC is gFramebuffers[0].free,
-   D_800971B0 is gFramebuffers[1].address. The parent forms also match (struct type), but
+/* gFramebuffers is Framebuffer[2] ({address, free}): gFramebuffer0Free is gFramebuffers[0].free,
+   gFramebuffer1Address is gFramebuffers[1].address. The parent forms also match (struct type), but
    scripts/test_video_scheduler_host.py models these two words separately. */
-extern void * volatile D_800971B0;
+extern void * volatile gFramebuffer1Address;
 extern volatile s32 gSoundReady;
-extern u32 D_800971AC[];
+extern u32 gFramebuffer0Free[];
 extern void *osViGetCurrentFramebuffer(void), *AudioNextTask(void);
 extern void osSpTaskYield(void *);
 extern void GfxPrepareTask(s32);
@@ -82,7 +82,7 @@ extern void osSpTaskLoad(void *);
 extern void osSpTaskStartGo(void *);
 extern u8 rspbootTextEnd[], rspbootTextStart[];
 extern u8 gAudioHeapMem[];  /* its memory */
-extern u8 D_00C75030[], D_00C84340[], D_00C871C0[]; /* ROM: SN64, SSEQ, samples */
+extern u8 gRomSeqFile[], gRomSeqTable[], gRomWaveData[]; /* ROM addresses */
 extern void AudioErrorStub(void); /* empty */
 extern void alHeapInit(void *heap, void *base, u32 len);
 extern void AudioSetErrorCallback(void (*callback)(void));
@@ -124,7 +124,7 @@ void IdleThread(void *argument)
     gViUnblanked = 0;
     osViBlack(1);
     features = gViSpecialFeatures;
-    D_80100138 = 1;
+    gViFeaturesPending = 1;
     osViSetSpecialFeatures(features);
     osCreatePiManager(150, &gPiCmdQueue, gPiCmdBuf, 480);
     osCreateThread(&gMainThread, 2, MainThread, 0, gMainThreadStack + 0x1000, 10);
@@ -165,7 +165,7 @@ void VideoInit(void)
     gGfxListReady = -1;
     gGfxListRunning = -1;
     gFbDrawing = -1;
-    D_800970A8 = -1;
+    gFbUnusedIndex = -1;
     gFbWaiting = -1;
     gFbShown = -1;
     GfxPlaceListBuffers(9);
@@ -264,7 +264,7 @@ selected:
     {
         u32 first=gGfxBufferIndex,second=gGfxBufferIndex;
         u32 buffer;
-        D_80096374=D_800971D0;
+        gGfxFrameWordCopy=gGfxFrameWord;
         buffer=gGfxLists[first].start;
         gGfxLists[second].parity=gFrameParity;
         gDisplayListHead=(Gfx *)buffer;
@@ -379,7 +379,7 @@ void VideoOnDpDone(void)
     gFbDrawing = -1;
     gFbWaiting = framebuffer;
     if (gViFirstFrame) {
-        D_80100138 = 1;
+        gViFeaturesPending = 1;
         osViSetSpecialFeatures(gViSpecialFeatures);
         gViFirstFrame = 0;
         if (osTvType == 1) {
@@ -432,9 +432,9 @@ void VideoOnRetrace(void)
     }
     frame = osViGetCurrentFramebuffer();
     if (frame == (void *)gFramebuffers[0].address) index = 0;
-    else index = frame == D_800971B0 ? 1 : -1;
+    else index = frame == gFramebuffer1Address ? 1 : -1;
     if (index != gFbShown) {
-        if (gFbShown >= 0) D_800971AC[gFbShown * 2] = 1;
+        if (gFbShown >= 0) gFramebuffer0Free[gFbShown * 2] = 1;
         gFbShown = index;
         gFbWaiting = -1;
         VideoKick();
@@ -591,18 +591,18 @@ void AudioStartup(void)
     config.outputRate = 22050;
     config.maxCmds = 0x1000;
     config.heap = &gAudioHeap;
-    config.waveRom = (u32)(unsigned long)D_00C871C0;
+    config.waveRom = (u32)(unsigned long)gRomWaveData;
     config.fxType = 0;
     config.fxParams = 0;
     AudioInit(&config);
     SeqSetEffectVolume(0);
     SeqSetMusicVolume(0);
-    size = SeqGetMemorySize((u32)(unsigned long)D_00C75030);
+    size = SeqGetMemorySize((u32)(unsigned long)gRomSeqFile);
     buffer = alHeapDBAlloc(0, 0, &gAudioHeap, 1, size);
-    SeqOpen((u32)(unsigned long)D_00C75030, buffer, size);
-    tableSize = SeqGetTableSize(SeqGetPlayer(), (u32)(unsigned long)D_00C84340);
+    SeqOpen((u32)(unsigned long)gRomSeqFile, buffer, size);
+    tableSize = SeqGetTableSize(SeqGetPlayer(), (u32)(unsigned long)gRomSeqTable);
     buffer = alHeapDBAlloc(0, 0, &gAudioHeap, 1, tableSize);
-    SeqLoadTable(SeqGetPlayer(), (u32)(unsigned long)D_00C84340, 0, buffer, tableSize);
+    SeqLoadTable(SeqGetPlayer(), (u32)(unsigned long)gRomSeqTable, 0, buffer, tableSize);
     SeqStopAll();
     SeqLoadAll();
 }

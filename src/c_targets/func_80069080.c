@@ -1,8 +1,8 @@
 #include "offroad_types.h"
 #include "offroad_os.h"
 
-extern OSThread *D_80085ADC; /* __osActiveQueue */
-extern OSThread *__osRunningThread; /* __osRunningThread */
+extern OSThread *__osActiveQueue;
+extern OSThread *__osRunningThread;
 extern u32 __osDisableInt(void);
 extern void __osRestoreInt(u32 mask);
 extern void __osDequeueThread(OSThread **queue, OSThread *thread);
@@ -21,10 +21,10 @@ void osDestroyThread(OSThread *thread)
     } else if (thread->state != 1) {
         __osDequeueThread(thread->queue, thread);
     }
-    if (D_80085ADC == thread) {
-        D_80085ADC = thread->tlnext;
+    if (__osActiveQueue == thread) {
+        __osActiveQueue = thread->tlnext;
     } else {
-        previous = D_80085ADC;
+        previous = __osActiveQueue;
         current = previous->tlnext;
         while (current != 0) {
             if (current == thread) {

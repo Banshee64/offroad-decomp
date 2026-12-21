@@ -91,7 +91,7 @@ void SpriteQuadDraw3D(DrawSprite3D *input, u32 paletteBase, u32 imageBase) {
 }
 
 /* Retained as a standalone no-op stack wrapper in the retail image. */
-void func_80043BF8(void) {
+void SpriteQuadUnused1(void) {
     s32 local[3];
 }
 

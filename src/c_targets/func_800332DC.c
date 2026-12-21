@@ -1,8 +1,8 @@
 /* kmc-flags: -g */
 #include "offroad_types.h"
 #include "offroad_race.h"
-extern volatile u32 gCreditsTextFlags, D_800970A4;
-/* D_800970A4: write-only, cleared here with the credits text words; never read */
+extern volatile u32 gCreditsTextFlags, gCreditsTextUnused;
+/* gCreditsTextUnused: write-only, cleared here with the credits text words; never read */
 
 /* Set the credits text layout: flags 4, text at (256, 352), count at
    (256, 332), aux at (20, 352), prompt suffix gTextCreditsToStart.
@@ -26,7 +26,7 @@ void CreditsLayoutInit(void)
     gCreditsPromptSuffix = gTextCreditsToStart;
     gCreditsTextX = x.v;
     gCreditsTextY = y.v;
-    D_800970A4 = 0;
+    gCreditsTextUnused = 0;
     gCreditsAuxY = y.v;
     gCreditsCountX = x.v;
     gCreditsCountY = 332;

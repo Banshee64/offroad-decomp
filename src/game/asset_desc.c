@@ -12,11 +12,11 @@
    D4/DC, calls this through RaceResetState, and copies D0/D8 back into
    D4/DC. Nothing else reads them. */
 
-void func_80040DC0(void) {
-    u32 primary = D_8006EBD4;
-    u32 secondary = D_8006EBDC;
-    D_8006EBD0 = primary;
-    D_8006EBD8 = secondary;
+void AssetSelectionSave(void) {
+    u32 primary = gAssetSelection0;
+    u32 secondary = gAssetSelection1;
+    gAssetSelectionSaved0 = primary;
+    gAssetSelectionSaved1 = secondary;
 }
 
 /* Unpack a sheet descriptor: store the image address through image and

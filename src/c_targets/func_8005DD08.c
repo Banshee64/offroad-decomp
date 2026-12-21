@@ -4,8 +4,8 @@
 
 extern u16 gViMgrRetrace;
 extern u32 __osViIntrCount;
-extern u32 D_80090438;
-extern unsigned long long D_80097160;
+extern u32 __osBaseCounter;
+extern unsigned long long __osCurrentTime;
 extern void __osViSwapContext(void);
 extern u32 osGetCount(void);
 extern void __osTimerInterrupt(void);
@@ -43,13 +43,13 @@ void viMgrMain(void *argument)
             __osViIntrCount++;
             if (first) {
                 count = osGetCount();
-                D_80097160 = count;
+                __osCurrentTime = count;
                 first = 0;
             }
-            count = D_80090438;
-            D_80090438 = osGetCount();
-            count = D_80090438 - count;
-            D_80097160 += count;
+            count = __osBaseCounter;
+            __osBaseCounter = osGetCount();
+            count = __osBaseCounter - count;
+            __osCurrentTime += count;
             break;
         case 14:
             __osTimerInterrupt();

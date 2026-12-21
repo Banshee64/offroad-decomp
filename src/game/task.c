@@ -8,14 +8,14 @@
 extern OffroadSchedulerItem schedulerItemPool[135];
 extern OffroadSchedulerItem *activeSchedulerItemHead, *freeSchedulerItemHead;
 extern OffroadSchedulerContext rootSchedulerContext;
-extern int D_800FDC60; /* write-only: cleared here, never read */
+extern int gTaskInitUnused; /* write-only: cleared here, never read */
 extern void MemFill(void *, int, int);
 extern void TaskSaveContext(OffroadSchedulerContext *);
 extern void *gTaskGp;
 extern void TaskExit(void);
 extern void TaskMain(void);
 extern u32 gTaskScratch[16];
-extern u32 D_8012C25C;
+extern u32 gTaskScratchFlag;
 extern void TaskSwitchContext(OffroadSchedulerContext *, OffroadSchedulerContext *);
 extern void TaskLoadContext(OffroadSchedulerContext *);
 
@@ -30,7 +30,7 @@ void TaskInit(void) {
     for (i = 0; i < 134; i++) {
         schedulerItemPool[i].next = &schedulerItemPool[i + 1];
     }
-    D_800FDC60 = 0;
+    gTaskInitUnused = 0;
     currentSchedulerItem = (OffroadSchedulerItem *)&activeSchedulerItemHead;
     TaskSaveContext(&rootSchedulerContext);
 }
@@ -133,7 +133,7 @@ void TaskRestart(OffroadSchedulerItem *item, OffroadSchedulerCallback callback) 
 }
 
 /* Run one scheduler pass: for each active task whose delay counts down to 0,
- * clear D_8012C25C and the 16 scratch words and switch to its context; the
+ * clear gTaskScratchFlag and the 16 scratch words and switch to its context; the
  * task switches back when it waits or ends. */
 void TaskRunAll(void) {
     int i;
@@ -143,7 +143,7 @@ void TaskRunAll(void) {
         currentSchedulerItem = currentSchedulerItem->next;
         if (--currentSchedulerItem->delay <= 0) {
             currentSchedulerItem->delay = 0;
-            D_8012C25C = 0;
+            gTaskScratchFlag = 0;
             for (i = 15; i >= 0; i--)
                 gTaskScratch[i] = 0;
             TaskSwitchContext(&currentSchedulerItem->context, &rootSchedulerContext);

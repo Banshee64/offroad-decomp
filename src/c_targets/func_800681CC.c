@@ -1,8 +1,8 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 /* OFFROAD_TRAILING_ZERO_PADDING */
-extern unsigned char D_80102110; /* __osContLastCmd */
-extern unsigned char D_800970E4; /* __osMaxControllers */
+extern unsigned char __osContLastCmd;
+extern unsigned char __osMaxControllers;
 /*
  * __osPfsRequestData: fills __osPfsPifRam with `command` (status request) for every
  * controller and records it as __osContLastCmd.
@@ -12,7 +12,7 @@ void __osPfsRequestData(unsigned char command) {
     unsigned int *pifStatus;
     __OSContRequesFormat packet;
     int i;
-    D_80102110 = command;
+    __osContLastCmd = command;
     for (i = 15; i >= 0; i--) ((unsigned int *)&__osPfsPifRam)[i] = 0;
     pifStatus = &__osPfsPifRam.pifstatus;
     ptr = (unsigned char *)pifStatus - 60;
@@ -25,7 +25,7 @@ void __osPfsRequestData(unsigned char command) {
     packet.typel = 0xff;
     packet.status = 0xff;
     packet.dummy1 = 0xff;
-    for (i = 0; i < D_800970E4; i++) {
+    for (i = 0; i < __osMaxControllers; i++) {
         *(__OSContRequesFormat *)ptr = packet;
         ptr += sizeof(__OSContRequesFormat);
     }

@@ -4,9 +4,9 @@
 #include "offroad_os.h"
 
 extern short eqpower[];
-/* rodata strings "EX" and "env.c" passed to the assert stub func_80062DC0 */
-extern char D_80087D60;
-extern char D_80087D64;
+/* rodata strings "EX" and "env.c" passed to the assert stub __assert */
+extern char envAssertExpr;
+extern char envAssertFile;
 extern short _getRate(double, double, int, unsigned short *);
 /*
  * _pullSubFrame: pulls outputCount samples from the mixer's source and emits the
@@ -25,7 +25,7 @@ Acmd *_pullSubFrame(
         return ptr;
     }
     if (!source) {
-        func_80062DC0(&D_80087D60, &D_80087D64, 368);
+        __assert(&envAssertExpr, &envAssertFile, 368);
     }
     ptr = source->handler(source, input, outputCount, sampleOffset, commands);
 

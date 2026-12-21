@@ -42,7 +42,7 @@ extern void ObjBounceRun(s32 mode);
 extern float *ObjBoxLowestCorner(SceneObject *);
 extern float ObjBoxTopY(void);
 extern float gGravity;
-extern s32 D_800959A8; /* only passed as a fifth argument that CollSectionItemsHeight (four parameters) ignores */
+extern s32 gItemsHeightUnusedArg; /* only passed as a fifth argument that CollSectionItemsHeight (four parameters) ignores */
 extern RacerVec3 gBounceGroundNormal;
 extern RacerVec3 gObjLowCorner;
 extern float FloatRecipSafe(float);
@@ -54,7 +54,7 @@ extern s32 gSlideSpawnTemplates[];
 
 /* Empty link-play stubs. LinkStubDropped runs when linked players drop out. */
 void LinkStubDropped(void) {}
-void func_80048318(void) {}
+void TrackUnused1(void) {}
 void LinkStubTask(void) {}
 
 /* Empty link stub; callers pass a RaceLinkPacket slot state (3 or 7). */
@@ -67,7 +67,7 @@ void LinkSendStub(void)
 }
 
 /* Empty stub. */
-void func_80048338(void)
+void TrackUnused2(void)
 {
 }
 
@@ -122,17 +122,17 @@ void ArcadeStubCount(s32 event)
 }
 
 /* Empty stub. */
-void func_80048418(void)
+void TrackUnused3(void)
 {
 }
 
 /* Empty stub. */
-void func_80048420(void)
+void TrackUnused4(void)
 {
 }
 
 /* Empty stub. */
-void func_80048428(void)
+void TrackUnused5(void)
 {
 }
 
@@ -890,18 +890,18 @@ loop:
 }
 
 /* Empty stub; nothing calls it. */
-void func_80049B14(void)
+void TrackUnused6(void)
 {
 }
 
 /* Task step that only exits; nothing refers to it. */
-void func_80049B1C(void)
+void TrackUnusedExitTask(void)
 {
     TaskExit();
 }
 
 /* Empty stub; nothing calls it. */
-void func_80049B3C(void)
+void TrackUnused7(void)
 {
 }
 
@@ -1031,7 +1031,7 @@ fall:
             self->prevDepth = f;
             self->depthDelta = d;
             if (!(d < 0.0f)) {
-                f = CollSectionItemsHeight(obj->pos.x, obj->pos.z, &self->cell, &gBounceGroundNormal.x, &D_800959A8);
+                f = CollSectionItemsHeight(obj->pos.x, obj->pos.z, &self->cell, &gBounceGroundNormal.x, &gItemsHeightUnusedArg);
                 if (f != 1.1754942e-38f) {
                     t = ObjBoxTopY() + obj->pos.y;
                     if (!(t < f)) {

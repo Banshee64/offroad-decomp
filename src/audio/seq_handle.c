@@ -301,7 +301,7 @@ void SeqHandleSetTempo(s32 handle, s16 value)
 
 /* No callers; its body only calls SeqIsOpen (a stub between the handle
  * functions, arguments unused). */
-void func_80055638(s32 arg0, s32 arg1, s32 arg2)
+void SeqHandleUnused1(s32 arg0, s32 arg1, s32 arg2)
 {
     SeqIsOpen();
 }

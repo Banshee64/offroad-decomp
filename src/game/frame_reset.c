@@ -9,10 +9,10 @@
 extern DrawBlit gFullScreenQuad;
 extern void LinkSendStub(void);
 extern s32 gRetraceCount;
-extern s32 D_80105EDC;
+extern s32 gFrameCounterUnused;
 
 /* Empty stub; no callers or pointers found. */
-void func_80046C60(void)
+void FrameResetUnused1(void)
 {
 }
 
@@ -49,10 +49,10 @@ s32 GfxFullScreenQuad(void)
     return 0;
 }
 
-/* Zero the retrace and frame-tick counters, D_80105EDC and gScreenBlanked; returns 0. */
+/* Zero the retrace and frame-tick counters, gFrameCounterUnused and gScreenBlanked; returns 0. */
 s32 FrameCountersReset(void) {
     gRetraceCount = 0;
-    D_80105EDC = 0;
+    gFrameCounterUnused = 0;
     gFrameTicks = 0;
     gFrameTicksMax = 0;
     gScreenBlanked = 0;

@@ -29,17 +29,17 @@ extern SeqPlayer *gSeqOpPlayer;
 
 /* No callers: three request stubs whose bodies only check SeqIsLoaded or
  * SeqIsOpen, then the VLQ helpers and the null driver. */
-void func_80057DB0(s32 handle, s32 arg1, s32 arg2)
+void SeqOpsUnused1(s32 handle, s32 arg1, s32 arg2)
 {
     SeqIsLoaded(handle);
 }
 
-void func_80057DD4(s32 arg0, s32 arg1)
+void SeqOpsUnused2(s32 arg0, s32 arg1)
 {
     SeqIsOpen();
 }
 
-void func_80057DF8(s32 handle, s32 arg1, s32 arg2)
+void SeqOpsUnused3(s32 handle, s32 arg1, s32 arg2)
 {
     if (SeqIsLoaded(handle) != 0) {
         SeqIsLoaded(arg1);

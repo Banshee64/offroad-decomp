@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
-extern unsigned char D_800962D8[32];
-extern unsigned char D_80090498[32];
+extern unsigned char _motorstartbuf[32];
+extern unsigned char _motorstopbuf[32];
 extern unsigned char __osContAddressCrc(unsigned short address);
 extern int __osContRamWrite(void *queue, int channel, unsigned short address,
                         unsigned char *buffer, int force);
@@ -50,12 +50,12 @@ int osMotorInit(OSMesgQueue *queue, OSPfs *pfs, int channel) {
     if (result != 0) return result;
     if (temporary[31] != 128) return 11;
     for (i = 0; i < 32; i++) {
-        D_800962D8[i] = 1;
-        D_80090498[i] = 0;
+        _motorstartbuf[i] = 1;
+        _motorstopbuf[i] = 0;
     }
-    semantic_make_motor_data(channel, 1536, D_800962D8,
-                             &D_80096188[channel]);
-    semantic_make_motor_data(channel, 1536, D_80090498,
-                             &D_8012C020[channel]);
+    semantic_make_motor_data(channel, 1536, _motorstartbuf,
+                             &_MotorStartData[channel]);
+    semantic_make_motor_data(channel, 1536, _motorstopbuf,
+                             &_MotorStopData[channel]);
     return 0;
 }

@@ -54,7 +54,7 @@ void PadInit(void) {
 }
 
 /* Adjacent return-only entry; boundary ownership still needs review. */
-void func_800110A8(void) {}
+void PadUnused1(void) {}
 
 /* Debug: per-controller buttons spawn the camera/replay helper threads.
    The pad loop stays a goto: as a do/while it gets loop notes and loop.c
@@ -91,7 +91,7 @@ loop:
     if (i < gNumPlayers) goto loop;
 }
 
-void func_800111E4(void) {
+void PadUnused2(void) {
 }
 
 /* Per-frame controller mapping for both players: reads the pads, maps the

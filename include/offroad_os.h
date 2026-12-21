@@ -329,7 +329,7 @@ typedef struct {
     /* 0x08 */ u32 scale;
 } __OSViScale;
 
-/* One of the two VI contexts (__osViCurr = D_80085E10, __osViNext = D_80085E14). */
+/* One of the two VI contexts (__osViCurr and __osViNext). */
 typedef struct {
     /* 0x00 */ u16 state; /* VI_STATE_* */
     /* 0x02 */ u16 retraceCount;
@@ -401,7 +401,7 @@ typedef struct Framebuffer {
     /* 0x00 */ u32 address;
     /* 0x04 */ volatile u32 free;
 } Framebuffer;
-extern Framebuffer gFramebuffers[]; /* two; gFramebuffers[0].free and [1].address are also read as D_800971AC and D_800971B0 */
+extern Framebuffer gFramebuffers[]; /* two; gFramebuffers[0].free and [1].address are also read as gFramebuffer0Free and gFramebuffer1Address */
 
 /* ---- libultra functions (os.h prototypes; aliases in offroad_names.h) ---- */
 
@@ -434,9 +434,8 @@ extern u32 osVirtualToPhysical(void *addr);
 extern u32 __osSetFpcCsr(u32 value);
 extern u32 __osSpGetStatus(void); /* SP status register */
 extern void __osSpSetStatus(u32 value);
-/* __assert(expression, file, line): an empty stub in this ROM. Not aliased:
- * __assert is already a linker symbol. */
-extern void func_80062DC0(char *expression, char *file, s32 line);
+/* __assert(expression, file, line): an empty stub in this ROM. */
+extern void __assert(char *expression, char *file, s32 line);
 
 /* PI. */
 extern void osCreatePiManager(OSPri priority, OSMesgQueue *cmdQ, OSMesg *cmdBuf, s32 cmdMsgCnt);
@@ -472,14 +471,13 @@ extern s32 osMotorInit(OSMesgQueue *mq, OSPfs *pfs, s32 channel);
 extern s32 osMotorStart(OSPfs *pfs);
 extern s32 osMotorStop(OSPfs *pfs);
 
-/* libultra globals without SDK-name aliases (the SDK names are linker
- * symbols already). */
-extern __OSViContext *D_80085E14; /* __osViNext */
-extern OSPifRam D_80094B00; /* __osContPifRam */
+/* libultra globals. */
+extern __OSViContext *__osViNext;
+extern OSPifRam __osContPifRam;
 extern OSPifRam __osPfsPifRam;
-extern OSPifRam D_80096188[4]; /* osMotorStart packets, one per channel */
-extern OSPifRam D_8012C020[4]; /* osMotorStop packets, one per channel */
-extern OSMesgQueue D_800D53F8; /* __osPiAccessQueue */
+extern OSPifRam _MotorStartData[4]; /* osMotorStart packets, one per channel */
+extern OSPifRam _MotorStopData[4]; /* osMotorStop packets, one per channel */
+extern OSMesgQueue __osPiAccessQueue;
 extern OSMesgQueue __osSiAccessQueue;
 
 /* Game threads, queues and messages handed to libultra (boot, DMA and video

@@ -4,7 +4,7 @@ extern int __osCheckId(OSPfs *pfs);
 extern int __osGetId(OSPfs *pfs);
 extern int corrupted_init(OSPfs *pfs,
                         __OSInodeCache *cache);
-extern int func_80067EE4(OSPfs *pfs,
+extern int corrupted(OSPfs *pfs,
                         __OSInodeUnit file_page,
                         __OSInodeCache *cache);
 extern int __osContRamRead(void *queue, int channel, unsigned short address,
@@ -17,7 +17,7 @@ extern int __osPfsRWInode(OSPfs *pfs,
 extern int __osPfsSelectBank(OSPfs *pfs);
 /*
  * osPfsChecker: repairs a Controller Pak file system: clears directory entries whose
- * page chains are broken or shared with another file (func_80067EE4, the SDK
+ * page chains are broken or shared with another file (corrupted, the SDK
  * corrupted()), then rebuilds each bank's inode table keeping only the pages
  * still reachable from a file (others become 3, free). Sets status bit 2 if
  * any entry was cleared.
@@ -61,7 +61,7 @@ int osPfsChecker(OSPfs *pfs) {
                     if (result != 0 && result != 3) return result;
                 }
                 curCorrupted =
-                    func_80067EE4(pfs, nextPage, &cache) -
+                    corrupted(pfs, nextPage, &cache) -
                     prevCorrupted;
                 if (curCorrupted != 0) break;
                 prevCorrupted = 1;

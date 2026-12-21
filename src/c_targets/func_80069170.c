@@ -1,7 +1,7 @@
 #include "offroad_types.h"
 #include "offroad_os.h"
 
-extern OSPiHandle *D_800963C4; /* __osDiskHandle */
+extern OSPiHandle *__osDiskHandle;
 extern u32 __OSGlobalIntMask;
 extern s32 osEPiRawStartDma(OSPiHandle *, s32, u32, void *, u32); /* __osEPiRawStartDma */
 extern void __osLeoAbnormalResume(void);
@@ -27,7 +27,7 @@ s32 __osLeoInterrupt(void)
     __OSTranxInfo *info;
     __OSBlockInfo *blockInfo;
 
-    info = &D_800963C4->transferInfo;
+    info = &__osDiskHandle->transferInfo;
     blockInfo = &info->block[info->blockNum];
     pi_stat = OFFROAD_PI_STATUS;
     if (pi_stat & 1) {
@@ -71,7 +71,7 @@ s32 __osLeoInterrupt(void)
         }
         blockInfo->dramAddr = (void *)((u32)blockInfo->dramAddr + blockInfo->sectorSize);
         info->sectorNum++;
-        osEPiRawStartDma(D_800963C4, 1, 0x05000400, blockInfo->dramAddr, blockInfo->sectorSize);
+        osEPiRawStartDma(__osDiskHandle, 1, 0x05000400, blockInfo->dramAddr, blockInfo->sectorSize);
         return 1;
     }
     if (info->cmdType == 0) {
@@ -120,7 +120,7 @@ s32 __osLeoInterrupt(void)
                 info->cmdType = 2;
                 blockInfo->errStatus = 0;
             }
-            osEPiRawStartDma(D_800963C4, 0, 0x05000000, blockInfo->C2Addr, blockInfo->sectorSize * 4);
+            osEPiRawStartDma(__osDiskHandle, 0, 0x05000000, blockInfo->C2Addr, blockInfo->sectorSize * 4);
             return 1;
         }
         if (info->sectorNum == -1 && info->transferMode == 2 && info->blockNum == 1) {
@@ -144,7 +144,7 @@ s32 __osLeoInterrupt(void)
                 __osLeoAbnormalResume();
                 return 1;
             }
-            osEPiRawStartDma(D_800963C4, 0, 0x05000400, blockInfo->dramAddr, blockInfo->sectorSize);
+            osEPiRawStartDma(__osDiskHandle, 0, 0x05000400, blockInfo->dramAddr, blockInfo->sectorSize);
             blockInfo->errStatus = 0;
             return 1;
         }

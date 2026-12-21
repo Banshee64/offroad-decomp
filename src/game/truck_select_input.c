@@ -26,11 +26,11 @@ s32 TruckSelectReadButton(void)
 }
 
 /* Empty stub. */
-void func_80007A94(void)
+void TruckSelectUnused1(void)
 {
 }
 
 /* Empty stub; no callers or pointers found. */
-void func_80007A9C(void)
+void TruckSelectUnused2(void)
 {
 }

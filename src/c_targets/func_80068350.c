@@ -1,8 +1,8 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
-/* rodata strings "EX" and "pirawread.c" passed to the assert stub func_80062DC0 */
-extern char D_80087F40;
-extern char D_80087F44;
+/* rodata strings "EX" and "pirawread.c" passed to the assert stub __assert */
+extern char piRawReadAssertExpr;
+extern char piRawReadAssertFile;
 /*
  * osPiRawReadIo: waits for the PI, then reads the word at cartridge address devAddr
  * (relative to osRomBase) into *data.
@@ -10,7 +10,7 @@ extern char D_80087F44;
 int osPiRawReadIo(unsigned int devAddr, unsigned int *data) {
     unsigned int status;
     unsigned int busAddr;
-    if (data == 0) func_80062DC0(&D_80087F40, &D_80087F44, 0x3d);
+    if (data == 0) __assert(&piRawReadAssertExpr, &piRawReadAssertFile, 0x3d);
     while ((status = *(volatile unsigned int *)0xA4600010) & 3) {}
     busAddr = *(unsigned int *)0x80000308 | devAddr;
     *data = *(volatile unsigned int *)(busAddr | 0xA0000000);

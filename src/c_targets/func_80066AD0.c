@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
 #include "offroad_audio.h"
-extern unsigned char D_80102110; /* __osContLastCmd */
+extern unsigned char __osContLastCmd;
 extern void __osSiGetAccess(void);
 extern void __osSiRelAccess(void);
 extern void __osPackRamWriteData(int channel, unsigned short address,
@@ -25,7 +25,7 @@ int __osContRamWrite(void *mq, int channel, unsigned short address,
     retry = 2;
     if (force != 1 && address < 7 && address != 0) return 0;
     __osSiGetAccess();
-    D_80102110 = 3;
+    __osContLastCmd = 3;
     __osPackRamWriteData(channel, address, buffer);
     result = __osSiRawStartDma(1, &__osPfsPifRam);
     osRecvMesg(mq, 0, 1);

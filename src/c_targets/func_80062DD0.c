@@ -1,7 +1,7 @@
 #include "offroad_names.h"
 #include "offroad_libaudio.h"
 
-extern double D_80087D20; /* 16384.0 (rodata) */
+extern double lpFilterCoefScale; /* 16384.0 (rodata) */
 
 /*
  * _init_lpfilter: sets up the reverb low-pass filter from lp->fc: gain 16384 - fc,
@@ -19,9 +19,9 @@ void _init_lpfilter(ALLowPass *lp) {
     for (i = 0; i < 8; i++)
         lp->fcvec.fccoef[i] = 0;
     lp->fcvec.fccoef[i++] = fc;
-    fcoef = ffc = (double)fc / D_80087D20;
+    fcoef = ffc = (double)fc / lpFilterCoefScale;
     for (; i < 16; i++) {
         fcoef *= ffc;
-        lp->fcvec.fccoef[i] = (short)(fcoef * D_80087D20);
+        lp->fcvec.fccoef[i] = (short)(fcoef * lpFilterCoefScale);
     }
 }

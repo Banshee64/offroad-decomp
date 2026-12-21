@@ -5,7 +5,7 @@ extern void guMtxF2L(float matrix[4][4], u32 *packed);
 
 /* Perspective frustum in the SDK's row-vector matrix convention.
  * KMC must also inline this body into the fixed-point wrapper below. */
-__inline__ void func_8005D1A0(float matrix[4][4], float left, float right,
+__inline__ void guFrustumF(float matrix[4][4], float left, float right,
                   float bottom, float top, float near, float far, float scale)
 {
     int i, j;
@@ -28,6 +28,6 @@ void guFrustum(u32 *packed, float left, float right,
                   float bottom, float top, float near, float far, float scale)
 {
     float matrix[4][4];
-    func_8005D1A0(matrix, left, right, bottom, top, near, far, scale);
+    guFrustumF(matrix, left, right, bottom, top, near, far, scale);
     guMtxF2L(matrix, packed);
 }

@@ -14,12 +14,12 @@
 #include "offroad_racer.h"
 
 extern SceneObject *gObjPool, *gObjActiveSentinel;
-extern SceneObject *D_8007F7A0; /* set to gObjActiveSentinel here; no other C reference */
+extern SceneObject *gObjActiveSentinelPtr; /* set to gObjActiveSentinel here; no other C reference */
 extern SceneObject **gObjFreeListPtr;
-extern u32 gObjSortEnabled, D_80096144;
+extern u32 gObjSortEnabled, gObjPersistentListHead;
 extern u32 gObjList100[], gObjList200[];
-extern u32 gObjList2000[], gObjList4000[], D_80103AEC;
-extern u32 D_800949B8[16]; /* D_800949B8: only cleared here */
+extern u32 gObjList2000[], gObjList4000[], gWheelEulerAngle2;
+extern u32 gObjListUnusedWords[16]; /* gObjListUnusedWords: only cleared here */
 extern float gVertFarLimit, gObjFarLimit, gObjFarLimitCur; /* only used here */
 extern s32 gVertFarLimitCur;
 /* The truck body pool: 16 RacerBody records (0xEC bytes) at gVehObjPool,
@@ -69,7 +69,7 @@ void ObjPoolInit(void)
     gObjSortEnabled = clearFlags;
     gObjActiveList = 0;
     gObjDormantHead = 0;
-    D_80096144 = 0;
+    gObjPersistentListHead = 0;
     gObjList100[1] = 0;
     gObjList200[1] = 0;
     gPickupList[1] = 0;
@@ -78,15 +78,15 @@ void ObjPoolInit(void)
     gTrackObjList = 0;
     gObjList2000[1] = 0;
     gObjList4000[1] = 0;
-    D_80103AEC = 0;
+    gWheelEulerAngle2 = 0;
     for (i = 15; i != -1; i--) {
         gObjSlotRotMtx[i] = 0;
-        D_800949B8[i] = 0;
+        gObjListUnusedWords[i] = 0;
     }
     active = gObjActiveSentinel;
     initialValue = gObjFarLimit;
     gVertFarLimitCur = (s32)gVertFarLimit;
-    D_8007F7A0 = active;
+    gObjActiveSentinelPtr = active;
     gObjFarLimitCur = initialValue;
 }
 
@@ -112,9 +112,9 @@ void VehObjPoolInit(void) {
 #define OBJECT_REGISTER(type, name, reg) type name
 
 /* Two empty stubs (GameMainStub is called once at boot by GameMain;
- * func_80044458 has no C caller), then ObjAllocClear. */
+ * ObjListUnused1 has no C caller), then ObjAllocClear. */
 void GameMainStub(void) {}
-void func_80044458(void) {}
+void ObjListUnused1(void) {}
 
 /* Allocate and initialize a full model object, retaining reserved fields. */
 u32 *ObjAllocClear(u32 *template)

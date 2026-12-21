@@ -40,9 +40,9 @@ extern void TextDrawBonus(s32, s32, s32);
 extern void CreditsAuxDrawStub(void);
 extern s32 CreditsSpend(void);
 extern s32 gPromptMsgEnabled;
-extern s32 D_80097144; /* write-only: cleared when a credit starts a game, never read */
-extern s32 D_8009577C; /* -1 at game-state init and here; DemoRaceStartTask starts DemoExitTask when >= 0; no other writer */
-extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
+extern s32 gCreditStartUnused; /* write-only: cleared when a credit starts a game, never read */
+extern s32 gDemoExitRequest; /* -1 at game-state init and here; DemoRaceStartTask starts DemoExitTask when >= 0; no other writer */
+extern s32 gModeChangeCode; /* write-only: set to 0/4/6/8 on game-state changes, never read */
 extern RaceLinkPacket *gLinkPackets;
 extern s32 gLinkSlot;
 extern u32 gRandIndex;
@@ -114,7 +114,7 @@ extern u8 gTextYouRanked[];
 extern u8 gTextOverallRank[];
 extern volatile s32 gSoundStopPending;
 extern s32 gAttractTrack;
-extern s32 D_801067D0; /* only cleared (GameStateInit) and tested == 0 here and in AiUpdateCatchUp */
+extern s32 gCatchUpDisabled; /* only cleared (GameStateInit) and tested == 0 here and in AiUpdateCatchUp */
 extern void RaceLeaveTask(void);
 extern s32 gNumHumanRacers;
 extern s32 gRaceEndedByTimeout;
@@ -242,7 +242,7 @@ void TaskEndStep(void)
 }
 
 /* Empty stub. */
-void func_80033714(void)
+void RaceFlowUnused1(void)
 {
 }
 
@@ -256,7 +256,7 @@ void ContinueTask(void)
     total = gCredits + gExtraCredits;
     cost = gCoinSettings[9];
     context = TASK_CTX(ContinueCtx);
-    D_80101D58 = -1;
+    gContinueUnused = -1;
     context->creditsAtStart = total;
     context->blinkTimer = 20;
     gCreditsAvail = total;
@@ -354,15 +354,15 @@ void CreditsStartWatchTask(void)
         flag = ArcadeValueGet(26) != 0;
     }
     gPromptMsgEnabled = flag;
-    D_80101D58 = -1;
+    gContinueUnused = -1;
     if ((gPadInputPressed[0] & 4) || (gPadInputPressed[1] & 4)) {
         if (CreditsSpend()) {
             ArcadeStubCount(AUDIT_TOTAL_STARTS);
             ArcadeStubSet(AUDIT_GAME_IN_PROGRESS, 1);
             ArcadeStubSet(174, 1);
-            D_80097144 = 0;
+            gCreditStartUnused = 0;
             gContinuing = 0;
-            D_8009577C = -1;
+            gDemoExitRequest = -1;
             if (gGameMode == 1) {
                 ClockStop();
                 TaskKillClass(2048, 2048);
@@ -372,7 +372,7 @@ void CreditsStartWatchTask(void)
                 TaskKillClass(0xC000, 0xC000);
             }
             gPadInputPressed[0] &= ~4;
-            D_800CF620 = 0;
+            gModeChangeCode = 0;
             gLinkHeaderFlags = 0;
             gGameMode = 2;
             gPadInputPressed[1] &= ~4;
@@ -1065,7 +1065,7 @@ void RaceResultsStep(void)
                     gTextFlags &= ~4;
                 }
             }
-            if (gLinkSession != 0 && D_801067D0 == 0) {
+            if (gLinkSession != 0 && gCatchUpDisabled == 0) {
                 gTextX = 0xF3;
                 gTextScale = 0.75f;
                 gTextFlags |= 4;
@@ -1102,7 +1102,7 @@ void RaceResultsStep(void)
         for (i = 0; i < gNumPlayers; i++) {
             RacerDecayTuning(i);
         }
-        if (gNumPlayers == 1 && (gRacers[gPlayerRacers[0]].flags & 8) && D_801067D0 == 0) {
+        if (gNumPlayers == 1 && (gRacers[gPlayerRacers[0]].flags & 8) && gCatchUpDisabled == 0) {
             if (gCarriedDifficulty < gDifficulty && gFinishedBeforePlayer < 4) {
                 gCarriedDifficulty = gDifficulty;
             }
@@ -1123,7 +1123,7 @@ void RaceResultsStep(void)
  * GameModeStartTask and end this task. */
 void RaceLeaveTask(void)
 {
-    D_800CF620 = 4;
+    gModeChangeCode = 4;
     gLinkHeaderFlags = 0;
     gFrameFunc = gFrameFuncDefault;
     TaskCreate(GameModeStartTask, 0xC000);

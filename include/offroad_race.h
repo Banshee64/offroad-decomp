@@ -240,16 +240,16 @@ extern s32 gCreditsCountX;
 extern s32 gCreditsCountY;
 extern char *gCreditsPromptSuffix; /* text after the credit count */
 extern char gTextCreditsToStart[];
-extern s32 D_80101D58; /* write-only: set to -1 by CreditsStartWatchTask and ContinueTask, never read */
+extern s32 gContinueUnused; /* write-only: set to -1 by CreditsStartWatchTask and ContinueTask, never read */
 extern s32 gAirTimeRecord;
 extern void RacerApplyTuning(Racer *racer, RaceTuning *tuning);
 extern void RacerDecayTuning(u32 index);
 extern volatile u32 gPadInputPressed[]; /* buttons pressed this frame, per pad (2) */
 extern u8 gCabinetLamps; /* arcade cabinet lamp bits; never read in C */
-extern u32 D_8006EBD0; /* D0/D8 keep D4/DC across RaceResetState; nothing else reads them */
-extern u32 D_8006EBD4;
-extern u32 D_8006EBD8;
-extern u32 D_8006EBDC;
+extern u32 gAssetSelectionSaved0; /* the Saved pair keeps the other pair across RaceResetState; nothing else reads them */
+extern u32 gAssetSelection0;
+extern u32 gAssetSelectionSaved1;
+extern u32 gAssetSelection1;
 
 /* Frame timing: retraces since the previous frame (the frame functions
  * copy gRetraceCount into it); moving objects, racers and timers scale

@@ -27,13 +27,19 @@ Rules for the aliases:
   `alSynNew`, `__osPiGetAccess`). They were named from what the code does,
   not from symbol scans, which are unreliable for this ROM.
 - Not aliased on purpose: compiler builtins (`memcpy`, `memset`, `strlen`,
-  `sqrtf`), because an alias would change how calls compile; `strchr`,
-  because host `string.h` defines it as a macro; and names that are already
-  linker symbols.
-- Some globals keep their `D_` names on purpose: addresses that are a field
-  or element of a named global (read them through the parent), write-only
-  or reset-only words, literals, and a few symbols with two conflicting
-  readings.
+  `sqrtf`), because an alias would change how calls compile; and `strchr`,
+  because host `string.h` defines it as a macro. An SDK name that is also
+  in the symbol file gets an alias like any other (the alias and the
+  symbol must name the same address).
+- Names that say little, on purpose:
+  - `<Area>Unused<N>`: a function with no callers and no pointers anywhere
+    in the ROM (mostly empty), numbered in address order within its area.
+  - `...Unused...` globals are written but never read; the note says where
+    they are written.
+  - A field or element of a named global that the code reads by its own
+    address gets an alias that names the parent (`gTachLevel1` is
+    `gTachLevel[1]`, `gPickupListHead` is word 1 of `gPickupList`). Writing
+    the parent form instead can change the code.
 - Files that are assembly scaffolds (`OFFROAD_GAS_EXACT`) must not gain an
   `#include`.
 

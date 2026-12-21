@@ -1,6 +1,6 @@
 #include "offroad_names.h"
 #include "offroad_os.h"
-extern OSTimer *D_80085AF0; /* __osTimerList */
+extern OSTimer *__osTimerList;
 extern unsigned int __osTimerCounter;
 extern unsigned int osGetCount(void);
 extern void __osSetTimerIntr(unsigned long long time);
@@ -15,10 +15,10 @@ void __osTimerInterrupt(void) {
     OSTimer *timer;
     unsigned int count;
     unsigned int elapsed;
-    if (D_80085AF0->next == D_80085AF0) return;
+    if (__osTimerList->next == __osTimerList) return;
     while (1) {
-        timer = D_80085AF0->next;
-        if (timer == D_80085AF0) {
+        timer = __osTimerList->next;
+        if (timer == __osTimerList) {
             __osSetCompare(0);
             __osTimerCounter = 0;
             break;

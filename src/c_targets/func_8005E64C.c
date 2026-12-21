@@ -1,7 +1,7 @@
 #include "offroad_scheduler_matching.h"
 #include "offroad_os.h"
 
-extern u8 D_800970E4;
+extern u8 __osMaxControllers;
 
 /* __osPackReadData: build one controller-read PIF command for each channel. */
 void __osPackReadData(void)
@@ -10,10 +10,10 @@ void __osPackReadData(void)
     u8 *output;
     s32 index;
 
-    output = (u8 *)&D_80094B00;
+    output = (u8 *)&__osContPifRam;
     for (index = 15; index >= 0; index--)
         ((u32 *)output)[index] = 0;
-    D_80094B00.pifstatus = 1;
+    __osContPifRam.pifstatus = 1;
     read_format.dummy = 0xff;
     read_format.txsize = 1;
     read_format.rxsize = 4;
@@ -21,7 +21,7 @@ void __osPackReadData(void)
     read_format.button = -1;
     read_format.stick_x = -1;
     read_format.stick_y = -1;
-    for (index = 0; index < D_800970E4; index++) {
+    for (index = 0; index < __osMaxControllers; index++) {
         *(__OSContReadFormat *)output = read_format;
         output += sizeof(read_format);
     }

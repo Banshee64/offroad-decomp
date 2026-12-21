@@ -4,8 +4,8 @@
 
 extern u32 __osContinitialized;
 extern unsigned long long osClockRate;
-extern u8 D_800970E4;
-extern u8 D_80102110;
+extern u8 __osMaxControllers;
+extern u8 __osContLastCmd;
 extern OSMesgQueue __osEepromTimerQ;
 extern OSMesg __osEepromTimerMsg;
 extern unsigned long long osGetTime(void);
@@ -28,14 +28,14 @@ s32 osContInit(OSMesgQueue *queue, u8 *pattern, OSContStatus *data) {
         osSetTimer(&timer, osClockRate / 2 - time, 0, &timer_queue, &dummy);
         osRecvMesg(&timer_queue, &dummy, 1);
     }
-    D_800970E4 = 4;
+    __osMaxControllers = 4;
     __osPackRequestData(0);
-    result = __osSiRawStartDma(1, &D_80094B00);
+    result = __osSiRawStartDma(1, &__osContPifRam);
     osRecvMesg(queue, &dummy, 1);
-    result = __osSiRawStartDma(0, &D_80094B00);
+    result = __osSiRawStartDma(0, &__osContPifRam);
     osRecvMesg(queue, &dummy, 1);
     __osContGetInitData(pattern, data);
-    D_80102110 = 0;
+    __osContLastCmd = 0;
     __osSiCreateAccessQueue();
     osCreateMesgQueue(&__osEepromTimerQ, &__osEepromTimerMsg, 1);
     return result;

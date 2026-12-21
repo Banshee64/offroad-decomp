@@ -21,7 +21,7 @@ extern void BootStub(void), BootClearWriteOnlyFlags(void);
 extern void GameStateInit(void), GameMainStub(void);
 extern void ClockClear(void), GameModeStartTask(void);
 extern void GameLoop(void);
-extern s32 D_8009639C; /* write-only: set to 1 at every frame end, never read */
+extern s32 gFrameEndFlag; /* write-only: set to 1 at every frame end, never read */
 extern u32 gFrameCount;
 extern void GfxBeginFrame(s32), PadUpdateControls(void), PadRaceViewRadioButtons(void);
 extern void TaskRunAll(void), TextFlushBatch(void);
@@ -106,7 +106,7 @@ void FrameNoScene(void)
         }
     }
     GfxEndList();
-    D_8009639C = 1;
+    gFrameEndFlag = 1;
     FrameEndStub();
     {
         u32 frames = gFrameCount;
@@ -162,7 +162,7 @@ void FrameOnePlayer(void)
             }
         }
         GfxEndList();
-        D_8009639C = 1;
+        gFrameEndFlag = 1;
         FrameEndStub();
         {
             u32 frames = gFrameCount;
@@ -219,7 +219,7 @@ void FrameTwoPlayerStart(void)
     TextFlushBatch();
     GfxWaitIdle(0);
     GfxEndList();
-    D_8009639C = 1;
+    gFrameEndFlag = 1;
     FrameEndStub();
     gFrameFunc = FrameTwoPlayer;
     gFrameCount++;
@@ -280,7 +280,7 @@ void FrameTwoPlayer(void)
             }
         }
         GfxEndList();
-        D_8009639C = 1;
+        gFrameEndFlag = 1;
         FrameEndStub();
         {
             u32 frames = gFrameCount;

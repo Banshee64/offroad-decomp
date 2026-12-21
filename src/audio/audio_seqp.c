@@ -5,7 +5,7 @@
 #include "offroad_audio.h"
 
 extern ALPlayer gAudioSeqPlayerNode;
-extern void *D_8008B604; /* the word after gAudioSeqPlayerNode; its value becomes the node's clientData (only use) */
+extern void *gAudioSeqPlayerClientData; /* the word after gAudioSeqPlayerNode; its value becomes the node's clientData (only use) */
 extern s32 SeqTick(void);
 extern void alSynAddPlayer(void *, ALPlayer *);
 
@@ -18,7 +18,7 @@ void AudioAddSeqPlayer(void)
 {
     sSeqPlayerNode.next = 0;
     sSeqPlayerNode.handler = AudioSeqPlayerHandler;
-    sSeqPlayerNode.clientData = D_8008B604;
+    sSeqPlayerNode.clientData = gAudioSeqPlayerClientData;
     sSeqPlayerNode.callTime = 0;
     sSeqPlayerNode.samplesLeft = 0;
     alSynAddPlayer(gAudioSynth, &sSeqPlayerNode);

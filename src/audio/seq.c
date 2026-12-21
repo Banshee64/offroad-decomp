@@ -107,7 +107,7 @@ s32 SeqIsLoaded(s32 seqId)
 
 /* No callers: sets gSeqStartedFlag (next to gSeqInitialized and gSeqOpened, never
  * read) to 1 once. */
-void func_800513F0(void) {
+void SeqSetStartedFlag(void) {
     if (gSeqStartedFlag == 0) {
         gSeqStartedFlag = 1;
     }

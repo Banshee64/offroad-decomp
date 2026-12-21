@@ -17,16 +17,16 @@
 #include "offroad_sound.h"
 #include "offroad_os.h"
 
-extern s32 D_80096994, gLocalRaceStarted, gRaceEndReady;
+extern s32 gGameStateUnused, gLocalRaceStarted, gRaceEndReady;
 extern s32 gRaceTimeUp, gTimeUpAll, gRaceEndedByTimeout, gTimeUpLocal;
-extern s32 D_8009616C;
-extern s32 D_801067D0, gNewRecordRank, D_80105FF8;
-extern s32 gAttractTrack, D_8009577C, gContinueBonus, gPromptMsgTimer;
+extern s32 gPlayerTruckPick1;
+extern s32 gCatchUpDisabled, gNewRecordRank, gGameStateUnused2;
+extern s32 gAttractTrack, gDemoExitRequest, gContinueBonus, gPromptMsgTimer;
 extern float gArcadeDifficultyFrac;
 extern void RaceResetState(void), TextInit(void);
 extern void TextFontAdd(s32), TextSetFont(s32);
 extern u32 gGameOptionBits;
-extern void func_80040DC0(void), CameraResetAll(void), AnimInitPool(void), ClockClear(void);
+extern void AssetSelectionSave(void), CameraResetAll(void), AnimInitPool(void), ClockClear(void);
 extern RacerTruckModel gTruckModels[12];
 extern void VehObjPoolInit(void), TruckAssetsClear(void);
 /* Reset the eight racer body objects (VehObjReset): tag = 0x2000 | (i % 4) << 16,
@@ -48,16 +48,16 @@ extern RacerParams *gTruckStats[];
 extern s32 gFrontEndSound;
 extern u8 gPrimColorR, gPrimColorG, gPrimColorB;
 extern s32 gObjDrawExtraPart;
-extern s32 D_800CF620; /* write-only: set to 0/4/6/8 on game-state changes, never read */
+extern s32 gModeChangeCode; /* write-only: set to 0/4/6/8 on game-state changes, never read */
 extern s32 gLinkPlayerCount, gContinuing;
 extern s32 gLinkSlotMaskInit;
 extern s32 gMusicOnDefault, gEffectsOnDefault;
 extern RaceTime gNewRecordTime;
 extern s32 gNewRecordTruck;
-extern s32 D_800949F8; /* write-only: cleared on the attract-mode reset, never read */
+extern s32 gAttractResetFlag; /* write-only: cleared on the attract-mode reset, never read */
 extern float gTrackDifficulty[];
 extern volatile s32 gSoundStopPending;
-extern s32 D_8012C218; /* write-only: 0 on the menu entry, gFirstBoot on the first boot, never read */
+extern s32 gFirstBootMenu; /* write-only: 0 on the menu entry, gFirstBoot on the first boot, never read */
 extern s32 gFirstBoot;
 extern s32 gRecordTrack;
 extern void GfxPlaceListBuffers(s32);
@@ -70,7 +70,7 @@ extern void LinkStubModeReady(void);
 extern void RacerObjsResetDefault(void);
 extern void LinkStubDropped(void);
 extern void CameraTask(void), FrontEndStateTask(void), FrontEndResultsTask(void), FrontEndMenuTask(void);
-extern void gFrontEndMainMenu(void), func_8031FB20(void), LinkStubTask(void), CreditsPromptTask(void);
+extern void gFrontEndMainMenu(void), gFrontEndPakMenu(void), LinkStubTask(void), CreditsPromptTask(void);
 extern void CreditsStartWatchTask(void), FrontEndSplashTask(void), PlayerSlotCycleTask(void);
 extern s32 gDemoRacerTrucks[];
 extern SheetDesc gFxSheetDesc, gObjSheetDesc;
@@ -112,17 +112,17 @@ void GameStateInit(void)
     s32 randomValue;
     float scale;
     gGameMode = mode;
-    D_8006EBD4 = 0;
-    D_8006EBDC = 0;
+    gAssetSelection0 = 0;
+    gAssetSelection1 = 0;
     RaceResetState();
     gMinRetraces = 1;
     TextInit();
     TextFontAdd(0);
     TextFontAdd(2);
     TextSetFont(0);
-    selection0 = D_8006EBD0;
-    selection1 = D_8006EBD8;
-    D_80096994 = 0;
+    selection0 = gAssetSelectionSaved0;
+    selection1 = gAssetSelectionSaved1;
+    gGameStateUnused = 0;
     gRaceStarted = 0;
     gLocalRaceStarted = 0;
     gRaceEndReady = 0;
@@ -131,18 +131,18 @@ void GameStateInit(void)
     gRaceEndedByTimeout = 0;
     gTimeUpLocal = 0;
     gDemoRacer = 0;
-    D_8009616C = -1;
+    gPlayerTruckPick1 = -1;
     gPlayerTruckPick[0] = -1;
     gLinkSession = 0;
-    D_801067D0 = 0;
+    gCatchUpDisabled = 0;
     gDemoSegment = 0;
     gNewRecordRank = -1;
-    D_80105FF8 = 0;
+    gGameStateUnused2 = 0;
     gTrack = 0;
     gAttractTrack = mode;
-    D_8009577C = -1;
-    D_8006EBD4 = selection0;
-    D_8006EBDC = selection1;
+    gDemoExitRequest = -1;
+    gAssetSelection0 = selection0;
+    gAssetSelection1 = selection1;
     randomValue = ArcadeValueGet(ARCADE_DIFFICULTY);
     scale = 0.1f;
     gArcadeDifficultyFrac = (float)randomValue * scale;
@@ -152,13 +152,13 @@ void GameStateInit(void)
 }
 
 /* Reset per-race state: keep only the 0xC083 bits of both pads' pressed
- * words, run func_80040DC0, clear the cabinet lamps, cameras, animation pool
+ * words, run AssetSelectionSave, clear the cabinet lamps, cameras, animation pool
  * and clock, and reload the shifter-inverted option. */
 void RaceResetState(void)
 {
     gPadInputPressed[0] &= 0xC083;
     gPadInputPressed[1] &= 0xC083;
-    func_80040DC0();
+    AssetSelectionSave();
     gCabinetLamps = 0;
     CameraResetAll();
     AnimInitPool();
@@ -809,7 +809,7 @@ void GameModeStartTask(void)
     }
     switch (gGameMode) {
     case 4:
-        D_800CF620 = 0;
+        gModeChangeCode = 0;
         gLinkHeaderFlags = 0;
         gLinkPlayerCount = 1;
         gContinuing = 1;
@@ -831,7 +831,7 @@ void GameModeStartTask(void)
     case 6:
         SoundStopAll();
         gPromptMsgTimer = 900;
-        D_800949F8 = 0;
+        gAttractResetFlag = 0;
         gGameMode = 0;
         gCarriedDifficulty = gTrackDifficulty[0];
         while (gSoundStopPending != 0) {
@@ -842,7 +842,7 @@ void GameModeStartTask(void)
         if (gLinkDisabled & 2) {
             LinkStubDropped();
         }
-        D_800CF620 = 0;
+        gModeChangeCode = 0;
         gLinkHeaderFlags = 0;
         gLinkPlayerCount = 1;
         gLinkSlotMask = gLinkSlotMaskInit;
@@ -853,7 +853,7 @@ void GameModeStartTask(void)
         RacerObjsResetDefault();
         gCameraMode[0] = 8;
         ((CameraViewTask *)TaskCreate(CameraTask, 0xC000))->view = 0;
-        D_8012C218 = 0;
+        gFirstBootMenu = 0;
         task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
         task->menu = gFrontEndMainMenu;
         task->flag = 1;
@@ -869,12 +869,12 @@ void GameModeStartTask(void)
             }
         }
     race:
-        D_800CF620 = 6;
+        gModeChangeCode = 6;
         gLinkHeaderFlags = 0;
         if (gFirstBoot == 1) {
-            D_8012C218 = gFirstBoot;
+            gFirstBootMenu = gFirstBoot;
             task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            task->menu = func_8031FB20;
+            task->menu = gFrontEndPakMenu;
             task->flag = 0;
             break;
         }
@@ -883,7 +883,7 @@ void GameModeStartTask(void)
         TaskCreateRaw(FrontEndSplashTask, 0xC000);
         break;
     case 7:
-        D_800CF620 = 6;
+        gModeChangeCode = 6;
         gLinkHeaderFlags = 0;
         if (gLinkDisabled == 0) {
             TaskCreate(PlayerSlotCycleTask, 0xC000);
@@ -912,7 +912,7 @@ void DemoRaceStartTask(void)
             gAttractTrack = 0;
         }
     }
-    D_8009616C = 0;
+    gPlayerTruckPick1 = 0;
     gPlayerTruckPick[0] = 0;
     gPlayerRacers[0] = gDemoRacer;
     gTrack = gAttractTrack;
@@ -982,7 +982,7 @@ void DemoRaceStartTask(void)
     gCameraTargets[1] = gRacerObjs[gDemoRacer + 1];
     TaskCreate(CreditsPromptTask, 0x8801);
     TaskCreate(CreditsStartWatchTask, 0x8801);
-    if (D_8009577C >= 0) {
+    if (gDemoExitRequest >= 0) {
         TaskCreateRaw(DemoExitTask, 0x8801);
     }
     TaskCreate(ParticleUpdateTask, 3073);

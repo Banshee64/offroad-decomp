@@ -13,12 +13,12 @@
 #include "offroad_collision.h"
 #include "offroad_camera.h"
 
-extern s32 D_80100128;
-extern s32 D_800959AC;
-extern s32 D_800963CC;
-extern s32 D_8010224C;
-extern u32 D_8009636C; /* address of gRumbleOnTime[2..3] (s16 per port), cleared here as one word with the reward state; unclear */
-extern u32 D_80102228[8]; /* gRewardShown[1][0] onwards, but [4..7] run past that table (0x80102238..); only cleared here */
+extern s32 gRewardResetFlag0;
+extern s32 gRewardResetFlag1;
+extern s32 gRewardResetFlag2;
+extern s32 gRewardResetFlag3;
+extern u32 gRumbleOnTimeHi; /* address of gRumbleOnTime[2..3] (s16 per port), cleared here as one word with the reward state; unclear */
+extern u32 gRewardShownTail[8]; /* gRewardShown[1][0] onwards, but [4..7] run past that table (0x80102238..); only cleared here */
 extern u32 gPickupSchedules[];
 extern void PickupSpawnTask(void);
 extern float gPickupKindOdds[];
@@ -41,24 +41,24 @@ extern float FloatRecipSafe(float);
 /* Reset the four process-wide runtime flags for this subsystem. */
 void BootClearWriteOnlyFlags(void)
 {
-    D_80100128 = 0;
-    D_800959AC = 0;
-    D_800963CC = 0;
-    D_8010224C = 0;
+    gRewardResetFlag0 = 0;
+    gRewardResetFlag1 = 0;
+    gRewardResetFlag2 = 0;
+    gRewardResetFlag3 = 0;
 }
 
 /* Empty stub; nothing calls it. */
-void func_80045968(void)
+void PickupsUnused1(void)
 {
 }
 
 /* Empty stub; nothing calls it. */
-void func_80045970(void)
+void PickupsUnused2(void)
 {
 }
 
 /* Empty stub; nothing calls it. */
-void func_80045978(void)
+void PickupsUnused3(void)
 {
 }
 
@@ -69,7 +69,7 @@ void RaceRewardsReset(void)
     s32 i;
     u8 *base = (u8 *)gHudPaletteBase;
     gPickupCount = 0;
-    D_8009636C = 0;
+    gRumbleOnTimeHi = 0;
     gRewardShowing[1] = 0;
     gRewardShowing[0] = 0;
     gRewardTask[1] = 0;
@@ -79,7 +79,7 @@ void RaceRewardsReset(void)
     gPickupPaletteBases[2] = base + 0x200;
     gPickupPaletteBases[3] = base + 0x260;
     for (i = 0; i < 4; i++) {
-        D_80102228[i] = D_80102228[i + 4] = 0;
+        gRewardShownTail[i] = gRewardShownTail[i + 4] = 0;
         
     }
     gPickupSchedule = (PickupEvent *)gPickupSchedules[gTrack]; /* table of schedule addresses */

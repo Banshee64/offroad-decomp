@@ -8,8 +8,8 @@ extern void __osRestoreInt(u32 mask);
 void osViBlack(u8 active) {
     u32 mask = __osDisableInt();
     if (active)
-        D_80085E14->state |= 0x20; /* VI_STATE_BLACK */
+        __osViNext->state |= 0x20; /* VI_STATE_BLACK */
     else
-        D_80085E14->state &= ~0x20;
+        __osViNext->state &= ~0x20;
     __osRestoreInt(mask);
 }
