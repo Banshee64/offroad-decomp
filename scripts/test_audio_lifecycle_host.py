@@ -3,6 +3,9 @@
 import subprocess
 import tempfile
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 HARNESS = r'''
@@ -56,7 +59,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="offroad-audio-lifecycle-") as directory:
         source = Path(directory) / "test.c"
         binary = Path(directory) / "test"
-        source.write_text(HARNESS)
+        source.write_text(resolve_includes(HARNESS))
         subprocess.run(["cc", "-std=c99", "-Wall", "-Wextra", "-I", str(ROOT), "-I", str(ROOT / "include"),
                         str(source), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)

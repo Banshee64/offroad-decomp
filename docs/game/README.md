@@ -38,8 +38,9 @@ they need something C cannot express (`configs/offroad.us.inherent_asm.tsv`).
 
 | Path | Contents |
 | --- | --- |
-| `src/c_targets/func_<addr>.c` | One file per function range, named by its start address. The IDO audio code keeps a few whole objects in one file (for example `func_80057DB0.c`, the sequence player, and `func_80059758.c`, the synth voices), because IDO `-O2` uses facts about functions defined earlier in the same file. |
+| `src/c_targets/func_<addr>.c` | One file per function range, named by its start address: libultra, and the few game and audio functions that are not in a module. |
 | `src/game/<subject>.c` | Modules: one file per retail object, holding all its functions in address order. The first line after the title gives the range (`/* module: 0x80044300 0x80045940 */`); the build compiles the file once and cuts each function out by address. All game code (below 0x800501A0) is in 41 modules except ten functions: the context-switch assembly (0x8004D3F4-0x8004D5C0), the parked 0x8003F464, and four functions whose volatile declarations conflict with the rest of their object (0x80006EE4, 0x80007088, 0x800332DC, 0x8003D0A0). `python3 scripts/c_modules.py list` lists the modules. |
+| `src/audio/<subject>.c` | The IDO audio driver (0x800501A0-0x8005C2D0) as 14 modules, one per retail object, with the object's `/* ido: */` flags and `/* section: */` addresses. Left out: SeqFreeTrackBuffers 0x80056BD0 (parked; it is a whole object by itself) and the second copy of __osDisableInt/__osRestoreInt (0x8005C290, assembly). |
 | `src/nonmatching/` | Drafts that do not match yet (`parked/`) and helpers for host tests. |
 | `include/offroad_*.h` | Shared records (types with offsets in comments) and readable names. |
 | `include/offroad_names.h` | About 1,900 `#define` aliases from readable names to address names, each with a one-line evidence note. |
