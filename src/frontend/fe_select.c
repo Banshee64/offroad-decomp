@@ -11,6 +11,7 @@
 #include "offroad_racer.h"
 #include "offroad_draw.h"
 #include "offroad_names.h"
+#include "offroad_frontend.h"
 #include "offroad_sound.h"
 #include "offroad_object.h"
 
@@ -63,16 +64,6 @@ extern SheetDesc D_802317D8;
 extern ObjTemplate D_802372E0[];  /* record-entry scene objects */
 extern ObjTemplate D_8030C8C8[];  /* front-end scene objects */
 extern u32 D_80227E90[], D_802E18D0[];
-
-/* A sprite-sheet rectangle: screen position, texel position, size. */
-typedef struct FeRect {
-    s32 x;
-    s32 y;
-    s32 s;
-    s32 t;
-    s32 w;
-    s32 h;
-} FeRect;
 
 extern DrawBlit gFeBlit;       /* the front end's blit record */
 extern s32 gFePanelOffset;            /* vertical offset of the bottom panel */

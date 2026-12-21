@@ -1,31 +1,16 @@
 /* Front-end overlay: best-times name entry and best-times table
  * (0x803140A0-0x80315880). One retail object: pad words follow it. */
-/* Draft (not built): 10 of 11 functions match; FeCycleStep differs only
- * in its frame size (2 words). Move to src/frontend/ with this line as a
- * module line and add the rows when all match:
- * module: 0x803140A0 0x80315880 */
+/* Unused locals in FeDrawRecordRow, FeDrawRecordHeader and FeCycleStep
+ * stand for retail's unused frame bytes (allowed by ruling, 2026-12-21). */
+/* module: 0x803140A0 0x80315880 */
 /* kmc-flags: -g */
 /* kmc-rodata: 0x80320D7C */
 #include "offroad_types.h"
 #include "offroad_race.h"
 #include "offroad_draw.h"
 #include "offroad_names.h"
+#include "offroad_frontend.h"
 #include "offroad_sound.h"
-
-/* A best-times row as the overlay reads it: three letter codes (0-36,
- * 39 blank) and a pad byte, the time, the truck. */
-typedef struct FeRecord {
-    /* 0x00 */ s8 initials[4];
-    /* 0x04 */ u32 minutes;
-    /* 0x08 */ u32 seconds;
-    /* 0x0C */ u32 hundredths;
-    /* 0x10 */ s32 truck;
-} FeRecord; /* 0x14 bytes */
-
-/* A sprite rectangle for FeBlitRect. */
-typedef struct FeRect {
-    s32 x, y, u, v, w, h;
-} FeRect;
 
 /* Sprite source in the front-end sheets: u, image row, palette. */
 typedef struct FeSprite {
@@ -48,7 +33,7 @@ extern void GameModeStartTask(void);
 
 extern s16 gContinuePlayer;
 extern s32 gNewRecordRank, gRecordTrack, gCreditStartUnused, gFirstBootMenu;
-extern FeRecord gBestTimeTables[][10];
+extern FeRecord gBestTimeTables[]; /* 10 rows per track */
 extern char *gTrackNames[];        /* track names */
 extern u32 gFeSheetImage;            /* front-end sheet image base */
 extern u32 gFeSheetPalette;            /* front-end sheet palette base */
@@ -71,7 +56,7 @@ extern s32 gFePanelSlide;            /* panel slide offset: 100 off screen */
 extern float D_8012C360;          /* row drop position */
 
 extern s32 gFeRecordInserted;
-extern u8 gFeMenuViewBestTimes[], gFeMenuSaveTimes[];
+extern FeMenu gFeMenuViewBestTimes, gFeMenuSaveTimes;
 extern s32 D_80322B54, gFePanelOffset, D_80322C10, D_80322C3C, D_80322C64, gMenuScreen;
 
 extern void FeInputReset(void);
@@ -100,8 +85,8 @@ void FeDrawLetter(s32 x, s32 y, s32 letter, s32 palette)
 
     r.x = x;
     r.y = y;
-    r.u = (letter % 10) * 24;
-    r.v = (letter / 10) * 40;
+    r.s = (letter % 10) * 24;
+    r.t = (letter / 10) * 40;
     r.w = 24;
     r.h = 40;
     FeBlitRect(&r, gFeSheetImage + 0x8000, gFeSheetPalette + 0x2A0 + palette * 2, 0x300);
@@ -113,7 +98,7 @@ void FeDrawLetter(s32 x, s32 y, s32 letter, s32 palette)
 void FeDrawRecordRow(s32 y, FeRecord *rec, s32 mode)
 {
     FeRect r;
-    FeSprite pic; /* unused: retail has 16 unused frame bytes here */
+    FeSprite pic; /* unused: retail has 16 unused frame bytes here (ruled OK) */
     s32 inset;
     s32 i;
     s32 palette;
@@ -125,18 +110,18 @@ void FeDrawRecordRow(s32 y, FeRecord *rec, s32 mode)
     r.y = y;
     r.w = 120;
     r.h = 66 - inset;
-    r.u = 0;
-    r.v = 0;
+    r.s = 0;
+    r.t = 0;
     FeBlitRect(&r, gFeSheetImage + 0x16600, gFeSheetPalette + 0x100, 0x300);
     r.x = 212;
     r.w = 78;
     r.h = 66 - inset;
-    r.u = 120;
+    r.s = 120;
     FeBlitRect(&r, gFeSheetImage + 0x17A00, gFeSheetPalette + 0x120, 0x300);
     r.x = 290;
     r.w = 134 - inset;
     r.h = 66 - inset;
-    r.u = 0;
+    r.s = 0;
     FeBlitRect(&r, gFeSheetImage + 0x14500, gFeSheetPalette + 0x140, 0x300);
     if (mode == 0) {
         for (i = 0; i <= gFeEntryPos; i++) {
@@ -153,8 +138,8 @@ void FeDrawRecordRow(s32 y, FeRecord *rec, s32 mode)
     truck = rec->truck;
     r.x = 215;
     r.y = y + 6;
-    r.u = D_80320D7C[truck].u;
-    r.v = 0;
+    r.s = D_80320D7C[truck].u;
+    r.t = 0;
     r.w = 72;
     r.h = 52;
     FeBlitRect(&r, gFeSheetImage + (D_80320D7C[truck].image << 7),
@@ -181,29 +166,29 @@ void FeDrawRecordRow(s32 y, FeRecord *rec, s32 mode)
 void FeDrawRecordHeader(s32 y)
 {
     FeRect r;
-    FeSprite pic; /* unused: retail has 16 unused frame bytes here */
+    FeSprite pic; /* unused: retail has 16 unused frame bytes here (ruled OK) */
 
     r.x = 26;
     r.y = y;
     r.w = 154;
     r.h = 64;
-    r.u = 0;
-    r.v = 0;
+    r.s = 0;
+    r.t = 0;
     FeBlitRect(&r, gFeSheetImage + 0x10500, gFeSheetPalette + 0x160, 0x300);
     r.x = 180;
     r.w = 150;
     r.h = 64;
-    r.u = 0;
+    r.s = 0;
     FeBlitRect(&r, gFeSheetImage + 0x12500, gFeSheetPalette + 0x180, 0x300);
     r.x = 330;
     r.w = 154;
     r.h = 64;
-    r.u = 0;
+    r.s = 0;
     FeBlitRect(&r, gFeSheetImage + 0xE500, gFeSheetPalette + 0x1A0, 0x300);
     r.x = 48;
     r.y = y + 4;
-    r.u = D_80320DDC[gRecordTrack].u;
-    r.v = 0;
+    r.s = D_80320DDC[gRecordTrack].u;
+    r.t = 0;
     r.w = 72;
     r.h = 52;
     FeBlitRect(&r, gFeSheetImage + (D_80320DDC[gRecordTrack].image << 7),
@@ -218,12 +203,11 @@ void FeDrawRecordHeader(s32 y)
 /* Steps the cycling index in the low byte of gFeCycle every 8 ticks
  * (byte 1 is the tick count): up to count, then down to 0, bit 31 holds
  * the direction. Returns the index. */
-/* 2 words differ: retail frame is 16 bytes, ours 8 (one phantom pseudo
- * short). */
 s32 FeCycleStep(s32 count)
 {
     s32 ticks;
     s32 state;
+    s32 unused[2]; /* unused: retail's frame is 16 bytes, 8 of them unused */
 
     ticks = D_800903C9;
     ticks -= gFrameTicks;
@@ -258,27 +242,27 @@ void FeNameEntryDraw(void)
     shift = gFePanelSlide * 4;
     r.x += shift;
     FeBlitRect(&r, gFeSheetImage, gFeSheetPalette + 0x1C0, 0xB00);
-    r.u = 154;
+    r.s = 154;
     r.w = 80;
     r.h = 256;
     r.x += 256;
     FeBlitRect(&r, gFeSheetImage + 0xFA00, gFeSheetPalette + 0x1E0, 0xB00);
-    r.u = 0;
+    r.s = 0;
     r.w = 70;
     r.h = 256;
     r.x += 80;
     FeBlitRect(&r, gFeSheetImage + 0x20900, gFeSheetPalette + 0x240, 0xB00);
-    r.u = 144;
+    r.s = 144;
     r.w = 70;
     r.h = 42;
     r.y += 256;
     FeBlitRect(&r, gFeSheetImage + 0x20300, gFeSheetPalette + 0x260, 0xB00);
-    r.u = 154;
+    r.s = 154;
     r.w = 80;
     r.h = 42;
     r.x -= 80;
     FeBlitRect(&r, gFeSheetImage + 0xE500, gFeSheetPalette + 0x220, 0xB00);
-    r.u = 0;
+    r.s = 0;
     r.w = 256;
     r.h = 42;
     r.x -= 256;
@@ -288,12 +272,12 @@ void FeNameEntryDraw(void)
         r.y = 205;
         r.w = 20;
         r.h = 22;
-        r.u = 234;
-        r.v = 0;
+        r.s = 234;
+        r.t = 0;
         FeBlitRect(&r, gFeSheetImage + 0xF000, gFeSheetPalette + 0x280, 0xB00);
         r.w = 20;
         r.h = 22;
-        r.u = 234;
+        r.s = 234;
         r.y += 61;
         FeBlitRect(&r, gFeSheetImage + 0xE500, gFeSheetPalette + 0x280, 0xB00);
     }
@@ -440,7 +424,7 @@ void FeRecordTableEnter(void)
     D_80322C10 = 4;
     D_80322B54 = 0;
     D_800D4268 = 69.0f;
-    gRecordRows = gBestTimeTables[gRecordTrack];
+    gRecordRows = &gBestTimeTables[gRecordTrack * 10];
     D_80096A94 = 5.75f;
     if (gNewRecordRank != -1 && gFeRecordInserted == 0) {
         for (i = 9; i >= gNewRecordRank; i--) {
@@ -597,7 +581,7 @@ void FeRecordTableUpdate(void)
             gFirstBootMenu = 1;
             gFrameFunc = gFrameFuncDefault;
             task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            task->menu = gFeMenuViewBestTimes;
+            task->menu = &gFeMenuViewBestTimes;
             task->flag = 0;
             gBestTimesView = 0;
             return;
@@ -607,7 +591,7 @@ void FeRecordTableUpdate(void)
             gFeRecordInserted = 1;
             gFrameFunc = gFrameFuncDefault;
             task = TaskCreateRaw(FrontEndMenuTask, 0xC000);
-            task->menu = gFeMenuSaveTimes;
+            task->menu = &gFeMenuSaveTimes;
             task->flag = 0;
             TaskExit();
             return;

@@ -20,31 +20,7 @@
 #include "offroad_scene.h"
 #include "offroad_camera.h"
 #include "offroad_track.h"
-
-/* A menu line: text at (x, y); the cursor arrows sit at +-cursorX. func
- * is called with -1/+1 for left/right when it is in the adjuster list
- * gFeAdjusters, else with no argument on A; (void *)-2 means "back". */
-typedef struct FeMenuItem {
-    /* 0x00 */ s32 x; /* -1: the cursor cannot move off this line (a list drawn by update) */
-    /* 0x04 */ s32 y;
-    /* 0x08 */ s32 cursorX;
-    /* 0x0C */ s32 cursorY;
-    /* 0x10 */ char *text;
-    /* 0x14 */ void (*func)();
-} FeMenuItem; /* 0x18 bytes */
-
-/* A front-end menu (overlay data): a header, then `count` items. */
-typedef struct FeMenu {
-    /* 0x00 */ s32 x;
-    /* 0x04 */ s32 y;
-    /* 0x08 */ char *title;
-    /* 0x0C */ s32 players; /* 4 bits per item: 0 any pad, else pad + 1 */
-    /* 0x10 */ struct FeMenu *parent;
-    /* 0x14 */ s32 parentItem;
-    /* 0x18 */ s32 (*update)(void); /* nonzero: run it again before drawing */
-    /* 0x1C */ s32 count;
-    /* 0x20 */ FeMenuItem items[0]; /* count items follow */
-} FeMenu;
+#include "offroad_frontend.h"
 
 /* The cursor arrow tasks (FeCursorArrowTask). */
 typedef struct FeCursorTask {
@@ -88,15 +64,6 @@ typedef struct FePakSave {
     /* 0x2A4 */ FeSaveSlot slots[8];
 } FePakSave;
 
-/* A best-time row as the overlay copies it (gBestTimeTables, 90 rows). */
-typedef struct FeTimeRow {
-    /* 0x00 */ u8 name[4];
-    /* 0x04 */ s32 minutes;
-    /* 0x08 */ s32 seconds;
-    /* 0x0C */ s32 hundredths;
-    /* 0x10 */ s32 truck;
-} FeTimeRow;
-
 extern volatile u32 gPadInputPressed[];
 extern s16 gAiDifficulty, gAiPacing;
 extern s32 gQualifyMode, gQualifyStage;
@@ -110,7 +77,7 @@ extern s32 gRumblePresent[];
 extern s32 gRecordTrack, gNewRecordRank;
 extern s32 gContinuing, gCreditStartUnused;
 extern s32 gPakNoteCreated;
-extern FeTimeRow gBestTimeTables[];
+extern FeRecord gBestTimeTables[]; /* 90 rows read as one list */
 extern float gTextScale;
 extern s32 gTextCharMap[];
 extern void (*gFrameFuncRace)(void);
@@ -2330,9 +2297,9 @@ void FeFirstBootLoad(void)
         if (PakInitPort(0) == 0 && PakLoadSave(0, &gFePakSave) == 0) {
             if (gFePakSave.timesValid == 1) {
                 for (i = 0, k = 0; i < 60; i++) {
-                    gBestTimeTables[i].name[0] = gFePakSave.times[k++];
-                    gBestTimeTables[i].name[1] = gFePakSave.times[k++];
-                    gBestTimeTables[i].name[2] = gFePakSave.times[k++];
+                    gBestTimeTables[i].initials[0] = gFePakSave.times[k++];
+                    gBestTimeTables[i].initials[1] = gFePakSave.times[k++];
+                    gBestTimeTables[i].initials[2] = gFePakSave.times[k++];
                     gBestTimeTables[i].minutes = gFePakSave.times[k++];
                     gBestTimeTables[i].seconds = gFePakSave.times[k++];
                     gBestTimeTables[i].hundredths = gFePakSave.times[k++];
@@ -2771,9 +2738,9 @@ void FePakLoadTimes(void)
                 menu = &gFeMenuNoTimes;
             } else {
                 for (i = 0, k = 0; i < 90; i++) {
-                    gBestTimeTables[i].name[0] = gFePakSave.times[k++];
-                    gBestTimeTables[i].name[1] = gFePakSave.times[k++];
-                    gBestTimeTables[i].name[2] = gFePakSave.times[k++];
+                    gBestTimeTables[i].initials[0] = gFePakSave.times[k++];
+                    gBestTimeTables[i].initials[1] = gFePakSave.times[k++];
+                    gBestTimeTables[i].initials[2] = gFePakSave.times[k++];
                     gBestTimeTables[i].minutes = gFePakSave.times[k++];
                     gBestTimeTables[i].seconds = gFePakSave.times[k++];
                     gBestTimeTables[i].hundredths = gFePakSave.times[k++];
@@ -2827,9 +2794,9 @@ void FePakSaveTimes(void)
         if (error == 0) {
             gFePakSave.timesValid = 1;
             for (i = 0, k = 0; i < 90; i++) {
-                gFePakSave.times[k++] = gBestTimeTables[i].name[0];
-                gFePakSave.times[k++] = gBestTimeTables[i].name[1];
-                gFePakSave.times[k++] = gBestTimeTables[i].name[2];
+                gFePakSave.times[k++] = gBestTimeTables[i].initials[0];
+                gFePakSave.times[k++] = gBestTimeTables[i].initials[1];
+                gFePakSave.times[k++] = gBestTimeTables[i].initials[2];
                 gFePakSave.times[k++] = gBestTimeTables[i].minutes;
                 gFePakSave.times[k++] = gBestTimeTables[i].seconds;
                 gFePakSave.times[k++] = gBestTimeTables[i].hundredths;

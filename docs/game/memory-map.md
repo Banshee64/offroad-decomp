@@ -138,7 +138,7 @@ string pools give six objects (source files):
 | 0x8030CA40-0x8030D690 | 13 | `src/nonmatching/frontend/fe_main.c` (10 match) | entry tasks, shop purchase, shift choice, results |
 | 0x8030D690-0x80313C80 | 50 | `src/frontend/fe_select.c` | truck-select turntable, blits, shop and track-select screens |
 | 0x80313C80-0x803140A0 | 5 | `src/frontend/fe_credits.c` | credits scroll |
-| 0x803140A0-0x80315880 | 11 | `src/nonmatching/frontend/fe_obj4.c` (10 match) | best-times table and initials entry |
+| 0x803140A0-0x80315880 | 11 | `src/frontend/fe_records.c` (all match) | best-times table and initials entry |
 | 0x80315880-0x80315AD0 | 3 | `src/frontend/fe_splash.c` | splash screen |
 | 0x80315AD0-0x8031D0B0 | 150 | `src/frontend/fe_menus.c` | logo, Controller Pak screens, menus and the menu task |
 
