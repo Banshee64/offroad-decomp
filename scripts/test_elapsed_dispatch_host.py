@@ -5,6 +5,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(ROOT / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 HARNESS = r'''
 #include <assert.h>
 #include <limits.h>
@@ -100,7 +103,7 @@ int main(void) {
 with tempfile.TemporaryDirectory() as temporary:
     harness = Path(temporary) / "elapsed.c"
     executable = Path(temporary) / "elapsed"
-    harness.write_text(HARNESS)
+    harness.write_text(resolve_includes(HARNESS))
     subprocess.run(["gcc", "-std=c99", "-O2", "-Wall", "-Werror",
                     "-fsanitize=undefined", "-fno-sanitize-recover=all",
                     "-I", str(ROOT), "-I", str(ROOT / "include"), str(harness),

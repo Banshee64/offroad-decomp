@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(ROOT / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 PRELUDE = r'''
 #include <assert.h>
 #include <stdint.h>
@@ -323,7 +326,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="state-asset-batch-") as tmp:
         def compile_harness(name, harness):
             source, binary = Path(tmp) / (name + ".c"), Path(tmp) / name
-            source.write_text(PRELUDE + harness)
+            source.write_text(resolve_includes(PRELUDE + harness))
             # ObjAdd and ParticleInit take the shared SceneObject/AnimState/Particle
             # records, laid over u32 words as on the target: build those with -m32.
             subprocess.run(["cc", *(["-m32"] if name in ("state", "pool", "pool_link") else []), "-std=gnu99", "-O2", "-Wall", "-Wextra", "-Werror",

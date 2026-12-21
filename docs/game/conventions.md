@@ -97,7 +97,8 @@ consumers. In `DrawBlit`, `palette` is at 0x04 and `texture` (the image) at
 
 ## Rules for matching edits
 
-Every file in `src/c_targets/` compiles to exactly the retail bytes. A
+Every file in `src/c_targets/` and every module in `src/game/` compiles to
+exactly the retail bytes. A
 change that alters one byte breaks the ROM match. These rules keep edits
 safe.
 
@@ -188,6 +189,18 @@ split (`make split`). Ranges not yet in C are built from assembly scaffolds
 generated from your own split; see the top-level README. A full rebuild is
 slow (KMC runs under Wine). If KMC fails under Wine with "Error Code=487",
 use a separate `WINEPREFIX`. Do not run other KMC jobs at the same time.
+
+### One file or module
+
+```sh
+python3 tools/ngcc/score.py src/game/obj_list.c   # native KMC replica: every function of a module
+python3 tools/ngcc/score.py src/c_targets/func_80001DCC.c
+```
+
+A module's range must start and end on manifest rows, and its end must be
+the end of a retail object: a pad word follows it, or the next function
+starts a new subject on a 16-byte boundary. Inside a module, function order
+and code are the retail ones; declarations at the top are free.
 
 ### One function
 

@@ -103,7 +103,7 @@ $(C_SEG_SRCS) $(C_LD_SCRIPT): ../../scripts/generate_c_integration.py $(C_REPLAC
 $(BUILD_DIR)/offroad.us.seg%.o: offroad.us.seg%.s Makefile $(MAKEFILE_SPLIT) $(MIO0_FILES) $(LEVEL_FILES) $(MUSIC_FILES) | $(BUILD_DIR)
 	$(AS) $(C_ASFLAGS) -o $@ $<
 
-$(BUILD_DIR)/c_replacements.stamp: $(C_REPLACEMENTS) $(addprefix ../../src/c_targets/,$(addsuffix .c,$(C_FUNC_NAMES))) $(shell find ../../include -name '*.h') ../../scripts/build_c_replacements.py ../../scripts/kmc_text_blob.py | $(BUILD_DIR)
+$(BUILD_DIR)/c_replacements.stamp: $(C_REPLACEMENTS) $(wildcard $(addprefix ../../src/c_targets/,$(addsuffix .c,$(C_FUNC_NAMES)))) $(wildcard ../../src/game/*.c ../../src/audio/*.c ../../src/libultra/*.c) $(shell find ../../include -name '*.h') ../../scripts/build_c_replacements.py ../../scripts/kmc_text_blob.py ../../scripts/c_modules.py | $(BUILD_DIR)
 	../../scripts/build_c_replacements.py $(C_REPLACEMENTS) .
 
 $(C_FUNC_WRAPPERS) $(C_FUNC_TEXT_BINS): $(BUILD_DIR)/c_replacements.stamp

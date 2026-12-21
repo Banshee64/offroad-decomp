@@ -5,6 +5,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(ROOT / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 TEXT = r'''
 #include <assert.h>
 #include <stdint.h>
@@ -274,7 +277,7 @@ def main():
         for name, source in (("text", TEXT), ("records", RECORDS), ("callback", CALLBACK)):
             harness = Path(temporary) / (name + ".c")
             executable = Path(temporary) / name
-            harness.write_text(source)
+            harness.write_text(resolve_includes(source))
             # records: ObjChildrenUnresolve walks the shared SceneObject over
             # u32 words (32-bit layout), so it is built with -m32; callback
             # too, since RadioOpenTask passes TaskSetNext a u32 code address.

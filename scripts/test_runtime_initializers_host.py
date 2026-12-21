@@ -5,6 +5,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(ROOT / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 STARTUP = r'''
 #include <assert.h>
 #include <stdint.h>
@@ -189,7 +192,7 @@ with tempfile.TemporaryDirectory() as temporary:
     for name, source in (("runtime_startup", STARTUP), ("selection_object_levels", STATE)):
         harness = Path(temporary) / (name + ".c")
         executable = Path(temporary) / name
-        harness.write_text(source)
+        harness.write_text(resolve_includes(source))
         # The object half uses the shared SceneObject over u32 words
         # (32-bit layout), so it is built with -m32. ObjAddActive stores the
         # list head (a SceneObject *) through a u32 word as retail does, so

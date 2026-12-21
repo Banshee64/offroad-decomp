@@ -39,6 +39,7 @@ they need something C cannot express (`configs/offroad.us.inherent_asm.tsv`).
 | Path | Contents |
 | --- | --- |
 | `src/c_targets/func_<addr>.c` | One file per function range, named by its start address. The IDO audio code keeps a few whole objects in one file (for example `func_80057DB0.c`, the sequence player, and `func_80059758.c`, the synth voices), because IDO `-O2` uses facts about functions defined earlier in the same file. |
+| `src/game/<subject>.c` | Modules: one file per retail object, holding all its functions in address order. The first line after the title gives the range (`/* module: 0x80044300 0x80045940 */`); the build compiles the file once and cuts each function out by address. Converted so far: `obj_list.c` (object pool and lists). See `scripts/c_modules.py`. |
 | `src/nonmatching/` | Drafts that do not match yet (`parked/`) and helpers for host tests. |
 | `include/offroad_*.h` | Shared records (types with offsets in comments) and readable names. |
 | `include/offroad_names.h` | About 1,900 `#define` aliases from readable names to address names, each with a one-line evidence note. |

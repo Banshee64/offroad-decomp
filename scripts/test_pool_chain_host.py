@@ -6,7 +6,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "src/c_targets/func_80044410.c"
+import sys
+sys.path.insert(0, str(ROOT / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
+SOURCE = function_source("func_80044410")
 
 HARNESS = r'''#define OFFROAD_HOST_TEST
 /* -m32: the records are 0xEC-byte RacerBody objects with 4-byte pointers */

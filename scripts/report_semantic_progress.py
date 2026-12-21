@@ -1,5 +1,6 @@
 """Report indexed source coverage, separately from whole-ROM byte equality."""
 import csv
+import sys
 import hashlib
 import json
 import re
@@ -33,6 +34,10 @@ def handwritten_names(path):
             if line.startswith("func_")}
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from c_modules import source_path  # noqa: E402
+
+
 def main():
     repo = Path(__file__).resolve().parent.parent
     counts = {kind: {"ranges": 0, "bytes": 0} for kind in ("semantic", "mnemonic", "raw")}
@@ -43,7 +48,7 @@ def main():
     retail_asm = {"ranges": 0, "bytes": 0}
     with (repo / "configs/offroad.c_replacements.tsv").open() as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
-            source = (repo / "src/c_targets" / (row["name"] + ".c")).read_text()
+            source = source_path(row["name"], repo).read_text()
             kind = source_kind(source)
             counts[kind]["ranges"] += 1
             counts[kind]["bytes"] += int(row["byte_count"], 0)

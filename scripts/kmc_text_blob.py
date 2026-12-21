@@ -430,11 +430,7 @@ def main() -> None:
     if not readelf:
         raise SystemExit("missing mips64-elf-readelf")
 
-    gcc_root = repo / "sdk" / "partner106" / "toolroot" / "gcc"
-    os20i_include = repo / "sdk" / "os20i" / "extracted-20260903-1" / "usr" / "include"
-    bin_dir = gcc_root / "mipse" / "bin"
-    exew32 = bin_dir / "Exew32.exe"
-    gcc_out = bin_dir / "Gcc.out"
+    gcc_root, bin_dir, exew32, gcc_out, os20i_include = toolchain(repo)
     missing = [str(path) for path in (exew32, gcc_out) if not path.exists()]
     if missing:
         raise SystemExit(f"missing KMC toolchain files: {', '.join(missing)}")
@@ -456,6 +452,20 @@ def main() -> None:
         write_blob_wrapper(asm_out, bin_out, symbol)
         return
 
+    compile_object(repo, source, obj_out)
+    finish_blob(repo, readelf, objcopy, source, symbol, byte_count, obj_out, full_bin, bin_out, asm_out)
+
+
+def toolchain(repo: Path):
+    gcc_root = repo / "sdk" / "partner106" / "toolroot" / "gcc"
+    bin_dir = gcc_root / "mipse" / "bin"
+    os20i_include = repo / "sdk" / "os20i" / "extracted-20260903-1" / "usr" / "include"
+    return gcc_root, bin_dir, bin_dir / "Exew32.exe", bin_dir / "Gcc.out", os20i_include
+
+
+def compile_object(repo: Path, source: Path, obj_out: Path) -> None:
+    """Compile one C file with the compiler its markers ask for (IDO or KMC)."""
+    gcc_root, bin_dir, exew32, gcc_out, os20i_include = toolchain(repo)
     ido = ido_settings(source)
     if ido is not None:
         ido_cc = repo / "tools" / "ido" / ido[0] / "cc"
@@ -483,7 +493,33 @@ def main() -> None:
             raise SystemExit(compiled.returncode or 1)
     else:
         compile_kmc(source, obj_out, gcc_root, bin_dir, exew32, gcc_out, repo, os20i_include)
-    finish_blob(repo, readelf, objcopy, source, symbol, byte_count, obj_out, full_bin, bin_out, asm_out)
+
+
+def module_text(repo: Path, source: Path, start: int, end: int, first: str, obj_out: Path) -> bytes:
+    """Compile a module (see scripts/c_modules.py) once and return its
+    relocation-patched .text from address `start` (function `first`) to `end`.
+    Missing bytes at the end are zero padding: the module ends where retail
+    pads the object to 16 bytes."""
+    objcopy = shutil.which("mips64-elf-objcopy")
+    readelf = shutil.which("mips64-elf-readelf")
+    if not objcopy or not readelf:
+        raise SystemExit("missing mips64-elf-objcopy or mips64-elf-readelf")
+    full_bin = obj_out.with_suffix(".full.bin")
+    compile_object(repo, source, obj_out)
+    copied = run([objcopy, "-O", "binary", "--only-section=.text", str(obj_out), str(full_bin)])
+    if copied.returncode != 0:
+        raise SystemExit(copied.stdout)
+    offset, _size = read_function_symbol(readelf, obj_out, first)
+    patch_known_relocations(repo, readelf, obj_out, full_bin, start - offset,
+                            source_section_addrs(first, source))
+    data = full_bin.read_bytes()[offset:]
+    if len(data) > end - start:
+        raise SystemExit(f"{source} emitted {len(data):#x} bytes from {first}, "
+                         f"more than its range {start:#010x}-{end:#010x}")
+    if end - start - len(data) > 12:
+        raise SystemExit(f"{source} emitted {len(data):#x} bytes, short of its range "
+                         f"{start:#010x}-{end:#010x} by more than alignment padding")
+    return data + bytes(end - start - len(data))
 
 
 def compile_kmc(source, obj_out, gcc_root, bin_dir, exew32, gcc_out, repo, os20i_include) -> None:

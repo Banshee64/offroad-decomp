@@ -5,6 +5,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(ROOT / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 ACTIVATION = r'''
 #define _GNU_SOURCE
 #include <assert.h>
@@ -225,7 +228,7 @@ def main():
         for name, content in [("activation", ACTIVATION), ("scanners", SCANNERS), ("dispatch", DISPATCH)]:
             source = Path(temp) / (name + ".c")
             executable = Path(temp) / name
-            source.write_text(content)
+            source.write_text(resolve_includes(content))
             subprocess.run([
                 # activation walks the shared SceneObject (32-bit layout) and
                 # reads viewDepth[axis] with the harness's axis 2 as well, so

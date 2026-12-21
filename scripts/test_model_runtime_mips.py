@@ -18,6 +18,9 @@ from unicorn import mips_const as r
 from validate_vehicle_asset_layout import MODEL_DESCRIPTORS, read_assets, find_descriptor
 
 ROOT = Path(__file__).resolve().parent.parent
+import sys
+sys.path.insert(0, str(ROOT / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 ENTRY, SIZE = 0x80044598, 388
 RESET, RESET_SIZE = 0x8004471C, 164
 OBJECT, TEMPLATE, AUX = 0x80300010, 0x80301000, 0x80302000
@@ -149,9 +152,9 @@ def main():
         cases.append(check_case(retail, candidate, memory, template, f"asset-{asset_id:02X}"))
     report = {"rom_sha256": hashlib.sha256(rom).hexdigest(),
               "source_sha256": hashlib.sha256(
-                  (ROOT / "src/c_targets/func_80044598.c").read_bytes()).hexdigest(),
+                  function_source("func_80044598").read_bytes()).hexdigest(),
               "reset_source_sha256": hashlib.sha256(
-                  (ROOT / "src/c_targets/func_8004471C.c").read_bytes()).hexdigest(),
+                  function_source("func_8004471C").read_bytes()).hexdigest(),
               "matched_bytes": SIZE + RESET_SIZE, "initializer_synthetic_cases": 128,
               "reset_synthetic_cases": 128, "asset_cases": cases,
               "scope": "Initializer/reset only; no claim of complete model export or game emulation"}

@@ -47,8 +47,41 @@ def main() -> int:
     with manifest.open() as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
 
+    sys.path.insert(0, str(repo / "scripts"))
+    import c_modules
+    import kmc_text_blob
+
+    in_module = set()
+    for module, start, end in c_modules.modules(repo):
+        covered = [row for row in rows if start <= c_modules.address(row["name"]) < end]
+        if not covered or c_modules.address(covered[0]["name"]) != start:
+            raise SystemExit(f"{module}: its range must start at a manifest row")
+        last = covered[-1]
+        if c_modules.address(last["name"]) + int(last["byte_count"], 16) != end:
+            raise SystemExit(f"{module}: its range must end where a manifest row ends")
+        in_module.update(row["name"] for row in covered)
+        key = replacement_key(module, helper, module.name,
+                              " ".join(f'{r["name"]}:{r["byte_count"]}' for r in covered))
+        outputs = [(split_dir / f'{r["name"]}.wrapper.s', build_dir / f'{r["name"]}.text.bin',
+                    build_dir / f'{r["name"]}.replacement.sha256') for r in covered]
+        if all(w.exists() and b.exists() and st.exists() and st.read_text().strip() == key
+               for w, b, st in outputs):
+            continue
+        for _w, _b, st in outputs:
+            st.unlink(missing_ok=True)
+        obj = build_dir / f"{module.stem}.module.kmc.o"
+        obj.unlink(missing_ok=True)
+        text = kmc_text_blob.module_text(repo, module, start, end, covered[0]["name"], obj)
+        for row, (wrapper, text_bin, stamp) in zip(covered, outputs):
+            offset = c_modules.address(row["name"]) - start
+            text_bin.write_bytes(text[offset:offset + int(row["byte_count"], 16)])
+            kmc_text_blob.write_blob_wrapper(wrapper, text_bin, row["name"])
+            stamp.write_text(key + "\n")
+
     for row in rows:
         name = row["name"]
+        if name in in_module:
+            continue
         source = repo / "src" / "c_targets" / f"{name}.c"
         wrapper = split_dir / f"{name}.wrapper.s"
         text_bin = build_dir / f"{name}.text.bin"

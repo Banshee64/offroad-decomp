@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(ROOT / "scripts"))
+from c_modules import resolve_includes  # functions merged into modules
 HARNESS = r'''
 #include <assert.h>
 #include <stdint.h>
@@ -128,7 +131,7 @@ def main():
     includes = '\n'.join(f'#include "{directory}/func_{name}.c"' for name in names)
     with tempfile.TemporaryDirectory(prefix='object-dispatch-initialization-') as tmp:
         source, binary = Path(tmp) / 'test.c', Path(tmp) / 'test'
-        source.write_text(HARNESS.replace('@SOURCES@', includes))
+        source.write_text(resolve_includes(HARNESS.replace('@SOURCES@', includes)))
         subprocess.run(['cc', '-m32', '-std=gnu99', '-O2', '-Wall', '-Wextra', '-Werror',
                         '-no-pie', '-fno-strict-aliasing', '-fsanitize=undefined',
                         '-fno-sanitize-recover=all', '-I', str(ROOT), '-I', str(ROOT / 'include'),
