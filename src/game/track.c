@@ -52,9 +52,10 @@ extern float RandSigned(void);
 extern u32 gSlideBoostItemFlag, gObjDoubleListMask;
 extern s32 gSlideSpawnTemplates[];
 
-/* Empty link-play stubs. LinkStubDropped runs when linked players drop out. */
+/* Empty link-play stubs. LinkStubDropped runs when linked players drop out;
+ * the front-end overlay creates TrackStubTask as a task. */
 void LinkStubDropped(void) {}
-void TrackUnused1(void) {}
+void TrackStubTask(void) {}
 void LinkStubTask(void) {}
 
 /* Empty link stub; callers pass a RaceLinkPacket slot state (3 or 7). */
@@ -66,8 +67,8 @@ void LinkSendStub(void)
 {
 }
 
-/* Empty stub. */
-void TrackUnused2(void)
+/* Empty stub; the front-end overlay calls it before creating TrackStubTask. */
+void TrackStub(void)
 {
 }
 
@@ -121,18 +122,20 @@ void ArcadeStubCount(s32 event)
 {
 }
 
-/* Empty stub. */
-void TrackUnused3(void)
+/* Empty: the cabinet read count words of its settings memory at offset into
+ * buffer. The front-end overlay checksums nine blocks read with it. */
+void ArcadeStubRead(s32 offset, s32 count, s32 *buffer)
+{
+}
+
+/* Empty: the cabinet wrote count words of data to its settings memory at
+ * offset. */
+void ArcadeStubWrite(s32 offset, s32 count, s32 *data)
 {
 }
 
 /* Empty stub. */
-void TrackUnused4(void)
-{
-}
-
-/* Empty stub. */
-void TrackUnused5(void)
+void TrackUnused1(void)
 {
 }
 
@@ -890,7 +893,7 @@ loop:
 }
 
 /* Empty stub; nothing calls it. */
-void TrackUnused6(void)
+void TrackUnused2(void)
 {
 }
 
@@ -901,7 +904,7 @@ void TrackUnusedExitTask(void)
 }
 
 /* Empty stub; nothing calls it. */
-void TrackUnused7(void)
+void TrackUnused3(void)
 {
 }
 

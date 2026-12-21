@@ -125,8 +125,31 @@ it to 0x8030CA40 before calling into it. Named entry points:
 | 0x8031C454 | `FrontEndMenuTask` | Menu task; takes a menu table |
 | 0x8031EF68 | `gFrontEndMainMenu` | Data, not code: the main menu table |
 
-The overlay is not part of the indexed code. Its functions are known from
-disassembly only.
+Layout: ROM 0x38A370-0x39FC10 (0x158A0 bytes, stored raw), loaded to
+0x8030CA40-0x803222E0. Code runs to 0x8031D0B0 (232 functions, listed in
+`configs/offroad.us.overlay_functions.tsv`; no branch crosses a return, so
+every return ends a function), then read-only data (switch tables from
+0x803204D0 ...) and data (menu tables, screen table `0x8031E6B4`, shop prices
+`0x8031E5C4`); its BSS follows (0x80322B68 ...). Pad words split the code into
+at least six objects: 0x8030CA40, 0x8030D690, 0x80313C80, 0x803140A0,
+0x80315880 and 0x80315AD0 (the last one, 30 KB, may hold several objects
+that end aligned).
+
+It was built like the game code: KMC GCC 2.7.2 -O2 -g (the first object's
+functions match with the game's flags). The build splits the asset into
+labelled words at each function (`scripts/generate_c_integration.py`), so a
+module under `src/frontend` replaces overlay rows like main-code rows;
+`c_modules.rom_offset` maps overlay addresses to the ROM. A draft of the
+first object is in `src/nonmatching/frontend/fe_main.c` (9 of 13 functions
+match).
+
+What the first object shows: an upgrade shop (`0x8030CB34`: one level of
+engine, tires, nitro, top speed or boost per purchase, at most 10, paid from
+`gPlayerCash`, spend added to tuning word 5), an automatic/manual shift choice
+(`0x8030CDD4`, audits 0x9A/0x9B), a checksum of the cabinet settings memory
+(`ArcadeStubRead` blocks) and the qualifying results record. The overlay also
+writes `gAiDifficulty`, `gAiPacing`, `gQualifyMode`, `gQualifyStage` and
+`gContinuePlayer`, which the main code only reads.
 
 ## Main global tables
 

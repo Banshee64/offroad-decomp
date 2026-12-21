@@ -7,6 +7,7 @@ from pathlib import Path
 
 from kmc_text_blob import KMC_RODATA_RE, SECTION_SYMBOL_ADDRS, RELOC_SECTION_RE, read_function_symbol
 from verify_fx_constructor_data import POOL_RELOC_RE
+from c_modules import rom_offset
 
 # Standalone KMC objects pad these pools to 16 bytes. In the linked ROM the
 # next mapped pool begins immediately after the listed payload, at 8-byte alignment.
@@ -107,7 +108,7 @@ def main() -> int:
             print(f"{name}\tunsupported\t{len(data)}\t{unsupported or 'empty pool'}")
             failed = True
             continue
-        start = sections[".rodata"] - 0x80000000 + 0xC00
+        start = rom_offset(sections[".rodata"])
         payload_size = payload_sizes.get(name, len(data))
         if name in module_objs:
             # The object's own alignment padding: zeros past the last pool.

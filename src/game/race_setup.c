@@ -57,7 +57,7 @@ extern s32 gNewRecordTruck;
 extern s32 gAttractResetFlag; /* write-only: cleared on the attract-mode reset, never read */
 extern float gTrackDifficulty[];
 extern volatile s32 gSoundStopPending;
-extern s32 gFirstBootMenu; /* write-only: 0 on the menu entry, gFirstBoot on the first boot, never read */
+extern s32 gFirstBootMenu; /* 0 on the menu entry, gFirstBoot on the first boot; read by the front-end overlay */
 extern s32 gFirstBoot;
 extern s32 gRecordTrack;
 extern void GfxPlaceListBuffers(s32);

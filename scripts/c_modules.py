@@ -23,7 +23,23 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 MODULE_RE = re.compile(r"/\*\s*module:\s*(0x[0-9A-Fa-f]{8})\s+(0x[0-9A-Fa-f]{8})\s*\*/")
 VIEW_DIR = REPO / "build" / "function_views"
-SOURCE_DIRS = ("src/game", "src/audio", "src/libultra", "src/libgcc")
+SOURCE_DIRS = ("src/game", "src/audio", "src/libultra", "src/libgcc", "src/frontend")
+
+# Code loaded at run time from an asset: (asset, RAM start, ROM start, end of
+# code, end of the asset). Its function starts are listed in
+# configs/offroad.us.overlay_functions.tsv.
+OVERLAYS = (
+    ("asset_05", 0x8030CA40, 0x38A370, 0x8031D0B0, 0x803222E0),  # front end
+)
+OVERLAY_FUNCTIONS = REPO / "configs" / "offroad.us.overlay_functions.tsv"
+
+
+def rom_offset(addr: int) -> int:
+    """ROM offset of a code or data address (main segment or an overlay)."""
+    for _asset, ram, rom, _code_end, end in OVERLAYS:
+        if ram <= addr < end:
+            return addr - ram + rom
+    return addr - 0x80000400 + 0x1000
 
 
 def address(name: str) -> int:

@@ -90,8 +90,9 @@ void SpriteQuadDraw3D(DrawSprite3D *input, u32 paletteBase, u32 imageBase) {
     GfxDrawSprite(gSpriteQuad);
 }
 
-/* Retained as a standalone no-op stack wrapper in the retail image. */
-void SpriteQuadUnused1(void) {
+/* Empty but for a 12-byte frame; the front-end overlay calls it after
+ * SpriteQuadDraw3D. */
+void SpriteQuadEndStub(void) {
     s32 local[3];
 }
 

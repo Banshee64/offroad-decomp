@@ -30,7 +30,7 @@ void TruckSelectUnused1(void)
 {
 }
 
-/* Empty stub; no callers or pointers found. */
-void TruckSelectUnused2(void)
+/* Empty; the front-end overlay calls it when it resets its screens. */
+void TruckSelectStub(void)
 {
 }

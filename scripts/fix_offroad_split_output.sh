@@ -97,13 +97,13 @@ if ! rg -q '^all-c:' "$makefile"; then
   perl -0pi -e 's{^(\trm -f \$\(BUILD_DIR\)/\$\(TARGET\)\.elf .*\$\(TARGET\)\.z64\n)}{$1\t rm -f \$(BUILD_DIR)/\$(TARGET).c.elf \$(BUILD_DIR)/\$(TARGET).c.bin \$(BUILD_DIR)/\$(TARGET).c.map \$(TARGET).c.z64\n\t rm -f \$(C_SEG_OBJS) \$(C_FUNC_OBJS)\n\t rm -f \$(C_FUNC_TEXT_BINS) \$(addprefix \$(BUILD_DIR)/,\$(addsuffix .text.full.bin,\$(C_FUNC_NAMES))) \$(addprefix \$(BUILD_DIR)/,\$(addsuffix .text.kmc.o,\$(C_FUNC_NAMES)))\n\t rm -f \$(C_SEG_SRCS) \$(C_FUNC_WRAPPERS) \$(C_LD_SCRIPT)\n}m' "$makefile"
   cat >> "$makefile" <<'MAKE'
 
-$(C_SEG_SRCS) $(C_LD_SCRIPT): ../../scripts/generate_c_integration.py $(C_REPLACEMENTS) $(TARGET).s
+$(C_SEG_SRCS) $(C_LD_SCRIPT): ../../scripts/generate_c_integration.py $(C_REPLACEMENTS) $(TARGET).s ../../configs/offroad.us.overlay_functions.tsv ../../scripts/c_modules.py
 	../../scripts/generate_c_integration.py $(C_REPLACEMENTS)
 
 $(BUILD_DIR)/offroad.us.seg%.o: offroad.us.seg%.s Makefile $(MAKEFILE_SPLIT) $(MIO0_FILES) $(LEVEL_FILES) $(MUSIC_FILES) | $(BUILD_DIR)
 	$(AS) $(C_ASFLAGS) -o $@ $<
 
-$(BUILD_DIR)/c_replacements.stamp: $(C_REPLACEMENTS) $(wildcard $(addprefix ../../src/c_targets/,$(addsuffix .c,$(C_FUNC_NAMES)))) $(shell find ../../src/game ../../src/audio ../../src/libultra ../../src/libgcc -name "*.[cs]" 2>/dev/null) $(shell find ../../include -name '*.h') ../../scripts/build_c_replacements.py ../../scripts/kmc_text_blob.py ../../scripts/c_modules.py | $(BUILD_DIR)
+$(BUILD_DIR)/c_replacements.stamp: $(C_REPLACEMENTS) $(wildcard $(addprefix ../../src/c_targets/,$(addsuffix .c,$(C_FUNC_NAMES)))) $(shell find ../../src/game ../../src/audio ../../src/libultra ../../src/libgcc ../../src/frontend -name "*.[cs]" 2>/dev/null) $(shell find ../../include -name '*.h') ../../scripts/build_c_replacements.py ../../scripts/kmc_text_blob.py ../../scripts/c_modules.py | $(BUILD_DIR)
 	../../scripts/build_c_replacements.py $(C_REPLACEMENTS) .
 
 $(C_FUNC_WRAPPERS) $(C_FUNC_TEXT_BINS): $(BUILD_DIR)/c_replacements.stamp
