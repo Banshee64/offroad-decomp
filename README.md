@@ -7,9 +7,7 @@ This repository contains **no game data**: no ROM, no extracted assets, no
 SDK files or compilers, and no assembly disassembled from the ROM. You must
 supply your own legally obtained ROM and toolchain.
 
-Much of the work was done with AI coding assistants (OpenAI Codex, Anthropic
-Claude). Recovered names, types and comments are research hypotheses: a byte
-match shows the code compiles identically, not that a name is the original.
+> **Disclaimer:** this project was written with heavy AI assistance (OpenAI's Codex, and Anthropic's Claude through Claude Code). Every matched function compiles to the retail bytes and the full build is checked against the ROM, but recovered names, types and comments are research hypotheses: a byte match shows the code compiles identically, not that a name is the original. Review it as you would any AI-assisted code.
 
 ## Status
 
