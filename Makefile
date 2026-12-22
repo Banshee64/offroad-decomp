@@ -1,4 +1,4 @@
-.PHONY: all clean diff split rebuild c-rebuild assets asset-loading asset-geometry vehicle-obj model-lod group-traversal preload-init texture-upload function-index simple-leafs scheduler-calls probe-c probe-c-variants probe-kmc-variants probe-kmc-variants-full probe-kmc-leaf-targets probe-kmc-targets ido-build probe-ido-variants probe-ido53-variants probe-ido71-variants sdk-object-matches sdk-noa9801-object-matches sdk-os20j-object-matches sdk-os20j-symbol-scan verify c-verify template
+.PHONY: all clean diff setup split rebuild c-rebuild assets asset-loading asset-geometry vehicle-obj model-lod group-traversal preload-init texture-upload function-index simple-leafs scheduler-calls probe-c probe-c-variants probe-kmc-variants probe-kmc-variants-full probe-kmc-leaf-targets probe-kmc-targets ido-build probe-ido-variants probe-ido53-variants probe-ido71-variants sdk-object-matches sdk-noa9801-object-matches sdk-os20j-object-matches sdk-os20j-symbol-scan verify c-verify template
 
 BASE_ROM := baseroms/offroad.us.z64
 SPLIT_DIR := split/offroad.us
@@ -6,6 +6,11 @@ BUILT_ROM := $(SPLIT_DIR)/offroad.us.z64
 C_BUILT_ROM := $(SPLIT_DIR)/offroad.us.c.z64
 
 all: rebuild
+
+# Fresh clone: split the ROM, index its functions and write stand-ins from
+# the ROM for the assembly the repository leaves out.
+setup: split function-index
+	python3 scripts/generate_local_sources.py
 
 split:
 	scripts/split_rom.sh $(BASE_ROM) configs/offroad.us.yaml $(SPLIT_DIR)
@@ -120,6 +125,7 @@ transform-pipeline:
 	tools/venv-unicorn/bin/python scripts/test_transform_pipeline_mips.py --report /tmp/offroad-transform-pipeline.json
 
 function-index:
+	mkdir -p notes
 	scripts/index_asm_functions.py $(SPLIT_DIR)/offroad.us.s --function-starts configs/offroad.us.function_starts.tsv --ignore-labels configs/offroad.us.function_label_ignores.txt > notes/offroad.us.functions.tsv
 
 simple-leafs:

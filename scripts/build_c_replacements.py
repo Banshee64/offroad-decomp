@@ -89,11 +89,16 @@ def main() -> int:
         if name in in_module:
             continue
         source = repo / "src" / "c_targets" / f"{name}.c"
+        if not source.exists():
+            # A fresh clone has no ROM-derived assembly: stand-ins written from
+            # your ROM by scripts/generate_local_sources.py (make setup).
+            generated = repo / "src" / "generated" / f"{name}.c"
+            source = generated if generated.exists() else source
         wrapper = split_dir / f"{name}.wrapper.s"
         text_bin = build_dir / f"{name}.text.bin"
         stamp = build_dir / f"{name}.replacement.sha256"
         if not source.exists():
-            raise SystemExit(f"missing source: {source}")
+            raise SystemExit(f"missing source: {source} (in a fresh clone, run `make setup`)")
         key = replacement_key(source, helper, name, row["byte_count"])
         if wrapper.exists() and text_bin.exists() and stamp.exists() and stamp.read_text().strip() == key:
             continue

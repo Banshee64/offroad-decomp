@@ -195,7 +195,7 @@ def load_symbol_addresses(repo: Path) -> dict[str, int]:
             if match:
                 symbols[match.group(1)] = int(match.group(2), 16)
 
-    manual_labels = repo / "ghidra" / "offroad.us.manual-labels.tsv"
+    manual_labels = repo / "configs" / "offroad.us.manual_labels.tsv"
     if manual_labels.exists():
         for line in manual_labels.read_text().splitlines()[1:]:
             parts = line.split("\t")

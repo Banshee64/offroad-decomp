@@ -171,7 +171,8 @@ file. Examples in the tree:
   once, in its subsystem header, with the type retail uses; source files
   do not keep their own `extern` copies or private type copies. When one
   function reads a symbol through another type, it uses a commented cast
-  at that use. `python3 tools/ngcc/decl_check.py game|ido|lib` compiles a
+  at that use. `python3 tools/ngcc/decl_check.py game|ido|lib|frontend`
+  (a maintainers' tool, not in the public repository) compiles a
   whole region as one unit and lists symbols whose declarations disagree
   (three camera globals are known exceptions; see offroad_camera.h).
 - **Headers affect many files.** A change to a shared header rebuilds
@@ -196,12 +197,16 @@ replacement, then:
 It needs local inputs that the public repository does not include: the US
 ROM at `baseroms/offroad.us.z64`, the SDK's KMC GCC under Wine, the IDO 5.3
 static recompilation in `tools/ido/5.3/`, the n64split tools, and a local
-split (`make split`). Ranges not yet in C are built from assembly scaffolds
-generated from your own split; see the top-level README. A full rebuild is
+split. In a fresh clone run `make setup` once: it splits the ROM, indexes
+its functions and writes stand-ins from your ROM for the assembly the
+repository leaves out (`src/generated/`, ignored by Git); see the top-level
+README. A full rebuild is
 slow (KMC runs under Wine). If KMC fails under Wine with "Error Code=487",
 use a separate `WINEPREFIX`. Do not run other KMC jobs at the same time.
 
 ### One file or module
+
+Maintainers use the native KMC replica (local only, see "Local-only tools"):
 
 ```sh
 python3 tools/ngcc/score.py src/game/obj_list.c   # native KMC replica: every function of a module

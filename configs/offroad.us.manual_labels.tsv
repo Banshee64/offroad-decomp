@@ -1,0 +1,57 @@
+addr	name	category	confidence	note
+0x8004f148	initEventAndVideoSystem	game	high	Called once from gameMainInit; initializes event queue, video/framebuffer state, SP/DP/PRENMI/VI messages, and graphics event threads.
+0x8004f3e0	setRenderBufferLayout	game	medium_high	Waits for inactive display buffers, selects one of ten render buffer layouts, then calls setupProjectionMatrix.
+0x8004f600	finishCurrentDisplayList	game	high	Writes RDP/RSP display-list terminators, records display-list byte count, clears active display-list index, then sends graphics message 4.
+0x8004f6f4	eventDispatchThreadEntry	game	high	Thread entry passed to osCreateThread; loops on graphics event queue and dispatches messages 1 through 5.
+0x8004f7a4	palTimerThreadEntry	game	medium_high	PAL-only timer thread; waits on timer queue and invokes callback pointer at 0x80088390 when present.
+0x8004f7f0	handleSpTaskDoneEvent	game	high	Dispatcher message 1; handles OS_EVENT_SP completion/yield state and starts/finishes graphics work.
+0x8004f8e0	handleDpDoneEvent	game	high	Dispatcher message 2; handles OS_EVENT_DP, framebuffer swap state, VI mode tweaks, and osViSwapBuffer.
+0x8004faa8	handleViEvent	game	high	Dispatcher message 3; uses osViGetCurrentFramebuffer and advances display buffer state on VI events.
+0x8004fbd0	startNextGraphicsTask	game	medium_high	Dispatcher message 4; chooses pending/current graphics tasks and starts or yields SP work.
+0x8004fd3c	handlePreNmiEvent	game	high	Dispatcher message 5; restores VI state, blacks video, and performs pre-NMI shutdown cleanup.
+0x8004fe60	sendEventMsg4	game	high	Sends message 4 to the graphics event queue at 0x801039a0.
+0x8004fe8c	startRspTask	game	high	Calls osWritebackDCacheAll, osSpTaskLoad, and osSpTaskStartGo for a graphics task pointer.
+0x8004fec4	buildDisplayBufferSwapTask	game	medium_high	Builds a small task/display-list payload for buffer swap bookkeeping.
+0x8004e8e0	pushDmaRequestFront	game	medium_high	Interrupt-masked insertion into OffroadDmaRequestQueue; used when request flag 0x10 is set.
+0x8004e960	pushDmaRequestBack	game	medium_high	Interrupt-masked insertion into OffroadDmaRequestQueue; default pending request insertion path.
+0x8004e9e0	unlinkDmaRequest	game	medium_high	Alias for existing unlinkPiDmaRequest; removes an OffroadDmaRequest from a queue and clears next/prev.
+0x8004eae0	popDmaRequestBack	game	medium_high	Removes the queue tail through unlinkDmaRequest; no current direct use in the worker path.
+0x8004ecf8	enqueueOrStartDmaRequest	game	high	Starts request immediately if no current request is active, otherwise enqueues by priority/order flags.
+0x8004ebf0	submitChunkedDmaRequest	game	high	Splits ROM-to-DRAM DMA into 0x6000-byte OffroadDmaRequest nodes and optionally waits for completion.
+0x8005d880	osSpTaskLoad	sdk	high	Canonical SDK label from corrected local SDK table.
+0x8005da8c	osSpTaskStartGo	sdk	high	Canonical SDK label from corrected local SDK table.
+0x8005dac0	osSpTaskYield	sdk	high	Canonical SDK label from corrected local SDK table.
+0x8005dae0	osSpTaskYielded	sdk	high	Canonical SDK label from corrected local SDK table.
+0x8005db30	osViGetCurrentFramebuffer	sdk	high	Canonical SDK label from corrected local SDK table.
+0x8005e0c0	osViSwapBuffer	sdk	high	Canonical SDK label from corrected local SDK table.
+0x8005e710	osContInit	sdk	high	Canonical SDK label from corrected local SDK table.
+0x8005ea50	osContSetCh	sdk	high	Canonical SDK label from corrected local SDK table.
+0x800626a0	osSetEventMesg	sdk	high	Canonical SDK label; function writes __osEventStateTab entry under disabled interrupts.
+0x80062810	osSetTimer	sdk	high	Canonical SDK label from corrected local SDK table.
+0x80066390	__osSiRawReadIo	sdk	high	Exact semantic match and the osInitialize PIF read call prove SI raw I/O; generated alFxPull and __osSpRawReadIo labels are collisions.
+0x80043c50	initSchedulerItemPool	game	high	Zeros and links the 135-entry 0x4b0-byte scheduler item pool; initializes active/free/current scheduler globals.
+0x80043cf0	createSchedulerItem	game	high	Allocates one scheduler item from the free list and pushes it onto the active list head.
+0x80043d68	createSchedulerItemAfterCurrent	game	medium_high	Allocates one scheduler item, then moves it after the current scheduler cursor.
+0x80043dbc	schedulerCallbackTrampoline	game	high	Runs the current item's callback repeatedly, destroys on negative delay, or yields on positive delay.
+0x80043e28	createSchedulerCallbackTask	game	high	Allocates a scheduler item, stores callback at +0x04, and installs schedulerCallbackTrampoline at +0x68.
+0x80043e6c	createSchedulerCallbackTaskAfterCurrent	game	medium_high	Creates a wrapped callback task, then inserts it after the current scheduler cursor.
+0x80043ebc	setCurrentSchedulerCallbackAndDelay	game	high	Stores callback at current item +0x04 and delay at +0x10.
+0x80043efc	tickSchedulerItems	game	medium_high	Walks active scheduler items, decrements delays, and runs ready items via wait/list helper 0x8004d4b8.
+0x80043fbc	yieldCurrentSchedulerItem	game	high	Sets current item delay and parks/yields it through wait/list helper 0x8004d4b8.
+0x80043ff0	destroyCurrentSchedulerItem	game	high	Removes current scheduler item from the active list and returns it to the free list.
+0x8004407c	destroySchedulerItem	game	high	Removes a non-current scheduler item by pointer and returns it to the free list.
+0x800440e8	destroySchedulerItemsByMask	game	high	Removes non-current scheduler items whose classMask matches a masked value.
+0x80044158	findSchedulerItemByMask	game	high	Finds a non-current scheduler item whose classMask matches a masked value.
+0x800441a8	findSchedulerItemByMaskPredicate	game	medium_high	Finds a non-current scheduler item by masked classMask and predicate callback.
+0x8004424c	findSchedulerItemByEntry	game	high	Finds a scheduler item whose entry field matches the given function pointer.
+0x80044278	findSchedulerItemByEntryPredicate	game	medium_high	Finds a scheduler item by entry function pointer and predicate callback.
+0x8004d3f4	saveSchedulerContext	game	high	Saves ra, sp, fp, gp, s0-s7, and f20-f30 into an OffroadSchedulerContext.
+0x8004d444	restoreSchedulerContext	game	high	Restores an OffroadSchedulerContext and jumps to its saved return address.
+0x8004d4b8	switchSchedulerContext	game	high	Saves one OffroadSchedulerContext, restores another, and jumps to its saved return address.
+0x8004f528	schedulerContextPreRestoreHook	game	medium	Empty hook called before scheduler context restoration.
+0x8004f530	schedulerContextPostRestoreHook	game	medium	Empty hook called after scheduler stack/frame/global pointer restoration.
+0x800d6840	schedulerItemPool	data	high	135-entry OffroadSchedulerItem pool, stride 0x4b0, zeroed by initSchedulerItemPool.
+0x80100104	activeSchedulerItemHead	data	high	Head pointer for active scheduler item singly linked list.
+0x80103ab8	freeSchedulerItemHead	data	high	Head pointer for free scheduler item singly linked list.
+0x80106000	currentSchedulerItem	data	high	Current scheduler item/list cursor while active list is walked.
+0x80106728	rootSchedulerContext	data	high	Saved root OffroadSchedulerContext used when yielding into/out of scheduler items.

@@ -12,6 +12,7 @@ asm/
 assets/
 build/
 notes/
+src/generated/
 ghidra/
 
 # Local tools and environments
