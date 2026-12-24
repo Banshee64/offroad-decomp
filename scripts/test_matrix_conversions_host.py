@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Check RSP matrix word layout, signed conversion, truncation and identity."""
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 HARNESS = r'''
@@ -59,7 +62,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="offroad-matrix-") as directory:
         source = Path(directory) / "test.c"
         binary = Path(directory) / "test"
-        source.write_text(HARNESS)
+        source.write_text(resolve_includes(HARNESS))
         for optimization in ("-O0", "-O2"):
             subprocess.run(["cc", "-std=c99", optimization, "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT),

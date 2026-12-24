@@ -2,7 +2,7 @@
 
 Bugs, dead code and leftovers found while reading the retail code. The
 matching source keeps every one of them, because it must compile to the
-same bytes. Do not "fix" them in `src/c_targets/`.
+same bytes. Do not "fix" them in the sources.
 
 All of these come from reading the code. None has been checked in the
 running game, so the effect on play is a reading, not an observation.

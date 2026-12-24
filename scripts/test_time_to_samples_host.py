@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Check the recovered 16-sample-aligned libaudio timing conversion."""
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "src/c_targets/func_8005C9AC.c"
+SOURCE = function_source("func_8005C9AC")
 
 HARNESS = r'''#include "FUNC_SOURCE"
 

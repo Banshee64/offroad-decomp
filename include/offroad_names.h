@@ -860,7 +860,6 @@
 #define __osSpGetStatus func_80066120 /* returns SP_STATUS (0xA4040010); caller osSpTaskYielded 8005DAE0 (its comment already says __osSpGetStatus) */
 #define __osSpSetStatus func_80066130 /* writes SP_STATUS (0xA4040010); callers osSpTaskLoad (0x2B00), osSpTaskStartGo (0x125), osSpTaskYield (0x400) whose comments already say __osSpSetStatus */
 #define __osSpSetPc func_80066140 /* if SP_STATUS & 1 (halted) writes SP_PC 0xA4080000 and returns 0, else -1; osSpTaskLoad 8005D880 sets 0x04001000 (comment says __osSpSetPc) */
-#define __osSpUnused1 func_80066168 /* empty, after __osSpSetPc in the same object; no callers */
 #define __osSpRawStartDma func_80066170 /* (direction, devAddr, dramAddr, size): 8-byte alignment asserts, -1 if __osSpDeviceBusy, writes SP_MEM_ADDR 0xA4040000, SP_DRAM_ADDR = K0_TO_PHYSICAL(dram), RD_LEN/WR_LEN = size-1 by direction; caller osSpTaskLoad 8005D880 */
 #define __osViInit func_80066270 /* bzero (80061790) of the two VI contexts D_80085DB0, __osViCurr/__osViNext (D_80085E10/14) = [0]/[1], retraceCount 1, framep 0x80000000, modep by osTvType (PAL/MPAL/NTSC tables), state 0x20, waits VI_CURRENT (0xA4400010) <= 10, VI_CONTROL 0xA4400000 = 0, then __osViSwapContext 8005E110; caller osCreateViManager 8005DB70 */
 #define __osViGetCurrentContext func_80066380 /* returns __osViCurr (D_80085E10); caller the VI manager thread 8005DD08 */

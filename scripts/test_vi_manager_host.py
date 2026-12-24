@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Check recovered VI-manager layouts and one-time initialization protocol."""
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 ABI_CONSTRUCTOR = r'''
@@ -118,13 +121,13 @@ def main():
         directory = Path(directory)
         for name, text in (("constructor_abi.c", ABI_CONSTRUCTOR), ("loop_abi.c", ABI_LOOP)):
             source = directory / name
-            source.write_text(text)
+            source.write_text(resolve_includes(text))
             subprocess.run(["mips64-elf-gcc", "-std=c11", "-mabi=32", "-EB",
                             "-fsyntax-only", "-I", str(ROOT), "-I", str(ROOT / "include"),
                             str(source)], check=True)
         source = directory / "test.c"
         binary = directory / "test"
-        source.write_text(HARNESS)
+        source.write_text(resolve_includes(HARNESS))
         for optimization in ("-O0", "-O2"):
             subprocess.run(["cc", "-std=c99", optimization, "-fsanitize=undefined",
                             "-fno-sanitize-recover=all", "-I", str(ROOT),

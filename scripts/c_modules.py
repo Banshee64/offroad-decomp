@@ -21,6 +21,10 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+# A K&R definition head so far: name(identifier list), then parameter
+# declarations (`ALSynth *drvr;`), the last one not yet terminated.
+KR_HEAD_RE = re.compile(r"\w+\s*\(\s*(?!void\b)[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*\)\s*(?:[^;{()]+;\s*)*[^;{()]+$")
+KR_DEF_RE = re.compile(r"\w+\s*\(\s*(?!void\b)[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*\)\s*(?:[^;{()]+;\s*)+$")
 MODULE_RE = re.compile(r"/\*\s*module:\s*(0x[0-9A-Fa-f]{8})\s+(0x[0-9A-Fa-f]{8})\s*\*/")
 VIEW_DIR = REPO / "build" / "function_views"
 SOURCE_DIRS = ("src/game", "src/audio", "src/libultra", "src/libgcc", "src/frontend")
@@ -85,6 +89,13 @@ def aliases(repo: Path = REPO) -> dict[str, str]:
     return table
 
 
+def is_definition_head(head: str) -> bool:
+    """The text before a top-level brace is a function head: ANSI (ends with
+    ')') or K&R (an identifier list, then the parameter declarations)."""
+    head = head.rstrip()
+    return head.endswith(")") or bool(KR_DEF_RE.search(head))
+
+
 def items(text: str) -> list[tuple[str, str | None]]:
     """Split C source into top-level items: (text, defined function or None).
 
@@ -100,7 +111,7 @@ def items(text: str) -> list[tuple[str, str | None]]:
         name = None
         if head_end is not None:
             head = re.sub(r"/\*.*?\*/|//[^\n]*", "", text[start:head_end], flags=re.S)
-            if head.rstrip().endswith(")"):
+            if is_definition_head(head):
                 m = re.search(r"(\w+)\s*\(", head)
                 name = m.group(1) if m else None
         out.append((chunk, name))
@@ -154,12 +165,15 @@ def items(text: str) -> list[tuple[str, str | None]]:
             depth -= 1
             if depth == 0:
                 head = re.sub(r"/\*.*?\*/|//[^\n]*", "", text[start:head_end], flags=re.S)
-                if head.rstrip().endswith(")"):
+                if is_definition_head(head):
                     k = text.find("\n", i)
                     close(n if k < 0 else k + 1)
                     head_end = None
                     i = k + 1 if k >= 0 else n
                     continue
+        elif c == ";" and depth == 0 and KR_HEAD_RE.search(
+                re.sub(r"/\*.*?\*/|//[^\n]*", "", text[start:i], flags=re.S)):
+            pass  # a K&R definition: parameter declarations before the body
         elif c == ";" and depth == 0:
             k = text.find("\n", i)
             rest = text[i + 1:(n if k < 0 else k)]

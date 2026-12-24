@@ -13,12 +13,12 @@ supply your own legally obtained ROM and toolchain.
 
 - Indexed code: 496,176 bytes in 1,302 function ranges: the main program
   and the front-end overlay (menus, truck select, best times; asset 0x05).
-- **488,300 bytes (98.4%)** in 1,258 ranges are C that compiles to the
-  retail bytes exactly. Of that, 487,308 bytes are clean C with no inline
+- **488,364 bytes (98.4%)** in 1,259 ranges are C that compiles to the
+  retail bytes exactly. Of that, 487,372 bytes are clean C with no inline
   asm; 2 ranges (992 bytes, the Controller Pak open/init code) keep inline
   asm the original also needed to move `$sp` onto a separate stack
   (`configs/offroad.us.inherent_asm.tsv`).
-- 42 ranges (6,124 bytes) were hand-written assembly in the retail build
+- 41 ranges (6,060 bytes) were hand-written assembly in the retail build
   (libultra `.s` routines, the compiler's 64-bit integer runtime, the
   game's context switch); see `configs/offroad.us.handwritten_asm.tsv`.
   Leaving those out, clean C covers **99.4% of compiler-generated code**.
@@ -38,8 +38,9 @@ supply your own legally obtained ROM and toolchain.
 
 ### Readability
 
-- Most code is grouped into modules, one per retail object, under
-  `src/game/`, `src/audio/` and `src/frontend/`.
+- Almost all code is grouped into modules, one per retail object, under
+  `src/game/`, `src/audio/`, `src/frontend/` and `src/libultra/` (the SDK
+  libraries, laid out like ultralib: `audio/`, `gu/`, `io/`, `libc/`, `os/`).
 - About 2,200 functions and globals have names in `include/offroad_names.h`,
   each with a short note on the evidence (names marked "(medium)" rest on
   less of it). The names are aliases of the address-based symbols the build
@@ -51,8 +52,8 @@ supply your own legally obtained ROM and toolchain.
 
 | Path | Contents |
 | --- | --- |
-| `src/game/`, `src/audio/`, `src/frontend/` | Matched C modules: one file per retail object |
-| `src/c_targets/` | Matched C for ranges not yet grouped, one file per range |
+| `src/game/`, `src/audio/`, `src/frontend/`, `src/libultra/` | Matched C modules: one file per retail object |
+| `src/c_targets/` | The few matched functions outside a module, one file per range |
 | `src/nonmatching/` | Drafts that do not match yet, plus host-test helpers |
 | `include/` | Shared types, names and subsystem headers |
 | `configs/` | Split config, symbol addresses, function index inputs, C replacement manifest |

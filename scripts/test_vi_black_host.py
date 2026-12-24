@@ -2,8 +2,11 @@
 """Check osViBlack flag preservation and interrupt-protected context selection."""
 
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS = r'''
@@ -53,7 +56,7 @@ int main(void) {
 with tempfile.TemporaryDirectory() as temp:
     source = Path(temp) / "vi_black.c"
     binary = Path(temp) / "vi_black"
-    source.write_text(HARNESS)
+    source.write_text(resolve_includes(HARNESS))
     subprocess.run(["gcc", "-std=c89", "-Wall", "-Wextra", "-Werror",
                     "-I", str(ROOT), "-I", str(ROOT / "include"),
                     str(source), "-o", str(binary)], check=True)

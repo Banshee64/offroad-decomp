@@ -68,22 +68,6 @@ SECTION_SYMBOL_ADDRS = {
     "func_8004D1B4": {".rodata": 0x80087A50},
     # Controller Pak result switches: two jump tables (6 + 7 words).
     "func_8004E248": {".rodata": 0x80087A60},
-    # osAiSetFrequency's unsigned-int-to-float conversion uses this SDK pool.
-    "func_8005D6B0": {".rodata": 0x80087C60},
-    # __osViSwapContext's unsigned field-scale conversion uses this SDK pool.
-    "func_8005E110": {".rodata": 0x80087C70},
-    "func_80060F10": {".rodata": 0x80087C80},
-    "func_80062E74": {".rodata": 0x80087D28},
-    "func_80064220": {".rodata": 0x80087D70},
-    "func_80064B40": {".rodata": 0x80087DB8},
-    "func_80064C44": {".rodata": 0x80087DD0},
-    "func_800650E0": {".rodata": 0x80087E60},
-    "func_800652CC": {".rodata": 0x80087E68},
-    "func_80065390": {".rodata": 0x80087E90},
-    "func_80065754": {".rodata": 0x80087EA0},
-    "func_80065944": {".rodata": 0x80087ED0},
-    "func_80065ED8": {".rodata": 0x80087ED8},
-    "func_80065F70": {".rodata": 0x80087EF0},
 }
 
 

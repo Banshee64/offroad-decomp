@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Check the recovered physical-voice allocator's lame-list preference."""
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "src/c_targets/func_8005CCC8.c"
+SOURCE = function_source("func_8005CCC8")
 
 HARNESS = r'''#include "FUNC_SOURCE"
 

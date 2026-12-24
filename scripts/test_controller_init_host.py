@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Exercise controller startup timing, idempotence, and DMA sequencing."""
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS = r'''
@@ -79,7 +82,7 @@ int main(void) {
 with tempfile.TemporaryDirectory() as temp:
     source = Path(temp) / "test.c"
     executable = Path(temp) / "test"
-    source.write_text(HARNESS)
+    source.write_text(resolve_includes(HARNESS))
     subprocess.run(["gcc", "-std=c99", "-Wall", "-Wextra", "-Werror",
                     "-I", str(ROOT), "-I", str(ROOT / "include"),
                     str(source), "-o", str(executable)], check=True)

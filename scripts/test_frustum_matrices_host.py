@@ -3,6 +3,9 @@
 import subprocess
 import tempfile
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parent.parent
 HARNESS = r'''
@@ -87,7 +90,7 @@ def main():
                 "cc", "-std=c99", "-fgnu89-inline", optimization,
                 "-fsanitize=undefined", "-fno-sanitize-recover=all",
                 "-I", str(ROOT / "include"), str(source),
-                *[str(ROOT / "src/c_targets" / (name + ".c")) for name in
+                *[str(function_source(name)) for name in
                   ("func_8005D1A0", "func_8005D420", "func_8005D560")],
                 "-lm", "-o", str(binary)
             ], check=True)

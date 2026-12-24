@@ -108,7 +108,8 @@ consumers. In `DrawBlit`, `palette` is at 0x04 and `texture` (the image) at
 
 ## Rules for matching edits
 
-Every file in `src/c_targets/` and every module in `src/game/` compiles to
+Every file in `src/c_targets/` and every module (`src/game/`, `src/audio/`,
+`src/libultra/`, `src/frontend/`) compiles to
 exactly the retail bytes. A
 change that alters one byte breaks the ROM match. These rules keep edits
 safe.

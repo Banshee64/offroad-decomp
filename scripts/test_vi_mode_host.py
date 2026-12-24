@@ -2,11 +2,14 @@
 """Host regression test for the VI mode registration wrapper."""
 
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from c_modules import function_source, resolve_includes  # functions merged into modules
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "src/c_targets/func_8005DF00.c"
+SOURCE = function_source("func_8005DF00")
 
 HARNESS = r"""
 #define OFFROAD_HOST_TEST
