@@ -95,8 +95,8 @@ extern s32 gLogoMusic;
 extern s32 gCircuitResults[];
 extern s32 gTruckChoice[];          /* per player: its truck */
 extern u32 gFeSheetPalette;
-extern SheetDesc D_801FD7C0, D_80227E80, D_8025A7A0, D_802E18C0, D_802FC0A0;
-extern ObjTemplate D_8016E2C8[]; /* the cursor arrow object */
+extern SheetDesc gFeLogoDesc, gFeSheetDesc, gFePanelDescB, gFeFrameDesc, gFeSceneDesc;
+extern ObjTemplate gFeArrowTemplate[]; /* the cursor arrow object */
 
 extern s32 PadIsConnected(s32 port);
 extern void PakReadDirectory(OSPfs *pfs, OSPfsState *records, s32 *results, s32 *count);
@@ -163,28 +163,28 @@ extern DrawBlit gFeBlitScratch;
 extern s8 gFeGlyphs[];
 extern FePakSave gFePakSave;
 extern u32 gFeLogoPalette; /* logo palette */
-extern s32 D_80322B7C;
-extern s32 D_80322B80;
+extern s32 gFeCircuitResume;
+extern s32 gFeLogoAngleY;
 extern s32 gFeListRow; /* highlighted note / saved game */
-extern s32 D_80322B8C;
-extern s32 D_80322BD8;
-extern s32 D_80322BF8;
+extern s32 gFeQuitToCredits;
+extern s32 gFeLogoDepth;
+extern s32 gFeShowRecords;
 extern s32 gFeMenuCursor; /* menu cursor */
-extern s32 D_80322C20;
-extern s32 D_80322C38;
-extern u32 D_80322C40;
+extern s32 gFeLogoAngleZ;
+extern s32 gFeLogoAngleX;
+extern u32 gFePanelImage;
 extern FeMenu *gFeMenu; /* current menu */
-extern s32 D_80322C60;
-extern s32 D_80322C68;
+extern s32 gFeLogoViewX;
+extern s32 gFeLogoTimer;
 extern s32 gMenuScreen;
-extern u32 D_80322C74;
+extern u32 gFeScenePalette;
 extern u32 gFeLogoImage; /* logo image */
-extern u32 D_80322C84, D_80322C8C;
+extern u32 gFePanelPalette, gFeSceneImage;
 extern char *gFeSavedName;
-extern s32 D_80322CAC;
-extern u32 D_80322CB0;
+extern s32 gFeLogoCenterY;
+extern u32 gFeFrameImage;
 extern s32 gFeConfigPlayer;
-extern u32 D_80322CC4;
+extern u32 gFeFramePalette;
 extern s32 gFeMenuDone;
 extern s32 gFeListCount; /* notes listed */
 extern s32 gFeNoteIndex;
@@ -315,7 +315,7 @@ void FeTextDrawCentered(s32 x, s32 y, char *str);
  * literal, so the menus are defined after FePakErrorReplace. */
 /* section: .data 0x8031EBD0 */
 s32 gFeMsgTimer = 0; /* message page timer */
-s32 D_8031EBD4 = 0;
+s32 gFePakMenuRequested = 0;
 s32 gFeNoteStatus[16] = { 0 }; /* PakReadDirectory results per note */
 s32 gFeFreePages = 0; /* free pages */
 /* Truck names by truck; "XX" takes the saved game's number. */
@@ -323,24 +323,24 @@ char *gFeSaveNames[] = { "TROPHYXX", "MINIXX", "BUGGYXX", "HEAVYXX", "MONSTERXX"
 char *gFeDifficultyNames[] = { "VERY EASY", "EASY", "NORMAL", "HARD", "VERY HARD" }; /* difficulty names */
 s32 gFeSaveNameDigits[] = { 6, 4, 5, 5, 7, 7, 8, 7 }; /* offset of the "XX" */
 /* The intro logo pieces (FeLogoDraw). */
-DrawSprite3D D_8031EC70 = { 128, 108, { { -128, -108, 0 }, { 128, -108, 0 }, { 128, 108, 0 }, { -128, 108, 0 } }, 0, 255, 215, 0, 610 };
-DrawSprite3D D_8031ECBC = { 384, 108, { { -128, -108, 0 }, { 128, -108, 0 }, { 128, 108, 0 }, { -128, 108, 0 } }, 0, 255, 215, 0, 480 };
-DrawSprite3D D_8031ED08 = { 128, 244, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 894 };
-DrawSprite3D D_8031ED54 = { 384, 244, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 860 };
-DrawSprite3D D_8031EDA0 = { 128, 244, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 826 };
-DrawSprite3D D_8031EDEC = { 384, 244, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 826 };
-DrawSprite3D D_8031EE38 = { 128, 307, { { -128, -35, 0 }, { 128, -35, 0 }, { 128, 35, 0 }, { -128, 35, 0 } }, 0, 255, 70, 0, 783 };
-DrawSprite3D D_8031EE84 = { 384, 307, { { -128, -35, 0 }, { 128, -35, 0 }, { 128, 35, 0 }, { -128, 35, 0 } }, 0, 255, 70, 0, 740 };
-DrawSprite3D D_8031EED0 = { 128, 371, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 826 };
-DrawSprite3D D_8031EF1C = { 384, 371, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 826 };
+DrawSprite3D gFeLogoQuadTopL = { 128, 108, { { -128, -108, 0 }, { 128, -108, 0 }, { 128, 108, 0 }, { -128, 108, 0 } }, 0, 255, 215, 0, 610 };
+DrawSprite3D gFeLogoQuadTopR = { 384, 108, { { -128, -108, 0 }, { 128, -108, 0 }, { 128, 108, 0 }, { -128, 108, 0 } }, 0, 255, 215, 0, 480 };
+DrawSprite3D gFeLogoQuadBandL = { 128, 244, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 894 };
+DrawSprite3D gFeLogoQuadBandR = { 384, 244, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 860 };
+DrawSprite3D gFeLogoQuadAltBandL = { 128, 244, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 826 };
+DrawSprite3D gFeLogoQuadAltBandR = { 384, 244, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 826 };
+DrawSprite3D gFeLogoQuadMidL = { 128, 307, { { -128, -35, 0 }, { 128, -35, 0 }, { 128, 35, 0 }, { -128, 35, 0 } }, 0, 255, 70, 0, 783 };
+DrawSprite3D gFeLogoQuadMidR = { 384, 307, { { -128, -35, 0 }, { 128, -35, 0 }, { 128, 35, 0 }, { -128, 35, 0 } }, 0, 255, 70, 0, 740 };
+DrawSprite3D gFeLogoQuadLowL = { 128, 371, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 826 };
+DrawSprite3D gFeLogoQuadLowR = { 384, 371, { { -128, -28, 0 }, { 128, -28, 0 }, { 128, 28, 0 }, { -128, 28, 0 } }, 0, 255, 55, 0, 826 };
 
 void FeLogoZoomInit(void)
 {
-    D_80322B80 = D_80322C38 = D_80322C20 = 0x40000000;
-    D_80322BD8 = 0x200;
-    D_80322CAC = 0;
-    D_80322C60 = 0;
-    D_80322C68 = 0x180;
+    gFeLogoAngleY = gFeLogoAngleX = gFeLogoAngleZ = 0x40000000;
+    gFeLogoDepth = 0x200;
+    gFeLogoCenterY = 0;
+    gFeLogoViewX = 0;
+    gFeLogoTimer = 0x180;
 }
 
 void FeLogoZoomInStep(void)
@@ -349,35 +349,35 @@ void FeLogoZoomInStep(void)
 
     i = 0; /* one step: FeLogoZoomOutStep's frame loop with a count of 1 */
     do {
-        if (D_80322C68 > 320) {
-            D_80322B80 += 0xFF000000;
-            D_80322C38 += 0xFF000000;
-            D_80322C20 += 0xFF000000;
-            D_80322BD8 -= 8;
-        } else if (D_80322C68 == 320) {
+        if (gFeLogoTimer > 320) {
+            gFeLogoAngleY += 0xFF000000;
+            gFeLogoAngleX += 0xFF000000;
+            gFeLogoAngleZ += 0xFF000000;
+            gFeLogoDepth -= 8;
+        } else if (gFeLogoTimer == 320) {
             MusicPlayAtMusicVolume(gLogoMusic);
         }
-        D_80322C68--;
+        gFeLogoTimer--;
     } while (--i >= 0);
     FeLogoDraw();
 }
 
 void FeLogoDraw(void)
 {
-    SpriteQuadSetView(D_80322C60, D_80322CAC, D_80322BD8, D_80322C20, D_80322C38, D_80322B80);
-    SpriteQuadDraw3D(&D_8031EC70, gFeLogoPalette, gFeLogoImage);
-    SpriteQuadDraw3D(&D_8031ECBC, gFeLogoPalette, gFeLogoImage);
+    SpriteQuadSetView(gFeLogoViewX, gFeLogoCenterY, gFeLogoDepth, gFeLogoAngleZ, gFeLogoAngleX, gFeLogoAngleY);
+    SpriteQuadDraw3D(&gFeLogoQuadTopL, gFeLogoPalette, gFeLogoImage);
+    SpriteQuadDraw3D(&gFeLogoQuadTopR, gFeLogoPalette, gFeLogoImage);
     if (gLinkDisabled & 1) {
-        SpriteQuadDraw3D(&D_8031EDA0, gFeLogoPalette, gFeLogoImage);
-        SpriteQuadDraw3D(&D_8031EDEC, gFeLogoPalette, gFeLogoImage);
+        SpriteQuadDraw3D(&gFeLogoQuadAltBandL, gFeLogoPalette, gFeLogoImage);
+        SpriteQuadDraw3D(&gFeLogoQuadAltBandR, gFeLogoPalette, gFeLogoImage);
     } else {
-        SpriteQuadDraw3D(&D_8031ED08, gFeLogoPalette, gFeLogoImage);
-        SpriteQuadDraw3D(&D_8031ED54, gFeLogoPalette, gFeLogoImage);
+        SpriteQuadDraw3D(&gFeLogoQuadBandL, gFeLogoPalette, gFeLogoImage);
+        SpriteQuadDraw3D(&gFeLogoQuadBandR, gFeLogoPalette, gFeLogoImage);
     }
-    SpriteQuadDraw3D(&D_8031EE38, gFeLogoPalette, gFeLogoImage);
-    SpriteQuadDraw3D(&D_8031EE84, gFeLogoPalette, gFeLogoImage);
-    SpriteQuadDraw3D(&D_8031EED0, gFeLogoPalette, gFeLogoImage);
-    SpriteQuadDraw3D(&D_8031EF1C, gFeLogoPalette, gFeLogoImage);
+    SpriteQuadDraw3D(&gFeLogoQuadMidL, gFeLogoPalette, gFeLogoImage);
+    SpriteQuadDraw3D(&gFeLogoQuadMidR, gFeLogoPalette, gFeLogoImage);
+    SpriteQuadDraw3D(&gFeLogoQuadLowL, gFeLogoPalette, gFeLogoImage);
+    SpriteQuadDraw3D(&gFeLogoQuadLowR, gFeLogoPalette, gFeLogoImage);
     SpriteQuadEndStub();
 }
 
@@ -422,19 +422,19 @@ void FeLogoZoomOutStep(void)
 {
     s32 i;
 
-    if (D_80322C68 == 0) {
-        D_80322C68 = -1;
+    if (gFeLogoTimer == 0) {
+        gFeLogoTimer = -1;
         SoundPlay(0x417);
     }
-    D_80322BD8 += 36;
-    if (D_80322BD8 < 5000) {
+    gFeLogoDepth += 36;
+    if (gFeLogoDepth < 5000) {
         i = gFrameTicks - 1;
         do {
-            D_80322C20 += 0xFE000000;
-            if (D_80322C38 < 0x40000000) {
-                D_80322C38 += 0x02000000;
+            gFeLogoAngleZ += 0xFE000000;
+            if (gFeLogoAngleX < 0x40000000) {
+                gFeLogoAngleX += 0x02000000;
             }
-            D_80322C60 += 8;
+            gFeLogoViewX += 8;
         } while (--i >= 0);
         FeLogoDraw();
     }
@@ -446,7 +446,7 @@ void FeLogoTask(void)
     FeLogoZoomInit();
     SoundPlay(0x40E);
     while (1) {
-        if (D_80322C68 <= 0) {
+        if (gFeLogoTimer <= 0) {
             TaskCreateRaw(FeCreditsIdleTask, 0xC000);
             gPadInputPressed[0] &= 0xC083;
             gPadInputPressed[1] &= 0xC083;
@@ -1090,7 +1090,7 @@ s32 FeLegalScreen(void)
             FeMenuSet(&gFeMenuNoPak, 0);
             return -1;
         }
-        if (D_8031EBD4 != 0) {
+        if (gFePakMenuRequested != 0) {
             FeMenuSet(&gFeMenuNotesEnter, 0);
             return -1;
         }
@@ -2249,7 +2249,7 @@ void FeMenuSet(FeMenu *menu, s32 cursor)
 void FeMenuQuit(void)
 {
     gFeMenuDone = 1;
-    D_80322B8C = 1;
+    gFeQuitToCredits = 1;
 }
 
 void FeStartRace(void)
@@ -2590,7 +2590,7 @@ void FeStartTwoPlayer(void)
 {
     s32 rumble;
 
-    D_80322B7C = 0;
+    gFeCircuitResume = 0;
     gQualifyMode = 0;
     gNumPlayers = 2;
     if (PadIsConnected(0) == 0) {
@@ -2633,7 +2633,7 @@ void FeNewCircuit(void)
     gPlayerTuning[0].value[4] = 0;
     gPlayerTuning[0].value[5] = 0;
     gPlayerCash[0] = 0;
-    D_80322B7C = 0;
+    gFeCircuitResume = 0;
     gQualifyMode = 1;
     gNumPlayers = 1;
     gQualifyStage = 0;
@@ -2910,7 +2910,7 @@ void FeShowBestTimes(void)
     gNewRecordRank = -1;
     gGameMode = 7;
     gBestTimesView = 1;
-    D_80322BF8 = 1;
+    gFeShowRecords = 1;
     gFeMenuDone = 1;
 }
 
@@ -2925,14 +2925,14 @@ void FeCircuitStart(void)
 
 void FeCircuitContinue(void)
 {
-    D_80322B7C = 1;
+    gFeCircuitResume = 1;
     FeCircuitStart();
 }
 
 /* Continue a season from the saved tuning and cash. */
 void FeCircuitRetry(void)
 {
-    D_80322B7C = 1;
+    gFeCircuitResume = 1;
     gPlayerTruckPick[0] = gTruckChoice[0];
     if (gCircuitSaved[0] < 2) {
         gCircuitSaved[0] = 2;
@@ -2949,7 +2949,7 @@ void FeCircuitRetry(void)
 
 void FeOpenResumeCircuit(void)
 {
-    D_80322B7C = 1;
+    gFeCircuitResume = 1;
     gQualifyMode = 1;
     gNumPlayers = 1;
     FeMenuPush(&gFeMenuResumeEnter, 0);
@@ -2961,13 +2961,13 @@ void FeAfterCircuitRace(void)
 {
     FeMenu *menu;
 
-    D_80322BF8 = 1;
+    gFeShowRecords = 1;
     if (gQualifyMode == 0) {
         FeStartRaceRumbleCheck();
         return;
     }
     if (gQualifyStage == 3 && ((gCircuitRace == 5 && gAiDifficulty < 2) || (gCircuitRace == 8 && gAiDifficulty >= 2))) {
-        D_80322BF8 = 0;
+        gFeShowRecords = 0;
         if (gCircuitRace == 8 && !(gRaceInputActive & 0x40000)) {
             gHiddenTrackWon = 1;
             gRaceInputActive |= 0x40000;
@@ -2992,7 +2992,7 @@ void FeJustPlay(void)
 {
     s32 error;
 
-    D_80322B7C = 0;
+    gFeCircuitResume = 0;
     gQualifyMode = 0;
     gNumPlayers = 1;
     error = PakInitPort(0);
@@ -3112,7 +3112,7 @@ void FeCursorArrowTask(void)
 {
     SceneObject *obj;
 
-    obj = ObjAllocClear(D_8016E2C8);
+    obj = ObjAllocClear(gFeArrowTemplate);
     obj->flags = 0;
     obj->paletteBase = gRacerObjs[0]->paletteBase;
     obj->imageBase = gRacerObjs[0]->imageBase;
@@ -3168,11 +3168,11 @@ void FrontEndMenuTask(void)
     volatile u32 *pressed;
     s32 *pick;
 
-    D_80322B8C = 0;
-    D_80322BF8 = 0;
+    gFeQuitToCredits = 0;
+    gFeShowRecords = 0;
     AssetLoadFrontEndBankE();
     pad = 0;
-    gFeLogoPalette = AssetDescUnpack(&D_801FD7C0, &gFeLogoImage);
+    gFeLogoPalette = AssetDescUnpack(&gFeLogoDesc, &gFeLogoImage);
     gRacerTrucks[0] = 1;
     TruckLoadAsset(1);
     idle = 0;
@@ -3183,7 +3183,7 @@ void FrontEndMenuTask(void)
     TaskWait(0, 2);
     SoundStopAll();
     gMenuScreen = 10;
-    D_80322B7C = 0;
+    gFeCircuitResume = 0;
     gFeMenuDone = 0;
     gSpriteQuad = gFullScreenSprite;
     TextSetFont(0);
@@ -3202,9 +3202,9 @@ void FrontEndMenuTask(void)
     gFeMsgTimer = 2000;
     if (gFeMenu == &gFeMenuLegal) {
         gFeMsgTimer = 150;
-        D_8031EBD4 = 0;
+        gFePakMenuRequested = 0;
         if (gPadInput[0] & 4) {
-            D_8031EBD4 = 1;
+            gFePakMenuRequested = 1;
         }
     }
     do {
@@ -3355,7 +3355,7 @@ void FrontEndMenuTask(void)
         TaskCreateRaw(FrontEndSplashTask, 0xC000);
         TaskExit();
     }
-    if (D_80322BF8 == 1) {
+    if (gFeShowRecords == 1) {
         if (gNewRecordRank != -1 && gGameMode != 7) {
             gCreditStartUnused = 1;
             gNewRecordRank = -1;
@@ -3363,19 +3363,19 @@ void FrontEndMenuTask(void)
             TaskCreate(GameModeStartTask, 0xC000);
             TaskExit();
         }
-        D_80322CC4 = AssetDescUnpack(&D_802E18C0, &D_80322CB0);
-        gFeSheetPalette = AssetDescUnpack(&D_80227E80, &gFeSheetImage);
+        gFeFramePalette = AssetDescUnpack(&gFeFrameDesc, &gFeFrameImage);
+        gFeSheetPalette = AssetDescUnpack(&gFeSheetDesc, &gFeSheetImage);
         gDigitPaletteBase = AssetDescUnpack(&gHudGlyphSheetDesc, &gDigitImageBase);
         TaskCreateRaw(FrontEndStateTask, 0xC000);
         TaskExit();
     }
     gCameraMode[0] = 8;
     ((PlayerTask *)TaskCreate(CameraTask, 0xC000))->player = 0;
-    D_80322CC4 = AssetDescUnpack(&D_802E18C0, &D_80322CB0);
-    D_80322C84 = AssetDescUnpack(&D_8025A7A0, &D_80322C40);
-    D_80322C74 = AssetDescUnpack(&D_802FC0A0, &D_80322C8C);
+    gFeFramePalette = AssetDescUnpack(&gFeFrameDesc, &gFeFrameImage);
+    gFePanelPalette = AssetDescUnpack(&gFePanelDescB, &gFePanelImage);
+    gFeScenePalette = AssetDescUnpack(&gFeSceneDesc, &gFeSceneImage);
     SkyLoad(12);
-    if (D_80322B8C != 0) {
+    if (gFeQuitToCredits != 0) {
         gPlayerTruckPick[0] = gTruckChoice[0];
         pick = &gTruckPickMap[7];
         for (i = 7; i >= 0; i--) {
@@ -3396,7 +3396,7 @@ void FrontEndMenuTask(void)
     gCircuitSaved[4] = gPlayerTuning[0].value[4];
     gCircuitSaved[5] = gPlayerTuning[0].value[5];
     gCircuitSaved[6] = gPlayerCash[0];
-    if (D_80322B7C != 1) {
+    if (gFeCircuitResume != 1) {
         gNumRacers = 8;
         RaceSetupEntrants();
         RaceChooseAiTrucks();

@@ -1726,6 +1726,7 @@
 #define gPadInputPressed D_800903BC /* newly set input flags: gPadInput & ~previous */
 #define gFeRowCount D_800903C4 /* front end: best-times rows shown */
 #define gFeCycle D_800903C8 /* front end: FeCycleStep state */
+#define gFeCycleTicks D_800903C9 /* front end: byte 1 of gFeCycle, FeCycleStep tick count */
 #define gPadButtons D_800903D0 /* remapped button bits per player [2], from func_8004D910 */
 #define gHudBlinkTimer D_800903D8 /* counter for HudBlinkSprite (draw while >0, restart 20 after -10); RacerFinish sets delay */
 #define gDifficulty D_800903E0 /* per-track value D_800875C4[track]; scales AI start delay, catch-up coefficients and catch-up boost */
@@ -1738,6 +1739,7 @@
 #define gRacerForce D_800903FC /* Vec3f total chassis force accumulator (drag, suspension, tyre forces) in racer physics */
 #define gCarriedDifficulty D_80090408 /* float 0..1 difficulty floor between races: raised to gDifficulty, + gFinishDifficultyStep; RaceStartTask uses max */
 #define gPathEdgeB D_8009040C /* other edge point array of gCurPath */
+#define gFeRowBounce D_80090410 /* front end: bounce offset of the row that just landed (46, halved each frame) */
 #define gTrackSpriteMode D_80090420 /* set to 5 by HudLoadTrackSprite; never read */
 #define gPathObjKnocked D_8009042C /* set when a racer knocks a kind-1 object; ObjFollowPathTwoPointTask then throws its object off */
 #define gTrackObjPaletteBase D_80090430 /* (medium) AssetDescUnpack(track assets[0]) return (palette base); TrackObjCreate stores it at object +0x4C (paletteBase) */
@@ -1823,6 +1825,7 @@
 #define gObjPersistentList D_80096140 /* (medium) doubly linked list sentinel (head at +4, D_80096144) that ObjLink 800448E8 / ObjAddDormant 80044A50 push persistent objects with gObjDoubleListMask bits on (ObjListPushDouble), like gObjList100/200 */
 #define gObjPersistentListHead D_80096144 /* gObjPersistentList head (word 1 of the sentinel) */
 #define gWheel1WorldPos D_8009614C /* RacerSyncBody copies wheel[1] world x/y/z */
+#define gFeRowSoundFrom D_80096158 /* front end: rows dropping at index >= this play the drop sound; the next one starts the record music */
 #define gCreditsAvail D_8009615C /* gCredits + D_80101F58; compared with gCreditsNeeded by CreditsSpend/prompts (coins in CreditsSpendCoins) */
 #define gPlayerTruckPick D_80096168 /* [2] per-player truck selection: D_80096378[pick] -> D_800876B4 truck; -1 at boot, 0 in demo */
 #define gPlayerTruckPick1 D_8009616C /* gPlayerTruckPick[1] */
@@ -1896,6 +1899,7 @@
 #define gCollHitVertex D_80096A80 /* First vertex of the last hit face (its y is the plane base) */
 #define gStartLineDist D_80096A8C /* track desc word 12; racers' progress init to it; lap counted when path base equals it */
 #define gTextLineHeight D_80096A90 /* line height of current font; used for line spacing */
+#define gFeTableScrollSpeed D_80096A94 /* front end: best-times scroll speed (5.75, eased to 1) */
 #define gRaceHudActive D_80096A98 /* Set at countdown start; gates tach/engine sound part of HudDrawRace1P/2P; cleared by HudRaceInit */
 #define gRearWheelsDownPrev D_80096A9C /* gBitCount2[(prevGroundedWheels >> 2) & 3]: rear count from previous contact mask */
 #define gCameraFollower D_80096AA0 /* per-view 0x2F4 racer-shaped record run through path code for the camera */
@@ -1964,6 +1968,7 @@
 #define gTextQuads D_800CF630 /* queued text quads (15 words each) */
 #define gObjSoundZoneTask D_800D425C /* sound-zone task just created by ObjStartThreadSoundZone/ObjStartTaskSoundZone */
 #define gCreditsNeeded D_800D4264 /* cost: gCoinSettings[8] (start) in CreditsStartWatchTask, [9] (continue) in ContinueTask; shown by prompt */
+#define gFeTableScroll D_800D4268 /* front end: best-times table scroll (float, up to 371) */
 #define gObjAllocTemplate D_800D426C /* (medium) template passed to the last ObjAlloc/ObjAllocClear */
 #define gTaskScratch D_800D4270 /* (medium) u32[16] (fills 0x800D4270-0x800D42B0) zeroed by TaskRunAll 80043EFC before every task resume (with D_8012C25C); no other C reference */
 #define gVideoMesgs D_800D42B0 /* message buffer (32) of gVideoQueue in VideoInit */
@@ -2242,6 +2247,7 @@
 #define gFeSheetPalette D_8012C34C /* front-end sheet palette base (AssetDescUnpack) */
 #define gFrameFunc D_8012C350 /* Frame function called forever by GameLoop; swapped by 80041444/80041AC4 */
 #define gObjLowCorner D_8012C354 /* copy of ObjBoxLowestCorner(o) in bounce/drop tasks; ground test uses .y + o->y */
+#define gFeRowDropY D_8012C360 /* front end: best-times drop-in position of the falling row (float) */
 #define gWindowAheadEndId D_8012C368 /* Per player: id of gWindowAheadEnd */
 #define __osEepromTimerQ D_8012C470 /* 1-entry queue osContInit creates with __osEepromTimerMsg (libultra controller.c) */
 #define gTotalAxleForce D_8012C488 /* gFrontAxleForce + gRearAxleForce; vertical accel = force sum / this */
@@ -2284,6 +2290,8 @@
 #define gTrackObjList D_8015E68C /* list (next at +4) of knockable trackside objects walked by RacerCollideObjects */
 #define gCameraSmoothed D_8015E698 /* per-view eased params in CameraFollow */
 #define gWheelObjSetLast D_8015E6F4 /* (medium) last index in the wheels' object CollWheelSet (WheelFindGround) */
+#define gFeArrowTemplate D_8016E2C8 /* front end: cursor arrow object template */
+#define gFePanelDescA D_801A7990 /* front end: panel sheet descriptor in game modes 0/2/6 */
 #define gHexDigits D_801A9DC0 /* 16 hex digit characters used by TextFormatHex */
 #define gTextCharMapBias D_801A9DC8 /* gTextCharMap minus 0x80 bytes, indexed by the raw character */
 #define gFontTable D_801A9E00 /* font descriptors indexed by TextFontAdd/TextSetFont */
@@ -2293,6 +2301,7 @@
 #define gHudSheetDesc D_801BE768 /* HudRaceInit: HUD sheet descriptor (texels D_800928E0, palette D_800CF618); sprite defs follow */
 #define gHudSprites D_801BE778 /* 0x18-byte HUD sprite defs drawn with the D_800928E0 sheet; other D_801BE7xx/8xx are its elements */
 #define gHudSpriteBlink D_801BE8B0 /* gHudSprites[13], the blinking HUD sprite */
+#define gFeSplashDesc D_801C33B0 /* front end: splash picture descriptor */
 #define gObjCommonPaletteTable D_801D0560 /* SceneObject.paletteTable (+0x48) source for the common object sheet: DemoRaceStartTask 80032B7C / RaceStartTask 80034A08 store it in gObjSheetPaletteTables[0] beside gObjSheetDesc; table precedes its sheet desc like the other three */
 #define gObjSheetDesc D_801D2728 /* common object sheet descriptor unpacked into gObjSheetPaletteBases[0] / D_8009697C[0] in race setup */
 #define gParticleSheetDesc D_801DF530 /* ParticleInit: first particle sheet descriptor (texels D_80097088) */
@@ -2310,12 +2319,23 @@
 #define gRacerHitParticleTemplate D_801EC970 /* ParticleSpawnAt 8003C1D4 template; only caller RacerCollideRacers 80007B5C spawns it between two colliding racers with their blended velocity */
 #define gHitEffectTemplate D_801EC9C4 /* object template cloned at edge/prop/object hits (ObjSpawnDropAt); debris gets 0.9x racer velocity */
 #define gSpinChildTemplate D_801F1AD8 /* (medium) ObjSpinWithChildTask 80029384 state 0: ObjAlloc template of the child that rises/falls beside the spinning object (track sheet slot 1) */
+#define gFeLogoDesc D_801FD7C0 /* front end: logo sheet descriptor (AssetDescUnpack) */
+#define gFeSheetDesc D_80227E80 /* front end: records sheet descriptor (gFeSheetImage/gFeSheetPalette) */
+#define gFeRecordPaletteTable D_80227E90 /* (medium) front end: paletteTable of the record scene objects (gFeSheetDesc + 16) */
+#define gFeRecordSceneDesc D_802317D8 /* front end: record scene texture descriptor */
+#define gFeRecordTemplates D_802372E0 /* front end: record scene object templates ([0] stage, [1] scenery) */
+#define gFePanelDescB D_8025A7A0 /* front end: panel sheet descriptor in modes 4/7 and the menu */
 #define gTrack7DataEnd D_80297200 /* GfxPlaceListBuffers case 7: end of track 7 data */
 #define gTrack8DataEnd D_802B07B0 /* GfxPlaceListBuffers case 8: end of track 8 data */
 #define gTrack6DataEnd D_802BB8C0 /* GfxPlaceListBuffers case 6: end of track 6 data */
+#define gFePictureDesc D_802CAFB0 /* front end: picture sheet descriptor (shift choice, shop items, track pictures) */
+#define gFeFrameDesc D_802E18C0 /* front end: frame/title sheet descriptor */
+#define gFeScenePaletteTable D_802E18D0 /* (medium) front end: paletteTable of the scene objects (gFeFrameDesc + 16) */
 #define gTrack0DataEnd D_802EA480 /* GfxPlaceListBuffers case 0: end of track 0 data; display lists start after it */
 #define gTrack1DataEnd D_802EEA60 /* GfxPlaceListBuffers case 1: end of track 1 data */
 #define gTrack5DataEnd D_802F2B70 /* GfxPlaceListBuffers case 5: end of track 5 data */
+#define gFeSceneDesc D_802FC0A0 /* front end: scene object texture descriptor */
+#define gFeObjTemplates D_8030C8C8 /* front end: object template table indexed by gFeSceneTemplates (FeSceneObjSpawn) */
 #define gTrack4DataEnd D_80311870 /* GfxPlaceListBuffers case 4: end of track 4 data */
 #define gFePlacements D_8031DDC4 /* front end: per scene object, x, y, z and three angles */
 #define gFeRecordInserted D_8031DF30 /* front end: the new record is already in the table */
@@ -2332,11 +2352,22 @@
 #define gFeCreditLines D_8031E760 /* front end: credit lines {y, font, palette, text}, ending at y == -1 */
 #define gFeSplashTimer D_8031EBC0 /* front end: splash countdown */
 #define gFeMsgTimer D_8031EBD0 /* front end: message page timer */
+#define gFePakMenuRequested D_8031EBD4 /* front end: Start held during the legal screen; FeLegalScreen then opens the Controller Pak notes menu */
 #define gFeNoteStatus D_8031EBD8 /* front end: per-note directory results */
 #define gFeFreePages D_8031EC18 /* front end: free Controller Pak pages */
 #define gFeSaveNames D_8031EC1C /* front end: saved-game names by truck ("XX" for the number) */
 #define gFeDifficultyNames D_8031EC3C /* front end: difficulty names */
 #define gFeSaveNameDigits D_8031EC50 /* front end: offset of the "XX" in each saved-game name */
+#define gFeLogoQuadTopL D_8031EC70 /* front end logo quad: top half, left */
+#define gFeLogoQuadTopR D_8031ECBC /* front end logo quad: top half, right */
+#define gFeLogoQuadBandL D_8031ED08 /* front end logo quad: band, left (link enabled) */
+#define gFeLogoQuadBandR D_8031ED54 /* front end logo quad: band, right (link enabled) */
+#define gFeLogoQuadAltBandL D_8031EDA0 /* front end logo quad: band, left (gLinkDisabled bit 0) */
+#define gFeLogoQuadAltBandR D_8031EDEC /* front end logo quad: band, right (gLinkDisabled bit 0) */
+#define gFeLogoQuadMidL D_8031EE38 /* front end logo quad: middle strip, left */
+#define gFeLogoQuadMidR D_8031EE84 /* front end logo quad: middle strip, right */
+#define gFeLogoQuadLowL D_8031EED0 /* front end logo quad: bottom strip, left */
+#define gFeLogoQuadLowR D_8031EF1C /* front end logo quad: bottom strip, right */
 #define gFeMenuMain D_8031EF68 /* front end menu: ONE PLAYER / TWO PLAYER / OPTIONS (FrontEndMenuTask, game mode 2) */
 #define gFeMenuOnePlayer D_8031EFD0 /* front end menu: one player */
 #define gFeMenuResumeEnter D_8031F080 /* front end menu: read the pak for the resume list */
@@ -2410,31 +2441,69 @@
 #define gFeTrackPicAngles D_803205D0 /* front end: track picture fly-in angles */
 #define gFeSceneTemplates D_803205E8 /* front end: template of each scene object */
 #define gFeTruckStats D_8032074C /* front end: stats bars per truck */
+#define gFeShopPictureS D_80320858 /* front end: shop picture s offsets per FeCycleStep frame */
+#define gFeShopPictureRow D_80320868 /* front end: shop picture rows per FeCycleStep frame */
+#define gFeTruckIcons D_80320D7C /* front end: truck icon sprites for best-times rows */
+#define gFeTrackIcons D_80320DDC /* front end: track header sprites for best-times tables */
 #define gFeBlitScratch D_803222E0 /* front end: blit record for FeTextDrawCentered */
 #define gFeGlyphs D_80322320 /* front end: glyph buffer for FeTextDrawCentered */
 #define gFePakSave D_80322350 /* front end: the Controller Pak save block (0x800 bytes) */
+#define gFeScreenVarA D_80322B54 /* front end: shared screen word (FeInputReset clears it): best-times scroll-done flag, turntable counter-spin of the front platform, shop spin direction (+1/-1), track-select input delay */
 #define gFeLogoPalette D_80322B58 /* front end: logo palette */
 #define gFePanelOffset D_80322B5C /* front end: vertical offset of the bottom panel */
+#define gFeRecordScenery1 D_80322B60 /* front end: record scene object 2 (template 1) */
 #define gFeBounce D_80322B68 /* front end: per truck slot bounce state and timer */
 #define gFeShopSlide D_80322B78 /* front end: shop panel slide */
+#define gFeCircuitResume D_80322B7C /* front end: 1 after Continue/Retry/Resume circuit; FrontEndMenuTask starts a fresh circuit (results task) when it is not 1 */
+#define gFeLogoAngleY D_80322B80 /* front end: logo zoom, SpriteQuadSetView angle y */
 #define gFeListRow D_80322B84 /* front end: highlighted list row (99: the menu has the cursor) */
+#define gFeQuitToCredits D_80322B8C /* front end: set by FeMenuQuit; FrontEndMenuTask then runs the credits scroll */
 #define gFeBlit D_80322B90 /* front end: the blit record */
 #define gFeLightSpread D_80322BCC /* front end: turntable light ring spread, 1.0 at rest */
+#define gFeShopCursorPrev D_80322BD0 /* front end: shop cursor at the start of the frame */
+#define gFeShopPictureSpeed D_80322BD4 /* front end: shop item picture slide speed */
+#define gFeLogoDepth D_80322BD8 /* front end: logo zoom depth (SpriteQuadSetView); the splash screen reuses it as its keep-drawing flag */
+#define gFePictureImage D_80322BE0 /* front end: picture sheet image base */
+#define gFeCurScreen D_80322BE4 /* front end: gMenuScreen latched by FrontEndResultsTask/FrontEndStateTask before calling the screen's update */
 #define gFeShopCursor D_80322BE8 /* front end: selected shop item */
 #define gFePlatform D_80322BEC /* front end: the current truck's platform */
 #define gFeTurntableAngle D_80322BF0 /* front end: turntable angle */
+#define gFeShowRecords D_80322BF8 /* front end: set by FeShowBestTimes/FeAfterCircuitRace; FrontEndMenuTask then loads the record sheets and runs FrontEndStateTask */
 #define gFeSlotHeight D_80322C00 /* front end: per truck slot height */
+#define gFeCounter D_80322C10 /* front end: shared step counter (FeInputReset clears it): intro/shift transition step, truck-select stick hold, FeCountdownSound ticks */
+#define gFeShopPictureY D_80322C14 /* front end: shop item picture y (0-384) */
 #define gFeMenuCursor D_80322C18 /* front end: selected menu item */
+#define gFeLogoAngleZ D_80322C20 /* front end: logo zoom, SpriteQuadSetView angle z */
+#define gFeSplashPalette D_80322C28 /* front end: splash palette */
 #define gFeTruckPos D_80322C2C /* front end: the truck's position kept after the shift choice */
+#define gFeLogoAngleX D_80322C38 /* front end: logo zoom, SpriteQuadSetView angle x */
+#define gFeScreenVarB D_80322C3C /* front end: shared screen word (FeInputReset clears it): name-entry key repeat and best-times hold timer, turntable turn step, shift choice result */
+#define gFePanelImage D_80322C40 /* front end: panel sheet image base (stats panel, shop rows, track grid) */
+#define gFeSplashImage D_80322C44 /* front end: splash image base (AssetDescUnpack) */
 #define gFeMenu D_80322C48 /* front end: the current menu */
 #define gFeSlotSpeed D_80322C50 /* front end: per truck slot vertical speed */
+#define gFeLogoViewX D_80322C60 /* front end: logo zoom, SpriteQuadSetView x */
+#define gFeScreenVarC D_80322C64 /* front end: shared screen word (FeInputReset clears it): best-times rows still to drop in, stats panel slide-in count, shift-choice delay, shop spin angle */
+#define gFeLogoTimer D_80322C68 /* front end: logo frames left (0x180; music at 320; FeLogoTask ends at 0) */
 #define gFePlatform2 D_80322C6C /* front end: the current truck's second platform object */
 #define gMenuScreen D_80322C70 /* (medium) menu overlay data (below gMenuDataEnd); PadReadSteering 80011748 turns the stick into direction bits when it is 5, 8 or 10 (or paused) */
+#define gFeScenePalette D_80322C74 /* front end: scene object palette (FeSceneObjSpawn paletteBase) */
+#define gFeRecordScenery2 D_80322C7C /* front end: record scene object 3 (template 1) */
 #define gFeLogoImage D_80322C80 /* front end: logo image */
+#define gFePanelPalette D_80322C84 /* front end: panel sheet palette */
+#define gFeSceneImage D_80322C8C /* front end: scene object image base (FeSceneObjSpawn imageBase) */
+#define gFeShopItemLift D_80322C90 /* front end: selected shop item's lift (float, 0-10000) */
 #define gFeSavedName D_80322C98 /* front end: the saved circuit's name */
 #define gFeCreditsTimer D_80322C9C /* front end: credits countdown */
+#define gFeRecordScenery0 D_80322CA0 /* front end: record scene object 1 (template 1) */
+#define gFeRecordStage D_80322CA4 /* front end: record scene object the truck stands on */
+#define gFeLogoCenterY D_80322CAC /* front end: logo zoom, SpriteQuadSetView centre y */
+#define gFeFrameImage D_80322CB0 /* front end: frame/title sheet image base (FeDrawFrame, FeDrawTitle) */
 #define gFeTruckBody D_80322CB4 /* front end: the current truck body */
 #define gFeConfigPlayer D_80322CB8 /* front end: the player whose controller is set up */
+#define gFeShopHoldTicks D_80322CBC /* front end: frames the shop cursor has stayed on an item */
+#define gFePicturePalette D_80322CC0 /* front end: picture sheet palette */
+#define gFeFramePalette D_80322CC4 /* front end: frame/title sheet palette */
 #define gFeMenuDone D_80322CC8 /* front end: set to end the menu task */
 #define gFeListCount D_80322CCC /* front end: rows in the saved-game list */
 #define gFeNoteIndex D_80322CD4 /* front end: the note to delete */

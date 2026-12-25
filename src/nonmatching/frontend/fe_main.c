@@ -50,7 +50,7 @@ typedef struct FeState {
 extern FeState gFeScreens[];      /* front-end screens, by gMenuScreen */
 extern u8 gFeMenuCircuit[], gFeMenuRankTooLow[];
 extern u8 gFeBounce[];
-extern s32 D_80322BE4, gFeShopCursor, gMenuScreen;
+extern s32 gFeCurScreen, gFeShopCursor, gMenuScreen;
 
 typedef struct FeMenuTask {
     u8 pad[0x14];
@@ -327,7 +327,7 @@ void FrontEndResultsTask(void)
     }
 loop:
     SkyDraw(1);
-    D_80322BE4 = gMenuScreen;
+    gFeCurScreen = gMenuScreen;
     screens = &gFeScreens[gMenuScreen];
     screens->enter();
     screens = gFeScreens;
@@ -337,7 +337,7 @@ loop:
             FeSceneDepthSort();
             ObjSortAll(0);
             ObjDrawAll();
-            screens[D_80322BE4].update();
+            screens[gFeCurScreen].update();
             FeDrawFrame();
             TaskWait(0, 1);
             goto loop;
@@ -384,13 +384,13 @@ void FrontEndStateTask(void)
     }
 loop:
     SpriteDrawFullScreen();
-    D_80322BE4 = gMenuScreen;
+    gFeCurScreen = gMenuScreen;
     screens = &gFeScreens[gMenuScreen];
     screens->enter();
     screens = gFeScreens;
     if (gMenuScreen >= 0) {
         if (gMenuScreen < 16) {
-            screens[D_80322BE4].update();
+            screens[gFeCurScreen].update();
             FeDrawFrame();
             TaskWait(0, 1);
             goto loop;

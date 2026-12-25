@@ -44,12 +44,12 @@ extern SceneObject *gFePlatform2;   /* current truck's second platform object */
 extern RacerBody *gFeTruckBody;     /* current truck body */
 extern float gFeSlotSpeed[];        /* per truck slot: vertical speed */
 extern s32 gMenuScreen;            /* front-end screen */
-extern s32 D_80322B54, D_80322C10, D_80322C3C, D_80322C64;
+extern s32 gFeScreenVarA, gFeCounter, gFeScreenVarB, gFeScreenVarC;
 
-extern u32 D_80322C28, D_80322C40, D_80322C44, D_80322C74, gFeLogoImage, D_80322C84, D_80322C8C;
-extern u32 gFeLogoPalette, D_80322BE0, D_80322CB0, D_80322CC0, D_80322CC4;
+extern u32 gFeSplashPalette, gFePanelImage, gFeSplashImage, gFeScenePalette, gFeLogoImage, gFePanelPalette, gFeSceneImage;
+extern u32 gFeLogoPalette, gFePictureImage, gFeFrameImage, gFePicturePalette, gFeFramePalette;
 extern float gFeSlotHeight[];        /* per truck slot */
-extern SceneObject *D_80322CA0, *D_80322CA4, *D_80322B60, *D_80322C7C;
+extern SceneObject *gFeRecordScenery0, *gFeRecordStage, *gFeRecordScenery1, *gFeRecordScenery2;
 extern float *gFePlacements[];       /* placements of the gFeSceneObjs objects */
 
 /* Main-code data the front end uses. */
@@ -59,11 +59,11 @@ extern s32 gCreditsTextX, gCreditsAuxX, gCreditsCountX, gCreditsTextY, gCreditsA
 extern u32 gDigitPaletteBase, gDigitImageBase;
 extern u32 gFeSheetPalette, gFeSheetImage;
 extern SheetDesc gHudGlyphSheetDesc;
-extern SheetDesc D_801C33B0, D_801FD7C0, D_802E18C0, D_801A7990, D_80227E80, D_8025A7A0, D_802CAFB0, D_802FC0A0;
-extern SheetDesc D_802317D8;
-extern ObjTemplate D_802372E0[];  /* record-entry scene objects */
-extern ObjTemplate D_8030C8C8[];  /* front-end scene objects */
-extern u32 D_80227E90[], D_802E18D0[];
+extern SheetDesc gFeSplashDesc, gFeLogoDesc, gFeFrameDesc, gFePanelDescA, gFeSheetDesc, gFePanelDescB, gFePictureDesc, gFeSceneDesc;
+extern SheetDesc gFeRecordSceneDesc;
+extern ObjTemplate gFeRecordTemplates[];  /* record-entry scene objects */
+extern ObjTemplate gFeObjTemplates[];  /* front-end scene objects */
+extern u32 gFeRecordPaletteTable[], gFeScenePaletteTable[];
 
 extern DrawBlit gFeBlit;       /* the front end's blit record */
 extern s32 gFePanelOffset;            /* vertical offset of the bottom panel */
@@ -171,14 +171,14 @@ extern const s32 gFeTrackPicImage[]; /* track picture image index */
 extern const s32 gFeTrackPicPalette[]; /* track picture palette index */
 extern const s32 gFeTrackPicRect[]; /* track picture s, w, h triples */
 extern const s32 gFeTrackPicAngles[]; /* track picture fly-in angles */
-extern const s32 D_80320858[]; /* screen-8 sprite frames: source s */
-extern const s32 D_80320868[]; /* screen-8 sprite frames: image index */
-extern s32 gFeShopSlide, D_80322BD0, D_80322BD4;
+extern const s32 gFeShopPictureS[]; /* screen-8 sprite frames: source s */
+extern const s32 gFeShopPictureRow[]; /* screen-8 sprite frames: image index */
+extern s32 gFeShopSlide, gFeShopCursorPrev, gFeShopPictureSpeed;
 extern s32 gFeShopCursor;
-extern s32 D_80322C14;
+extern s32 gFeShopPictureY;
 extern RacerVec3 gFeTruckPos;
-extern float D_80322C90;
-extern s32 D_80322CBC;
+extern float gFeShopItemLift;
+extern s32 gFeShopHoldTicks;
 
 void FeGameOverScreen(void);
 void FeDrawPlayerLabel(s32 x, s32 y, s32 mode);
@@ -342,10 +342,10 @@ void FeCameraTrackTruck(s32 *angle)
 void FeInputReset(void)
 {
     gPadInputPressed[0] &= 0xC083;
-    D_80322C3C = 0;
-    D_80322C64 = 0;
-    D_80322B54 = 0;
-    D_80322C10 = 0;
+    gFeScreenVarB = 0;
+    gFeScreenVarC = 0;
+    gFeScreenVarA = 0;
+    gFeCounter = 0;
     gPadInputPressed[1] &= 0xC083;
 }
 
@@ -576,7 +576,7 @@ void FeContinueLayout(void)
 }
 
 /* The record-entry scene: the demo racer's truck and four sky objects
- * around it. The last two blocks set D_80322CA0's height again rather than
+ * around it. The last two blocks set gFeRecordScenery0's height again rather than
  * their own object's (as retail does). */
 void FeRecordSceneInit(void)
 {
@@ -587,74 +587,74 @@ void FeRecordSceneInit(void)
     SceneObject *obj2;
     SceneObject *obj3;
 
-    palette = AssetDescUnpack(&D_802317D8, &image);
+    palette = AssetDescUnpack(&gFeRecordSceneDesc, &image);
     ObjPoolInit();
     gFeTruckBody = gRacerObjs[gDemoRacer];
     ObjAddActive((SceneObject *)gFeTruckBody);
     VehObjReset(gFeTruckBody);
     y = (gFeTruckBody->pos.y + gFeTruckBody->wheel[0].y) - (gFeTruckBody->frontY + gFeTruckBody->rearY) / 2.0f;
-    D_80322CA4 = ObjAllocClear(&D_802372E0[0]);
-    D_80322CA4->paletteBase = palette;
-    D_80322CA4->paletteTable = (s32)D_80227E90;
-    D_80322CA4->tag = 0;
-    D_80322CA4->imageBase = image;
-    ObjAddActive(D_80322CA4);
-    D_80322CA4->pos.x = gFeTruckBody->pos.x;
-    D_80322CA4->pos.y = y;
-    D_80322CA4->pos.z = gFeTruckBody->pos.z + 16.0f;
-    D_80322CA4->angle[0] = 0x80000000;
-    D_80322CA4->angle[1] = 0x80000000;
-    D_80322CA4->angle[2] = 0;
-    gFeTruckBody->chassisPos.y = D_80322CA4->pos.y;
-    obj = ObjAllocClear(&D_802372E0[1]);
-    obj->paletteBase = D_80322CA4->paletteBase;
-    obj->imageBase = D_80322CA4->imageBase;
-    D_80322CA0 = obj;
-    obj->paletteTable = D_80322CA4->paletteTable;
+    gFeRecordStage = ObjAllocClear(&gFeRecordTemplates[0]);
+    gFeRecordStage->paletteBase = palette;
+    gFeRecordStage->paletteTable = (s32)gFeRecordPaletteTable;
+    gFeRecordStage->tag = 0;
+    gFeRecordStage->imageBase = image;
+    ObjAddActive(gFeRecordStage);
+    gFeRecordStage->pos.x = gFeTruckBody->pos.x;
+    gFeRecordStage->pos.y = y;
+    gFeRecordStage->pos.z = gFeTruckBody->pos.z + 16.0f;
+    gFeRecordStage->angle[0] = 0x80000000;
+    gFeRecordStage->angle[1] = 0x80000000;
+    gFeRecordStage->angle[2] = 0;
+    gFeTruckBody->chassisPos.y = gFeRecordStage->pos.y;
+    obj = ObjAllocClear(&gFeRecordTemplates[1]);
+    obj->paletteBase = gFeRecordStage->paletteBase;
+    obj->imageBase = gFeRecordStage->imageBase;
+    gFeRecordScenery0 = obj;
+    obj->paletteTable = gFeRecordStage->paletteTable;
     obj->tag = 0;
     ObjAddActive(obj);
-    D_80322CA0->pos.x = gFeTruckBody->pos.x + 576.0f;
-    D_80322CA0->pos.y = y + 256;
-    D_80322CA0->pos.z = gFeTruckBody->pos.z + 384.0f;
-    D_80322CA0->angle[0] = 0x80000000;
-    D_80322CA0->angle[1] = 0x80000000;
-    D_80322CA0->angle[2] = 0;
-    obj2 = ObjAllocClear(&D_802372E0[1]);
-    obj2->paletteBase = D_80322CA0->paletteBase;
-    obj2->imageBase = D_80322CA0->imageBase;
-    D_80322B60 = obj2;
-    obj2->paletteTable = D_80322CA0->paletteTable;
+    gFeRecordScenery0->pos.x = gFeTruckBody->pos.x + 576.0f;
+    gFeRecordScenery0->pos.y = y + 256;
+    gFeRecordScenery0->pos.z = gFeTruckBody->pos.z + 384.0f;
+    gFeRecordScenery0->angle[0] = 0x80000000;
+    gFeRecordScenery0->angle[1] = 0x80000000;
+    gFeRecordScenery0->angle[2] = 0;
+    obj2 = ObjAllocClear(&gFeRecordTemplates[1]);
+    obj2->paletteBase = gFeRecordScenery0->paletteBase;
+    obj2->imageBase = gFeRecordScenery0->imageBase;
+    gFeRecordScenery1 = obj2;
+    obj2->paletteTable = gFeRecordScenery0->paletteTable;
     obj2->tag = 0;
     ObjAddActive(obj2);
-    D_80322B60->pos.x = gFeTruckBody->pos.x - 544.0f;
-    D_80322CA0->pos.y = y + 480;
-    D_80322B60->pos.z = gFeTruckBody->pos.z + 640.0f;
-    D_80322B60->angle[0] = 0x80000000;
-    D_80322B60->angle[1] = 0x80000000;
-    D_80322B60->angle[2] = 0;
-    obj3 = ObjAllocClear(&D_802372E0[1]);
-    obj3->paletteBase = D_80322CA0->paletteBase;
-    obj3->imageBase = D_80322CA0->imageBase;
-    D_80322C7C = obj3;
-    obj3->paletteTable = D_80322CA0->paletteTable;
+    gFeRecordScenery1->pos.x = gFeTruckBody->pos.x - 544.0f;
+    gFeRecordScenery0->pos.y = y + 480;
+    gFeRecordScenery1->pos.z = gFeTruckBody->pos.z + 640.0f;
+    gFeRecordScenery1->angle[0] = 0x80000000;
+    gFeRecordScenery1->angle[1] = 0x80000000;
+    gFeRecordScenery1->angle[2] = 0;
+    obj3 = ObjAllocClear(&gFeRecordTemplates[1]);
+    obj3->paletteBase = gFeRecordScenery0->paletteBase;
+    obj3->imageBase = gFeRecordScenery0->imageBase;
+    gFeRecordScenery2 = obj3;
+    obj3->paletteTable = gFeRecordScenery0->paletteTable;
     obj3->tag = 0;
     ObjAddActive(obj3);
-    D_80322C7C->pos.x = gFeTruckBody->pos.x - 960.0f;
-    D_80322CA0->pos.y = y;
-    D_80322C7C->pos.z = gFeTruckBody->pos.z - 960.0f;
-    D_80322C7C->angle[0] = 0x80000000;
-    D_80322C7C->angle[1] = 0x80000000;
-    D_80322C7C->angle[2] = 0;
+    gFeRecordScenery2->pos.x = gFeTruckBody->pos.x - 960.0f;
+    gFeRecordScenery0->pos.y = y;
+    gFeRecordScenery2->pos.z = gFeTruckBody->pos.z - 960.0f;
+    gFeRecordScenery2->angle[0] = 0x80000000;
+    gFeRecordScenery2->angle[1] = 0x80000000;
+    gFeRecordScenery2->angle[2] = 0;
 }
 
 /* Spawn front-end object `index` from template `tmpl` at its placement
  * (gFePlacements[index]: x, y, z and three angles in radians). */
 void FeSceneObjSpawn(s32 tmpl, s32 index)
 {
-    gFeSceneObjs[index] = ObjAllocClear(&D_8030C8C8[tmpl]);
-    gFeSceneObjs[index]->paletteBase = D_80322C74;
-    gFeSceneObjs[index]->imageBase = D_80322C8C;
-    gFeSceneObjs[index]->paletteTable = (s32)D_802E18D0;
+    gFeSceneObjs[index] = ObjAllocClear(&gFeObjTemplates[tmpl]);
+    gFeSceneObjs[index]->paletteBase = gFeScenePalette;
+    gFeSceneObjs[index]->imageBase = gFeSceneImage;
+    gFeSceneObjs[index]->paletteTable = (s32)gFeScenePaletteTable;
     gFeSceneObjs[index]->tag = 0;
     gFeSceneObjs[index]->pos.x = gFePlacements[index][0];
     gFeSceneObjs[index]->pos.y = gFePlacements[index][1];
@@ -675,26 +675,26 @@ void FrontEndAssetsInit(void)
     case 0:
     case 2:
     case 6:
-        D_80322C28 = AssetDescUnpack(&D_801C33B0, &D_80322C44);
-        gFeLogoPalette = AssetDescUnpack(&D_801FD7C0, &gFeLogoImage);
-        D_80322CC4 = AssetDescUnpack(&D_802E18C0, &D_80322CB0);
-        D_80322C84 = AssetDescUnpack(&D_801A7990, &D_80322C40);
-        D_80322CC0 = AssetDescUnpack(&D_802CAFB0, &D_80322BE0);
-        D_80322C74 = AssetDescUnpack(&D_802FC0A0, &D_80322C8C);
+        gFeSplashPalette = AssetDescUnpack(&gFeSplashDesc, &gFeSplashImage);
+        gFeLogoPalette = AssetDescUnpack(&gFeLogoDesc, &gFeLogoImage);
+        gFeFramePalette = AssetDescUnpack(&gFeFrameDesc, &gFeFrameImage);
+        gFePanelPalette = AssetDescUnpack(&gFePanelDescA, &gFePanelImage);
+        gFePicturePalette = AssetDescUnpack(&gFePictureDesc, &gFePictureImage);
+        gFeScenePalette = AssetDescUnpack(&gFeSceneDesc, &gFeSceneImage);
         SkyLoad(12);
         break;
     case 4:
         if (gNewRecordRank != -1) {
     case 7:
-            D_80322CC4 = AssetDescUnpack(&D_802E18C0, &D_80322CB0);
-            gFeSheetPalette = AssetDescUnpack(&D_80227E80, &gFeSheetImage);
+            gFeFramePalette = AssetDescUnpack(&gFeFrameDesc, &gFeFrameImage);
+            gFeSheetPalette = AssetDescUnpack(&gFeSheetDesc, &gFeSheetImage);
             gDigitPaletteBase = AssetDescUnpack(&gHudGlyphSheetDesc, &gDigitImageBase);
             break;
         }
-        D_80322CC4 = AssetDescUnpack(&D_802E18C0, &D_80322CB0);
-        D_80322C84 = AssetDescUnpack(&D_8025A7A0, &D_80322C40);
-        D_80322CC0 = AssetDescUnpack(&D_802CAFB0, &D_80322BE0);
-        D_80322C74 = AssetDescUnpack(&D_802FC0A0, &D_80322C8C);
+        gFeFramePalette = AssetDescUnpack(&gFeFrameDesc, &gFeFrameImage);
+        gFePanelPalette = AssetDescUnpack(&gFePanelDescB, &gFePanelImage);
+        gFePicturePalette = AssetDescUnpack(&gFePictureDesc, &gFePictureImage);
+        gFeScenePalette = AssetDescUnpack(&gFeSceneDesc, &gFeSceneImage);
         SkyLoad(12);
         break;
     }
@@ -777,7 +777,7 @@ void FeTurntableInit(void)
             gMenuScreen = 0;
             gFeLightSpread = 1.0f;
             D_80322C94 = -1;
-            D_80322C64 = 20;
+            gFeScreenVarC = 20;
         } else {
             gCamera->eye.x = gFeCameraEyes[2].x;
             gCamera->eye.y = gFeCameraEyes[2].y;
@@ -845,28 +845,28 @@ void FeDrawTitle(s32 screen)
     case 0:
     case 1:
         r.s = 0;
-        FeBlitRect(&r, D_80322CB0 + 0x14B00, D_80322CC4 + 32, 0x900);
+        FeBlitRect(&r, gFeFrameImage + 0x14B00, gFeFramePalette + 32, 0x900);
         break;
     case 2:
     case 3:
         r.s = 0;
-        FeBlitRect(&r, D_80322CB0 + 0x12E00, D_80322CC4 + 64, 0x900);
+        FeBlitRect(&r, gFeFrameImage + 0x12E00, gFeFramePalette + 64, 0x900);
         break;
     case 7:
     case 8:
     case 13:
         r.s = 0;
-        FeBlitRect(&r, D_80322CB0 + 0x11100, D_80322CC4 + 96, 0x900);
+        FeBlitRect(&r, gFeFrameImage + 0x11100, gFeFramePalette + 96, 0x900);
         break;
     case 9:
     case 10:
         r.s = 0;
-        FeBlitRect(&r, D_80322CB0 + 0xF400, D_80322CC4 + 128, 0x900);
+        FeBlitRect(&r, gFeFrameImage + 0xF400, gFeFramePalette + 128, 0x900);
         break;
     case 5:
     case 6:
         r.s = 0;
-        FeBlitRect(&r, D_80322CB0 + 0xD700, D_80322CC4 + 160, 0x900);
+        FeBlitRect(&r, gFeFrameImage + 0xD700, gFeFramePalette + 160, 0x900);
         break;
     }
 }
@@ -881,8 +881,8 @@ void FeDrawFrame(void)
 
     left.y += gFePanelOffset;
     right.y += gFePanelOffset;
-    FeBlitRect(&left, D_80322CB0, D_80322CC4, 0x100);
-    FeBlitRectScaled(&right, D_80322CB0, D_80322CC4, 0x100, 256, 102);
+    FeBlitRect(&left, gFeFrameImage, gFeFramePalette, 0x100);
+    FeBlitRectScaled(&right, gFeFrameImage, gFeFramePalette, 0x100, 256, 102);
     SpritePingPongStep();
     flag.x = 420;
     flag.y = gFePanelOffset + 307;
@@ -890,33 +890,33 @@ void FeDrawFrame(void)
     flag.t = gSpriteSrcY;
     flag.w = 86;
     flag.h = 82;
-    FeBlitRectScaled(&flag, D_80322CB0 + 0x8500, D_80322CC4 + 192, 0x900, 64, 61);
+    FeBlitRectScaled(&flag, gFeFrameImage + 0x8500, gFeFramePalette + 192, 0x900, 64, 61);
     flag.x = 32;
     flag.y = gFePanelOffset + 307;
     flag.s = gSpriteQuadOffsetS;
     flag.t = gSpriteSrcY;
     flag.w = 86;
     flag.h = 82;
-    FeBlitRectScaled(&flag, D_80322CB0 + 0x3300, D_80322CC4 + 224, 0x900, 64, 64);
+    FeBlitRectScaled(&flag, gFeFrameImage + 0x3300, gFeFramePalette + 224, 0x900, 64, 64);
     FeDrawTitle(gMenuScreen);
 }
 
 /* Screen 0: the camera flies in to the player's truck over 20 frames. */
 void FeScreenIntro(void)
 {
-    if (D_80322C10 == 2) {
+    if (gFeCounter == 2) {
         SoundPlayInOwnSlot(0x459);
     }
     FeSelectTruckSlot(gPlayerTruckPick[gContinuePlayer]);
     FeVecLerpStep(&gCamera->eye, &gFeCameraEyes[0], &gFeCameraEyes[1], 20);
     FeAngleLerpStep(gCamera->angle, gFeCameraAngles[0].v, gFeCameraAngles[1].v, 20);
     FeTruckPlaceOnPlatform();
-    if (D_80322C10 < 19) {
-        D_80322C10++;
+    if (gFeCounter < 19) {
+        gFeCounter++;
     } else {
         FeInputReset();
         gMenuScreen = 1;
-        D_80322B54 = 0x2000000;
+        gFeScreenVarA = 0x2000000;
         gFeTurntableAngle = 0;
         gManualShift[gContinuePlayer] = 0;
         FeClockReset(15, 10);
@@ -962,7 +962,7 @@ void FeDrawStatsPanel(s32 y)
     float *bar;
 
     r.y = y;
-    FeBlitRect(&r, D_80322C40 + 0x4700, D_80322C84 + 0x120, 0x900);
+    FeBlitRect(&r, gFePanelImage + 0x4700, gFePanelPalette + 0x120, 0x900);
     truck = gDefaultRacerTrucks[gTruckPickMap[gPlayerTruckPick[gContinuePlayer]]];
     r.x += 85;
     r.y += 6;
@@ -971,7 +971,7 @@ void FeDrawStatsPanel(s32 y)
     r.h = 9;
     bar = gFeTruckStats[truck];
     for (i = 0; i < 4; i++) {
-        FeBlitRectScaled(&r, D_80322C40, D_80322C84 + 0x140, 0x100, bar[i] * 91.0f, 9);
+        FeBlitRectScaled(&r, gFePanelImage, gFePanelPalette + 0x140, 0x100, bar[i] * 91.0f, 9);
         r.y += 12;
     }
     TextSetFont(1);
@@ -985,14 +985,14 @@ void FeDrawStatsPanel(s32 y)
 /* Screen 1 panel: slide the stats panel in. */
 void FeScreenSelectPanel(void)
 {
-    if (D_80322C64 > 0) {
-        D_80322C64--;
+    if (gFeScreenVarC > 0) {
+        gFeScreenVarC--;
     }
-    FeDrawStatsPanel(19 - D_80322C64 * 4);
+    FeDrawStatsPanel(19 - gFeScreenVarC * 4);
     FeDrawPlayerLabel(200, 358, 0);
 }
 
-/* Turn the turntable by D_80322C3C: place the four platforms on their
+/* Turn the turntable by gFeScreenVarB: place the four platforms on their
  * circle, raise the one at the front, lower the others, and turn each
  * platform to face its direction. */
 void FeTurntableTurn(void)
@@ -1004,7 +1004,7 @@ void FeTurntableTurn(void)
     s32 cur;
     s32 target;
 
-    gFeTurntableAngle += D_80322C3C;
+    gFeTurntableAngle += gFeScreenVarB;
     c = AngleCosLerp(-gFeTurntableAngle);
     s = AngleSinLerp(-gFeTurntableAngle);
     for (i = 0; i < 4; i++) {
@@ -1013,19 +1013,19 @@ void FeTurntableTurn(void)
         gFePlatform->pos.z = gFePlacements[29 + i][0] * s + gFePlacements[29 + i][2] * c;
         a = (i << 30) + gFeTurntableAngle;
         if (a + 0x20000000 <= 0x20000000) {
-            if (D_80322C3C >= 0) {
+            if (gFeScreenVarB >= 0) {
                 FePlatformRaise(i);
             } else {
                 FePlatformLower(i);
             }
-            gFePlatform->angle[1] += D_80322B54;
+            gFePlatform->angle[1] += gFeScreenVarA;
         } else if (a <= 0x20000000) {
-            if (D_80322C3C <= 0) {
+            if (gFeScreenVarB <= 0) {
                 FePlatformRaise(i);
             } else {
                 FePlatformLower(i);
             }
-            gFePlatform->angle[1] += D_80322B54;
+            gFePlatform->angle[1] += gFeScreenVarA;
         } else {
             target = a + 0xA0000000;
             cur = gFePlatform->angle[1];
@@ -1072,29 +1072,29 @@ void FeScreenTruckSelect(void)
             gPlayerTruckPick[gContinuePlayer] += 4;
         }
         if (gRaceTimeLeft != 0 && (stick < -0.3f || stick > 0.3f)) {
-            if (D_80322C10 != 0) {
-                D_80322C10++;
+            if (gFeCounter != 0) {
+                gFeCounter++;
             } else {
-                D_80322C10 = 10;
+                gFeCounter = 10;
             }
         } else {
-            D_80322C10 = 0;
-            D_80322C3C = 0;
+            gFeCounter = 0;
+            gFeScreenVarB = 0;
             goto turn;
         }
     } else {
-        D_80322C10 = 10;
+        gFeCounter = 10;
     }
-    if (D_80322C10 < 10) {
+    if (gFeCounter < 10) {
         return;
     }
     if (stick < -0.3f || stick > 0.3f) {
-        D_80322C3C = (stick < -0.3f) ? -0x2000000 : 0x2000000;
-        D_80322B54 = -D_80322C3C;
+        gFeScreenVarB = (stick < -0.3f) ? -0x2000000 : 0x2000000;
+        gFeScreenVarA = -gFeScreenVarB;
     }
 turn:
     FeTurntableTurn();
-    if (((gPadInputPressed[gContinuePlayer] & 0x20) || gRaceTimeLeft == 0) && D_80322C3C == 0) {
+    if (((gPadInputPressed[gContinuePlayer] & 0x20) || gRaceTimeLeft == 0) && gFeScreenVarB == 0) {
         gRaceTimeLeft = 0;
         gMenuScreen = 2;
         FeInputReset();
@@ -1132,7 +1132,7 @@ void FeScreenToShift(void)
 {
     s32 i;
 
-    if (D_80322C10 >= 8 && D_80322C10 < 20) {
+    if (gFeCounter >= 8 && gFeCounter < 20) {
         for (i = 0; i < 4; i++) {
             if (i != gPlayerTruckPick[gContinuePlayer]) {
                 FeSelectTruckSlot(i);
@@ -1143,8 +1143,8 @@ void FeScreenToShift(void)
             }
         }
     }
-    if (D_80322C10 < 8 || D_80322C10 >= 16) {
-        if (D_80322C10 >= 16) {
+    if (gFeCounter < 8 || gFeCounter >= 16) {
+        if (gFeCounter >= 16) {
             gFeLightSpread -= 0.24f;
         } else {
             gFeLightSpread += 0.24f;
@@ -1156,13 +1156,13 @@ void FeScreenToShift(void)
     FeAngleLerpStep(gCamera->angle, gFeCameraAngles[1].v, gFeCameraAngles[2].v, 24);
     gFePlatform->angle[1] += 0xFF000000;
     FeTruckPlaceOnPlatform();
-    if (D_80322C10 == 23) {
+    if (gFeCounter == 23) {
         FeSceneFree(gPlayerTruckPick[gContinuePlayer]);
         FeInputReset();
         gMenuScreen = 3;
         FeClockReset(10, 8);
     }
-    D_80322C10++;
+    gFeCounter++;
 }
 
 /* Screen 3: the automatic / manual shift choice (two signs sliding in on
@@ -1177,23 +1177,23 @@ void FeScreenShiftDraw(void)
     u32 paletteB;
 
     if (gMenuScreen == 2) {
-        FeDrawStatsPanel(4 - D_80322C10 * 4);
-        a.x += D_80322C10 * 16;
-        b.x -= D_80322C10 * 16;
+        FeDrawStatsPanel(4 - gFeCounter * 4);
+        a.x += gFeCounter * 16;
+        b.x -= gFeCounter * 16;
     } else {
         a.x = 21;
         b.x = 264;
     }
     if (gManualShift[gContinuePlayer] == 0) {
-        textureA = D_80322BE0 + 0x12000;
-        textureB = D_80322BE0;
-        paletteA = D_80322CC0 + 0x400;
-        paletteB = D_80322CC0 + 0x800;
+        textureA = gFePictureImage + 0x12000;
+        textureB = gFePictureImage;
+        paletteA = gFePicturePalette + 0x400;
+        paletteB = gFePicturePalette + 0x800;
     } else {
-        textureA = D_80322BE0 + 0x6000;
-        textureB = D_80322BE0 + 0xC000;
-        paletteA = D_80322CC0 + 0x600;
-        paletteB = D_80322CC0 + 0x400;
+        textureA = gFePictureImage + 0x6000;
+        textureB = gFePictureImage + 0xC000;
+        paletteA = gFePicturePalette + 0x600;
+        paletteB = gFePicturePalette + 0x400;
     }
     FeBlitRect(&a, textureA, paletteA, 0x4900);
     FeBlitRect(&b, textureB, paletteB, 0x4900);
@@ -1213,14 +1213,14 @@ void FeShiftChoiceUpdate(void)
     gFePlatform2->angle[1] = gFePlatform->angle[1] += -0x1000000;
     gFeTruckBody->angle[1] = gFePlatform->angle[1];
     gFeTruckBody->chassisAngle[1] = gFePlatform->angle[1];
-    if (D_80322C3C == 0) {
-        D_80322C3C = FeShiftChoice();
-        D_80322C64 = 10;
+    if (gFeScreenVarB == 0) {
+        gFeScreenVarB = FeShiftChoice();
+        gFeScreenVarC = 10;
     } else {
-        if (D_80322C64 > 0) {
-            D_80322C64--;
+        if (gFeScreenVarC > 0) {
+            gFeScreenVarC--;
         }
-        if (D_80322C64 == 0) {
+        if (gFeScreenVarC == 0) {
             slot = SoundFindSlot(0x45F);
             if (slot == -1 && SoundFindSlot(0x462) == slot) {
                 gMenuScreen++;
@@ -1310,12 +1310,12 @@ void FeShopEnter(void)
     } else if (gMenuScreen == 13) {
         MusicPlayAtMusicVolume(9);
     }
-    D_80322BD0 = gFeShopCursor = 5;
-    D_80322B54 = 1;
-    D_80322C14 = 192;
+    gFeShopCursorPrev = gFeShopCursor = 5;
+    gFeScreenVarA = 1;
+    gFeShopPictureY = 192;
     gFeCycle = 0;
-    D_80322BD4 = 32;
-    D_80322C90 = 0.0f;
+    gFeShopPictureSpeed = 32;
+    gFeShopItemLift = 0.0f;
     gFeShopSlide = 0;
     SoundPlay(0x429);
 }
@@ -1333,7 +1333,7 @@ void FeShopTimeout(void)
         if (gContinuing != 0) {
             SoundStopSlot(0);
             FeInputReset();
-            D_80322B54 = 1;
+            gFeScreenVarA = 1;
             gMenuScreen = 8;
             FeClockReset(20, 20);
             FeCreditsLayoutTask();
@@ -1387,7 +1387,7 @@ void FeFreeGameScreen(void)
     if (gRaceTimeLeft == 0) {
         SoundStopSlot(0);
         FeInputReset();
-        D_80322B54 = 1;
+        gFeScreenVarA = 1;
         gMenuScreen = 8;
         FeClockReset(20, 20);
         FeCreditsLayoutTask();
@@ -1422,7 +1422,7 @@ void FeMenuCursorStep(s32 count, s32 unused)
     }
     if (old != gFeShopCursor) {
         SoundPlay(0x432);
-        D_80322C10++;
+        gFeCounter++;
     }
 }
 
@@ -1463,7 +1463,7 @@ void FeShopDraw(void)
             r.x = 27;
         }
         r.y = i * 40 + 31;
-        FeBlitRectScaled(&r, D_80322C40 + 0x3000, D_80322C84 + 0x60, 0x900, 210, 38);
+        FeBlitRectScaled(&r, gFePanelImage + 0x3000, gFePanelPalette + 0x60, 0x900, 210, 38);
     }
     r.x = 27;
     r.w = 104;
@@ -1478,10 +1478,10 @@ void FeShopDraw(void)
         r.t = i * r.h;
         if (i != sel) {
             r.s = 0;
-            FeBlitRectScaled(&r, D_80322C40 + 0x7600, D_80322C84 + 0x20, 0x900, 92, 18);
+            FeBlitRectScaled(&r, gFePanelImage + 0x7600, gFePanelPalette + 0x20, 0x900, 92, 18);
         } else {
             r.s = 104;
-            FeBlitRectScaled(&r, D_80322C40 + 0x7600, D_80322C84, 0x900, 92, 18);
+            FeBlitRectScaled(&r, gFePanelImage + 0x7600, gFePanelPalette, 0x900, 92, 18);
         }
     }
     r.w = 0;
@@ -1518,7 +1518,7 @@ void FeShopDraw(void)
                 r.w = 10;
             }
             r.w = r.w * 9.7f;
-            FeBlitRect(&r, D_80322C40 + 0xA300, D_80322C84 + 0x40, 0x900);
+            FeBlitRect(&r, gFePanelImage + 0xA300, gFePanelPalette + 0x40, 0x900);
         }
     }
     r.x = gFeShopSlide - 1271;
@@ -1531,12 +1531,12 @@ void FeShopDraw(void)
     r.s = 0;
     r.t = 0;
     r.x += 2;
-    FeBlitRect(&r, D_80322C40 + 0x1900, D_80322C84 + 0x80, 0x900);
-    D_80322C10 -= gFrameTicks;
-    if (D_80322C10 < -20) {
-        D_80322C10 = 20;
+    FeBlitRect(&r, gFePanelImage + 0x1900, gFePanelPalette + 0x80, 0x900);
+    gFeCounter -= gFrameTicks;
+    if (gFeCounter < -20) {
+        gFeCounter = 20;
     }
-    if (gMenuScreen == 8 && D_80322C10 >= 0) {
+    if (gMenuScreen == 8 && gFeCounter >= 0) {
         r.x = gFeShopSlide - 1253;
         if (r.x > 43) {
             r.x = 43;
@@ -1547,7 +1547,7 @@ void FeShopDraw(void)
         r.s = 0;
         r.t = 0;
         r.x += 2;
-        FeBlitRect(&r, D_80322C40 + 0x6500, D_80322C84 + 0xA0, 0x900);
+        FeBlitRect(&r, gFePanelImage + 0x6500, gFePanelPalette + 0xA0, 0x900);
     }
     if (gMenuScreen == 8) {
         r.x = 23 - (sel + 1) * 216 + gFeShopSlide;
@@ -1560,17 +1560,17 @@ void FeShopDraw(void)
         r.h = 50;
         r.s = 0;
         r.t = 0;
-        FeBlitRectScaled(&r, D_80322C40, D_80322C84 + 0xC0, 0x900, 216, 50 - i);
+        FeBlitRectScaled(&r, gFePanelImage, gFePanelPalette + 0xC0, 0x900, 216, 50 - i);
     }
-    r.y = D_80322C14 + 43;
+    r.y = gFeShopPictureY + 43;
     if (gMenuScreen == 8 && r.y < 400) {
         n = FeCycleStep(3);
         r.x = 384;
         r.w = 128;
         r.h = 256;
-        r.s = D_80320858[n];
+        r.s = gFeShopPictureS[n];
         r.t = 0;
-        FeBlitRect(&r, D_80322BE0 + (D_80320868[n] << 8), D_80322CC0 + 0x200, 0x4900);
+        FeBlitRect(&r, gFePictureImage + (gFeShopPictureRow[n] << 8), gFePicturePalette + 0x200, 0x4900);
     }
     if (gFeShopSlide < 1296) {
         gFeShopSlide += 50;
@@ -1601,16 +1601,16 @@ void FeShopUpdate(void)
     FeSelectTruckSlot(gPlayerTruckPick[gContinuePlayer]);
     gFePlatform->angle[1] += -0x1000000;
     FeTruckPlaceOnPlatform();
-    D_80322BD0 = gFeShopCursor;
+    gFeShopCursorPrev = gFeShopCursor;
     FeMenuCursorStep(6, 2);
     FeShopBuy();
-    D_80322C64 += D_80322B54 << 23;
-    if (D_80322C64 > 0x17FFFFFF) {
-        D_80322B54 = -1;
-        D_80322C64 = 0x17800000;
-    } else if (D_80322C64 <= (s32)0xE8000000) {
-        D_80322B54 = 1;
-        D_80322C64 = -0x17800000;
+    gFeScreenVarC += gFeScreenVarA << 23;
+    if (gFeScreenVarC > 0x17FFFFFF) {
+        gFeScreenVarA = -1;
+        gFeScreenVarC = 0x17800000;
+    } else if (gFeScreenVarC <= (s32)0xE8000000) {
+        gFeScreenVarA = 1;
+        gFeScreenVarC = -0x17800000;
     }
     for (i = 0; i < 11; i++) {
         gFeSceneObjs[i]->pos.x = gFePlacements[i][0] + 32000.0f;
@@ -1618,38 +1618,38 @@ void FeShopUpdate(void)
         gFeSceneObjs[i]->slot = (s32)gFeSceneObjs[43];
         gFeSceneObjs[i]->viewDepth[0] = gFeSceneObjs[43]->viewDepth[0] - 2;
     }
-    if (D_80322BD0 != gFeShopCursor) {
-        D_80322C90 = 0.0f;
-        D_80322CBC = 0;
-    } else if (++D_80322CBC > 10 && D_80322C90 < 10000.0f) {
-        D_80322C90 += 2000.0f;
+    if (gFeShopCursorPrev != gFeShopCursor) {
+        gFeShopItemLift = 0.0f;
+        gFeShopHoldTicks = 0;
+    } else if (++gFeShopHoldTicks > 10 && gFeShopItemLift < 10000.0f) {
+        gFeShopItemLift += 2000.0f;
     }
     if (gFeShopCursor != 5) {
-        if (D_80322BD4 < 32) {
-            D_80322BD4 += 4;
+        if (gFeShopPictureSpeed < 32) {
+            gFeShopPictureSpeed += 4;
         }
-        D_80322C14 += D_80322BD4;
-        if (D_80322C14 > 384) {
-            D_80322C14 = 384;
+        gFeShopPictureY += gFeShopPictureSpeed;
+        if (gFeShopPictureY > 384) {
+            gFeShopPictureY = 384;
         }
     } else {
-        if (D_80322C14 < 96 && D_80322BD4 > 4) {
-            D_80322BD4 -= 4;
+        if (gFeShopPictureY < 96 && gFeShopPictureSpeed > 4) {
+            gFeShopPictureSpeed -= 4;
         }
-        D_80322C14 -= D_80322BD4;
-        if (D_80322C14 < 0) {
-            D_80322C14 = 0;
+        gFeShopPictureY -= gFeShopPictureSpeed;
+        if (gFeShopPictureY < 0) {
+            gFeShopPictureY = 0;
         }
     }
 
     /* Item 0 */
     if (gFeShopCursor != 0) {
-        d = 10000.0f - D_80322C90 * 0.0f;
+        d = 10000.0f - gFeShopItemLift * 0.0f;
     } else {
-        d = 10000.0f - D_80322C90;
+        d = 10000.0f - gFeShopItemLift;
     }
     if (d < 10000.0f) {
-        gFeSceneObjs[5]->angle[1] = (s32)(D_80322C64 * 0.75f) + 0xA8000000;
+        gFeSceneObjs[5]->angle[1] = (s32)(gFeScreenVarC * 0.75f) + 0xA8000000;
         gFeSceneObjs[8]->angle[2] += 0x10000000;
     } else {
         gFeSceneObjs[5]->angle[1] = 0xA8000000;
@@ -1687,9 +1687,9 @@ void FeShopUpdate(void)
 
     /* Item 1 */
     if (gFeShopCursor != 1) {
-        d = 10000.0f - D_80322C90 * 0.0f;
+        d = 10000.0f - gFeShopItemLift * 0.0f;
     } else {
-        d = 10000.0f - D_80322C90;
+        d = 10000.0f - gFeShopItemLift;
     }
     gFeSceneObjs[3]->angle[1] = 0xDA000000;
     gFeSceneObjs[3]->angle[0] = 0xF0000000;
@@ -1716,9 +1716,9 @@ void FeShopUpdate(void)
 
     /* Item 2 */
     if (gFeShopCursor != 2) {
-        d = 10000.0f - D_80322C90 * 0.0f;
+        d = 10000.0f - gFeShopItemLift * 0.0f;
     } else {
-        d = 10000.0f - D_80322C90;
+        d = 10000.0f - gFeShopItemLift;
     }
     gFeSceneObjs[4]->pos.x = gFePlacements[4][0] + d * 0.75f;
     gFeSceneObjs[4]->pos.y = gFePlacements[4][1] + d * 0.2f;
@@ -1727,14 +1727,14 @@ void FeShopUpdate(void)
 
     /* Item 3 */
     if (gFeShopCursor != 3) {
-        d = 10000.0f - D_80322C90 * 0.0f;
+        d = 10000.0f - gFeShopItemLift * 0.0f;
     } else {
-        d = 10000.0f - D_80322C90;
+        d = 10000.0f - gFeShopItemLift;
     }
     gFeSceneObjs[0]->angle[1] = 0x60000000;
     gFeSceneObjs[1]->angle[1] = gFeSceneObjs[0]->angle[1];
-    /* fold turns this into D_80322C64 + (rand + 0x10000000), retail's order */
-    gFeSceneObjs[1]->angle[2] = D_80322C64 + 0x10000000 + RandRangeA(0x2000000);
+    /* fold turns this into gFeScreenVarC + (rand + 0x10000000), retail's order */
+    gFeSceneObjs[1]->angle[2] = gFeScreenVarC + 0x10000000 + RandRangeA(0x2000000);
     cx = d * 0.75f;
     gFeSceneObjs[0]->pos.x = gFePlacements[0][0] + cx;
     cy = d * 0.049999997f;
@@ -1755,12 +1755,12 @@ void FeShopUpdate(void)
 
     /* Item 4 */
     if (gFeShopCursor != 4) {
-        d = 10000.0f - D_80322C90 * 0.0f;
+        d = 10000.0f - gFeShopItemLift * 0.0f;
     } else {
-        d = 10000.0f - D_80322C90;
+        d = 10000.0f - gFeShopItemLift;
     }
     if (d < 10000.0f) {
-        gFeSceneObjs[7]->angle[1] = D_80322C64 * 0.5f + 0x30000000;
+        gFeSceneObjs[7]->angle[1] = gFeScreenVarC * 0.5f + 0x30000000;
         gFeSceneObjs[7]->angle[0] += 0x05B05B08;
     } else {
         gFeSceneObjs[7]->angle[1] = 0x30000000;
@@ -1795,7 +1795,7 @@ void FeShopUpdate(void)
 }
 
 /* Draw the track-select screen: the six track pictures (flying in from
- * their angles gFeTrackPicAngles while D_80322C64 counts to 30), the unselected
+ * their angles gFeTrackPicAngles while gFeScreenVarC counts to 30), the unselected
  * ones dimmed, and on screen 10 the frame round the selected one. */
 void FeTrackSelectDraw(void)
 {
@@ -1813,9 +1813,9 @@ void FeTrackSelectDraw(void)
         r.y = 0;
         r.w = 512;
         r.h = 298;
-        FeBlitRect(&r, D_80322C40 + 0x14B00, D_80322C84 + 0x20, 0);
+        FeBlitRect(&r, gFePanelImage + 0x14B00, gFePanelPalette + 0x20, 0);
     }
-    dist = (30 - D_80322C64) * 20;
+    dist = (30 - gFeScreenVarC) * 20;
     for (i = 0; i < 6; i++) {
         r.x = gFeTrackPicXY[i * 2];
         r.y = gFeTrackPicXY[i * 2 + 1];
@@ -1830,7 +1830,7 @@ void FeTrackSelectDraw(void)
         r.s = gFeTrackPicRect[i * 3];
         r.w = gFeTrackPicRect[i * 3 + 1];
         r.h = gFeTrackPicRect[i * 3 + 2];
-        FeBlitRectScaled(&r, D_80322BE0 + (a << 8), D_80322CC0 + palette * 2, 0x4900, 150, 126);
+        FeBlitRectScaled(&r, gFePictureImage + (a << 8), gFePicturePalette + palette * 2, 0x4900, 150, 126);
         if (i != gFeShopCursor) {
             r.w = 150;
             r.h = 126;
@@ -1844,21 +1844,21 @@ void FeTrackSelectDraw(void)
         r.t = 0;
         r.x = gFeTrackPicXY[gFeShopCursor * 2] + 2;
         r.y = gFeTrackPicXY[gFeShopCursor * 2 + 1] - 3;
-        FeBlitRectScaled(&r, D_80322C40 + 0x7400, D_80322C84 + 0xE0, 0x900, 148, 4);
+        FeBlitRectScaled(&r, gFePanelImage + 0x7400, gFePanelPalette + 0xE0, 0x900, 148, 4);
         r.h = -2;
         r.y += 126;
         r.t += 3;
-        FeBlitRectScaled(&r, D_80322C40 + 0x7400, D_80322C84 + 0xE0, 0x900, 148, 4);
+        FeBlitRectScaled(&r, gFePanelImage + 0x7400, gFePanelPalette + 0xE0, 0x900, 148, 4);
         r.h = 144;
         r.s = 236;
         r.w = 5;
         r.t = 0;
         r.y -= 122;
-        FeBlitRectScaled(&r, D_80322C40, D_80322C84 + 0x100, 0x900, 5, 122);
+        FeBlitRectScaled(&r, gFePanelImage, gFePanelPalette + 0x100, 0x900, 5, 122);
         r.w = -3;
         r.x += 143;
         r.s += 4;
-        FeBlitRectScaled(&r, D_80322C40, D_80322C84 + 0x100, 0x900, 5, 122);
+        FeBlitRectScaled(&r, gFePanelImage, gFePanelPalette + 0x100, 0x900, 5, 122);
     }
 }
 
@@ -1876,7 +1876,7 @@ void FeShopToTrackSelect(void)
     y = gFePlatform->pos.y;
     a = gFeSceneObjs[11];
     b = gFeSceneObjs[12];
-    if (D_80322C64 < 30) {
+    if (gFeScreenVarC < 30) {
         FeVecLerpStep(&gCamera->eye, &gFeShopEyeKeys[0], &gFeShopEyeKeys[2], 30);
         FeAngleLerpStep(gCamera->angle, gFeShopAngleKeys[0], gFeShopAngleKeys[2], 30);
         FeVecLerpStep(&gFePlatform->pos, &gFeTruckPos, &gFeShopTruckKeys[1], 30);
@@ -1893,7 +1893,7 @@ void FeShopToTrackSelect(void)
     gFeTurntableAngle = gCamera->angle[1];
     a->angle[1] = gCamera->angle[1];
     b->angle[1] = gCamera->angle[1];
-    if (D_80322C64 == 29) {
+    if (gFeScreenVarC == 29) {
         FeClockReset(15, 0);
         FeInputReset();
         FeMainStub();
@@ -1908,14 +1908,14 @@ void FeShopToTrackSelect(void)
             gMenuScreen = 10;
         }
         gFeShopCursor = 1;
-        D_80322C64 = 30;
+        gFeScreenVarC = 30;
         if (gFeAltClock != 0) {
-            D_80322B54 = 20;
+            gFeScreenVarA = 20;
         } else {
-            D_80322B54 = 0;
+            gFeScreenVarA = 0;
         }
     }
-    D_80322C64++;
+    gFeScreenVarC++;
     FeDrawPlayerLabel(190, 358, 1);
 }
 
@@ -1929,7 +1929,7 @@ void FeQualifyNextTrack(void)
 
     FeSelectTruckSlot(gPlayerTruckPick[gContinuePlayer]);
     y = gFePlatform->pos.y;
-    if (D_80322C64 < 20) {
+    if (gFeScreenVarC < 20) {
         FeVecLerpStep(&gCamera->eye, &gFeShopEyeKeys[1], &gFeShopEyeKeys[2], 20);
         FeAngleLerpStep(gCamera->angle, gFeShopAngleKeys[1], gFeShopAngleKeys[2], 20);
         FeVecLerpStep(&gFePlatform->pos, &gFeShopTruckKeys[0], &gFeShopTruckKeys[1], 20);
@@ -1938,7 +1938,7 @@ void FeQualifyNextTrack(void)
     gFeSlotHeight[gPlayerTruckPick[gContinuePlayer]] = y;
     gFeTruckBody->pos.y += y;
     FeTruckPlaceOnPlatform();
-    if (D_80322C64 == 29) {
+    if (gFeScreenVarC == 29) {
         FeClockReset(15, 0);
         FeInputReset();
         if (gQualifyMode == 1) {
@@ -1972,14 +1972,14 @@ void FeQualifyNextTrack(void)
             gMenuScreen = 10;
         }
         gFeShopCursor = 1;
-        D_80322C64 = 30;
+        gFeScreenVarC = 30;
         if (gFeAltClock != 0) {
-            D_80322B54 = 20;
+            gFeScreenVarA = 20;
         } else {
-            D_80322B54 = 0;
+            gFeScreenVarA = 0;
         }
     }
-    D_80322C64++;
+    gFeScreenVarC++;
 }
 
 /* Move the track-select cursor round the 2x3 grid (rows 0-2 left, 3-5
@@ -2041,7 +2041,7 @@ void FeTrackGridCursor(void)
 
 /* Track select: with gFeAltClock set, put the cursor on the row of gTrack;
  * else move the cursor (both of input bits 0x220000 held, once
- * D_80322B54 has run out, pick a random row). Button combinations unlock
+ * gFeScreenVarA has run out, pick a random row). Button combinations unlock
  * the bonus tracks; A/Start or the timer picks gTrack (button 0x100 swaps
  * in an unlocked bonus track) and sets up the race. */
 void FeTrackSelectUpdate(void)
@@ -2062,7 +2062,7 @@ void FeTrackSelectUpdate(void)
         }        gFeShopCursor = i;
     } else {
         FeTrackGridCursor();
-        if (D_80322B54 <= 0 && (gPadInput[0] & 0x220000) == 0x220000) {
+        if (gFeScreenVarA <= 0 && (gPadInput[0] & 0x220000) == 0x220000) {
             gRaceTimeLeft = 0;
             gFeShopCursor = RandUpTo(5);
             SoundPlay(0x432);
@@ -2084,10 +2084,10 @@ void FeTrackSelectUpdate(void)
         SoundPlay(0x429);
         gRaceInputActive |= 0x40000;
     }
-    if (D_80322B54 > 0) {
-        D_80322B54 -= gFrameTicks;
+    if (gFeScreenVarA > 0) {
+        gFeScreenVarA -= gFrameTicks;
     }
-    if ((gPadInputPressed[0] & 0x20) || (gRaceTimeLeft == 0 && D_80322B54 <= 0)
+    if ((gPadInputPressed[0] & 0x20) || (gRaceTimeLeft == 0 && gFeScreenVarA <= 0)
         || ((gPadInputPressed[1] & 0x20) && gNumPlayers == 2)) {
         track = gFeTrackByRow[gFeShopCursor];
         gRaceTimeLeft = 0;
@@ -2113,7 +2113,7 @@ void FeTrackSelectUpdate(void)
             }
         }
         FeInputReset();
-        D_80322C64 = 30;
+        gFeScreenVarC = 30;
         gMenuScreen++;
         RaceSetupEntrants();
     }
@@ -2130,7 +2130,7 @@ void FePrepareToRace(void)
 
     FeSelectTruckSlot(gPlayerTruckPick[gContinuePlayer]);
     y0 = gFePlatform->pos.y;
-    if (D_80322B54 < 48) {
+    if (gFeScreenVarA < 48) {
         FeVecLerpStep(&gCamera->eye, &gFeShopEyeKeys[2], &gFeShopEyeKeys[3], 48);
         FeAngleLerpStep(gCamera->angle, gFeShopAngleKeys[2], gFeShopAngleKeys[3], 48);
     }
@@ -2138,7 +2138,7 @@ void FePrepareToRace(void)
     gFeSlotHeight[gPlayerTruckPick[gContinuePlayer]] = gFePlatform->pos.y - y0;
     gFeTruckBody->pos.y += gFeSlotHeight[gPlayerTruckPick[gContinuePlayer]];
     FeTruckPlaceOnPlatform();
-    if (D_80322B54 >= 100) {
+    if (gFeScreenVarA >= 100) {
         gFePanelOffset = 0;
         FeInputReset();
         gContinuePlayer = 0;
@@ -2149,11 +2149,11 @@ void FePrepareToRace(void)
             gMenuScreen++;
         }
     } else {
-        D_80322B54++;
+        gFeScreenVarA++;
     }
-    if (D_80322B54 >= 15) {
+    if (gFeScreenVarA >= 15) {
         if (gLinkDisabled == 0) {
-            if (D_80322B54 == 15) {
+            if (gFeScreenVarA == 15) {
                 SoundPlayInOwnSlot(0x465);
                 TrackStub();
                 TaskCreateRaw(TrackStubTask, 0xC000);
@@ -2175,15 +2175,15 @@ void FePrepareToRace(void)
             gTextFlags &= ~2;
         }
     }
-    if (D_80322C64 > 0) {
-        D_80322C64--;
+    if (gFeScreenVarC > 0) {
+        gFeScreenVarC--;
     }
 }
 
 /* Count frames while turning the truck. */
 void FeTurnTruckTick(void)
 {
-    D_80322B54++;
+    gFeScreenVarA++;
     FeSelectTruckSlot(gPlayerTruckPick[gContinuePlayer]);
     gFePlatform->angle[1] += -0x1000000;
     FeTruckPlaceOnPlatform();

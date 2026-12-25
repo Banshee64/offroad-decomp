@@ -42,22 +42,22 @@ extern s32 gBestTimesView;
 extern s32 D_800903B4;
 extern s32 gFeRowCount;
 extern s32 gFeCycle;
-extern u8 D_800903C9;
-extern s32 D_80090410;            /* row drop offset, halves each frame */
-extern s32 D_80096158;            /* last row that ticks as it scrolls in */
+extern u8 gFeCycleTicks;
+extern s32 gFeRowBounce;            /* row drop offset, halves each frame */
+extern s32 gFeRowSoundFrom;            /* last row that ticks as it scrolls in */
 extern s32 gFeBlinkTimer;            /* blink timer: shown while >= 0 */
-extern float D_80096A94;          /* table slide speed */
+extern float gFeTableScrollSpeed;          /* table slide speed */
 extern s32 gFeEntryPos;            /* letter being entered (0-2, 3 done) */
 extern s32 gFeLetterCursor;            /* letter under the cursor (0-38) */
 extern FeRecord gNewRecordName;       /* the new record: initials, then gNewRecordTime, gNewRecordTruck */
-extern float D_800D4268;          /* table scroll */
+extern float gFeTableScroll;          /* table scroll */
 extern s32 D_800D5308;
 extern s32 gFePanelSlide;            /* panel slide offset: 100 off screen */
-extern float D_8012C360;          /* row drop position */
+extern float gFeRowDropY;          /* row drop position */
 
 extern s32 gFeRecordInserted;
 extern FeMenu gFeMenuViewBestTimes, gFeMenuSaveTimes;
-extern s32 D_80322B54, gFePanelOffset, D_80322C10, D_80322C3C, D_80322C64, gMenuScreen;
+extern s32 gFeScreenVarA, gFePanelOffset, gFeCounter, gFeScreenVarB, gFeScreenVarC, gMenuScreen;
 
 extern void FeInputReset(void);
 extern void FeBlitRect(FeRect *rect, u32 image, u32 palette, s32 mode);
@@ -67,12 +67,12 @@ void FeNameEntryDraw(void);
 void FeCountdownSound(u32 sound);
 void FeRecordTableEnter(void);
 
-static const FeSprite D_80320D7C[8] = {
+static const FeSprite gFeTruckIcons[8] = {
     { 0x48, 0x406, 0x00 }, { 0x00, 0x3DE, 0x10 }, { 0x90, 0x3D2, 0x20 }, { 0x48, 0x3D2, 0x30 },
     { 0x00, 0x3AA, 0x40 }, { 0x90, 0x39E, 0x50 }, { 0x48, 0x39E, 0x60 }, { 0x00, 0x376, 0x70 },
 };
 
-static const FeSprite D_80320DDC[9] = {
+static const FeSprite gFeTrackIcons[9] = {
     { 0x90, 0x36A, 0x160 }, { 0x48, 0x36A, 0x170 }, { 0x90, 0x336, 0x190 },
     { 0x00, 0x342, 0x180 }, { 0x48, 0x336, 0x1A0 }, { 0x00, 0x30E, 0x1B0 },
     { 0x90, 0x36A, 0x160 }, { 0x48, 0x36A, 0x170 }, { 0x90, 0x336, 0x190 },
@@ -138,12 +138,12 @@ void FeDrawRecordRow(s32 y, FeRecord *rec, s32 mode)
     truck = rec->truck;
     r.x = 215;
     r.y = y + 6;
-    r.s = D_80320D7C[truck].u;
+    r.s = gFeTruckIcons[truck].u;
     r.t = 0;
     r.w = 72;
     r.h = 52;
-    FeBlitRect(&r, gFeSheetImage + (D_80320D7C[truck].image << 7),
-                  gFeSheetPalette + D_80320D7C[truck].palette * 2, 0x300);
+    FeBlitRect(&r, gFeSheetImage + (gFeTruckIcons[truck].image << 7),
+                  gFeSheetPalette + gFeTruckIcons[truck].palette * 2, 0x300);
     palette = gDigitPaletteBase;
     if (mode < 2) {
         palette += 64;
@@ -187,12 +187,12 @@ void FeDrawRecordHeader(s32 y)
     FeBlitRect(&r, gFeSheetImage + 0xE500, gFeSheetPalette + 0x1A0, 0x300);
     r.x = 48;
     r.y = y + 4;
-    r.s = D_80320DDC[gRecordTrack].u;
+    r.s = gFeTrackIcons[gRecordTrack].u;
     r.t = 0;
     r.w = 72;
     r.h = 52;
-    FeBlitRect(&r, gFeSheetImage + (D_80320DDC[gRecordTrack].image << 7),
-                  gFeSheetPalette + D_80320DDC[gRecordTrack].palette * 2, 0x300);
+    FeBlitRect(&r, gFeSheetImage + (gFeTrackIcons[gRecordTrack].image << 7),
+                  gFeSheetPalette + gFeTrackIcons[gRecordTrack].palette * 2, 0x300);
     TextSetFont(0);
     gTextPalette = 96;
     gTextFlags |= 4;
@@ -209,7 +209,7 @@ s32 FeCycleStep(s32 count)
     s32 state;
     s32 unused[2]; /* unused: retail's frame is 16 bytes, 8 of them unused */
 
-    ticks = D_800903C9;
+    ticks = gFeCycleTicks;
     ticks -= gFrameTicks;
     state = gFeCycle;
     if (ticks <= 0) {
@@ -304,14 +304,14 @@ void FeNameEntryDraw(void)
     }
 }
 
-/* Counts D_80322C10 down and plays sound when it runs out; no countdown
+/* Counts gFeCounter down and plays sound when it runs out; no countdown
  * without a new record. */
 void FeCountdownSound(u32 sound)
 {
     if (gNewRecordRank == -1) {
-        D_80322C10 = -1;
+        gFeCounter = -1;
     }
-    if (D_80322C10 >= 0 && --D_80322C10 == -1) {
+    if (gFeCounter >= 0 && --gFeCounter == -1) {
         SoundPlayInOwnSlot(sound);
     }
 }
@@ -325,7 +325,7 @@ void FeNameEntryEnter(void)
     gFeBlinkTimer = 15;
     D_800903B4 = 19;
     gFeLetterCursor = 19;
-    D_80322C10 = 4;
+    gFeCounter = 4;
     D_800D5308 = 0;
     gFePanelSlide = 100;
 }
@@ -348,20 +348,20 @@ void FeNameEntryUpdate(void)
         gFePanelSlide >>= 1;
     }
     if (gPadInput[gContinuePlayer] & 0x1000000) {
-        if (gFeLetterCursor < 38 && D_80322C3C == 0) {
+        if (gFeLetterCursor < 38 && gFeScreenVarB == 0) {
             gFeLetterCursor++;
             SoundPlay(0x444);
-            D_80322C3C += 6;
+            gFeScreenVarB += 6;
         }
-    } else if ((gPadInput[gContinuePlayer] & 0x800000) && gFeLetterCursor > 0 && D_80322C3C == 0) {
+    } else if ((gPadInput[gContinuePlayer] & 0x800000) && gFeLetterCursor > 0 && gFeScreenVarB == 0) {
         gFeLetterCursor--;
         SoundPlay(0x444);
-        D_80322C3C += 6;
+        gFeScreenVarB += 6;
     }
     FeCountdownSound(0x48C);
-    D_80322C3C -= gFrameTicks;
-    if (D_80322C3C < 0) {
-        D_80322C3C = 0;
+    gFeScreenVarB -= gFrameTicks;
+    if (gFeScreenVarB < 0) {
+        gFeScreenVarB = 0;
     }
     if (gFeLetterCursor < 37) {
         gNewRecordName.initials[gFeEntryPos] = gFeLetterCursor;
@@ -420,12 +420,12 @@ void FeRecordTableEnter(void)
     gFeBlinkTimer = 15;
     gFePanelSlide = 100;
     gRaceTimeLeft = 0;
-    D_80322C3C = 0;
-    D_80322C10 = 4;
-    D_80322B54 = 0;
-    D_800D4268 = 69.0f;
+    gFeScreenVarB = 0;
+    gFeCounter = 4;
+    gFeScreenVarA = 0;
+    gFeTableScroll = 69.0f;
     gRecordRows = &gBestTimeTables[gRecordTrack * 10];
-    D_80096A94 = 5.75f;
+    gFeTableScrollSpeed = 5.75f;
     if (gNewRecordRank != -1 && gFeRecordInserted == 0) {
         for (i = 9; i >= gNewRecordRank; i--) {
             if (i != 9) {
@@ -442,20 +442,20 @@ void FeRecordTableEnter(void)
         gFePanelOffset = 200;
     }
     rows = gFeRowCount;
-    D_800D4268 = (10 - rows) * 65;
-    if (D_800D4268 >= 371.0f) {
-        D_800D4268 = 371.0f;
+    gFeTableScroll = (10 - rows) * 65;
+    if (gFeTableScroll >= 371.0f) {
+        gFeTableScroll = 371.0f;
     }
-    D_8012C360 = -D_800D4268;
-    D_80322C64 = rows + 1;
-    if (D_80322C64 > 10) {
-        D_80322C64 = 10;
+    gFeRowDropY = -gFeTableScroll;
+    gFeScreenVarC = rows + 1;
+    if (gFeScreenVarC > 10) {
+        gFeScreenVarC = 10;
     }
-    D_80096158 = rows - 7;
-    if (D_80096158 < -1) {
-        D_80096158 = -1;
+    gFeRowSoundFrom = rows - 7;
+    if (gFeRowSoundFrom < -1) {
+        gFeRowSoundFrom = -1;
     }
-    D_80090410 = 0;
+    gFeRowBounce = 0;
 }
 
 /* Draws the best-times table: rows drop in one by one, then the table
@@ -477,54 +477,54 @@ void FeRecordTableDraw(void)
             }
         }
     }
-    D_80322C3C -= gFrameTicks;
-    if (D_80322C3C < 0) {
-        D_80322C3C = 0;
+    gFeScreenVarB -= gFrameTicks;
+    if (gFeScreenVarB < 0) {
+        gFeScreenVarB = 0;
     }
-    if (D_80322C64 >= -1) {
-        D_8012C360 += gFrameTicks * 6.75f;
-        if (D_80322C64 > 0) {
-            y = 376 - (10 - D_80322C64) * 65;
+    if (gFeScreenVarC >= -1) {
+        gFeRowDropY += gFrameTicks * 6.75f;
+        if (gFeScreenVarC > 0) {
+            y = 376 - (10 - gFeScreenVarC) * 65;
         } else {
             y = -343;
         }
-        if (y <= D_8012C360) {
-            D_80090410 = 46;
-            D_80322C64--;
-            D_8012C360 -= 197.0f;
-            if (D_80322C64 >= D_80096158) {
+        if (y <= gFeRowDropY) {
+            gFeRowBounce = 46;
+            gFeScreenVarC--;
+            gFeRowDropY -= 197.0f;
+            if (gFeScreenVarC >= gFeRowSoundFrom) {
                 SoundPlay(0x3F3);
-            } else if (D_80322C64 == D_80096158 - 1 && gNewRecordRank != -1) {
+            } else if (gFeScreenVarC == gFeRowSoundFrom - 1 && gNewRecordRank != -1) {
                 MusicPlayAtMusicVolume(36);
             }
         }
-    } else if (D_80322B54 == 0 && D_80322C3C == 0) {
-        D_800D4268 += gFrameTicks * D_80096A94;
-        if (D_800D4268 >= 286.0f) {
-            D_80096A94 *= 0.9f;
-            if (D_80096A94 < 1.0f) {
-                D_80096A94 = 1.0f;
+    } else if (gFeScreenVarA == 0 && gFeScreenVarB == 0) {
+        gFeTableScroll += gFrameTicks * gFeTableScrollSpeed;
+        if (gFeTableScroll >= 286.0f) {
+            gFeTableScrollSpeed *= 0.9f;
+            if (gFeTableScrollSpeed < 1.0f) {
+                gFeTableScrollSpeed = 1.0f;
             }
         }
-        if (D_800D4268 >= 371.0f) {
-            D_80322B54 = 1;
-            D_800D4268 = 371.0f;
-            D_80322C3C = 180;
+        if (gFeTableScroll >= 371.0f) {
+            gFeScreenVarA = 1;
+            gFeTableScroll = 371.0f;
+            gFeScreenVarB = 180;
         }
     }
-    D_80090410 >>= 1;
+    gFeRowBounce >>= 1;
     TextSetFont(0);
     for (i = 9; i >= 0; i--) {
-        d = D_80322C64 - i;
-        if (i >= D_80322C64) {
+        d = gFeScreenVarC - i;
+        if (i >= gFeScreenVarC) {
             y = 376 - (10 - i) * 65;
-            if (i == D_80322C64) {
-                y -= D_80090410;
+            if (i == gFeScreenVarC) {
+                y -= gFeRowBounce;
             }
         } else {
-            y = D_8012C360 - d * 62 - (d - 1) * 135;
+            y = gFeRowDropY - d * 62 - (d - 1) * 135;
         }
-        y += (s32)(D_800D4268 + 0.5f);
+        y += (s32)(gFeTableScroll + 0.5f);
         if (y >= -66 && y < 377) {
             if (i == gNewRecordRank) {
                 if (gFeBlinkTimer >= 0) {
@@ -547,15 +547,15 @@ void FeRecordTableDraw(void)
             }
         }
     }
-    if (D_80322C64 < 0) {
+    if (gFeScreenVarC < 0) {
         y = -343;
-        if (D_80322C64 == -1) {
-            y -= D_80090410;
+        if (gFeScreenVarC == -1) {
+            y -= gFeRowBounce;
         }
     } else {
-        y = D_8012C360 - D_80322C64 * 197 - 69.0f;
+        y = gFeRowDropY - gFeScreenVarC * 197 - 69.0f;
     }
-    y += (s32)(D_800D4268 + 0.5f);
+    y += (s32)(gFeTableScroll + 0.5f);
     if (y >= -63) {
         FeDrawRecordHeader(y);
     }
@@ -576,7 +576,7 @@ void FeRecordTableUpdate(void)
         gFeBlinkTimer = 15;
     }
     if ((gGameMode == 4 && (gPadInputPressed[gContinuePlayer] & 4))
-        || (D_80322C3C <= 0 && D_80322B54 != 0)) {
+        || (gFeScreenVarB <= 0 && gFeScreenVarA != 0)) {
         if (gBestTimesView == 1) {
             gFirstBootMenu = 1;
             gFrameFunc = gFrameFuncDefault;

@@ -13,12 +13,12 @@ extern DrawBlit *gFullScreenSprite;
 extern void SpriteDrawFullScreen(void);
 
 extern s32 gFeSplashTimer;
-extern s32 D_80322BD8;
-extern u32 D_80322C28, D_80322C44;
+extern s32 gFeLogoDepth;
+extern u32 gFeSplashPalette, gFeSplashImage;
 extern void FeLogoTask(void);
 
 /* Draws the splash picture as two textured quads (x 35-331 and 332-481,
- * y 125-247) from the image at D_80322C44 with palette D_80322C28; the
+ * y 125-247) from the image at gFeSplashImage with palette gFeSplashPalette; the
  * right quad's texels start 0x2500 bytes in. */
 void FeSplashDraw(void)
 {
@@ -44,8 +44,8 @@ void FeSplashDraw(void)
     v = 0x4900;
     gSpriteQuad->st[3] = v;
     gSpriteQuad->flags = 0xB00;
-    gSpriteQuad->palette = D_80322C28;
-    gSpriteQuad->texture = D_80322C44;
+    gSpriteQuad->palette = gFeSplashPalette;
+    gSpriteQuad->texture = gFeSplashImage;
     GfxDrawSprite(gSpriteQuad);
     v = 332;
     gSpriteQuad->x0 = v;
@@ -67,16 +67,16 @@ void FeSplashDraw(void)
     v = 0x4900;
     gSpriteQuad->st[3] = v;
     gSpriteQuad->flags = 0xB00;
-    gSpriteQuad->palette = D_80322C28;
-    gSpriteQuad->texture = D_80322C44 + 0x2500;
+    gSpriteQuad->palette = gFeSplashPalette;
+    gSpriteQuad->texture = gFeSplashImage + 0x2500;
     GfxDrawSprite(gSpriteQuad);
 }
 
-/* Keeps drawing the splash picture while D_80322BD8 is set. */
+/* Keeps drawing the splash picture while gFeLogoDepth is set. */
 void FeSplashHoldTask(void)
 {
     for (;;) {
-        if (D_80322BD8 == 0) {
+        if (gFeLogoDepth == 0) {
             TaskExit();
         }
         SpriteDrawFullScreen();
@@ -87,7 +87,7 @@ void FeSplashHoldTask(void)
 
 /* Splash: set the master volume, show the picture for 120 ticks
  * (gFeSplashTimer counts down by gFrameTicks), then start FeLogoTask and
- * FeSplashHoldTask (D_80322BD8 = 1) and exit. */
+ * FeSplashHoldTask (gFeLogoDepth = 1) and exit. */
 void FrontEndSplashTask(void)
 {
     gSpriteQuad = gFullScreenSprite;
@@ -98,7 +98,7 @@ void FrontEndSplashTask(void)
     for (;;) {
         if (gFeSplashTimer == 0) {
             TaskCreateRaw(FeLogoTask, 0xC000);
-            D_80322BD8 = 1;
+            gFeLogoDepth = 1;
             TaskCreateRaw(FeSplashHoldTask, 0xC000);
             TaskExit();
         }
